@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
@@ -60,6 +61,14 @@ from src.services.nfl_model_handicap import (
     annotate_projection_model_handicap,
     fair_lines_model_handicap_fields,
     resolve_model_and_handicap,
+)
+from src.services.nfl_t4_display_contract import (
+    CONTRACT_VERSION as T4_CONTRACT_VERSION,
+    JOINT_DISTRIBUTION_VERSION as T4_JOINT_VERSION,
+    apply_display_contract_to_fair_line,
+    average_stated_line,
+    build_display_contract,
+    published_means_from_projection,
 )
 from src.services.nfl_kei_week1_reprice import (
     apply_week1_kei_reprice_for_published_fair,
@@ -4083,6 +4092,7 @@ def _nfl_fair_lines_impl(
             week1_card_source = "failed"
     kei_reprice_applied_games = 0
     for row in rows:
+        t4_contract: Optional[Dict[str, Any]] = None
         mapped = dict(row._mapping)
         home_abbr = _nfl_team_to_abbr(mapped.get("home_abbr") or mapped.get("home_team")) or str(
             mapped.get("home_abbr") or mapped.get("home_team") or ""
@@ -4229,6 +4239,73 @@ def _nfl_fair_lines_impl(
             stake_spread_home = compare_spread_home
         if stake_total is None:
             stake_total = compare_total
+
+        # Target #4: one R1 joint is the sole source of displayed spread/total/ML.
+        margin_mu, total_mu = published_means_from_projection(
+            mapped.get("projection"), spread_home, total_mean
+        )
+        if kei_reprice_log.get("applied"):
+            if spread_home is not None:
+                margin_mu = -float(spread_home)
+            if total_mean is not None:
+                total_mu = float(total_mean)
+        stated_spread_line = average_stated_line([dk_spread_home, fd_spread_home])
+        if stated_spread_line is None:
+            stated_spread_line = (
+                float(compare_spread_home)
+                if compare_spread_home is not None
+                else (float(market_spread_home) if market_spread_home is not None else None)
+            )
+        stated_total_line = average_stated_line([dk_total, fd_total])
+        if stated_total_line is None:
+            stated_total_line = (
+                float(compare_total)
+                if compare_total is not None
+                else (float(market_total) if market_total is not None else None)
+            )
+        t4_contract = None
+        if (
+            margin_mu is not None
+            and total_mu is not None
+            and math.isfinite(float(margin_mu))
+            and math.isfinite(float(total_mu))
+            and float(total_mu) > abs(float(margin_mu))
+        ):
+            try:
+                t4_contract = build_display_contract(
+                    game_id=str(mapped.get("game_id") or ""),
+                    home_team=home_abbr,
+                    away_team=away_abbr,
+                    margin_mu=float(margin_mu),
+                    total_mu=float(total_mu),
+                    neutral_site=bool(_international),
+                    stated_spread=stated_spread_line,
+                    stated_total=stated_total_line,
+                    spread_book_lines=[dk_spread_home, fd_spread_home],
+                    total_book_lines=[dk_total, fd_total],
+                )
+                spread_home = float(t4_contract["fair_home_spread"])
+                total_mean = float(t4_contract["fair_total"])
+                home_win_prob = float(t4_contract["moneyline_probs"]["home_win"])
+                away_win_prob = float(t4_contract["moneyline_probs"]["away_win"])
+            except Exception:
+                log.exception(
+                    "NFL T4 display contract failed for %s", mapped.get("game_id")
+                )
+                t4_contract = None
+
+        if market_home_ml is not None and market_away_ml is not None and home_win_prob is not None:
+            market_home_prob = _american_implied_prob(int(market_home_ml))
+            market_away_prob = _american_implied_prob(int(market_away_ml))
+            if market_home_prob is not None and market_away_prob is not None and (market_home_prob + market_away_prob) > 0:
+                market_home_prob_no_vig = market_home_prob / (market_home_prob + market_away_prob)
+                edge_home = home_win_prob
+                if t4_contract is not None:
+                    edge_home = float(
+                        (t4_contract.get("moneyline_probs_no_tie") or {}).get("home")
+                        or home_win_prob
+                    )
+                ml_edge_prob = round(edge_home - market_home_prob_no_vig, 4)
         if compare_total is not None and total_mean is not None:
             total_edge = round(total_mean - float(compare_total), 3)
         if compare_spread_home is not None and spread_home is not None:
@@ -4374,8 +4451,7 @@ def _nfl_fair_lines_impl(
             product_gate_status=_gate,
             season_type=_season_type,
         )
-        lines.append(
-            {
+        line_row = {
                 "game_id": str(mapped.get("game_id")),
                 "season": int(mapped.get("season") or season),
                 "week": int(week_val) if week_val is not None else None,
@@ -4491,18 +4567,15 @@ def _nfl_fair_lines_impl(
                 "decision_model_confidence": _decision.get("model_confidence"),
                 "decision_week_regime": _decision.get("week_regime"),
             }
-        )
+        if t4_contract is not None:
+            apply_display_contract_to_fair_line(line_row, t4_contract)
+        lines.append(line_row)
 
     lines.sort(key=lambda row: (str(row.get("start_time") or ""), str(row.get("game_id") or "")))
     # Drop invalid American prices (|price| < 100) so boards never show -66.
+    # Fair ML is owned by the T4 contract (Even / ±101 clamp); do not strip it.
     for row in lines:
         for key in (
-            "fair_home_ml",
-            "fair_away_ml",
-            "handicap_fair_home_ml",
-            "handicap_fair_away_ml",
-            "model_fair_home_ml",
-            "model_fair_away_ml",
             "market_home_ml",
             "market_away_ml",
             "best_spread_away_juice",
@@ -4567,6 +4640,8 @@ def _nfl_fair_lines_impl(
     return {
         "season": season,
         "model_version": effective_model_version,
+        "contract_version": T4_CONTRACT_VERSION,
+        "joint_distribution_version": T4_JOINT_VERSION,
         "current_week": current_week,
         "count": len(lines),
         "lines": lines,

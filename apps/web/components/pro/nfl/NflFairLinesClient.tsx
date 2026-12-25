@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { edgeToneClass, formatKickoff } from "@/lib/nfl-board-format";
 import {
-  edgeToneClass,
-  formatAmericanOdds,
-  formatKickoff,
-  formatSpread,
-  formatTotal,
-  formatWinProb,
-} from "@/lib/nfl-board-format";
+  T4_FAIR_ML_LABEL,
+  formatMarketSpreadWithConsensus,
+  formatMarketTotalWithConsensus,
+  formatT4AmericanOdds,
+  formatT4Display,
+  formatT4SpreadLine,
+  formatT4TotalLine,
+  type T4FormattedStrings,
+} from "@/lib/nfl-t4-display-format";
 import type {
   NflFairLineRow,
   NflFairLinesResponse,
@@ -53,20 +56,45 @@ function isInPastWindow(startTime: string | null, pastDays: number): boolean {
   return t >= cutoff && t <= now;
 }
 
-function keiSpread(row: NflFairLineRow): number | null {
-  return row.handicapSpreadHome ?? row.spreadHome;
+function t4Strings(row: NflFairLineRow): T4FormattedStrings | null {
+  return row.displayContract ? formatT4Display(row.displayContract) : null;
 }
 
-function keiTotal(row: NflFairLineRow): number | null {
-  return row.handicapTotal ?? row.totalMean;
+function fairSpreadText(row: NflFairLineRow): string {
+  const formatted = t4Strings(row);
+  if (formatted) return formatted.fairSpread;
+  return formatT4SpreadLine(row.fairHomeSpread ?? row.spreadHome);
 }
 
-function modelSpread(row: NflFairLineRow): number | null {
-  return row.modelSpreadHome ?? keiSpread(row);
+function fairTotalText(row: NflFairLineRow): string {
+  const formatted = t4Strings(row);
+  if (formatted) return formatted.fairTotal;
+  return formatT4TotalLine(row.expectedTotalMean ?? row.totalMean);
 }
 
-function modelTotal(row: NflFairLineRow): number | null {
-  return row.modelTotal ?? keiTotal(row);
+function fairMlText(row: NflFairLineRow): string {
+  const formatted = t4Strings(row);
+  if (formatted) return formatted.fairMl;
+  if (row.fairMlEven) return "Even / Even";
+  return `H ${formatT4AmericanOdds(row.fairHomeMl)} / A ${formatT4AmericanOdds(row.fairAwayMl)}`;
+}
+
+function winProbText(row: NflFairLineRow): string {
+  const formatted = t4Strings(row);
+  if (formatted) return formatted.winTieAway;
+  return "—";
+}
+
+function marketSpreadText(row: NflFairLineRow): string {
+  const formatted = t4Strings(row);
+  if (formatted) return formatMarketSpreadWithConsensus(formatted);
+  return "—";
+}
+
+function marketTotalText(row: NflFairLineRow): string {
+  const formatted = t4Strings(row);
+  if (formatted) return formatMarketTotalWithConsensus(formatted);
+  return row.marketJoined ? formatT4TotalLine(row.marketTotal) : "—";
 }
 
 /**
@@ -351,41 +379,51 @@ export default function NflFairLinesClient({
                   ) : null}
                   <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                     <div>
-                      <div className="text-kos-text/50">Model spread</div>
+                      <div className="text-kos-text/50">Expected margin</div>
                       <div className="mt-0.5 text-kos-text/80">
-                        {formatSpread(modelSpread(row))}
+                        {t4Strings(row)?.expectedMarginMean ?? "—"}
                       </div>
                     </div>
                     <div>
-                      <div className="text-kos-gold/70">KEI spread</div>
+                      <div className="text-kos-gold/70">Fair spread</div>
                       <div className="mt-0.5 font-semibold text-kos-gold">
-                        {formatSpread(keiSpread(row))}
+                        {fairSpreadText(row)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-kos-text/50">Model total</div>
+                      <div className="text-kos-text/50">Expected total</div>
                       <div className="mt-0.5 text-kos-text/80">
-                        {formatTotal(modelTotal(row))}
+                        {t4Strings(row)?.expectedTotalMean ?? "—"}
                       </div>
                     </div>
                     <div>
-                      <div className="text-kos-gold/70">KEI total</div>
+                      <div className="text-kos-gold/70">Fair total</div>
                       <div className="mt-0.5 font-semibold text-kos-gold">
-                        {formatTotal(keiTotal(row))}
+                        {fairTotalText(row)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-kos-text/50">Fair ML</div>
+                      <div className="text-kos-text/50">{T4_FAIR_ML_LABEL}</div>
                       <div className="mt-0.5 text-kos-text/80">
-                        H {formatAmericanOdds(row.fairHomeMl)} / A{" "}
-                        {formatAmericanOdds(row.fairAwayMl)}
+                        {fairMlText(row)}
                       </div>
                     </div>
                     <div>
                       <div className="text-kos-text/50">Win probs</div>
                       <div className="mt-0.5 text-kos-text/80">
-                        {formatWinProb(row.homeWinProb)} /{" "}
-                        {formatWinProb(row.awayWinProb)}
+                        {winProbText(row)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-kos-text/50">Market spread</div>
+                      <div className="mt-0.5 text-kos-text/80">
+                        {marketSpreadText(row)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-kos-text/50">Market total</div>
+                      <div className="mt-0.5 text-kos-text/80">
+                        {marketTotalText(row)}
                       </div>
                     </div>
                   </div>
@@ -398,15 +436,15 @@ export default function NflFairLinesClient({
                   <tr className="border-b border-white/10">
                     <th className="px-3 py-2 font-semibold">Matchup</th>
                     <th className="px-3 py-2 font-semibold">Kickoff</th>
-                    <th className="px-3 py-2 font-semibold">Model spread</th>
+                    <th className="px-3 py-2 font-semibold">Expected margin</th>
                     <th className="px-3 py-2 font-semibold text-kos-gold/80">
-                      KEI spread
+                      Fair spread
                     </th>
-                    <th className="px-3 py-2 font-semibold">Model total</th>
+                    <th className="px-3 py-2 font-semibold">Expected total</th>
                     <th className="px-3 py-2 font-semibold text-kos-gold/80">
-                      KEI total
+                      Fair total
                     </th>
-                    <th className="px-3 py-2 font-semibold">Fair ML</th>
+                    <th className="px-3 py-2 font-semibold">{T4_FAIR_ML_LABEL}</th>
                     <th className="px-3 py-2 font-semibold">Win probs</th>
                     <th className="px-3 py-2 font-semibold">Market ML</th>
                     <th className="px-3 py-2 font-semibold">Market total</th>
@@ -459,34 +497,27 @@ function FairLineRow({ row }: { row: NflFairLineRow }) {
         {formatKickoff(row.startTime)}
       </td>
       <td className="px-3 py-3 text-kos-text/80">
-        {formatSpread(modelSpread(row))}
+        {t4Strings(row)?.expectedMarginMean ?? "—"}
       </td>
       <td className="px-3 py-3 font-semibold text-kos-gold">
-        {formatSpread(keiSpread(row))}
+        {fairSpreadText(row)}
       </td>
       <td className="px-3 py-3 text-kos-text/80">
-        {formatTotal(modelTotal(row))}
+        {t4Strings(row)?.expectedTotalMean ?? "—"}
       </td>
       <td className="px-3 py-3 font-semibold text-kos-gold">
-        {formatTotal(keiTotal(row))}
+        {fairTotalText(row)}
       </td>
       <td className="px-3 py-3 text-kos-text/90">
-        <div>
-          H {formatAmericanOdds(row.fairHomeMl)} / A{" "}
-          {formatAmericanOdds(row.fairAwayMl)}
-        </div>
+        <div>{fairMlText(row)}</div>
       </td>
-      <td className="px-3 py-3 text-kos-text/80">
-        {formatWinProb(row.homeWinProb)} / {formatWinProb(row.awayWinProb)}
-      </td>
+      <td className="px-3 py-3 text-kos-text/80">{winProbText(row)}</td>
       <td className="px-3 py-3 text-kos-text/70">
         {row.marketJoined
-          ? `${formatAmericanOdds(row.marketHomeMl)} / ${formatAmericanOdds(row.marketAwayMl)}`
+          ? `${formatT4AmericanOdds(row.marketHomeMl)} / ${formatT4AmericanOdds(row.marketAwayMl)}`
           : "—"}
       </td>
-      <td className="px-3 py-3 text-kos-text/70">
-        {row.marketJoined ? formatTotal(row.marketTotal) : "—"}
-      </td>
+      <td className="px-3 py-3 text-kos-text/70">{marketTotalText(row)}</td>
       <td
         className={`px-3 py-3 font-semibold ${edgeToneClass(row.mlEdgeProb)}`}
       >

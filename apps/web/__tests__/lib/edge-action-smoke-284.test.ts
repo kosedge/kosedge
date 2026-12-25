@@ -113,7 +113,7 @@ describe("PR #284 smoke — Edge Action vs Current", () => {
     const spread = rows.find((r) => r.market === "Spread")!;
     const total = rows.find((r) => r.market === "Total")!;
     expect(spread.open).toBeUndefined();
-    expect(spread.best).toBe("+3.5");
+    expect(spread.best).toBe("-3.5");
     expect((spread as any).decisionMarketLine).toBe(-3.5);
     expect((spread as any).edgeMagnitude).toBeCloseTo(0.7, 1);
     expect((spread as any).actionLabel).toBe("PASS");
@@ -159,9 +159,9 @@ describe("PR #284 smoke — Edge Action vs Current", () => {
     );
     const spread = rows.find((r) => r.market === "Spread")!;
     const total = rows.find((r) => r.market === "Total")!;
-    expect(spread.open).toBe("+7.5");
+    expect(spread.open).toBe("-7.5");
     expect(total.open).toBe("40.5");
-    expect(spread.best).toBe("+7.5");
+    expect(spread.best).toBe("-7.5");
     // Open from snapshot; Current may match when line unchanged — not invented open.
     expect((spread as any).decisionMarketLine).toBe(-7.5);
     expect((spread as any).edgeMagnitude).toBeCloseTo(0.6, 1);
@@ -205,7 +205,7 @@ describe("PR #284 smoke — Edge Action vs Current", () => {
     );
     const spread = rows.find((r) => r.market === "Spread")!;
     const total = rows.find((r) => r.market === "Total")!;
-    expect(spread.open).toBe("-1.5");
+    expect(spread.open).toBe("+1.5");
     expect((spread as any).decisionMarketLine).toBe(-1.5);
     expect((spread as any).edgeMagnitude).not.toBe(0);
     expect((total as any).decisionMarketLine).toBe(44);
@@ -246,7 +246,7 @@ describe("PR #284 smoke — Edge Action vs Current", () => {
     const total = rows.find((r) => r.market === "Total")!;
     expect(spread.open).toBeUndefined();
     expect(total.open).toBeUndefined();
-    expect(spread.best).toBe("+2.5");
+    expect(spread.best).toBe("-2.5");
     expect((spread as any).edgeMagnitude).not.toBe(0);
     expect(spread.open).not.toBe(spread.best);
   });
