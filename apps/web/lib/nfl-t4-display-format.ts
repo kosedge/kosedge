@@ -257,10 +257,15 @@ export function formatTotalOutcomes(displayPct: {
   return `over ${formatPctTenths(displayPct.over)} / push ${formatPctTenths(displayPct.push)} / under ${formatPctTenths(displayPct.under)}`;
 }
 
-export function consensusLabel(meta: {
-  is_consensus?: boolean;
-  is_quarter_point_consensus?: boolean;
-} | null | undefined): string | null {
+export function consensusLabel(
+  meta:
+    | {
+        is_consensus?: boolean;
+        is_quarter_point_consensus?: boolean;
+      }
+    | null
+    | undefined,
+): string | null {
   if (!meta) return null;
   if (meta.is_consensus || meta.is_quarter_point_consensus) {
     return T4_CONSENSUS_LABEL;
@@ -335,7 +340,9 @@ function meanLabel(value: number, kind: "margin" | "total"): string {
 /**
  * One formatted-string set for both the NFL card and the Edge Board (R-D4).
  */
-export function formatT4Display(contract: T4DisplayContract): T4FormattedStrings {
+export function formatT4Display(
+  contract: T4DisplayContract,
+): T4FormattedStrings {
   const mlPct =
     contract.moneyline_probs_display_pct ??
     displayPctMoneyline(contract.moneyline_probs);
@@ -491,9 +498,7 @@ function bool(value: unknown): boolean {
 }
 
 /** Parse API snake_case or camelCase display_contract without mixing sources. */
-export function parseT4DisplayContract(
-  raw: unknown,
-): T4DisplayContract | null {
+export function parseT4DisplayContract(raw: unknown): T4DisplayContract | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
   const fairSpread = num(o.fair_home_spread ?? o.fairHomeSpread);
@@ -547,7 +552,8 @@ export function parseT4DisplayContract(
     return null;
   }
   return {
-    contract_version: str(o.contract_version ?? o.contractVersion) ?? T4_CONTRACT_VERSION,
+    contract_version:
+      str(o.contract_version ?? o.contractVersion) ?? T4_CONTRACT_VERSION,
     joint_distribution_version:
       str(o.joint_distribution_version ?? o.jointDistributionVersion) ??
       T4_JOINT_DISTRIBUTION_VERSION,
@@ -581,19 +587,23 @@ export function parseT4DisplayContract(
     market_spread: {
       home_line: num(marketSpread?.home_line ?? marketSpread?.homeLine),
       source: str(marketSpread?.source),
-      is_consensus: bool(marketSpread?.is_consensus ?? marketSpread?.isConsensus),
+      is_consensus: bool(
+        marketSpread?.is_consensus ?? marketSpread?.isConsensus,
+      ),
       is_quarter_point_consensus: bool(
         marketSpread?.is_quarter_point_consensus ??
           marketSpread?.isQuarterPointConsensus,
       ),
-      line_status: str(marketSpread?.line_status ?? marketSpread?.lineStatus) ?? undefined,
+      line_status:
+        str(marketSpread?.line_status ?? marketSpread?.lineStatus) ?? undefined,
     },
     spread_outcome_probs: {
       home_cover: num(spreadOut?.home_cover ?? spreadOut?.homeCover),
       push: num(spreadOut?.push),
       away_cover: num(spreadOut?.away_cover ?? spreadOut?.awayCover),
       line_status:
-        str(spreadOut?.line_status ?? spreadOut?.lineStatus) ?? "no_stated_line",
+        str(spreadOut?.line_status ?? spreadOut?.lineStatus) ??
+        "no_stated_line",
     },
     market_total: {
       line: num(marketTotal?.line),
@@ -603,7 +613,8 @@ export function parseT4DisplayContract(
         marketTotal?.is_quarter_point_consensus ??
           marketTotal?.isQuarterPointConsensus,
       ),
-      line_status: str(marketTotal?.line_status ?? marketTotal?.lineStatus) ?? undefined,
+      line_status:
+        str(marketTotal?.line_status ?? marketTotal?.lineStatus) ?? undefined,
     },
     total_outcome_probs: {
       over: num(totalOut?.over),

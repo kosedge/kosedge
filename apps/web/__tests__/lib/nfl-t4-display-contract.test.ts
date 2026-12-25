@@ -372,9 +372,9 @@ describe("T4 display contract formatter", () => {
   it("T-11: Hamilton groups sum to 100.0% and are deterministic", () => {
     for (const c of Object.values(contracts)) {
       const ml = displayPctMoneyline(c.moneyline_probs);
-      expect(
-        Number((ml.home_win + ml.tie + ml.away_win).toFixed(10)),
-      ).toBe(100);
+      expect(Number((ml.home_win + ml.tie + ml.away_win).toFixed(10))).toBe(
+        100,
+      );
       const formatted = formatT4Display(c);
       const again = formatT4Display(c);
       expect(formatted.winTieAway).toBe(again.winTieAway);

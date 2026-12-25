@@ -483,8 +483,7 @@ export function normalizeFairLine(
   });
   const oddsKickoff = toIsoOrNull(raw.start_time);
   const contract =
-    parseT4DisplayContract(raw.display_contract) ??
-    parseT4DisplayContract(raw);
+    parseT4DisplayContract(raw.display_contract) ?? parseT4DisplayContract(raw);
   return {
     gameId: String(raw.game_id ?? ""),
     season: toNumber(raw.season),
@@ -508,9 +507,7 @@ export function normalizeFairLine(
     spreadHome: contract
       ? contract.fair_home_spread
       : toNumberOrNull(raw.spread_home),
-    totalMean: contract
-      ? contract.fair_total
-      : toNumberOrNull(raw.total_mean),
+    totalMean: contract ? contract.fair_total : toNumberOrNull(raw.total_mean),
     fairHomeMl: contract
       ? contract.fair_moneyline.home
       : toNumberOrNull(raw.fair_home_ml),
@@ -644,9 +641,7 @@ export function normalizeFairLine(
       : typeof raw.fair_ml_label === "string"
         ? raw.fair_ml_label
         : null,
-    neutralSite: contract
-      ? contract.neutral_site
-      : Boolean(raw.neutral_site),
+    neutralSite: contract ? contract.neutral_site : Boolean(raw.neutral_site),
   };
 }
 

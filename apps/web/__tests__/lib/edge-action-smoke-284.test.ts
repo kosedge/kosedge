@@ -9,9 +9,7 @@ import {
 } from "@/lib/nfl-edge-board-from-fair-lines";
 import type { NflFairLineRow } from "@/lib/nfl-fair-lines";
 
-function baseLine(
-  overrides: Partial<NflFairLineRow>,
-): NflFairLineRow {
+function baseLine(overrides: Partial<NflFairLineRow>): NflFairLineRow {
   return {
     gameId: "g1",
     season: 2026,

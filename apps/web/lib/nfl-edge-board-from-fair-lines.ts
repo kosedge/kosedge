@@ -1013,8 +1013,7 @@ export function overlayOddsOntoFairLineRows(
       // Paint home-team sign on this board (R-E1).
       if (overlayKind === "spread") {
         const home = parseAwaySpreadLabelToHome(String(odds.best));
-        tgt.best =
-          home != null ? formatT4SpreadLine(home) : String(odds.best);
+        tgt.best = home != null ? formatT4SpreadLine(home) : String(odds.best);
       } else {
         const totalN = toFiniteNumber(odds.best);
         tgt.best = totalN != null ? formatT4TotalLine(totalN) : odds.best;

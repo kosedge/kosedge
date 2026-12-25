@@ -444,7 +444,9 @@ export default function NflFairLinesClient({
                     <th className="px-3 py-2 font-semibold text-kos-gold/80">
                       Fair total
                     </th>
-                    <th className="px-3 py-2 font-semibold">{T4_FAIR_ML_LABEL}</th>
+                    <th className="px-3 py-2 font-semibold">
+                      {T4_FAIR_ML_LABEL}
+                    </th>
                     <th className="px-3 py-2 font-semibold">Win probs</th>
                     <th className="px-3 py-2 font-semibold">Market ML</th>
                     <th className="px-3 py-2 font-semibold">Market total</th>
