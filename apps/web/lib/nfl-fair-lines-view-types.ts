@@ -1,5 +1,7 @@
 /** Client-safe KEI / fair-lines row shapes (no server-only). */
 
+import type { T4DisplayContract } from "@/lib/nfl-t4-display-format";
+
 export type NflKeiRepriceFactor = {
   factor: string;
   applied: boolean;
@@ -48,6 +50,18 @@ export type NflFairLineRow = {
   marketJoined: boolean;
   mlEdgeProb: number | null;
   keiReprice: NflKeiRepriceLog | null;
+  displayContract?: T4DisplayContract | null;
+  contractVersion?: string | null;
+  jointDistributionVersion?: string | null;
+  jointTableSha256?: string | null;
+  fairHomeSpread?: number | null;
+  expectedMarginMean?: number | null;
+  expectedTotalMean?: number | null;
+  tieProb?: number | null;
+  fairMlEven?: boolean;
+  fairMlLabel?: string | null;
+  neutralSite?: boolean | null;
+  venueStatus?: "neutral" | "home" | "unknown" | null;
 };
 
 export type NflFairLinesResponse = {

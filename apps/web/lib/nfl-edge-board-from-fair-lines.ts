@@ -33,14 +33,15 @@ import {
   sanitizeMarketCaptureIso,
 } from "@/lib/market-asof-stamp";
 import { scrubActionEdgeMagnitude } from "@/lib/edge-board-customer-truth";
+import {
+  formatMarketSpreadWithConsensus,
+  formatMarketTotalWithConsensus,
+  formatT4Display,
+  formatT4SpreadLine,
+  formatT4TotalLine,
+} from "@/lib/nfl-t4-display-format";
 
 const ET = "America/New_York";
-
-function formatSigned(point: number): string {
-  const rounded = Math.round(point * 10) / 10;
-  if (Object.is(rounded, -0) || rounded === 0) return "+0";
-  return rounded > 0 ? `+${rounded}` : String(rounded);
-}
 
 function formatKickoffParts(iso: string | null): {
   time?: string;
@@ -114,11 +115,6 @@ export function nflEdgeBoardMatchKeys(game: string): string[] {
   return [...new Set(keys)];
 }
 
-/** Away-spread convention (matches Odds API edge-board rows). */
-function awaySpreadFromHome(homeSpread: number): string {
-  return formatSigned(-homeSpread);
-}
-
 function formatJuice(price: number | null | undefined): string | undefined {
   if (price == null || !Number.isFinite(price)) return undefined;
   const n = Math.round(price);
@@ -158,6 +154,19 @@ export function parseAwaySpreadLabelToHome(
   return n == null ? null : -n;
 }
 
+/** Parse a home-team-sign spread label already painted on this board (R-E1). */
+export function parseHomeSpreadLabel(
+  label: string | null | undefined,
+): number | null {
+  if (label == null) return null;
+  const raw = String(label)
+    .trim()
+    .replace(/\s+consensus$/i, "");
+  if (!raw || raw === "—") return null;
+  if (raw === "PK" || raw === "pk") return 0;
+  return toFiniteNumber(raw);
+}
+
 /** Parse total label ("44.5" / "o44.5") → points. */
 export function parseTotalLabel(
   label: string | null | undefined,
@@ -170,11 +179,7 @@ export function parseTotalLabel(
 }
 
 function parseKeiHomeSpread(label: string | null | undefined): number | null {
-  if (label == null) return null;
-  const raw = String(label).trim();
-  if (!raw || raw === "—") return null;
-  const n = parseFloat(raw.replace(/[^+\-\d.]/g, ""));
-  return Number.isFinite(n) ? n : null;
+  return parseHomeSpreadLabel(label);
 }
 
 function rowDecisionMarketLine(row: EdgeBoardRow | undefined): number | null {
@@ -257,7 +262,7 @@ export function syncEdgeBoardActionsWithCurrent(
           ?.marketSpreadHome,
       ).value ??
       sanitizeNflSpread(
-        parseAwaySpreadLabelToHome(
+        parseHomeSpreadLabel(
           typeof spreadRow?.best === "string" ? spreadRow.best : undefined,
         ),
       ).value;
@@ -297,7 +302,7 @@ export function syncEdgeBoardActionsWithCurrent(
       marketTotal: currentTotal,
       homeAbbr,
       awayAbbr,
-      openingSpreadHome: parseAwaySpreadLabelToHome(
+      openingSpreadHome: parseHomeSpreadLabel(
         typeof spreadRow?.open === "string" ? spreadRow.open : undefined,
       ),
       openingTotal: parseTotalLabel(
@@ -489,22 +494,35 @@ export function fairLinesToEdgeBoardRows(
       line.gameId ||
       `${line.awayAbbr}-${line.homeAbbr}-${commenceTime ?? "tba"}`;
 
-    const handicapSpread = line.handicapSpreadHome ?? line.spreadHome;
-    const handicapTotal = line.handicapTotal ?? line.totalMean;
-    const keiHome =
-      handicapSpread != null ? formatSigned(handicapSpread) : undefined;
-    const keiTotal =
-      handicapTotal != null
-        ? String(Math.round(handicapTotal * 10) / 10)
+    const handicapSpread = line.displayContract
+      ? line.displayContract.fair_home_spread
+      : (line.handicapSpreadHome ?? line.spreadHome);
+    const handicapTotal = line.displayContract
+      ? line.displayContract.fair_total
+      : (line.handicapTotal ?? line.totalMean);
+    const t4Formatted = line.displayContract
+      ? formatT4Display(line.displayContract)
+      : null;
+    const keiHome = t4Formatted
+      ? t4Formatted.fairSpread
+      : handicapSpread != null
+        ? formatT4SpreadLine(handicapSpread)
         : undefined;
-    // Research Model (pre-blend) — attached for honesty; Edge Board tags use kei.
-    const modelKeiHome =
-      line.modelSpreadHome != null
-        ? formatSigned(line.modelSpreadHome)
+    const keiTotal = t4Formatted
+      ? t4Formatted.fairTotal
+      : handicapTotal != null
+        ? formatT4TotalLine(handicapTotal)
         : undefined;
-    const modelKeiTotal =
-      line.modelTotal != null
-        ? String(Math.round(line.modelTotal * 10) / 10)
+    // Research Model — identity with the T4 joint when the contract is present.
+    const modelKeiHome = t4Formatted
+      ? t4Formatted.fairSpread
+      : line.modelSpreadHome != null
+        ? formatT4SpreadLine(line.modelSpreadHome)
+        : undefined;
+    const modelKeiTotal = t4Formatted
+      ? t4Formatted.fairTotal
+      : line.modelTotal != null
+        ? formatT4TotalLine(line.modelTotal)
         : undefined;
     // Current = latest consensus / best-of-books (moves with odds refresh).
     // Only paint book-shaped numbers; AVG tenths become honest —.
@@ -516,15 +534,19 @@ export function fairLinesToEdgeBoardRows(
     const sanitizedBestTotal = sanitizeNflTotal(line.bestTotal).value;
     const sanitizedMarketTotal = sanitizeNflTotal(line.marketTotal).value;
     const paintedTotal = sanitizedBestTotal ?? sanitizedMarketTotal;
-    const marketAwaySpread =
-      paintedSpreadHome != null
-        ? awaySpreadFromHome(paintedSpreadHome)
+    // Home-team spread sign on both model and market (R-E1). 2-dp so
+    // quarter-point consensus lines survive (R-E2). Consensus labeled (R-E3).
+    const marketHomeSpread = t4Formatted
+      ? formatMarketSpreadWithConsensus(t4Formatted)
+      : paintedSpreadHome != null
+        ? formatT4SpreadLine(paintedSpreadHome)
         : undefined;
-    const marketTotal =
-      paintedTotal != null
-        ? String(Math.round(paintedTotal * 10) / 10)
+    const marketTotal = t4Formatted
+      ? formatMarketTotalWithConsensus(t4Formatted)
+      : paintedTotal != null
+        ? formatT4TotalLine(paintedTotal)
         : undefined;
-    const bestAwaySpread = marketAwaySpread;
+    const bestHomeSpread = marketHomeSpread;
     const bestTotal = marketTotal;
     const bestSpreadBook =
       sanitizedBestSpread != null
@@ -535,14 +557,13 @@ export function fairLinesToEdgeBoardRows(
         ? (line.bestTotalBook ?? undefined)
         : undefined;
     // Open = first-captured / official open only. Never invent open = current.
-    const openAwaySpread =
+    // Home-team sign, up to 2 decimals (R-E1 / R-E2).
+    const openHomeSpread =
       line.openSpreadHome != null
-        ? awaySpreadFromHome(line.openSpreadHome)
+        ? formatT4SpreadLine(line.openSpreadHome)
         : undefined;
     const openTotal =
-      line.openTotal != null
-        ? String(Math.round(line.openTotal * 10) / 10)
-        : undefined;
+      line.openTotal != null ? formatT4TotalLine(line.openTotal) : undefined;
     const linesAsOf = resolveEdgeBoardLinesAsOf({
       oddsCapturedAt: line.oddsCapturedAt,
       oddsAsOf,
@@ -682,14 +703,14 @@ export function fairLinesToEdgeBoardRows(
       commenceTime,
       market: "Spread",
       // Open immutable once set from first capture; Current in `best`.
-      open: openAwaySpread,
-      best: bestAwaySpread ?? marketAwaySpread,
+      open: openHomeSpread,
+      best: bestHomeSpread ?? marketHomeSpread,
       book:
         bestSpreadBook ??
-        (bestAwaySpread || marketAwaySpread ? "market" : undefined),
+        (bestHomeSpread || marketHomeSpread ? "market" : undefined),
       bookKey:
         bestSpreadBook ??
-        (bestAwaySpread || marketAwaySpread ? "market" : undefined),
+        (bestHomeSpread || marketHomeSpread ? "market" : undefined),
       openJuice: undefined,
       openJuiceHome: undefined,
       bestJuice: formatJuice(line.bestSpreadAwayJuice),
@@ -988,7 +1009,15 @@ export function overlayOddsOntoFairLineRows(
       odds.best &&
       isPlausibleNflCurrentDisplay(String(odds.best), overlayKind)
     ) {
-      tgt.best = odds.best;
+      // Odds API edge-board rows historically use away-spread labels.
+      // Paint home-team sign on this board (R-E1).
+      if (overlayKind === "spread") {
+        const home = parseAwaySpreadLabelToHome(String(odds.best));
+        tgt.best = home != null ? formatT4SpreadLine(home) : String(odds.best);
+      } else {
+        const totalN = toFiniteNumber(odds.best);
+        tgt.best = totalN != null ? formatT4TotalLine(totalN) : odds.best;
+      }
       if (odds.book) tgt.book = odds.book;
       if (src.bookKey) tgt.bookKey = src.bookKey;
       if (src.bestJuice) tgt.bestJuice = src.bestJuice;
@@ -1001,7 +1030,13 @@ export function overlayOddsOntoFairLineRows(
     }
     // Fill Open only when missing AND the odds row marks a true immutable open.
     if (!tgt.open && src.openIsImmutable && odds.open) {
-      tgt.open = odds.open;
+      tgt.open =
+        overlayKind === "spread"
+          ? (() => {
+              const home = parseAwaySpreadLabelToHome(String(odds.open));
+              return home != null ? formatT4SpreadLine(home) : odds.open;
+            })()
+          : odds.open;
       if (src.openJuice) tgt.openJuice = src.openJuice;
       if (src.openJuiceHome) tgt.openJuiceHome = src.openJuiceHome;
     }
