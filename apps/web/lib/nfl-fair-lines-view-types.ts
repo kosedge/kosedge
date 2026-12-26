@@ -60,7 +60,8 @@ export type NflFairLineRow = {
   tieProb?: number | null;
   fairMlEven?: boolean;
   fairMlLabel?: string | null;
-  neutralSite?: boolean;
+  neutralSite?: boolean | null;
+  venueStatus?: "neutral" | "home" | "unknown" | null;
 };
 
 export type NflFairLinesResponse = {

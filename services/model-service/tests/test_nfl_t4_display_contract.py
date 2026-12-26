@@ -14,6 +14,9 @@ from src.services.nfl_t4_display_contract import (
     FAIR_SPREAD_DEFINITION,
     FAIR_TOTAL_DEFINITION,
     JOINT_DISTRIBUTION_VERSION,
+    VENUE_HOME,
+    VENUE_NEUTRAL,
+    VENUE_UNKNOWN,
     apply_display_contract_to_fair_line,
     build_display_contract,
     build_r1_joint,
@@ -23,6 +26,9 @@ from src.services.nfl_t4_display_contract import (
     is_quarter_point,
     joint_table_sha256,
     lower_median_margin,
+    match_unique_odds_event,
+    resolve_venue_status,
+    split_book_keys,
 )
 
 REPO = Path(__file__).resolve().parents[3]
@@ -135,11 +141,11 @@ def contracts(eligible_rows: list[dict]) -> dict[str, dict]:
             away_team=row["away_team"],
             margin_mu=float(row["margin_mu"]),
             total_mu=float(row["total_mu"]),
-            neutral_site=_b(row["neutral_site"]),
+            location=row.get("location"),
             stated_spread=stated_spread,
             stated_total=stated_total,
-            spread_is_consensus=stated_spread is not None,
-            total_is_consensus=stated_total is not None,
+            spread_book_keys=split_book_keys(row.get("spreads_PTV_books")),
+            total_book_keys=split_book_keys(row.get("totals_PTV_books")),
         )
     return out
 
@@ -219,8 +225,8 @@ def test_t05_ind_nyg_plus_102() -> None:
         total_mu=float(row["total_mu"]),
         stated_spread=_f(row["spreads_PTV_line"]),
         stated_total=_f(row["totals_PTV_line"]),
-        spread_is_consensus=True,
-        total_is_consensus=True,
+        spread_book_keys=split_book_keys(row.get("spreads_PTV_books")),
+        total_book_keys=split_book_keys(row.get("totals_PTV_books")),
     )
     assert c["fair_home_spread"] == pytest.approx(1.0, abs=1e-12)
     assert c["moneyline_probs_no_tie"]["home"] == pytest.approx(0.494590, abs=1e-6)
@@ -326,6 +332,10 @@ def test_t10_home_team_sign_including_neutral(contracts: dict[str, dict]) -> Non
         assert c["spread_sign_convention"] == "home_team"
         if gid in NEUTRAL:
             assert c["neutral_site"] is True
+            assert c["venue_status"] == VENUE_NEUTRAL
+        else:
+            assert c["neutral_site"] is False
+            assert c["venue_status"] == VENUE_HOME
 
 
 def test_t11_hamilton_groups_sum_to_100(contracts: dict[str, dict]) -> None:
@@ -439,3 +449,210 @@ def test_joint_sha_stable() -> None:
     b = build_r1_joint(-0.177640, 44.139380)
     assert joint_table_sha256(a) == joint_table_sha256(b)
     assert abs(sum(a.values()) - 1.0) <= 1e-12
+
+
+def test_d1_single_book_not_consensus(contracts: dict[str, dict]) -> None:
+    for gid in ("2024_06_CIN_NYG", "2024_17_IND_NYG"):
+        spread = contracts[gid]["market_spread"]
+        assert spread["source"] == "book"
+        assert spread["is_consensus"] is False
+        assert spread["book"] == "draftkings"
+        assert spread["book_display"] == "DraftKings"
+        assert spread["n_books"] == 1
+        total = contracts[gid]["market_total"]
+        if total["line"] is not None and total["n_books"] == 1:
+            assert total["source"] == "book"
+            assert total["is_consensus"] is False
+            assert total["book_display"] == "DraftKings"
+    for gid in ("2024_18_BUF_NE", "2024_06_JAX_CHI", "2024_18_CAR_ATL"):
+        spread = contracts[gid]["market_spread"]
+        assert spread["source"] == "market_consensus"
+        assert spread["is_consensus"] is True
+        assert spread["book"] is None
+        assert spread["n_books"] == 2
+
+
+def test_d2_venue_neutral_home_unknown() -> None:
+    rows = {r["game_id"]: r for r in load_rows()}
+    for gid in NEUTRAL:
+        row = rows[gid]
+        c = build_display_contract(
+            game_id=gid,
+            home_team=row["home_team"],
+            away_team=row["away_team"],
+            margin_mu=float(row["margin_mu"]),
+            total_mu=float(row["total_mu"]),
+            location=row.get("location"),
+        )
+        assert c["neutral_site"] is True
+        assert c["venue_status"] == VENUE_NEUTRAL
+
+    home = build_display_contract(
+        game_id="2024_18_BUF_NE",
+        home_team="NE",
+        away_team="BUF",
+        margin_mu=float(rows["2024_18_BUF_NE"]["margin_mu"]),
+        total_mu=float(rows["2024_18_BUF_NE"]["total_mu"]),
+        location="Home",
+        stated_spread=-3.0,
+    )
+    assert home["neutral_site"] is False
+    assert home["venue_status"] == VENUE_HOME
+
+    unknown = build_display_contract(
+        game_id="synthetic_unknown_venue",
+        home_team="NE",
+        away_team="BUF",
+        margin_mu=float(rows["2024_18_BUF_NE"]["margin_mu"]),
+        total_mu=float(rows["2024_18_BUF_NE"]["total_mu"]),
+    )
+    assert unknown["neutral_site"] is None
+    assert unknown["venue_status"] == VENUE_UNKNOWN
+    flag, status = resolve_venue_status()
+    assert flag is None
+    assert status == VENUE_UNKNOWN
+    applied = apply_display_contract_to_fair_line({}, unknown)
+    assert applied["neutral_site"] is None
+    assert applied["venue_status"] == VENUE_UNKNOWN
+
+
+REMATCH_2024 = (
+    ("2024_08_MIN_LA", 8, "LA", "MIN", -3.5, 47.5, "2024-10-24T17:00:00Z"),
+    ("2024_11_WAS_PHI", 11, "PHI", "WAS", -3.0, 49.0, "2024-11-14T21:15:00Z"),
+    ("2024_16_HOU_KC", 16, "KC", "HOU", -4.5, 43.0, "2024-12-21T21:30:00Z"),
+    ("2024_16_PIT_BAL", 16, "BAL", "PIT", -6.5, 44.5, "2024-12-21T01:00:00Z"),
+)
+
+REMATCH_MATES = {
+    "2024_08_MIN_LA": ("2024_19_MIN_LA", 19, "2025-01-13T20:00:00Z"),
+    "2024_11_WAS_PHI": ("2024_21_WAS_PHI", 21, "2025-01-26T18:30:00Z"),
+    "2024_16_HOU_KC": ("2024_20_HOU_KC", 20, "2025-01-18T21:30:00Z"),
+    "2024_16_PIT_BAL": ("2024_19_PIT_BAL", 19, "2025-01-11T21:30:00Z"),
+}
+
+
+def _odds_event(
+    *,
+    event_id: str,
+    home: str,
+    away: str,
+    week: int,
+    spread: float,
+    total: float,
+    commence: str,
+    season: int = 2024,
+) -> dict:
+    return {
+        "event_id": event_id,
+        "id": event_id,
+        "home_abbr": home,
+        "away_abbr": away,
+        "week": week,
+        "season": season,
+        "commence_time": commence,
+        "market_spread_home": spread,
+        "market_total": total,
+    }
+
+
+def test_d3_rematch_meetings_keep_own_odds() -> None:
+    feed = []
+    for gid, week, home, away, spread, total, commence in REMATCH_2024:
+        mate_id, mate_week, mate_commence = REMATCH_MATES[gid]
+        feed.append(
+            _odds_event(
+                event_id=gid,
+                home=home,
+                away=away,
+                week=week,
+                spread=spread,
+                total=total,
+                commence=commence,
+            )
+        )
+        feed.append(
+            _odds_event(
+                event_id=mate_id,
+                home=home,
+                away=away,
+                week=mate_week,
+                spread=spread + 7.0,
+                total=total + 5.0,
+                commence=mate_commence,
+            )
+        )
+
+    for gid, week, home, away, spread, total, commence in REMATCH_2024:
+        hit = match_unique_odds_event(
+            feed,
+            game_id=gid,
+            home_abbr=home,
+            away_abbr=away,
+            week=week,
+            season=2024,
+            start_time=commence,
+        )
+        assert hit is not None, gid
+        assert hit["event_id"] == gid
+        assert hit["market_spread_home"] == spread
+        assert hit["market_total"] == total
+
+        by_week = match_unique_odds_event(
+            [{k: v for k, v in e.items() if k not in {"event_id", "id"}} for e in feed],
+            game_id="",
+            home_abbr=home,
+            away_abbr=away,
+            week=week,
+            season=2024,
+        )
+        assert by_week is not None, gid
+        assert by_week["week"] == week
+        assert by_week["market_spread_home"] == spread
+
+        by_time = match_unique_odds_event(
+            [
+                {k: v for k, v in e.items() if k not in {"event_id", "id", "week", "season"}}
+                for e in feed
+            ],
+            game_id="",
+            home_abbr=home,
+            away_abbr=away,
+            start_time=commence,
+        )
+        assert by_time is not None, gid
+        assert by_time["market_spread_home"] == spread
+
+
+def test_d3_ambiguous_team_pair_fails_closed() -> None:
+    home, away = "LA", "MIN"
+    feed = [
+        {
+            "home_abbr": home,
+            "away_abbr": away,
+            "market_spread_home": -3.5,
+            "market_total": 47.5,
+        },
+        {
+            "home_abbr": home,
+            "away_abbr": away,
+            "market_spread_home": -10.5,
+            "market_total": 52.0,
+        },
+    ]
+    hit = match_unique_odds_event(
+        feed,
+        game_id="2024_08_MIN_LA",
+        home_abbr=home,
+        away_abbr=away,
+        week=8,
+        season=2024,
+    )
+    assert hit is None
+    unique = match_unique_odds_event(
+        feed[:1],
+        game_id="2024_08_MIN_LA",
+        home_abbr=home,
+        away_abbr=away,
+    )
+    assert unique is not None
+    assert unique["market_spread_home"] == -3.5

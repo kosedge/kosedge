@@ -6,7 +6,7 @@ Coming Soon: ON (`NFL_EDGE_BOARD_PUBLIC_ENABLED = false`, `isNflFairLinesCustome
 
 ## Python pytest — `services/model-service/tests/test_nfl_t4_display_contract.py`
 
-**16 collected / 16 passed** (plus 10 hygiene tests in `test_nfl_market_line_hygiene.py` = **26/26**).
+**20 collected / 20 passed** (T-01…T-12, T-14, plus D1/D2/D3).
 
 | ID | Result | Notes |
 | --- | --- | --- |
@@ -23,10 +23,13 @@ Coming Soon: ON (`NFL_EDGE_BOARD_PUBLIC_ENABLED = false`, `isNflFairLinesCustome
 | T-11 | PASS | Hamilton display groups sum to 100.0%; repeat-run identical. |
 | T-12 | PASS | No `nfl_simulator` / Gaussian-draw source; DISC-07 fair ML overwritten from joint, not stored −999. |
 | T-14 | PASS | Fresh 29 (`PTV <= 7d`) present as a distinct cohort with contract fields. |
+| D1 | PASS | Single-book (`2024_06_CIN_NYG`, `2024_17_IND_NYG`) `source=book`, `is_consensus=false`, DraftKings; multi-book keep consensus. |
+| D2 | PASS | Neutral / home / unknown venue states; unknown does not coerce to home/false. |
+| D3 | PASS | Four 2024 rematches match own odds by event_id / week / commence; ambiguous pair fails closed. |
 
 ## TypeScript/Vitest — `apps/web/__tests__/lib/nfl-t4-display-contract.test.ts`
 
-**10 collected / 10 passed.**
+**12 collected / 12 passed.**
 
 | ID | Result | Notes |
 | --- | --- | --- |
@@ -39,6 +42,8 @@ Coming Soon: ON (`NFL_EDGE_BOARD_PUBLIC_ENABLED = false`, `isNflFairLinesCustome
 | T-13 | PASS | Card vs Edge Board formatted strings identical on all 207. |
 | T-14 | PASS | Writes card + Edge Board HTML for fresh 29 + IND@NYG + integer-push + quarter + median pick'em. |
 | T-15 | PASS | Public NFL flags false; `/api/nfl/fair-lines` still 503-closed; page still `Coming soon`. |
+| D1 | PASS | T-14 fixtures/HTML: single-book prints DraftKings (not consensus); multi-book keep consensus. |
+| D2 | PASS | Renderer stamps `data-site="neutral"` / `"home"`; omits `data-site` when unknown. |
 
 ## T-16 regression
 
@@ -56,7 +61,7 @@ Coming Soon: ON (`NFL_EDGE_BOARD_PUBLIC_ENABLED = false`, `isNflFairLinesCustome
 - Fresh PTV ≤7d: `2024_18_BUF_NE`
 - Integer-line push: `2024_18_CAR_ATL`
 - Quarter-point consensus: `2024_06_JAX_CHI` (`+1.25` / `46.75 consensus`)
-- Fair ML clamp: `2024_17_IND_NYG` (`H +102 / A -102`)
-- Median pick'em: `2024_06_CIN_NYG` (`PK`, `H -101 / A +101`)
+- Fair ML clamp: `2024_17_IND_NYG` (`H +102 / A -102`, market `+2 DraftKings`)
+- Median pick'em: `2024_06_CIN_NYG` (`PK`, `H -101 / A +101`, market `+5.5 DraftKings`)
 
 Gallery: `rendered/screenshots/t4-evidence-gallery.png`

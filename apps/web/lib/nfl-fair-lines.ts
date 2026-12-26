@@ -166,7 +166,8 @@ export type NflFairLineRow = {
   tieProb?: number | null;
   fairMlEven?: boolean;
   fairMlLabel?: string | null;
-  neutralSite?: boolean;
+  neutralSite?: boolean | null;
+  venueStatus?: "neutral" | "home" | "unknown" | null;
 };
 
 export type NflFairLinesResponse = {
@@ -641,7 +642,20 @@ export function normalizeFairLine(
       : typeof raw.fair_ml_label === "string"
         ? raw.fair_ml_label
         : null,
-    neutralSite: contract ? contract.neutral_site : Boolean(raw.neutral_site),
+    neutralSite: contract
+      ? contract.neutral_site
+      : raw.neutral_site === true
+        ? true
+        : raw.neutral_site === false
+          ? false
+          : null,
+    venueStatus: contract
+      ? contract.venue_status
+      : raw.venue_status === "neutral" ||
+          raw.venue_status === "home" ||
+          raw.venue_status === "unknown"
+        ? raw.venue_status
+        : null,
   };
 }
 

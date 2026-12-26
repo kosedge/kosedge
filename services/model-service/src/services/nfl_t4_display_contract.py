@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import math
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
@@ -22,6 +23,24 @@ FAIR_ML_LABEL = "Fair ML · ties excluded"
 FAIR_SPREAD_DEFINITION = "negative_lower_median_margin"
 FAIR_TOTAL_DEFINITION = "expected_total_mean"
 SPREAD_SIGN_CONVENTION = "home_team"
+VENUE_NEUTRAL = "neutral"
+VENUE_HOME = "home"
+VENUE_UNKNOWN = "unknown"
+BOOK_DISPLAY_NAMES = {
+    "draftkings": "DraftKings",
+    "fanduel": "FanDuel",
+}
+# Authoritative 2024 DEV fixture metadata (neutral-site games).
+KNOWN_2024_DEV_NEUTRAL_GAME_IDS = frozenset(
+    {
+        "2024_06_JAX_CHI",
+        "2024_07_NE_JAX",
+        "2024_10_NYG_CAR",
+        "2024_19_MIN_LA",
+        "2024_22_KC_PHI",
+    }
+)
+ODDS_COMMENCE_WINDOW_HOURS = 18.0
 RAW_PROB_TOL = 1e-12
 MEAN_MATCH_TOL = 1e-9
 
@@ -213,23 +232,242 @@ def total_outcome_probs(joint: Joint, total_line: float) -> Dict[str, float]:
     }
 
 
+def book_display_name(slug: Optional[str]) -> Optional[str]:
+    if not slug:
+        return None
+    key = str(slug).strip().lower()
+    if not key:
+        return None
+    return BOOK_DISPLAY_NAMES.get(key, str(slug).strip())
+
+
+def split_book_keys(raw: Any) -> List[str]:
+    if raw is None:
+        return []
+    if isinstance(raw, (list, tuple)):
+        parts = [str(x) for x in raw]
+    else:
+        parts = str(raw).replace(";", ",").split(",")
+    out: List[str] = []
+    seen = set()
+    for part in parts:
+        key = part.strip().lower()
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        out.append(key)
+    return out
+
+
+def resolve_venue_status(
+    *,
+    neutral_site: Any = None,
+    location: Any = None,
+    international: Any = None,
+    game_id: Any = None,
+) -> Tuple[Optional[bool], str]:
+    """Return (neutral_site or None, venue_status).
+
+    Unknown stays unknown — never coerce missing metadata to home/false.
+    """
+    if international is True:
+        return True, VENUE_NEUTRAL
+    if isinstance(neutral_site, bool):
+        return (True, VENUE_NEUTRAL) if neutral_site else (False, VENUE_HOME)
+    loc = str(location or "").strip().lower()
+    if loc in {"neutral", "n"}:
+        return True, VENUE_NEUTRAL
+    if loc in {"home", "h"}:
+        return False, VENUE_HOME
+    gid = str(game_id or "").strip()
+    if gid in KNOWN_2024_DEV_NEUTRAL_GAME_IDS:
+        return True, VENUE_NEUTRAL
+    return None, VENUE_UNKNOWN
+
+
+def _parse_aware_dt(raw: Any) -> Optional[datetime]:
+    if raw is None:
+        return None
+    if isinstance(raw, datetime):
+        dt = raw
+    else:
+        text = str(raw).strip()
+        if not text:
+            return None
+        try:
+            dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
+def _odds_event_id(event: Mapping[str, Any]) -> str:
+    for key in ("event_id", "id", "game_id"):
+        val = event.get(key)
+        if val not in (None, ""):
+            return str(val)
+    return ""
+
+
+def match_unique_odds_event(
+    events: Sequence[Mapping[str, Any]],
+    *,
+    game_id: Optional[str] = None,
+    home_abbr: str,
+    away_abbr: str,
+    start_time: Any = None,
+    game_date: Any = None,
+    week: Any = None,
+    season: Any = None,
+    commence_window_hours: float = ODDS_COMMENCE_WINDOW_HOURS,
+) -> Optional[Dict[str, Any]]:
+    """Join one game to at most one odds event.
+
+    Identity is event_id/game_id, then (season, week, home, away), then
+    commence_time within a tight window of start_time/game_date. A bare
+    (home, away) pair is used only when it is unique in the feed. Multiple
+    hits, or no unique key, fail closed (None).
+    """
+    home = str(home_abbr or "").upper()
+    away = str(away_abbr or "").upper()
+    if not home or not away:
+        return None
+    pair = [
+        e
+        for e in events
+        if str(e.get("home_abbr") or "").upper() == home
+        and str(e.get("away_abbr") or "").upper() == away
+    ]
+    if not pair:
+        return None
+
+    gid = str(game_id or "").strip()
+    if gid:
+        id_hits = [e for e in pair if _odds_event_id(e) == gid]
+        if len(id_hits) == 1:
+            return dict(id_hits[0])
+        if len(id_hits) > 1:
+            return None
+
+    week_i: Optional[int] = None
+    season_i: Optional[int] = None
+    try:
+        if week is not None and str(week).strip() != "":
+            week_i = int(week)
+    except (TypeError, ValueError):
+        week_i = None
+    try:
+        if season is not None and str(season).strip() != "":
+            season_i = int(season)
+    except (TypeError, ValueError):
+        season_i = None
+
+    if week_i is not None:
+        week_hits: List[Mapping[str, Any]] = []
+        for event in pair:
+            raw_week = event.get("week")
+            try:
+                if raw_week is None or str(raw_week).strip() == "":
+                    continue
+                if int(raw_week) != week_i:
+                    continue
+            except (TypeError, ValueError):
+                continue
+            raw_season = event.get("season")
+            if season_i is not None and raw_season not in (None, ""):
+                try:
+                    if int(raw_season) != season_i:
+                        continue
+                except (TypeError, ValueError):
+                    continue
+            week_hits.append(event)
+        if len(week_hits) == 1:
+            return dict(week_hits[0])
+        if len(week_hits) > 1:
+            return None
+
+    start = _parse_aware_dt(start_time)
+    window = timedelta(hours=float(commence_window_hours))
+    if start is not None:
+        time_hits: List[Mapping[str, Any]] = []
+        for event in pair:
+            commence = _parse_aware_dt(
+                event.get("commence_time")
+                or event.get("commence")
+                or event.get("start_time")
+            )
+            if commence is None:
+                continue
+            if abs((commence - start).total_seconds()) <= window.total_seconds():
+                time_hits.append(event)
+        if len(time_hits) == 1:
+            return dict(time_hits[0])
+        if len(time_hits) > 1:
+            return None
+
+    gdate = None
+    if start is None and game_date is not None:
+        gdate = _parse_aware_dt(game_date)
+        if gdate is None:
+            text = str(game_date).strip()
+            if len(text) >= 10:
+                try:
+                    gdate = datetime.fromisoformat(text[:10]).replace(
+                        tzinfo=timezone.utc
+                    )
+                except ValueError:
+                    gdate = None
+    if gdate is not None:
+        date_hits: List[Mapping[str, Any]] = []
+        for event in pair:
+            commence = _parse_aware_dt(
+                event.get("commence_time")
+                or event.get("commence")
+                or event.get("start_time")
+                or event.get("game_date")
+            )
+            if commence is None:
+                continue
+            if abs((commence.date() - gdate.date()).days) <= 1:
+                date_hits.append(event)
+        if len(date_hits) == 1:
+            return dict(date_hits[0])
+        if len(date_hits) > 1:
+            return None
+
+    if len(pair) == 1:
+        return dict(pair[0])
+    return None
+
+
 def _stated_line_meta(
     line: Optional[float],
     book_lines: Optional[Sequence[Optional[float]]] = None,
     *,
+    book_keys: Optional[Sequence[Optional[str]]] = None,
     explicit_source: Optional[str] = None,
     explicit_consensus: Optional[bool] = None,
 ) -> Dict[str, Any]:
+    empty = {
+        "line": None,
+        "source": None,
+        "is_consensus": False,
+        "is_quarter_point_consensus": False,
+        "line_status": "no_stated_line",
+        "book": None,
+        "book_display": None,
+        "n_books": None,
+    }
     if line is None or not math.isfinite(float(line)):
-        return {
-            "line": None,
-            "source": None,
-            "is_consensus": False,
-            "is_quarter_point_consensus": False,
-            "line_status": "no_stated_line",
-        }
-    books = [float(x) for x in (book_lines or []) if x is not None and math.isfinite(float(x))]
-    n_books = len(books)
+        return empty
+    books = [
+        float(x) for x in (book_lines or []) if x is not None and math.isfinite(float(x))
+    ]
+    keys = split_book_keys(book_keys)
+    n_books = max(len(books), len(keys))
+    book = keys[0] if len(keys) == 1 else None
     if explicit_source is not None:
         source = explicit_source
     elif n_books > 1:
@@ -237,12 +475,13 @@ def _stated_line_meta(
     elif n_books == 1:
         source = "book"
     else:
-        source = "market_consensus"
-    is_consensus = (
-        bool(explicit_consensus)
-        if explicit_consensus is not None
-        else source == "market_consensus" or n_books > 1
-    )
+        source = "market"
+    if explicit_consensus is not None:
+        is_consensus = bool(explicit_consensus)
+    else:
+        is_consensus = source == "market_consensus" or n_books > 1
+    if is_consensus:
+        book = None
     qtr = is_quarter_point(line)
     return {
         "line": float(line),
@@ -250,6 +489,8 @@ def _stated_line_meta(
         "is_consensus": is_consensus,
         "is_quarter_point_consensus": bool(is_consensus and qtr),
         "line_status": "stated",
+        "book": book,
+        "book_display": book_display_name(book),
         "n_books": n_books if n_books else None,
     }
 
@@ -261,11 +502,15 @@ def build_display_contract(
     away_team: str,
     margin_mu: float,
     total_mu: float,
-    neutral_site: bool = False,
+    neutral_site: Optional[bool] = None,
+    location: Optional[str] = None,
+    international: Optional[bool] = None,
     stated_spread: Optional[float] = None,
     stated_total: Optional[float] = None,
     spread_book_lines: Optional[Sequence[Optional[float]]] = None,
     total_book_lines: Optional[Sequence[Optional[float]]] = None,
+    spread_book_keys: Optional[Sequence[Optional[str]]] = None,
+    total_book_keys: Optional[Sequence[Optional[str]]] = None,
     spread_source: Optional[str] = None,
     total_source: Optional[str] = None,
     spread_is_consensus: Optional[bool] = None,
@@ -293,14 +538,22 @@ def build_display_contract(
     spread_meta = _stated_line_meta(
         stated_spread,
         spread_book_lines,
+        book_keys=spread_book_keys,
         explicit_source=spread_source,
         explicit_consensus=spread_is_consensus,
     )
     total_meta = _stated_line_meta(
         stated_total,
         total_book_lines,
+        book_keys=total_book_keys,
         explicit_source=total_source,
         explicit_consensus=total_is_consensus,
+    )
+    neutral_flag, venue_status = resolve_venue_status(
+        neutral_site=neutral_site,
+        location=location,
+        international=international,
+        game_id=game_id,
     )
 
     if spread_meta["line_status"] == "stated":
@@ -338,7 +591,8 @@ def build_display_contract(
         "game_id": str(game_id),
         "home_team": str(home_team),
         "away_team": str(away_team),
-        "neutral_site": bool(neutral_site),
+        "neutral_site": neutral_flag,
+        "venue_status": venue_status,
         "spread_sign_convention": SPREAD_SIGN_CONVENTION,
         "fair_home_spread": fair_home_spread,
         "fair_spread_definition": FAIR_SPREAD_DEFINITION,
@@ -365,6 +619,9 @@ def build_display_contract(
             "is_consensus": spread_meta["is_consensus"],
             "is_quarter_point_consensus": spread_meta["is_quarter_point_consensus"],
             "line_status": spread_meta["line_status"],
+            "book": spread_meta.get("book"),
+            "book_display": spread_meta.get("book_display"),
+            "n_books": spread_meta.get("n_books"),
         },
         "spread_outcome_probs": spread_outcomes
         if spread_outcomes is not None
@@ -375,6 +632,9 @@ def build_display_contract(
             "is_consensus": total_meta["is_consensus"],
             "is_quarter_point_consensus": total_meta["is_quarter_point_consensus"],
             "line_status": total_meta["line_status"],
+            "book": total_meta.get("book"),
+            "book_display": total_meta.get("book_display"),
+            "n_books": total_meta.get("n_books"),
         },
         "total_outcome_probs": total_outcomes
         if total_outcomes is not None
@@ -460,7 +720,8 @@ def apply_display_contract_to_fair_line(
     row["fair_ml_even"] = bool(fair_ml.get("even"))
     row["fair_ml_label"] = FAIR_ML_LABEL
     row["model_equals_kei"] = True
-    row["neutral_site"] = bool(contract.get("neutral_site", row.get("neutral_site")))
+    row["neutral_site"] = contract.get("neutral_site")
+    row["venue_status"] = contract.get("venue_status") or VENUE_UNKNOWN
     return row
 
 

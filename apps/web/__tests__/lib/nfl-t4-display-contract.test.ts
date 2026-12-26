@@ -20,7 +20,9 @@ import {
   parseT4DisplayContract,
   renderT4CardHtml,
   renderT4EdgeBoardHtml,
+  t4VenueStatus,
   type T4DisplayContract,
+  type T4VenueStatus,
 } from "@/lib/nfl-t4-display-format";
 import {
   isNflFairLinesCustomerSurfaceClosed,
@@ -147,6 +149,71 @@ function isTrue(raw: string): boolean {
   return raw.trim().toLowerCase() === "true";
 }
 
+function splitBookKeys(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.replace(/;/g, ",").split(",")) {
+    const key = part.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(key);
+  }
+  return out;
+}
+
+function bookDisplay(slug: string | null): string | null {
+  if (!slug) return null;
+  if (slug === "draftkings") return "DraftKings";
+  if (slug === "fanduel") return "FanDuel";
+  return slug;
+}
+
+function venueFromFixture(row: Record<string, string>): {
+  neutral_site: boolean | null;
+  venue_status: T4VenueStatus;
+} {
+  const loc = (row.location || "").trim().toLowerCase();
+  if (isTrue(row.neutral_site) || loc === "neutral" || loc === "n") {
+    return { neutral_site: true, venue_status: "neutral" };
+  }
+  if (
+    row.neutral_site.trim().toLowerCase() === "false" ||
+    loc === "home" ||
+    loc === "h"
+  ) {
+    return { neutral_site: false, venue_status: "home" };
+  }
+  return { neutral_site: null, venue_status: "unknown" };
+}
+
+function marketMeta(
+  line: number | null,
+  booksRaw: string,
+  isQtr: boolean,
+): T4DisplayContract["market_spread"] {
+  const keys = splitBookKeys(booksRaw);
+  const nBooks = keys.length;
+  const isConsensus = line != null && nBooks > 1;
+  const book = !isConsensus && nBooks === 1 ? keys[0]! : null;
+  return {
+    home_line: line,
+    source:
+      line == null
+        ? null
+        : isConsensus
+          ? "market_consensus"
+          : nBooks === 1
+            ? "book"
+            : "market",
+    is_consensus: isConsensus,
+    is_quarter_point_consensus: Boolean(isConsensus && isQtr),
+    line_status: line == null ? "no_stated_line" : "stated",
+    book,
+    book_display: bookDisplay(book),
+    n_books: nBooks || null,
+  };
+}
+
 function isQuarter(line: number | null): boolean {
   if (line == null) return false;
   const frac = Math.abs(line) % 1;
@@ -164,6 +231,17 @@ function contractFromFixture(row: Record<string, string>): T4DisplayContract {
   const fairMl = fairMoneylinesFromNoTieShares(homeNoTie, awayNoTie);
   const spreadQtr = isQuarter(statedSpread);
   const totalQtr = isQuarter(statedTotal);
+  const venue = venueFromFixture(row);
+  const spreadMeta = marketMeta(
+    statedSpread,
+    row.spreads_PTV_books || "",
+    spreadQtr,
+  );
+  const totalMeta = marketMeta(
+    statedTotal,
+    row.totals_PTV_books || "",
+    totalQtr,
+  );
   return {
     contract_version: T4_CONTRACT_VERSION,
     joint_distribution_version: T4_JOINT_DISTRIBUTION_VERSION,
@@ -171,7 +249,8 @@ function contractFromFixture(row: Record<string, string>): T4DisplayContract {
     game_id: row.game_id,
     home_team: row.home_team,
     away_team: row.away_team,
-    neutral_site: isTrue(row.neutral_site),
+    neutral_site: venue.neutral_site,
+    venue_status: venue.venue_status,
     spread_sign_convention: "home_team",
     fair_home_spread: Number(row.fair_home_spread_median),
     fair_spread_definition: "negative_lower_median_margin",
@@ -182,13 +261,7 @@ function contractFromFixture(row: Record<string, string>): T4DisplayContract {
     moneyline_probs: { home_win: homeWin, tie, away_win: awayWin },
     moneyline_probs_no_tie: { home: homeNoTie, away: awayNoTie },
     fair_moneyline: fairMl,
-    market_spread: {
-      home_line: statedSpread,
-      source: statedSpread == null ? null : "market_consensus",
-      is_consensus: statedSpread != null,
-      is_quarter_point_consensus: Boolean(statedSpread != null && spreadQtr),
-      line_status: statedSpread == null ? "no_stated_line" : "stated",
-    },
+    market_spread: spreadMeta,
     spread_outcome_probs: {
       home_cover: num(row.spreads_PTV_cover),
       push: num(row.spreads_PTV_push),
@@ -196,11 +269,14 @@ function contractFromFixture(row: Record<string, string>): T4DisplayContract {
       line_status: statedSpread == null ? "no_stated_line" : "stated",
     },
     market_total: {
-      line: statedTotal,
-      source: statedTotal == null ? null : "market_consensus",
-      is_consensus: statedTotal != null,
-      is_quarter_point_consensus: Boolean(statedTotal != null && totalQtr),
-      line_status: statedTotal == null ? "no_stated_line" : "stated",
+      line: totalMeta.home_line,
+      source: totalMeta.source,
+      is_consensus: totalMeta.is_consensus,
+      is_quarter_point_consensus: totalMeta.is_quarter_point_consensus,
+      line_status: totalMeta.line_status,
+      book: totalMeta.book,
+      book_display: totalMeta.book_display,
+      n_books: totalMeta.n_books,
     },
     total_outcome_probs: {
       over: num(row.totals_PTV_over),
@@ -365,6 +441,12 @@ describe("T4 display contract formatter", () => {
       }
       if (NEUTRAL.includes(gid)) {
         expect(c.neutral_site).toBe(true);
+        expect(c.venue_status).toBe("neutral");
+        expect(renderT4CardHtml(c)).toContain('data-site="neutral"');
+      } else {
+        expect(c.neutral_site).toBe(false);
+        expect(c.venue_status).toBe("home");
+        expect(renderT4CardHtml(c)).toContain('data-site="home"');
       }
     }
   });
@@ -463,5 +545,70 @@ describe("T4 display contract formatter", () => {
     expect(FRESH_29).toHaveLength(29);
     const parsed = parseT4DisplayContract(contracts["2024_17_IND_NYG"]);
     expect(parsed?.fair_moneyline.home).toBe(102);
+  });
+
+  it("D1: single-book lines identify DraftKings; multi-book keep consensus", () => {
+    const single = ["2024_06_CIN_NYG", "2024_17_IND_NYG"];
+    const multi = ["2024_18_BUF_NE", "2024_06_JAX_CHI", "2024_18_CAR_ATL"];
+    for (const gid of single) {
+      const c = contracts[gid]!;
+      expect(c.market_spread.source).toBe("book");
+      expect(c.market_spread.is_consensus).toBe(false);
+      expect(c.market_spread.book).toBe("draftkings");
+      expect(c.market_spread.book_display).toBe("DraftKings");
+      const formatted = formatT4Display(c);
+      const spread = formatMarketSpreadWithConsensus(formatted);
+      const total = formatMarketTotalWithConsensus(formatted);
+      expect(spread).toContain("DraftKings");
+      expect(spread).not.toContain("consensus");
+      if (c.market_total.line != null && !c.market_total.is_consensus) {
+        expect(total).toContain("DraftKings");
+        expect(total).not.toContain("consensus");
+      }
+      const card = renderT4CardHtml(c, formatted);
+      expect(card).toContain("DraftKings");
+      expect(card).not.toContain("consensus");
+    }
+    for (const gid of multi) {
+      const c = contracts[gid]!;
+      expect(c.market_spread.source).toBe("market_consensus");
+      expect(c.market_spread.is_consensus).toBe(true);
+      expect(c.market_spread.book).toBeNull();
+      const formatted = formatT4Display(c);
+      expect(formatMarketSpreadWithConsensus(formatted)).toContain("consensus");
+      expect(formatMarketSpreadWithConsensus(formatted)).not.toContain(
+        "DraftKings",
+      );
+    }
+  });
+
+  it("D2: venue states are neutral, home, and unknown (no data-site when unknown)", () => {
+    const jax = contracts["2024_06_JAX_CHI"]!;
+    expect(jax.venue_status).toBe("neutral");
+    expect(jax.neutral_site).toBe(true);
+    expect(renderT4CardHtml(jax)).toContain('data-site="neutral"');
+
+    const buf = contracts["2024_18_BUF_NE"]!;
+    expect(buf.venue_status).toBe("home");
+    expect(buf.neutral_site).toBe(false);
+    expect(renderT4CardHtml(buf)).toContain('data-site="home"');
+
+    const unknown: T4DisplayContract = {
+      ...buf,
+      game_id: "synthetic_unknown_venue",
+      neutral_site: null,
+      venue_status: "unknown",
+    };
+    expect(t4VenueStatus(unknown)).toBe("unknown");
+    const html = renderT4CardHtml(unknown);
+    expect(html).not.toContain("data-site=");
+    expect(html).not.toContain('data-site="home"');
+    const parsed = parseT4DisplayContract({
+      ...unknown,
+      venue_status: "unknown",
+      neutral_site: null,
+    });
+    expect(parsed?.venue_status).toBe("unknown");
+    expect(parsed?.neutral_site).toBeNull();
   });
 });

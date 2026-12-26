@@ -13,6 +13,15 @@ export const T4_FAIR_SPREAD_DEFINITION = "negative_lower_median_margin";
 export const T4_FAIR_TOTAL_DEFINITION = "expected_total_mean";
 export const T4_SPREAD_SIGN_CONVENTION = "home_team";
 export const T4_CONSENSUS_LABEL = "consensus";
+export const T4_VENUE_NEUTRAL = "neutral";
+export const T4_VENUE_HOME = "home";
+export const T4_VENUE_UNKNOWN = "unknown";
+export const T4_BOOK_DISPLAY: Record<string, string> = {
+  draftkings: "DraftKings",
+  fanduel: "FanDuel",
+};
+
+export type T4VenueStatus = "neutral" | "home" | "unknown";
 
 export type T4MoneylineProbs = {
   home_win: number;
@@ -33,6 +42,9 @@ export type T4MarketSpread = {
   is_consensus: boolean;
   is_quarter_point_consensus: boolean;
   line_status?: string;
+  book?: string | null;
+  book_display?: string | null;
+  n_books?: number | null;
 };
 
 export type T4MarketTotal = {
@@ -41,6 +53,9 @@ export type T4MarketTotal = {
   is_consensus: boolean;
   is_quarter_point_consensus: boolean;
   line_status?: string;
+  book?: string | null;
+  book_display?: string | null;
+  n_books?: number | null;
 };
 
 export type T4SpreadOutcomeProbs = {
@@ -66,7 +81,8 @@ export type T4DisplayContract = {
   game_id: string;
   home_team: string;
   away_team: string;
-  neutral_site: boolean;
+  neutral_site: boolean | null;
+  venue_status: T4VenueStatus;
   spread_sign_convention: string;
   fair_home_spread: number;
   fair_spread_definition: string;
@@ -273,6 +289,54 @@ export function consensusLabel(
   return null;
 }
 
+export function bookDisplayName(
+  slug: string | null | undefined,
+): string | null {
+  if (!slug) return null;
+  const key = slug.trim().toLowerCase();
+  if (!key) return null;
+  return T4_BOOK_DISPLAY[key] ?? slug.trim();
+}
+
+/** Consensus only for multi-book averages; otherwise the named book. */
+export function marketLineAttributionLabel(
+  meta:
+    | {
+        is_consensus?: boolean;
+        is_quarter_point_consensus?: boolean;
+        source?: string | null;
+        book?: string | null;
+        book_display?: string | null;
+      }
+    | null
+    | undefined,
+): string | null {
+  if (!meta) return null;
+  const consensus = consensusLabel(meta);
+  if (consensus) return consensus;
+  if (meta.source === "book") {
+    return meta.book_display || bookDisplayName(meta.book);
+  }
+  return null;
+}
+
+export function t4VenueStatus(contract: {
+  venue_status?: string | null;
+  neutral_site?: boolean | null;
+}): T4VenueStatus {
+  const raw = contract.venue_status;
+  if (
+    raw === T4_VENUE_NEUTRAL ||
+    raw === T4_VENUE_HOME ||
+    raw === T4_VENUE_UNKNOWN
+  ) {
+    return raw;
+  }
+  if (contract.neutral_site === true) return T4_VENUE_NEUTRAL;
+  if (contract.neutral_site === false) return T4_VENUE_HOME;
+  return T4_VENUE_UNKNOWN;
+}
+
 export function displayPctMoneyline(raw: T4MoneylineProbs): {
   home_win: number;
   tie: number;
@@ -378,8 +442,8 @@ export function formatT4Display(
         )
       : "—";
 
-  const mktSpreadLabel = consensusLabel(contract.market_spread);
-  const mktTotalLabel = consensusLabel(contract.market_total);
+  const mktSpreadLabel = marketLineAttributionLabel(contract.market_spread);
+  const mktTotalLabel = marketLineAttributionLabel(contract.market_total);
 
   return {
     fairSpread: formatT4SpreadLine(contract.fair_home_spread),
@@ -423,8 +487,10 @@ export function renderT4CardHtml(
   formatted: T4FormattedStrings = formatT4Display(contract),
 ): string {
   const matchup = `${contract.away_team} @ ${contract.home_team}`;
-  const site = contract.neutral_site ? "neutral" : "home";
-  return `<article class="t4-kei-card" data-game-id="${escapeHtml(contract.game_id)}" data-contract="${escapeHtml(contract.contract_version)}" data-joint="${escapeHtml(contract.joint_distribution_version)}" data-site="${site}">
+  const venue = t4VenueStatus(contract);
+  const siteAttr =
+    venue === T4_VENUE_UNKNOWN ? "" : ` data-site="${escapeHtml(venue)}"`;
+  return `<article class="t4-kei-card" data-game-id="${escapeHtml(contract.game_id)}" data-contract="${escapeHtml(contract.contract_version)}" data-joint="${escapeHtml(contract.joint_distribution_version)}"${siteAttr}>
   <h3>${escapeHtml(matchup)}</h3>
   <dl>
     <dt>Fair spread</dt><dd data-field="fair-spread">${escapeHtml(formatted.fairSpread)}</dd>
@@ -497,6 +563,12 @@ function bool(value: unknown): boolean {
   return value === true;
 }
 
+function optionalBool(value: unknown): boolean | null {
+  if (value === true) return true;
+  if (value === false) return false;
+  return null;
+}
+
 /** Parse API snake_case or camelCase display_contract without mixing sources. */
 export function parseT4DisplayContract(raw: unknown): T4DisplayContract | null {
   if (!raw || typeof raw !== "object") return null;
@@ -561,7 +633,11 @@ export function parseT4DisplayContract(raw: unknown): T4DisplayContract | null {
     game_id: str(o.game_id ?? o.gameId) ?? "",
     home_team: str(o.home_team ?? o.homeTeam) ?? "",
     away_team: str(o.away_team ?? o.awayTeam) ?? "",
-    neutral_site: bool(o.neutral_site ?? o.neutralSite),
+    neutral_site: optionalBool(o.neutral_site ?? o.neutralSite),
+    venue_status: t4VenueStatus({
+      venue_status: str(o.venue_status ?? o.venueStatus),
+      neutral_site: optionalBool(o.neutral_site ?? o.neutralSite),
+    }),
     spread_sign_convention:
       str(o.spread_sign_convention ?? o.spreadSignConvention) ??
       T4_SPREAD_SIGN_CONVENTION,
@@ -596,6 +672,11 @@ export function parseT4DisplayContract(raw: unknown): T4DisplayContract | null {
       ),
       line_status:
         str(marketSpread?.line_status ?? marketSpread?.lineStatus) ?? undefined,
+      book: str(marketSpread?.book),
+      book_display: str(
+        marketSpread?.book_display ?? marketSpread?.bookDisplay,
+      ),
+      n_books: num(marketSpread?.n_books ?? marketSpread?.nBooks),
     },
     spread_outcome_probs: {
       home_cover: num(spreadOut?.home_cover ?? spreadOut?.homeCover),
@@ -615,6 +696,9 @@ export function parseT4DisplayContract(raw: unknown): T4DisplayContract | null {
       ),
       line_status:
         str(marketTotal?.line_status ?? marketTotal?.lineStatus) ?? undefined,
+      book: str(marketTotal?.book),
+      book_display: str(marketTotal?.book_display ?? marketTotal?.bookDisplay),
+      n_books: num(marketTotal?.n_books ?? marketTotal?.nBooks),
     },
     total_outcome_probs: {
       over: num(totalOut?.over),
