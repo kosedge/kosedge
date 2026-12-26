@@ -132,7 +132,11 @@ def test_in_process_requires_internal_auth(monkeypatch) -> None:
     enqueue_calls: list = []
     client = _client(monkeypatch, materialize_calls=materialize_calls, enqueue_calls=enqueue_calls)
 
-    missing = client.post(OPS_PATH, params={"season": 2026, "week": 1})
+    missing = client.post(
+        OPS_PATH,
+        params={"season": 2026, "week": 1},
+        headers={"x-kosedge-secret": ""},
+    )
     assert missing.status_code == 401
     assert materialize_calls == []
     assert enqueue_calls == []

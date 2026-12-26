@@ -27,6 +27,7 @@ from src.routes import (
     proof_router,
     wnba_router,
 )
+from src.service_guard import C10ServiceGuardMiddleware, fastapi_docs_kwargs
 from src.services.nba_possession_simulator import DEFAULT_NBA_MODEL_VERSION
 from src.services.nfl_simulator import DEFAULT_NFL_MODEL_VERSION
 from src.services.wnba_possession_simulator import DEFAULT_WNBA_MODEL_VERSION
@@ -296,6 +297,7 @@ def _classify_nfl_readiness(
 app = FastAPI(
     title="KosEdge Model Service",
     version=os.getenv("APP_VERSION", "0.1.0"),
+    **fastapi_docs_kwargs(),
 )
 
 # Routers
@@ -309,8 +311,11 @@ app.include_router(nhl_router)
 app.include_router(nfl_router)
 app.include_router(wnba_router)
 
-# CORS (single middleware registration)
+# CORS (single middleware registration).
+# Last add_middleware is outermost: CORS → C10 guard → app.
+# Guard is default-deny (x-kosedge-secret) except the /health allowlist.
 origins, allow_credentials = _resolve_cors_settings()
+app.add_middleware(C10ServiceGuardMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,

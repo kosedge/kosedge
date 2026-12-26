@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { EdgeBoardRow } from "@kosedge/contracts";
+import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
 import {
   loadAssembledEdgeBoardRows,
   normalizeNflEdgeBoardSlate,
@@ -21,7 +22,7 @@ import {
 import { stampCfbEdgeBoardWeek } from "@/lib/cfb-kei-artifacts";
 import {
   pageDataCacheHeaders,
-  pageDataJsonResponse,
+  pageDataPrivateJsonResponse,
 } from "@/lib/page-data-cache";
 import { pageDataUpstreamErrorResponse } from "@/lib/page-data-upstream";
 import { getSport } from "@/lib/sports";
@@ -39,14 +40,13 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * Public page-data for Edge Board.
+ * Gate B: entitled (Pro) or x-kosedge-secret page-data for Edge Board.
  * HTML shells client-fetch this so document completion is not blocked on
  * model-service / Odds (Alex: SSR wait waterfall, not download).
- * No INTERNAL_API_SECRET — same rows the public /edge-board page already shows.
+ * NFL/CFB stay Coming Soon (503) unless INTERNAL override.
+ * Fail closed when INTERNAL_API_SECRET is unset and the caller is not Pro.
+ * Authorized bodies are private, no-store (no public CDN KEI).
  * NFL fair-lines transport failures → 503/504 (not partial KEI pack without vintage).
- * Cache-Control + CDN-Cache-Control s-maxage=45 on non-empty 200 only
- * (never 503/504/games=0). Dual header: Vercel strips s-maxage from
- * Cache-Control alone — see page-data-cache.ts / GO-1c ops note.
  *
  * INC-2026-09-07 (C): Week 1 live assemble uses a narrow window. Full slate
  * serves governed cache/snapshot only — never live daysAhead=200. Missing
@@ -104,6 +104,9 @@ export async function GET(
     );
   }
 
+  const denied = await gateEntitledOrInternalSecret(req);
+  if (denied) return denied;
+
   const url = new URL(req.url);
   const slate =
     sport === "nfl"
@@ -140,7 +143,7 @@ export async function GET(
             store: loadNflInactiveSuppressStore(),
           },
         );
-        return pageDataJsonResponse({
+        return pageDataPrivateJsonResponse({
           rows: scrubEdgeBoardAssembleCustomerRows(suppressed, "nfl"),
           week1Count: gameCount(week1Rows),
           fullCount: gameCount(assembled),
@@ -172,7 +175,7 @@ export async function GET(
       const week1Rows = filterNflStrictWeekRows(assembled, 1);
       const weeks = weeksOnBoard(week1Rows);
       const linesAsOf = resolveEdgeBoardBoardLinesAsOf(week1Rows);
-      return pageDataJsonResponse({
+      return pageDataPrivateJsonResponse({
         rows: scrubEdgeBoardAssembleCustomerRows(week1Rows, "nfl"),
         week1Count: gameCount(week1Rows),
         // Week1 responses omit full badge until Full tab opens (honest).
@@ -200,7 +203,7 @@ export async function GET(
       const week1Count = gameCount(scopeCfbLiveEdgeBoardRows(all, 1));
       const week2Count = gameCount(scopeCfbLiveEdgeBoardRows(all, 2));
       const requestedWeekCount = gameCount(live);
-      return pageDataJsonResponse({
+      return pageDataPrivateJsonResponse({
         rows: scrubEdgeBoardAssembleCustomerRows(live, "cfb"),
         week0Count,
         week1Count,
@@ -220,7 +223,7 @@ export async function GET(
     });
     // Book last_update / row linesAsOf — never GET clock (same honesty as NFL/CFB).
     const linesAsOf = resolveEdgeBoardBoardLinesAsOf(rows);
-    return pageDataJsonResponse({
+    return pageDataPrivateJsonResponse({
       rows: scrubEdgeBoardAssembleCustomerRows(rows, sport),
       week0Count: 0,
       week1Count: 0,

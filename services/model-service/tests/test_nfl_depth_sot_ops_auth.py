@@ -26,12 +26,9 @@ def test_depth_sot_ops_routes_require_internal_secret() -> None:
     assert "def _require_kosedge_internal" in text
     # Single env name + header; strip both sides; empty env → 503, mismatch → 401.
     gate = text.split("def _require_kosedge_internal")[1].split("class DepthSotDispositionBody")[0]
-    assert 'os.environ.get("INTERNAL_API_SECRET")' in gate
-    assert 'headers.get("x-kosedge-secret")' in gate
-    assert ".strip()" in gate
-    assert 'status_code=503' in gate and "INTERNAL_API_SECRET not configured" in gate
-    assert 'status_code=401' in gate and "internal auth required" in gate
-    assert "got != expected" in gate
+    assert "from src.ops_auth import require_kosedge_internal" in gate
+    assert "return require_kosedge_internal(request)" in gate
+    assert "got != expected" not in gate
     assert '@router.get("/ops/depth-sot/status")' in text
     assert '@router.get("/ops/depth-sot/ping")' in text
     assert '@router.post("/ops/depth-sot/accept")' in text

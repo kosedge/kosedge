@@ -1,6 +1,7 @@
 // apps/web/lib/security/rate-limit.ts
 import { NextRequest, NextResponse } from "next/server";
 import { RateLimiterMemory, RateLimiterRedis } from "rate-limiter-flexible";
+import { secretsEqual } from "@/lib/auth/secret-compare";
 import { getRedisClient } from "@/lib/cache/redis";
 
 type Limiter = { consume(key: string): Promise<unknown> };
@@ -126,7 +127,13 @@ function isCronOrWarmRequest(req: NextRequest): boolean {
   const secret = process.env.CRON_SECRET?.trim();
   if (secret) {
     const auth = req.headers.get("authorization") || "";
-    if (auth === `Bearer ${secret}`) return true;
+    const prefix = "Bearer ";
+    if (
+      auth.startsWith(prefix) &&
+      secretsEqual(auth.slice(prefix.length), secret)
+    ) {
+      return true;
+    }
   }
   return false;
 }

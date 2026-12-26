@@ -2,8 +2,11 @@
  * Frozen CFB KEI (W0–W2) + futures artifacts.
  * Model packs stay research-fair. This file is the published KEI / futures SoT.
  * Filename stays cfb-kei-w0-w1-2026.json (product import); pack.weeks includes 2.
+ *
+ * Gate B: server-only. Do not import from client components (bundles the pack).
  */
 
+import "server-only";
 import keiPack from "@/lib/data/cfb-kei-w0-w1-2026.json";
 import futuresPack from "@/lib/data/cfb-futures-2026.json";
 import { cfbGameMatchKeys } from "@/lib/cfb-match-keys";

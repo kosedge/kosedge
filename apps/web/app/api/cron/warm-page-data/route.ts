@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { authorizeCron } from "@/lib/auth/cron-secret";
 import { PAGE_DATA_NO_STORE } from "@/lib/page-data-cache";
 
 export const dynamic = "force-dynamic";
@@ -7,10 +8,9 @@ export const maxDuration = 40;
 
 /**
  * #12 GO-1c / INC-2026-09-07 (E) — optional CDN warm for Edge Board assemble.
- * Hits authentic **public** page-data assemble routes (no Authorization on the
- * warm GET) so Vercel stores HIT for the 45s band instead of CDN BYPASS.
- * Bounded paths only (NFL week1 + CFB current-week default). Does not remat, invent SoT,
- * mint as-of clocks, or warm full-slate (avoids uncontrolled Odds spend).
+ * Gate B: assemble is entitled + private (no public CDN KEI). Anonymous warm
+ * GETs are expected to 401/503 (Coming Soon or entitlement). Does not remat,
+ * invent SoT, mint as-of clocks, or warm full-slate (avoids Odds spend).
  */
 const WARM_PATHS = [
   "/api/edge-board/nfl/assemble?slate=week1",
@@ -23,16 +23,6 @@ export type WarmAlertReason =
   | "cdn_bypass"
   | "cache_miss"
   | null;
-
-function authorizeCron(req: Request): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (secret) {
-    // Vercel Cron sends Authorization: Bearer <CRON_SECRET> when configured.
-    return (req.headers.get("authorization") || "") === `Bearer ${secret}`;
-  }
-  // Local / unset: allow only when not production.
-  return process.env.NODE_ENV !== "production";
-}
 
 function originFrom(req: Request): string {
   // Prefer production host so CDN warm hits the same cache key users use.
@@ -61,6 +51,8 @@ function classifyWarmAlert(args: {
   status: number;
   vercelCache: string | null;
 }): WarmAlertReason {
+  // Gate B / Coming Soon: entitled assemble is not a public cache path.
+  if (args.status === 401 || args.status === 503) return null;
   if (args.status === 0 || args.status >= 500) return "origin_error";
   const cache = (args.vercelCache || "").toUpperCase();
   if (cache === "BYPASS") return "cdn_bypass";
@@ -139,7 +131,12 @@ export async function GET(req: Request) {
 
   // Origin healthy + no CDN BYPASS. First-hit MISS is expected while populating.
   const ok =
-    results.every((r) => r.status >= 200 && r.status < 500) &&
+    results.every(
+      (r) =>
+        r.status === 401 ||
+        r.status === 503 ||
+        (r.status >= 200 && r.status < 500),
+    ) &&
     results.every(
       (r) => r.alert !== "cdn_bypass" && r.alert !== "origin_error",
     );
@@ -151,7 +148,7 @@ export async function GET(req: Request) {
       alerts,
       freshness: {
         // Observe-friendly: repeated warms should flip MISS→HIT within 45s.
-        note: "Public path warm — no Authorization on assemble GET; cache key = path+query (sport/slate/week).",
+        note: "Gate B: assemble is entitled/private; anonymous warm is expected 401/503.",
       },
       note: "Warm only — assemble SoT unchanged; as-of stays book vintage; full-slate not warmed (Odds spend bound).",
     },

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { authorizeCron } from "@/lib/auth/cron-secret";
 import { PAGE_DATA_NO_STORE } from "@/lib/page-data-cache";
 import { loadDeskRecord } from "@/lib/desk-record";
 
@@ -12,13 +13,6 @@ export const dynamic = "force-dynamic";
  * remains a morning commit of data/desk-record/** after rebuild_summary.py.
  * This endpoint returns the live computed summary for CoS/PA monitoring.
  */
-function authorizeCron(req: Request): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (secret) {
-    return (req.headers.get("authorization") || "") === `Bearer ${secret}`;
-  }
-  return process.env.NODE_ENV !== "production";
-}
 
 export async function GET(req: Request) {
   if (!authorizeCron(req)) {

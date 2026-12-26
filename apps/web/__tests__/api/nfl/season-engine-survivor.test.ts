@@ -1,15 +1,37 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/auth/internal-secret", () => ({
+  gateEntitledOrInternalSecret: vi.fn(async () => null),
+}));
+
 vi.mock("@/lib/nfl-season-engine", () => ({
   fetchSeasonEngineSurvivor: vi.fn(),
 }));
 
+import { NextResponse } from "next/server";
 import { POST } from "@/app/api/nfl/season-engine/survivor/route";
 import { fetchSeasonEngineSurvivor } from "@/lib/nfl-season-engine";
+import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
 
 describe("POST /api/nfl/season-engine/survivor", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(gateEntitledOrInternalSecret).mockResolvedValue(null);
+  });
+
+  it("fails closed when Gate B denies", async () => {
+    vi.mocked(gateEntitledOrInternalSecret).mockResolvedValueOnce(
+      NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    );
+    const res = await POST(
+      new Request("http://localhost/api/nfl/season-engine/survivor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ week: 5, alreadyUsed: ["KC"] }),
+      }),
+    );
+    expect(res.status).toBe(401);
+    expect(fetchSeasonEngineSurvivor).not.toHaveBeenCalled();
   });
 
   it("requires week", async () => {

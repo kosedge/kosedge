@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
 import { fetchSeasonEngineSurvivorSuggestPaths } from "@/lib/nfl-season-engine";
 import type { InjuryPathInput } from "@/lib/nfl-season-engine-format";
 
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 180;
 
 export async function POST(req: Request) {
+  const denied = await gateEntitledOrInternalSecret(req);
+  if (denied) return denied;
   let raw: Record<string, unknown> = {};
   try {
     raw = (await req.json()) as Record<string, unknown>;
@@ -49,11 +52,12 @@ export async function POST(req: Request) {
   });
 
   if (result.error) {
-    const status = /bye|not scheduled|multiple weeks|Unknown team|Invalid/i.test(
-      result.error,
-    )
-      ? 400
-      : 502;
+    const status =
+      /bye|not scheduled|multiple weeks|Unknown team|Invalid/i.test(
+        result.error,
+      )
+        ? 400
+        : 502;
     return NextResponse.json(result, { status });
   }
   return NextResponse.json(result);

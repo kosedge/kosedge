@@ -11,11 +11,13 @@ function readRel(rel: string): string {
 describe("GO-1c / INC-2026-09-07 (E) warm-page-data cron (public cache path)", () => {
   it("source-locks cron warm to assemble GETs only (≤40s, no Date.now as-of)", () => {
     const route = readRel("app/api/cron/warm-page-data/route.ts");
+    const cronAuth = readRel("lib/auth/cron-secret.ts");
     expect(route).toMatch(/export const maxDuration = 40/);
     expect(route).toContain("/api/edge-board/nfl/assemble?slate=week1");
     expect(route).toContain("/api/edge-board/cfb/assemble");
     expect(route).not.toContain("/api/edge-board/cfb/assemble?week=1");
-    expect(route).toContain("CRON_SECRET");
+    expect(route).toContain("authorizeCron");
+    expect(cronAuth).toContain("CRON_SECRET");
     expect(route).not.toContain("loadAssembledEdgeBoardRows");
     expect(route).not.toContain("linesAsOf:");
     expect(route).not.toContain("oddsAsOf:");
@@ -27,8 +29,11 @@ describe("GO-1c / INC-2026-09-07 (E) warm-page-data cron (public cache path)", (
 
   it("warms authentic public cache path (no Authorization on assemble GET)", () => {
     const route = readRel("app/api/cron/warm-page-data/route.ts");
+    const cronAuth = readRel("lib/auth/cron-secret.ts");
     // Cron route still authorizes inbound with Bearer CRON_SECRET.
-    expect(route).toContain("Bearer ${secret}");
+    expect(route).toContain("authorizeCron");
+    expect(cronAuth).toContain("Bearer ");
+    expect(cronAuth).toContain("secretsEqual");
     // Outbound warm must not forward Authorization (CDN BYPASS).
     expect(route).toContain('"x-kosedge-warm": "1"');
     expect(route).not.toMatch(

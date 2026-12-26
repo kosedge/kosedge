@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
 import { fetchTruePrProductSurface } from "@/lib/nfl-true-pr";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const denied = await gateEntitledOrInternalSecret(request);
+  if (denied) return denied;
   const { searchParams } = new URL(request.url);
   const seasonRaw = searchParams.get("season");
   const weekRaw = searchParams.get("as_of_week");

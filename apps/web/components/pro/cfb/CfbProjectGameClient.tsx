@@ -14,7 +14,6 @@ import {
   formatWinProb,
   type CfbTeamOption,
 } from "@/lib/cfb-season-engine-format";
-import { findCfbKeiGame } from "@/lib/cfb-kei-artifacts";
 import { cfbModelDeskTruthStates } from "@/lib/cfb-truth-label";
 
 type PlayerProjectionRow = {
@@ -61,6 +60,9 @@ type ProjectPayload = {
   notes?: Record<string, string>;
   error?: string;
   hint?: string;
+  /** Server-attached published KEI — never import the pack in this client. */
+  published_kei_spread_home?: number | null;
+  published_kei_tag?: string | null;
 };
 
 const selectClass =
@@ -332,6 +334,7 @@ export default function CfbProjectGameClient({
       try {
         const res = await fetch("/api/cfb/season-engine/project-game", {
           method: "POST",
+          credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             homeTeam,
@@ -625,18 +628,14 @@ export default function CfbProjectGameClient({
               />
             </div>
             {(() => {
-              const published = findCfbKeiGame(
-                String(result.home_team || home),
-                String(result.away_team || away),
-                week,
-              );
-              const kei = published?.kei?.kei_spread_home;
+              const kei = result.published_kei_spread_home;
               if (kei == null) return null;
               return (
                 <p className="mt-3 text-xs text-kos-text/70">
                   Published KEI {formatSpread(kei)} · Model{" "}
                   {formatSpread(result.spread_home)} · Tag{" "}
-                  {published?.kei?.tag ?? "PASS"} · used_in_spread on KEI only
+                  {result.published_kei_tag ?? "PASS"} · used_in_spread on KEI
+                  only
                 </p>
               );
             })()}

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
 import { fetchSeasonEngineSurvivor } from "@/lib/nfl-season-engine";
 import type { InjuryPathInput } from "@/lib/nfl-season-engine-format";
 import { fetchNflFairLines } from "@/lib/nfl-fair-lines";
@@ -8,6 +9,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 180;
 
 export async function POST(req: Request) {
+  const denied = await gateEntitledOrInternalSecret(req);
+  if (denied) return denied;
   let raw: Record<string, unknown> = {};
   try {
     raw = (await req.json()) as Record<string, unknown>;

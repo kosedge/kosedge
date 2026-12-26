@@ -248,8 +248,11 @@ describe("CFB Edge Board public kill switch", () => {
       ),
     ).toBe(true);
     const today = readRel("app/api/edge-board/[sport]/today/route.ts");
-    expect(today).not.toContain("isCfbEdgeBoardCustomerDisabled");
-    expect(today).toContain("x-kosedge-secret");
+    expect(today).toContain("isFootballPublicNumbersDisabled");
+    expect(today).toContain("verifyInternalApiSecret");
+    expect(readRel("lib/auth/internal-secret.ts")).toContain(
+      "x-kosedge-secret",
+    );
   });
 
   it("documents the kill-switch flip and internal override", () => {

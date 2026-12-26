@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
 import { fetchSeasonEngineSurvivorPlan } from "@/lib/nfl-season-engine";
 import {
   duplicateSurvivorPlanTeams,
@@ -40,6 +41,8 @@ async function withKeiOverlay(
 }
 
 export async function POST(req: Request) {
+  const denied = await gateEntitledOrInternalSecret(req);
+  if (denied) return denied;
   let raw: Record<string, unknown> = {};
   try {
     raw = (await req.json()) as Record<string, unknown>;

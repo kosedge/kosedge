@@ -7579,14 +7579,15 @@ def nfl_season_engine_survivor_suggest_paths(
 
 
 def _require_kosedge_internal(request: Request) -> str:
-    """Staff/ops only — no public accept button. Header: x-kosedge-secret."""
-    expected = (os.environ.get("INTERNAL_API_SECRET") or "").strip()
-    got = (request.headers.get("x-kosedge-secret") or "").strip()
-    if not expected:
-        raise HTTPException(status_code=503, detail="INTERNAL_API_SECRET not configured")
-    if not got or got != expected:
-        raise HTTPException(status_code=401, detail="internal auth required")
-    return "internal"
+    """Staff/ops only — no public accept button. Header: x-kosedge-secret.
+
+    Delegates to ops_auth.require_kosedge_internal (hmac.compare_digest,
+    fail-closed when INTERNAL_API_SECRET is unset). The C10 middleware is
+    the default-deny envelope; this call stays as defense in depth.
+    """
+    from src.ops_auth import require_kosedge_internal
+
+    return require_kosedge_internal(request)
 
 
 class DepthSotDispositionBody(BaseModel):

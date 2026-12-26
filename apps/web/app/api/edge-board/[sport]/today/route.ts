@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
-import { env } from "@/lib/config/env";
 import { logError } from "@/lib/logger";
 import { EdgeBoardResponseSchema } from "@kosedge/contracts";
 import { assembleEdgeBoardRows } from "@/lib/build-edge-board-rows";
@@ -9,13 +8,23 @@ import { getOddsApiKeys } from "@/lib/odds-api-keys";
 import { getSport } from "@/lib/sports";
 import { fetchEdgeBoard, SPORT_KEY_MAP } from "@/lib/odds-api";
 import { getCache, setCache } from "@/lib/cache/redis";
+import {
+  footballPublicNumbersAssembleUnavailablePayload,
+  isFootballPublicNumbersDisabled,
+} from "@/lib/cfb-edge-board-public";
+import { PAGE_DATA_NO_STORE } from "@/lib/page-data-cache";
+import {
+  internalSecretErrorResponse,
+  verifyInternalApiSecret,
+} from "@/lib/auth/internal-secret";
 
 export const dynamic = "force-dynamic";
 
 /** Odds refresh at most every 6 hours to avoid burning API credits (500/mo free tier). */
 const ODDS_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+/** Gate B: today is staff-only — never public CDN. */
 const CACHE_HEADERS = {
-  "cache-control": "public, s-maxage=21600, stale-while-revalidate=3600",
+  "cache-control": PAGE_DATA_NO_STORE,
 };
 
 const sportCache = new Map<string, { rows: unknown[]; ts: number }>();
@@ -57,14 +66,16 @@ export async function GET(
 
   const requestId = getRequestId(req);
 
-  const expected = env.INTERNAL_API_SECRET;
-  if (expected) {
-    const provided = req.headers.get("x-kosedge-secret");
-    if (provided !== expected) {
-      return json({ error: "Unauthorized", requestId }, 401, {
-        "x-request-id": requestId,
-      });
-    }
+  const secret = verifyInternalApiSecret(req);
+  if (!secret.ok) {
+    return internalSecretErrorResponse(secret, { requestId });
+  }
+
+  // Coming Soon: NFL/CFB house numbers stay fail-closed unless INTERNAL override.
+  if (isFootballPublicNumbersDisabled(sport)) {
+    return json(footballPublicNumbersAssembleUnavailablePayload(sport), 503, {
+      "x-request-id": requestId,
+    });
   }
 
   const now = Date.now();

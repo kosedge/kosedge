@@ -1,15 +1,41 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/auth/internal-secret", () => ({
+  gateEntitledOrInternalSecret: vi.fn(async () => null),
+}));
+
 vi.mock("@/lib/cfb-season-engine", () => ({
   fetchCfbProjectGame: vi.fn(),
 }));
 
+vi.mock("@/lib/cfb-kei-artifacts", () => ({
+  findCfbKeiGame: vi.fn(() => null),
+}));
+
+import { NextResponse } from "next/server";
 import { POST } from "@/app/api/cfb/season-engine/project-game/route";
 import { fetchCfbProjectGame } from "@/lib/cfb-season-engine";
+import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
 
 describe("POST /api/cfb/season-engine/project-game", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(gateEntitledOrInternalSecret).mockResolvedValue(null);
+  });
+
+  it("fails closed when Gate B denies", async () => {
+    vi.mocked(gateEntitledOrInternalSecret).mockResolvedValueOnce(
+      NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    );
+    const res = await POST(
+      new Request("http://localhost/api/cfb/season-engine/project-game", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ homeTeam: "UGA", awayTeam: "CLEM" }),
+      }),
+    );
+    expect(res.status).toBe(401);
+    expect(fetchCfbProjectGame).not.toHaveBeenCalled();
   });
 
   it("requires home and away teams", async () => {

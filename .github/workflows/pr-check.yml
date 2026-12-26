@@ -307,6 +307,15 @@ jobs:
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
 
+      - name: C10 default-deny service guard tests
+        if: steps.paths.outputs.model_service == '1'
+        run: |
+          cd services/model-service
+          pytest -q tests/test_ops_auth.py tests/test_service_guard.py tests/test_book_ops_auth.py tests/test_nfl_depth_sot_ops_auth.py
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+          INTERNAL_API_SECRET: test-synthetic-secret-not-real # pragma: allowlist secret
+
       - name: Run model-service DepthSot / NFL tests
         if: steps.paths.outputs.nfl_ms == '1' || (steps.paths.outputs.model_service == '1' && steps.paths.outputs.cfb_ms != '1' && steps.paths.outputs.nba_ms != '1' && steps.paths.outputs.wnba_ms != '1' && steps.paths.outputs.nhl_ms != '1' && steps.paths.outputs.db_mig != '1')
         run: |
@@ -319,6 +328,8 @@ jobs:
             pytest -q \
               tests/test_nfl_camp_sot_queue.py \
               tests/test_nfl_depth_sot_ops_auth.py \
+              tests/test_ops_auth.py \
+              tests/test_service_guard.py \
               tests/test_nfl_props_in_process_remat_ops.py \
               tests/test_nfl_dfs_identity.py \
               tests/test_nfl_dfs_scoring.py \

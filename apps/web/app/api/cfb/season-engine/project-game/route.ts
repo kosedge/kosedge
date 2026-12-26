@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
+import { findCfbKeiGame } from "@/lib/cfb-kei-artifacts";
 import { fetchCfbProjectGame } from "@/lib/cfb-season-engine";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +58,8 @@ function parseBody(raw: unknown): {
 }
 
 export async function POST(req: Request) {
+  const denied = await gateEntitledOrInternalSecret(req);
+  if (denied) return denied;
   let raw: unknown = {};
   try {
     raw = await req.json();
@@ -85,5 +89,10 @@ export async function POST(req: Request) {
         : 502;
     return NextResponse.json(result, { status });
   }
-  return NextResponse.json(result);
+  const published = findCfbKeiGame(body.homeTeam, body.awayTeam, body.week);
+  return NextResponse.json({
+    ...result,
+    published_kei_spread_home: published?.kei?.kei_spread_home ?? null,
+    published_kei_tag: published?.kei?.tag ?? null,
+  });
 }

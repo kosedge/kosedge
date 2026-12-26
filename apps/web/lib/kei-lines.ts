@@ -7,8 +7,11 @@
  *   handicap_*  = KEI product line (what edgeboard shows)
  *   proj* / row.kei = handicap (migration alias)
  *   If handicap missing → handicap = model (identity)
+ *
+ * Gate B: server-only. Do not import from client components.
  */
 
+import "server-only";
 import { existsSync, readFileSync } from "node:fs";
 import { loadCfbKeiPack } from "@/lib/cfb-kei-artifacts";
 import { getSport } from "@/lib/sports";
