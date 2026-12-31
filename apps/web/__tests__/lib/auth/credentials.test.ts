@@ -3,20 +3,39 @@ import { compare } from "bcryptjs";
 import { authorizeCredentials } from "@/lib/auth/credentials";
 import { prisma } from "@/lib/db";
 import { BCRYPT_COST, DUMMY_PASSWORD_HASH } from "@/lib/auth/password";
+import { expectCaseFoldedEmailSql } from "./query-raw-sql";
 
 vi.mock("@/lib/db", () => ({
   prisma: {
-    user: {
-      findFirst: vi.fn(),
-    },
+    $queryRaw: vi.fn(),
   },
 }));
 vi.mock("bcryptjs", () => ({
   compare: vi.fn(),
   hash: vi.fn(),
 }));
+vi.mock("@/lib/logger", () => ({
+  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
+  logWarn: vi.fn(),
+  logError: vi.fn(),
+  logInfo: vi.fn(),
+  logDebug: vi.fn(),
+}));
 
 const storedHash = "$2a$12$storedhashstoredhashstoredhashstoredhashstoredha";
+
+function userRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "user-1",
+    email: "known@example.com",
+    name: "Known",
+    image: null,
+    role: "USER",
+    password: storedHash,
+    emailVerified: null,
+    ...overrides,
+  };
+}
 
 describe("authorizeCredentials", () => {
   beforeEach(() => {
@@ -25,7 +44,7 @@ describe("authorizeCredentials", () => {
   });
 
   it("compares against the dummy hash for an unknown email and returns null", async () => {
-    vi.mocked(prisma.user.findFirst).mockResolvedValue(null);
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([] as never);
 
     const result = await authorizeCredentials({
       email: "missing@example.com",
@@ -40,17 +59,11 @@ describe("authorizeCredentials", () => {
         `$2a$${String(BCRYPT_COST).padStart(2, "0")}$`,
       ),
     ).toBe(true);
+    expectCaseFoldedEmailSql(vi.mocked(prisma.$queryRaw).mock.calls[0] ?? []);
   });
 
   it("compares the stored hash for a known email and returns null on mismatch", async () => {
-    vi.mocked(prisma.user.findFirst).mockResolvedValue({
-      id: "user-1",
-      email: "known@example.com",
-      name: "Known",
-      image: null,
-      role: "USER",
-      password: storedHash,
-    } as any);
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([userRow()] as never);
 
     const result = await authorizeCredentials({
       email: "known@example.com",
@@ -62,16 +75,14 @@ describe("authorizeCredentials", () => {
     expect(compare).toHaveBeenCalledWith("password123", storedHash);
   });
 
-  it("looks up mixed-case emails insensitively", async () => {
+  it("looks up mixed-case emails with lower(email) equality", async () => {
     vi.mocked(compare).mockResolvedValue(true as never);
-    vi.mocked(prisma.user.findFirst).mockResolvedValue({
-      id: "user-1",
-      email: "Legacy.User@Example.com",
-      name: null,
-      image: null,
-      role: "USER",
-      password: storedHash,
-    } as any);
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([
+      userRow({
+        email: "Legacy.User@Example.com",
+        name: null,
+      }),
+    ] as never);
 
     const result = await authorizeCredentials({
       email: "legacy.user@example.com",
@@ -85,23 +96,12 @@ describe("authorizeCredentials", () => {
       image: null,
       role: "USER",
     });
-    expect(prisma.user.findFirst).toHaveBeenCalledWith({
-      where: {
-        email: { equals: "legacy.user@example.com", mode: "insensitive" },
-      },
-    });
+    expectCaseFoldedEmailSql(vi.mocked(prisma.$queryRaw).mock.calls[0] ?? []);
   });
 
   it("returns the user when the stored hash matches", async () => {
     vi.mocked(compare).mockResolvedValue(true as never);
-    vi.mocked(prisma.user.findFirst).mockResolvedValue({
-      id: "user-1",
-      email: "known@example.com",
-      name: "Known",
-      image: null,
-      role: "USER",
-      password: storedHash,
-    } as any);
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([userRow()] as never);
 
     const result = await authorizeCredentials({
       email: "known@example.com",
@@ -119,16 +119,9 @@ describe("authorizeCredentials", () => {
   });
 
   it("returns identical null for unknown vs known-wrong password and compares both", async () => {
-    vi.mocked(prisma.user.findFirst)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        id: "user-1",
-        email: "known@example.com",
-        name: null,
-        image: null,
-        role: "USER",
-        password: storedHash,
-      } as any);
+    vi.mocked(prisma.$queryRaw)
+      .mockResolvedValueOnce([] as never)
+      .mockResolvedValueOnce([userRow({ name: null })] as never);
 
     const unknown = await authorizeCredentials({
       email: "missing@example.com",
@@ -152,14 +145,14 @@ describe("authorizeCredentials", () => {
   });
 
   it("uses the dummy hash when the user has no password", async () => {
-    vi.mocked(prisma.user.findFirst).mockResolvedValue({
-      id: "oauth-1",
-      email: "oauth@example.com",
-      name: null,
-      image: null,
-      role: "USER",
-      password: null,
-    } as any);
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([
+      userRow({
+        id: "oauth-1",
+        email: "oauth@example.com",
+        name: null,
+        password: null,
+      }),
+    ] as never);
 
     const result = await authorizeCredentials({
       email: "oauth@example.com",
@@ -168,5 +161,22 @@ describe("authorizeCredentials", () => {
 
     expect(result).toBeNull();
     expect(compare).toHaveBeenCalledWith("password123", DUMMY_PASSWORD_HASH);
+  });
+
+  it("fails closed on case-duplicate accounts with the dummy-hash timing path", async () => {
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([
+      userRow({ id: "a", email: "Pat@example.com" }),
+      userRow({ id: "b", email: "pat@example.com" }),
+    ] as never);
+
+    const result = await authorizeCredentials({
+      email: "pat@example.com",
+      password: "password123",
+    });
+
+    expect(result).toBeNull();
+    expect(compare).toHaveBeenCalledTimes(1);
+    expect(compare).toHaveBeenCalledWith("password123", DUMMY_PASSWORD_HASH);
+    expectCaseFoldedEmailSql(vi.mocked(prisma.$queryRaw).mock.calls[0] ?? []);
   });
 });

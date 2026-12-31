@@ -1,7 +1,7 @@
 import { compare } from "bcryptjs";
 import { z } from "zod";
-import { prisma } from "@/lib/db";
 import { normalizeAccountEmail } from "@/lib/auth/account-tokens";
+import { findUsersByEmailCaseFolded } from "@/lib/auth/email-case-fold";
 import { DUMMY_PASSWORD_HASH } from "@/lib/auth/password";
 
 const credentialsSchema = z.object({
@@ -19,8 +19,8 @@ export type AuthorizedUser = {
 
 /**
  * Credentials authorize. Always bcrypt-compares (dummy hash when the user is
- * missing or has no password) so unknown emails do not skip the compare.
- * Lookup is case-insensitive so legacy mixed-case rows still match.
+ * missing, ambiguous, or has no password) so unknown emails do not skip the
+ * compare. Lookup is case-folded via lower(email) = lower($1).
  */
 export async function authorizeCredentials(
   credentials: unknown,
@@ -33,11 +33,8 @@ export async function authorizeCredentials(
   const email = normalizeAccountEmail(parsed.data.email);
   const { password } = parsed.data;
 
-  const user = await prisma.user.findFirst({
-    where: {
-      email: { equals: email, mode: "insensitive" },
-    },
-  });
+  const matches = await findUsersByEmailCaseFolded(email);
+  const user = matches.length === 1 ? matches[0] : undefined;
 
   const hashToCompare = user?.password || DUMMY_PASSWORD_HASH;
   const isValid = await compare(password, hashToCompare);

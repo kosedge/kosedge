@@ -83,6 +83,25 @@ export function createMemoryBillingDb() {
   }
 
   const prisma = {
+    async $queryRaw(strings: TemplateStringsArray, ...values: unknown[]) {
+      const sql = Array.from(strings).join("");
+      if (!sql.includes("lower(") || !sql.includes("=") || sql.match(/like/i)) {
+        return [];
+      }
+      const email = String(values[0] ?? "");
+      const needle = email.toLowerCase();
+      return users
+        .filter((u) => u.email.toLowerCase() === needle)
+        .map((u) => ({
+          id: u.id,
+          email: u.email,
+          password: u.password,
+          name: u.name,
+          image: null,
+          role: u.role,
+          emailVerified: null,
+        }));
+    },
     stripeWebhookEvent: {
       async create({ data }: { data: MemoryWebhookEvent }) {
         if (events.some((e) => e.id === data.id)) {

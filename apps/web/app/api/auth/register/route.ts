@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { withErrorHandler, ApiError } from "@/lib/api/error-handler";
 import { requestEmailVerification } from "@/lib/auth/account-lifecycle";
 import { normalizeAccountEmail } from "@/lib/auth/account-tokens";
+import { findUsersByEmailCaseFolded } from "@/lib/auth/email-case-fold";
 import {
   enqueueAuthSideEffect,
   isUniqueConstraintError,
@@ -51,20 +52,17 @@ async function registerHandler(req: Request) {
     // Always hash so a duplicate email does not skip bcrypt.
     const hashedPassword = await hash(password, BCRYPT_COST);
 
-    const existingUser = await prisma.user.findFirst({
-      where: {
-        email: { equals: email, mode: "insensitive" },
-      },
-      select: { id: true },
-    });
-
-    if (existingUser) {
+    const matches = await findUsersByEmailCaseFolded(email);
+    const existingUser = matches.length === 1 ? matches[0] : undefined;
+    if (matches.length >= 1) {
       enqueueAuthSideEffect(() => queueExistingAccountNotice(email));
-      // Second round-trip so this path is not hash+return versus hash+create.
-      await prisma.user.findFirst({
-        where: { id: existingUser.id },
-        select: { id: true },
-      });
+      if (existingUser) {
+        // Second round-trip so this path is not hash+return versus hash+create.
+        await prisma.user.findFirst({
+          where: { id: existingUser.id },
+          select: { id: true },
+        });
+      }
       return settleRegister(startedAt, registerAcceptedResponse());
     }
 

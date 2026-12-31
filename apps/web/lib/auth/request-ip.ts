@@ -1,10 +1,8 @@
 /**
- * Platform-trusted client IP.
- *
- * Trust assumption: Vercel overwrites `x-real-ip` and
- * `x-vercel-forwarded-for` with the connecting client. Cloudflare overwrites
- * `cf-connecting-ip`. Prefer those. Left-most `x-forwarded-for` is last
- * resort and is spoofable when the platform does not overwrite it.
+ * Platform-trusted client IP. Order is Vercel-specific: Vercel overwrites
+ * `x-real-ip` and `x-vercel-forwarded-for` with the connecting client.
+ * Left-most `x-forwarded-for` is last resort and is spoofable when the
+ * platform does not overwrite it.
  */
 export function readTrustedClientIp(headers: Headers): string {
   const realIp = headers.get("x-real-ip")?.trim();
@@ -18,9 +16,6 @@ export function readTrustedClientIp(headers: Headers): string {
       .find(Boolean);
     if (first) return first;
   }
-
-  const cfIp = headers.get("cf-connecting-ip")?.trim();
-  if (cfIp) return cfIp;
 
   const forwarded = headers.get("x-forwarded-for");
   if (forwarded) {

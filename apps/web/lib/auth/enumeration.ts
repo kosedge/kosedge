@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import {
   REGISTER_ACCEPTED_BODY,
   REGISTER_ACCEPTED_STATUS,
@@ -28,7 +29,7 @@ export const REGISTER_ENUMERATION_MIN_RESPONSE_MS = 1000;
 export function authEnumerationPadMs(
   floorMs: number = AUTH_ENUMERATION_MIN_RESPONSE_MS,
 ): number {
-  if (process.env.NODE_ENV === "test" || process.env.VITEST) {
+  if (process.env.NODE_ENV === "test") {
     return 0;
   }
   return floorMs;
@@ -53,8 +54,27 @@ const testSideEffects: Promise<unknown>[] = [];
  * On Vercel, `after()` keeps the isolate alive for the callback.
  * In tests / if `after` throws (no request scope), fall back to fire-and-forget.
  */
+function sideEffectFailureFields(error: unknown): {
+  name: string;
+  code?: string;
+} {
+  const name = error instanceof Error ? error.name : "Error";
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code: unknown }).code != null
+  ) {
+    return { name, code: String((error as { code: unknown }).code) };
+  }
+  return { name };
+}
+
 export function enqueueAuthSideEffect(work: () => Promise<void>): void {
-  const run = () => work().catch(() => undefined);
+  const run = () =>
+    work().catch((error: unknown) => {
+      logger.warn(sideEffectFailureFields(error), "auth side-effect failed");
+    });
 
   if (process.env.NODE_ENV === "test" || process.env.VITEST) {
     testSideEffects.push(run());
