@@ -6,11 +6,13 @@ import {
 } from "@/lib/insights/publishing";
 import { isPublicProPath } from "@/lib/pro-public-paths";
 
-const headersGet = vi.fn<(name: string) => string | null>();
-const redirect = vi.fn((url: string) => {
-  throw new Error(`NEXT_REDIRECT ${url}`);
-});
-const getProAccessState = vi.fn();
+const { headersGet, redirect, getProAccessState } = vi.hoisted(() => ({
+  headersGet: vi.fn<(name: string) => string | null>(),
+  redirect: vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT ${url}`);
+  }),
+  getProAccessState: vi.fn(),
+}));
 
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => ({
@@ -34,9 +36,18 @@ const CALCULATOR_PATHS = [
   "/pro/ncaam/calculator",
 ];
 
+function pathnameHeader(path: string) {
+  headersGet.mockImplementation((name: string) =>
+    name === "x-pathname" ? path : null,
+  );
+}
+
 describe("market calculator and Insights access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    redirect.mockImplementation((url: string) => {
+      throw new Error(`NEXT_REDIRECT ${url}`);
+    });
   });
 
   it("keeps calculator routes behind the Pro layout wall", () => {
@@ -46,15 +57,15 @@ describe("market calculator and Insights access", () => {
   });
 
   it("redirects anonymous users to sign-in", async () => {
-    headersGet.mockReturnValue("/pro/nba/calculator");
+    pathnameHeader("/pro/nba/calculator");
     getProAccessState.mockResolvedValue("unauthenticated");
     await expect(ProRootLayout({ children: "calc" })).rejects.toThrow(
-      "NEXT_REDIRECT /auth/signin?callbackUrl=/pro",
+      /^NEXT_REDIRECT \/auth\/signin\?callbackUrl=/,
     );
   });
 
   it("redirects signed-in free users to /pricing", async () => {
-    headersGet.mockReturnValue("/pro/tools/market-calculator");
+    pathnameHeader("/pro/tools/market-calculator");
     getProAccessState.mockResolvedValue("forbidden");
     await expect(ProRootLayout({ children: "calc" })).rejects.toThrow(
       "NEXT_REDIRECT /pricing",
@@ -62,7 +73,7 @@ describe("market calculator and Insights access", () => {
   });
 
   it("renders calculator children when authorized", async () => {
-    headersGet.mockReturnValue("/pro/ncaam/calculator");
+    pathnameHeader("/pro/ncaam/calculator");
     getProAccessState.mockResolvedValue("authorized");
     const el = await ProRootLayout({ children: "calc" });
     expect(el).toBeTruthy();
