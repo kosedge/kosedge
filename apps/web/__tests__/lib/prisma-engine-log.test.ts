@@ -54,7 +54,8 @@ describe("logPrismaEngineEvent", () => {
       JSON.stringify(errorSpy.mock.calls) + JSON.stringify(warnSpy.mock.calls);
     expect(dumped).toContain(PRISMA_OR_DB_LOG_CLASS);
     expect(dumped).toContain("PrismaEngineLog");
-    expect(dumped).toContain("quaint");
+    expect(dumped).not.toContain("quaint");
+    expect(dumped).not.toContain("target");
     assertNoSqlLeak(dumped);
     errorSpy.mockRestore();
     warnSpy.mockRestore();

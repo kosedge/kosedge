@@ -8,11 +8,13 @@ import {
 import {
   CAUSE_CHAIN_MAX_DEPTH,
   CONNECTION_LOG_CLASS,
+  ERROR_CHAIN_TRUNCATED_CLASS,
   PRISMA_OR_DB_LOG_CLASS,
   errorFieldsForLog,
   errorsInCauseChain,
   logError,
   logger,
+  walkErrorGraph,
 } from "@/lib/logger";
 
 const EMAIL = "pat@example.com";
@@ -247,6 +249,49 @@ describe("error.cause chain redaction", () => {
     }
     expect(errorsInCauseChain(current)).toHaveLength(CAUSE_CHAIN_MAX_DEPTH);
   });
+
+  it("fail-closes beyond depth 8: drops remainder and marks truncated", () => {
+    const leaky = new Error(`deep prisma ${EMAIL} ${QUERY_ARG}`);
+    let current: Error = leaky;
+    for (let i = 0; i < 12; i += 1) {
+      const next = new Error(`wrap-${i} ${EMAIL}`);
+      next.cause = current;
+      current = next;
+    }
+    const walked = walkErrorGraph(current);
+    expect(walked.errors).toHaveLength(CAUSE_CHAIN_MAX_DEPTH);
+    expect(walked.truncated).toBe(true);
+    expect(walked.errors).not.toContain(leaky);
+
+    const fields = errorFieldsForLog(current);
+    expect(fields.truncated).toBe(true);
+    expect(fields.class).toBe(ERROR_CHAIN_TRUNCATED_CLASS);
+    expect(fields).not.toHaveProperty("message");
+    expect(fields).not.toHaveProperty("stack");
+    assertNoLeak(JSON.stringify(fields));
+  });
+
+  it("redacts Prisma errors nested on AggregateError.errors", () => {
+    const nested = new Prisma.PrismaClientKnownRequestError(LEAKY_MESSAGE, {
+      code: "P2002",
+      clientVersion: CLIENT_VERSION,
+    });
+    const agg = new AggregateError(
+      [nested, new Error(`other ${EMAIL}`)],
+      `aggregate ${EMAIL} ${QUERY_ARG}`,
+    );
+    const fields = errorFieldsForLog(agg);
+    expect(fields.class).toBe(PRISMA_OR_DB_LOG_CLASS);
+    expect(fields.name).toBe("PrismaClientKnownRequestError");
+    expect(fields.code).toBe("P2002");
+    expect(fields).not.toHaveProperty("message");
+    assertNoLeak(JSON.stringify(fields));
+
+    const spy = vi.spyOn(logger, "error");
+    logError(agg);
+    assertNoLeak(JSON.stringify(spy.mock.calls));
+    spy.mockRestore();
+  });
 });
 
 describe("connection error log redaction", () => {
@@ -255,7 +300,14 @@ describe("connection error log redaction", () => {
   const CONN = `postgres://kos:s3cret@${HOST}:${PORT}/kosedge`;
 
   function connectionError(
-    code: "ECONNREFUSED" | "ENOTFOUND" | "ETIMEDOUT",
+    code:
+      | "ECONNREFUSED"
+      | "ENOTFOUND"
+      | "ETIMEDOUT"
+      | "ECONNRESET"
+      | "EPIPE"
+      | "EAI_AGAIN"
+      | "EHOSTUNREACH",
   ): Error {
     const err = Object.assign(
       new Error(`connect ${code} ${HOST}:${PORT} ${CONN}`),
@@ -274,7 +326,15 @@ describe("connection error log redaction", () => {
     expect(dumped).not.toContain("127.0.0.1");
   }
 
-  it.each(["ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT"] as const)(
+  it.each([
+    "ECONNREFUSED",
+    "ENOTFOUND",
+    "ETIMEDOUT",
+    "ECONNRESET",
+    "EPIPE",
+    "EAI_AGAIN",
+    "EHOSTUNREACH",
+  ] as const)(
     "keeps only the code for %s (never host, port, or URL)",
     (code) => {
       const err = connectionError(code);
@@ -304,6 +364,22 @@ describe("connection error log redaction", () => {
     const fields = errorFieldsForLog(wrapper);
     expect(fields.class).toBe(CONNECTION_LOG_CLASS);
     expect(fields.code).toBe("ECONNREFUSED");
+    expect(fields).not.toHaveProperty("message");
+    assertNoConnLeak(JSON.stringify(fields));
+  });
+
+  it("redacts similar errno that carry address/port even if not in the named set", () => {
+    const err = Object.assign(
+      new Error(`connect EPROTO ${HOST}:${PORT} ${CONN}`),
+      {
+        code: "EPROTO",
+        address: HOST,
+        port: Number(PORT),
+      },
+    );
+    const fields = errorFieldsForLog(err);
+    expect(fields.class).toBe(CONNECTION_LOG_CLASS);
+    expect(fields.code).toBe("EPROTO");
     expect(fields).not.toHaveProperty("message");
     assertNoConnLeak(JSON.stringify(fields));
   });

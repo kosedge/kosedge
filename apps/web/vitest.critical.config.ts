@@ -27,6 +27,7 @@ export default defineConfig({
       "__tests__/lib/prisma-engine-log.test.ts",
       "__tests__/lib/db-database-url.test.ts",
       "__tests__/lib/sentry-scrub.test.ts",
+      "__tests__/lib/sentry-wiring.test.ts",
       "__tests__/lib/auth/authjs-logger.test.ts",
     ],
     coverage: {
