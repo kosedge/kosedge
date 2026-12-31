@@ -733,16 +733,24 @@ def apply_kei_reprice_to_projection(
         row=total_row,
         adjusted=float(new_markets["total_mean"]),
     )
-    if fair.get("fair_ledger_ok") is not False:
-        fair["fair_ledger_ok"] = True
-        if by_market and fair.get("ledger_status") in (
-            None,
-            "",
-            LEDGER_STATUS_UNAVAILABLE,
-        ):
-            fair["ledger_status"] = LEDGER_STATUS_OK
-    if not fair.get("ledger_status"):
+    # Missing / unavailable never promote to ok (N3). Successful appends do
+    # not rewrite an incoming unavailable/missing status into ok.
+    status = fair.get("ledger_status")
+    if not status:
         fair["ledger_status"] = LEDGER_STATUS_UNKNOWN
+        fair["fair_ledger_ok"] = False
+    elif status in (
+        LEDGER_STATUS_UNAVAILABLE,
+        LEDGER_STATUS_UNKNOWN,
+        LEDGER_STATUS_PROVENANCE_MISSING,
+        LEDGER_STATUS_MODEL_UNAVAILABLE,
+        LEDGER_STATUS_INVARIANT_FAILED,
+    ):
+        fair["fair_ledger_ok"] = False
+    elif fair.get("fair_ledger_ok") is not False:
+        fair["fair_ledger_ok"] = True
+        if not fair.get("ledger_status"):
+            fair["ledger_status"] = LEDGER_STATUS_OK
     diag["fair_ledger"] = fair
     projection["fair_ledger"] = fair
     projection["fair_ledger_ok"] = fair.get("fair_ledger_ok")

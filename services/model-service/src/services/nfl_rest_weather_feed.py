@@ -369,8 +369,10 @@ class WeatherFetchResult:
     as_of: str = ""
     error: str = ""
     cache_hit: bool = False
-    # First capture of this weather snapshot — not the TTL cache-write clock.
+    # HTTP fetch clock — metadata only. Never ledger as_of.
     fetched_at: str = ""
+    # Provider observation / issue time. Ledger provenance. Never now().
+    provider_as_of: str = ""
 
     def as_dict(self) -> Dict[str, Any]:
         return {
@@ -384,6 +386,7 @@ class WeatherFetchResult:
             "error": self.error,
             "cache_hit": self.cache_hit,
             "fetched_at": self.fetched_at,
+            "provider_as_of": self.provider_as_of,
         }
 
 
@@ -409,9 +412,8 @@ def _write_cache(path: Path, payload: Mapping[str, Any]) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         body = dict(payload)
-        # as_of = cache write time (TTL clock). Preserve provider timestamp separately.
-        if body.get("fetched_at") is None and body.get("as_of"):
-            body["fetched_at"] = body["as_of"]
+        # as_of = cache write time (TTL clock). fetched_at is the HTTP fetch
+        # clock. provider_as_of is the only weather stamp eligible for ledger.
         body["as_of"] = _utc_now_iso()
         path.write_text(json.dumps(body, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except OSError:
@@ -433,7 +435,7 @@ def _extract_open_meteo_hour(
         )
     precip = hourly.get("precipitation") if isinstance(hourly.get("precipitation"), list) else []
     if not timestamps:
-        return {"wind_mph": None, "temp_f": None, "precip": None}
+        return {"wind_mph": None, "temp_f": None, "precip": None, "valid_at": ""}
     kickoff_hour = kickoff.replace(minute=0, second=0, microsecond=0)
     idx = min(
         range(len(timestamps)),
@@ -451,10 +453,17 @@ def _extract_open_meteo_hour(
             return None
         return v
 
+    valid_dt = _coerce_dt(timestamps[idx]) if idx < len(timestamps) else None
+    valid_at = ""
+    if valid_dt is not None:
+        valid_at = (
+            valid_dt.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        )
     return {
         "wind_mph": _f(winds, idx),
         "temp_f": _f(temps, idx),
         "precip": _f(precip, idx),
+        "valid_at": valid_at,
     }
 
 
@@ -475,7 +484,7 @@ def fetch_weather_open_meteo(
             available=False,
             source="open-meteo",
             status="outside_forecast_window",
-            as_of=_utc_now_iso(),
+            fetched_at=_utc_now_iso(),
         )
     http = session or requests
     try:
@@ -501,7 +510,7 @@ def fetch_weather_open_meteo(
             available=False,
             source="open-meteo",
             status=status,
-            as_of=_utc_now_iso(),
+            fetched_at=_utc_now_iso(),
             error=str(exc)[:200],
         )
     hourly = payload.get("hourly") if isinstance(payload.get("hourly"), dict) else {}
@@ -516,8 +525,9 @@ def fetch_weather_open_meteo(
             available=False,
             source="open-meteo",
             status="readings_missing",
-            as_of=_utc_now_iso(),
+            fetched_at=_utc_now_iso(),
         )
+    provider_as_of = str(extracted.get("valid_at") or "")
     return WeatherFetchResult(
         available=True,
         wind_mph=extracted["wind_mph"],
@@ -525,7 +535,8 @@ def fetch_weather_open_meteo(
         temp_f=extracted["temp_f"],
         source="open-meteo",
         status="ok",
-        as_of=_utc_now_iso(),
+        fetched_at=_utc_now_iso(),
+        provider_as_of=provider_as_of,
     )
 
 
@@ -558,7 +569,7 @@ def fetch_weather_nws(
                 available=False,
                 source="nws",
                 status="no_forecast_url",
-                as_of=_utc_now_iso(),
+                fetched_at=_utc_now_iso(),
             )
         forecast = http.get(forecast_url, headers=headers, timeout=timeout_sec)
         forecast.raise_for_status()
@@ -573,7 +584,7 @@ def fetch_weather_nws(
                 available=False,
                 source="nws",
                 status="periods_missing",
-                as_of=_utc_now_iso(),
+                fetched_at=_utc_now_iso(),
             )
     except Exception as exc:
         status = "timeout" if "timeout" in str(exc).lower() else "unavailable"
@@ -581,7 +592,7 @@ def fetch_weather_nws(
             available=False,
             source="nws",
             status=status,
-            as_of=_utc_now_iso(),
+            fetched_at=_utc_now_iso(),
             error=str(exc)[:200],
         )
 
@@ -603,7 +614,7 @@ def fetch_weather_nws(
             available=False,
             source="nws",
             status="no_matching_period",
-            as_of=_utc_now_iso(),
+            fetched_at=_utc_now_iso(),
         )
 
     wind_mph: Optional[float] = None
@@ -643,8 +654,18 @@ def fetch_weather_nws(
             available=False,
             source="nws",
             status="readings_missing",
-            as_of=_utc_now_iso(),
+            fetched_at=_utc_now_iso(),
         )
+    props_fc = (
+        forecast_body.get("properties") if isinstance(forecast_body, dict) else {}
+    )
+    if not isinstance(props_fc, dict):
+        props_fc = {}
+    provider_as_of = provenance_timestamp(
+        props_fc.get("updateTime"),
+        props_fc.get("generatedAt"),
+        best.get("startTime"),
+    ) or ""
     return WeatherFetchResult(
         available=True,
         wind_mph=wind_mph,
@@ -652,7 +673,8 @@ def fetch_weather_nws(
         temp_f=temp_f,
         source="nws",
         status="ok",
-        as_of=_utc_now_iso(),
+        fetched_at=_utc_now_iso(),
+        provider_as_of=provider_as_of,
     )
 
 
@@ -686,6 +708,7 @@ def fetch_weather_cached(
             error=str(cached.get("error") or ""),
             cache_hit=True,
             fetched_at=str(cached.get("fetched_at") or ""),
+            provider_as_of=str(cached.get("provider_as_of") or ""),
         )
 
     if fetch_fn is not None:
@@ -702,7 +725,12 @@ def fetch_weather_cached(
         )
 
     if not result.fetched_at:
-        result.fetched_at = result.as_of
+        # Fetch clock only — never copied into provider_as_of / ledger as_of.
+        result.fetched_at = _utc_now_iso()
+    if not result.provider_as_of and result.as_of:
+        # fetch_fn stubs may pass a provider stamp as as_of. Do not treat the
+        # HTTP fetch clock as a provider stamp.
+        result.provider_as_of = result.as_of
     _write_cache(cache_path, result.as_dict())
     return result
 
@@ -809,10 +837,10 @@ def source_game_card(
         assert key in GAME_CARD_FIELDS
 
     card["kickoff_utc"] = game.kickoff_utc
-    # Real captured timestamp only: weather first-fetch, or schedule pack as_of.
-    # Never kickoff, never weather_meta.as_of (TTL cache-write clock).
+    # Provider observation/issue time, or schedule pack as_of. Never kickoff,
+    # never weather_meta.as_of (TTL cache-write clock), never fetched_at
+    # (HTTP fetch clock / now()). Missing provider + schedule → provenance_missing.
     source_as_of = provenance_timestamp(
-        weather_meta.get("fetched_at"),
         weather_meta.get("provider_as_of"),
         schedule_as_of,
     )

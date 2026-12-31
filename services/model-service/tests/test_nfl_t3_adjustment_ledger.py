@@ -756,6 +756,87 @@ def test_t3_n3_unrecognized_and_missing_status_never_ok() -> None:
     assert bogus["fair_ledger_ok"] is False
 
 
+def test_t3_n3_injury_missing_ledger_never_ok() -> None:
+    """No fair_ledger blob: injury reprice must not promote missing → ok."""
+    projection = {
+        "markets": {
+            "spread_home": -3.0,
+            "total_mean": 44.0,
+            "home_win_prob": 0.58,
+            "away_win_prob": 0.42,
+        },
+        "model_markets": {
+            "spread_home": -3.0,
+            "total_mean": 44.0,
+            "home_win_prob": 0.58,
+            "away_win_prob": 0.42,
+        },
+        "game_id": "synth-n3-missing",
+    }
+    apply_kei_reprice_to_projection(
+        projection,
+        home_team="KC",
+        away_team="BUF",
+        team_deltas={
+            "KC": KeiDelta(
+                team="KC",
+                spread_pts=1.0,
+                total_pts=0.0,
+                reasons=["synthetic missing ledger"],
+            ),
+        },
+        as_of="2024-12-15T16:00:00Z",
+    )
+    fair = projection.get("fair_ledger") or {}
+    assert fair.get("ledger_status") in ("unavailable", "unknown")
+    assert fair.get("ledger_status") != "ok"
+    assert fair.get("fair_ledger_ok") is not True
+
+
+def test_t3_n3_injury_unavailable_ledger_never_ok() -> None:
+    """Existing unavailable blob: successful append must not coerce to ok."""
+    projection = {
+        "markets": {
+            "spread_home": -3.0,
+            "total_mean": 44.0,
+            "home_win_prob": 0.58,
+            "away_win_prob": 0.42,
+        },
+        "model_markets": {
+            "spread_home": -3.0,
+            "total_mean": 44.0,
+            "home_win_prob": 0.58,
+            "away_win_prob": 0.42,
+        },
+        "game_id": "synth-n3-unavailable",
+        "diagnostics": {
+            "fair_ledger": {
+                "fair_ledger_ok": False,
+                "ledger_status": "unavailable",
+                "by_market": {},
+            }
+        },
+    }
+    apply_kei_reprice_to_projection(
+        projection,
+        home_team="KC",
+        away_team="BUF",
+        team_deltas={
+            "KC": KeiDelta(
+                team="KC",
+                spread_pts=1.0,
+                total_pts=0.0,
+                reasons=["synthetic unavailable ledger"],
+            ),
+        },
+        as_of="2024-12-15T16:00:00Z",
+    )
+    fair = projection.get("fair_ledger") or {}
+    assert fair.get("ledger_status") == "unavailable"
+    assert fair.get("ledger_status") != "ok"
+    assert fair.get("fair_ledger_ok") is False
+
+
 def test_t3_n3_injury_fresh_ledger_is_unavailable_not_ok() -> None:
     projection = {
         "markets": {
@@ -916,3 +997,153 @@ def test_t3_emit_time_invariant_raises_on_broken_chain() -> None:
     ]
     with pytest.raises(LedgerInvariantError):
         assert_chain_invariant(broken, raw=-6.0, adjusted=-2.0, market="spread")
+
+
+def test_t3_tasks_per_game_as_of_does_not_leak_across_slate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """REAL run_nfl_market_simulations path: two games, two captured as_of values.
+
+    Fails if the storage loop stamps the leftover loop-level ledger_as_of
+    onto every row.
+    """
+    import json
+    import os
+    from datetime import date as date_cls
+
+    os.environ.setdefault(
+        "DATABASE_URL", "postgresql://test:test@localhost:5432/test"
+    )
+    from src import tasks
+    from src.tasks import run_nfl_market_simulations
+
+    game_a_as_of = "2024-12-15T15:00:00Z"
+    game_b_as_of = "2024-12-15T18:00:00Z"
+    captured = {
+        "synth-2024-kc-buf": game_a_as_of,
+        "synth-2024-phi-dal": game_b_as_of,
+    }
+    weather = {
+        "available": True,
+        "wind_mph": 8.0,
+        "precip_mm": 0.0,
+        "temp_f": 42.0,
+        "source": "open-meteo",
+    }
+    travel = {
+        "available": True,
+        "travel_miles_home": 0.0,
+        "travel_miles_away": 200.0,
+        "timezone_delta_home": 0.0,
+        "timezone_delta_away": 1.0,
+    }
+    context = {"environment": {"weather": weather, "travel": travel}}
+    kickoff_a = datetime(2024, 12, 15, 18, 0, tzinfo=timezone.utc)
+    kickoff_b = datetime(2024, 12, 15, 21, 0, tzinfo=timezone.utc)
+
+    rows = [
+        type("Row", (), {"_mapping": {
+            "game_id": "synth-2024-kc-buf",
+            "game_status": "scheduled",
+            "game_date": date_cls(2024, 12, 15),
+            "start_time": kickoff_a,
+            "season_year": 2024,
+            "home_team": "Kansas City Chiefs",
+            "home_abbr": "KC",
+            "away_team": "Buffalo Bills",
+            "away_abbr": "BUF",
+            "offense_index_home": 1.0,
+            "offense_index_away": 1.0,
+            "defense_index_home": 1.0,
+            "defense_index_away": 1.0,
+            "rest_days_home": 7.0,
+            "rest_days_away": 7.0,
+            "context": context,
+        }})(),
+        type("Row", (), {"_mapping": {
+            "game_id": "synth-2024-phi-dal",
+            "game_status": "scheduled",
+            "game_date": date_cls(2024, 12, 15),
+            "start_time": kickoff_b,
+            "season_year": 2024,
+            "home_team": "Philadelphia Eagles",
+            "home_abbr": "PHI",
+            "away_team": "Dallas Cowboys",
+            "away_abbr": "DAL",
+            "offense_index_home": 1.0,
+            "offense_index_away": 1.0,
+            "defense_index_home": 1.0,
+            "defense_index_away": 1.0,
+            "rest_days_home": 7.0,
+            "rest_days_away": 7.0,
+            "context": context,
+        }})(),
+    ]
+
+    class _Result:
+        def __init__(self, fetched=None):
+            self._fetched = fetched or []
+
+        def fetchall(self):
+            return self._fetched
+
+        def fetchone(self):
+            return None
+
+    class _Session:
+        def __init__(self) -> None:
+            self.inserts: list[dict[str, Any]] = []
+            self.committed = False
+            self.closed = False
+
+        def execute(self, sql, params=None):
+            query = str(sql)
+            if "FROM games g" in query and "nfl_game_context" in query:
+                return _Result(rows)
+            if "INSERT INTO nfl_market_projections" in query:
+                self.inserts.append(dict(params or {}))
+                return _Result()
+            return _Result()
+
+        def commit(self) -> None:
+            self.committed = True
+
+        def rollback(self) -> None:
+            return None
+
+        def close(self) -> None:
+            self.closed = True
+
+    session = _Session()
+    monkeypatch.setattr(tasks, "SessionLocal", lambda: session)
+    monkeypatch.setattr(tasks, "_assert_tables_present", lambda *a, **k: None)
+    monkeypatch.setattr(tasks, "_load_latest_supervised_fit", lambda *a, **k: None)
+    monkeypatch.setattr(tasks, "_load_latest_tuning_config_overrides", lambda *a, **k: None)
+    monkeypatch.setattr(tasks, "_fetch_live_nfl_market_lines_by_abbr", lambda: {})
+    monkeypatch.setattr(tasks, "fetch_nfl_totals_calibration", lambda *a, **k: {})
+    monkeypatch.setattr(tasks, "fetch_latest_matchup_feature_pack", lambda *a, **k: None)
+    monkeypatch.setattr(tasks, "fetch_nfl_injury_nowcast", lambda *a, **k: {})
+    monkeypatch.setattr(tasks, "_count_completed_reg_games_season", lambda *a, **k: 10)
+    monkeypatch.setattr(tasks, "_load_team_strength_priors", lambda *a, **k: {})
+
+    def _consensus(session_arg, *, game_id, **kwargs):
+        return {
+            "market_spread_home": -3.0,
+            "market_total": 44.5,
+            "captured_at": captured[str(game_id)],
+        }
+
+    monkeypatch.setattr(tasks, "_fetch_nfl_market_consensus_lines", _consensus)
+
+    result = run_nfl_market_simulations(
+        game_date="2024-12-15",
+        simulations=80,
+        prefer_packaged_epa=False,
+        force_overlays_off=True,
+        include_completed_games=True,
+    )
+    assert result.get("games_processed") == 2
+    assert len(session.inserts) == 2
+    by_game = {row["game_id"]: json.loads(row["projection"]) for row in session.inserts}
+    assert by_game["synth-2024-kc-buf"]["fair_ledger"]["as_of"] == game_a_as_of
+    assert by_game["synth-2024-phi-dal"]["fair_ledger"]["as_of"] == game_b_as_of
+    assert by_game["synth-2024-kc-buf"]["fair_ledger"]["as_of"] != game_b_as_of
+    assert by_game["synth-2024-phi-dal"]["fair_ledger"]["as_of"] != game_a_as_of

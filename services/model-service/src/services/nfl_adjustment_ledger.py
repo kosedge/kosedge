@@ -112,9 +112,11 @@ def nfl_ledger_as_of_from_run_inputs(
 ) -> Optional[str]:
     """Captured snapshot as_of the run consumed. Same candidate list as tasks.
 
-    Never now(), never kickoff, never weather TTL ``as_of`` (cache write clock).
-    Missing captured time → None → ``ledger_status=provenance_missing``.
-    Backfills with no captured snapshot also return None (do not backdate).
+    Never now(), never kickoff, never weather TTL ``as_of`` (cache write clock),
+    never weather ``fetched_at`` (HTTP fetch clock). Weather contributes only
+    ``provider_as_of`` (observation / issue time). Missing captured time →
+    None → ``ledger_status=provenance_missing``. Backfills with no captured
+    snapshot also return None (do not backdate).
     """
     injury = injury_nowcast if isinstance(injury_nowcast, Mapping) else {}
     home = injury.get("home") if isinstance(injury.get("home"), Mapping) else {}
@@ -125,7 +127,8 @@ def nfl_ledger_as_of_from_run_inputs(
         _mapping_first(home, "as_of", "captured_at", "fetched_at"),
         _mapping_first(away, "as_of", "captured_at", "fetched_at"),
         _mapping_first(matchup_pack, "as_of", "captured_at"),
-        _mapping_first(weather_payload, "fetched_at", "provider_as_of"),
+        # Weather fetch clock (fetched_at / TTL as_of) is not ledger provenance.
+        _mapping_first(weather_payload, "provider_as_of"),
     )
 
 
@@ -611,9 +614,11 @@ def stamp_research_fair_ledger(
     if not isinstance(diagnostics, dict):
         diagnostics = {}
         projection["diagnostics"] = diagnostics
+    ts = provenance_timestamp(timestamp)
     ledger: dict[str, Any] = {
         "fair_ledger_ok": True,
         "ledger_status": LEDGER_STATUS_OK,
+        "as_of": ts,
     }
     pairs = (
         ("spread", "spread_home", "spread_home"),
@@ -622,7 +627,6 @@ def stamp_research_fair_ledger(
     )
     chains: dict[str, list[dict[str, Any]]] = {}
     saw_model = False
-    ts = provenance_timestamp(timestamp)
     for market, model_key, kei_key in pairs:
         raw = _to_float(model_markets.get(model_key))
         kei = _to_float(handicap_markets.get(kei_key))

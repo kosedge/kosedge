@@ -41,19 +41,23 @@ from 0, with margin converted to spread (`magnitude = −margin`). They are not
 a second start-at-KEI chain.
 
 Timestamps come from a captured snapshot as_of the run consumed (odds
-`captured_at`, injury / pack as_of) fed into `NflGameInputs.as_of` via
-`nfl_ledger_as_of_from_run_inputs`. Kickoff / `start_time` / `now()` are **not**
-ledger timestamps. Never wall clock. Never a fixed constant. `snapshot_id` is
-not a timestamp. Never backdate backfills. A missing captured time flags that
-row `ledger_status=provenance_missing` (unavailable family) and fail-closes per
-row. `_resolve_nfl_projection_created_at` is CLV `created_at` only — it must
-not feed ledger `as_of`.
+`captured_at`, injury / pack as_of, weather `provider_as_of`) fed into
+`NflGameInputs.as_of` via `nfl_ledger_as_of_from_run_inputs`. Each pending
+slate item carries its own `ledger_as_of`; the storage loop stamps from that
+item (never a leftover loop-level variable). Kickoff / `start_time` / `now()`
+are **not** ledger timestamps. Weather HTTP `fetched_at` and TTL cache `as_of`
+are not ledger timestamps. Never wall clock. Never a fixed constant.
+`snapshot_id` is not a timestamp. Never backdate backfills. A missing captured
+time flags that row `ledger_status=provenance_missing` (unavailable family)
+and fail-closes per row. `_resolve_nfl_projection_created_at` is CLV
+`created_at` only — it must not feed ledger `as_of`.
 
 When the model is missing, `ledger_status=model_unavailable` — the chain is
 not started from KEI / `old_spread`.
 
 `fair_ledger_ok` is consumed per row (tasks write + fair-lines route). A
-missing ledger reports `unavailable` / `unknown`, never `ok`. A broken
+missing ledger reports `unavailable` / `unknown`, never `ok`. Injury reprice
+does not promote missing or `unavailable` to `ok`. A broken
 invariant flags `ledger_status=ledger_invariant_failed`, **keeps** the failing
 chain in the stored audit (`by_market` is not cleared), and suppresses ledger
 fields only at customer-facing serialization. Does **not** abort the slate.

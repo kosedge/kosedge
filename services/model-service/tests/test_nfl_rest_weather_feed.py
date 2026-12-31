@@ -17,6 +17,7 @@ from src.services.nfl_rest_weather_feed import (
     cards_with_rest_or_weather_modifier,
     compute_rest_fields,
     fetch_weather_cached,
+    fetch_weather_open_meteo,
     format_modifier_table,
     load_schedule_games,
     source_game_card,
@@ -261,8 +262,10 @@ def test_cache_writes_as_of(tmp_path: Path) -> None:
     payload = json.loads(files[0].read_text(encoding="utf-8"))
     assert payload.get("as_of")
     assert payload["wind_mph"] == 22.0
-    # Cache clock as_of is write time (not the stub provider stamp).
-    assert payload.get("fetched_at") == "2026-08-29T15:00:00Z"
+    # Cache clock as_of is write time. Stub as_of is the provider stamp.
+    assert payload.get("provider_as_of") == "2026-08-29T15:00:00Z"
+    assert payload.get("fetched_at")
+    assert payload.get("provider_as_of") != payload.get("as_of")
 
     second = fetch_weather_cached(
         game_id="2026-W01-TB@CIN",
@@ -356,3 +359,175 @@ def test_source_game_card_stamps_schedule_as_of_not_kickoff() -> None:
     # Kickoff on the card is rest math only — not ledger provenance.
     assert sourced.card.get("kickoff_utc")
     assert sourced.modifier.get("ledger_status") != "provenance_missing"
+
+
+def test_fresh_open_meteo_uses_hourly_valid_at_not_now() -> None:
+    """Provider hourly valid time is ledger provenance — never _utc_now_iso()."""
+    import src.services.nfl_rest_weather_feed as feed
+    from src.services.nfl_adjustment_ledger import nfl_ledger_as_of_from_run_inputs
+
+    sentinel_now = "2099-01-01T00:00:00Z"
+    window_now = datetime(2024, 12, 15, 12, 0, tzinfo=timezone.utc)
+
+    class _Resp:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> Dict[str, Any]:
+            return {
+                "hourly": {
+                    "time": ["2024-12-15T17:00", "2024-12-15T18:00"],
+                    "temperature_2m": [40.0, 41.0],
+                    "windspeed_10m": [12.0, 13.0],
+                    "precipitation": [0.0, 0.0],
+                }
+            }
+
+    class _Sess:
+        def get(self, *args: Any, **kwargs: Any) -> _Resp:
+            return _Resp()
+
+    class _FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            if tz is None:
+                return window_now.replace(tzinfo=None)
+            return window_now.astimezone(tz)
+
+    original_now = feed._utc_now_iso
+    original_dt = feed.datetime
+    feed._utc_now_iso = lambda: sentinel_now
+    feed.datetime = _FrozenDateTime
+    try:
+        result = fetch_weather_open_meteo(
+            lat=39.7,
+            lon=-105.0,
+            kickoff=datetime(2024, 12, 15, 18, 0, tzinfo=timezone.utc),
+            session=_Sess(),
+        )
+    finally:
+        feed._utc_now_iso = original_now
+        feed.datetime = original_dt
+
+    assert result.available is True
+    assert result.fetched_at == sentinel_now
+    assert result.provider_as_of.startswith("2024-12-15T18")
+    assert result.as_of == ""
+    assert result.provider_as_of != sentinel_now
+    ledger_as_of = nfl_ledger_as_of_from_run_inputs(
+        weather_payload=result.as_dict()
+    )
+    assert ledger_as_of == result.provider_as_of
+    assert ledger_as_of != sentinel_now
+
+
+def test_fresh_fetch_without_provider_time_is_not_now_ledger(tmp_path: Path) -> None:
+    """No observation/issue time → fetched_at is fetch clock, ledger missing."""
+    import src.services.nfl_rest_weather_feed as feed
+    from src.services.nfl_adjustment_ledger import nfl_ledger_as_of_from_run_inputs
+
+    sentinel_now = "2099-01-01T00:00:00Z"
+
+    def no_provider(**kwargs: Any) -> WeatherFetchResult:
+        return WeatherFetchResult(
+            available=True,
+            wind_mph=12.0,
+            precip=0.0,
+            temp_f=40.0,
+            source="open-meteo",
+            status="ok",
+        )
+
+    g1 = _game(
+        week=1,
+        home="DEN",
+        away="SEA",
+        kickoff="2024-09-08T20:20:00.000Z",
+        venue="Empower Field",
+        season=2024,
+    )
+    g2 = _game(
+        week=2,
+        home="DEN",
+        away="NYJ",
+        kickoff="2024-09-12T00:15:00.000Z",
+        venue="Empower Field",
+        season=2024,
+    )
+    original = feed._utc_now_iso
+    feed._utc_now_iso = lambda: sentinel_now
+    try:
+        sourced = source_game_card(
+            g2,
+            [g1, g2],
+            fetch_weather=True,
+            cache_dir=tmp_path,
+            fetch_fn=no_provider,
+        )
+    finally:
+        feed._utc_now_iso = original
+
+    assert sourced.weather_meta.get("fetched_at") == sentinel_now
+    assert not sourced.weather_meta.get("provider_as_of")
+    assert sourced.modifier is not None
+    assert sourced.modifier.get("ledger_status") == "provenance_missing"
+    ledger_as_of = nfl_ledger_as_of_from_run_inputs(
+        weather_payload=sourced.weather_meta
+    )
+    assert ledger_as_of is None
+    assert ledger_as_of != sentinel_now
+
+
+def test_fresh_fetch_provider_stamp_not_now_on_card(tmp_path: Path) -> None:
+    import src.services.nfl_rest_weather_feed as feed
+
+    sentinel_now = "2099-01-01T00:00:00Z"
+    provider = "2024-12-15T14:00:00Z"
+
+    def with_provider(**kwargs: Any) -> WeatherFetchResult:
+        return WeatherFetchResult(
+            available=True,
+            wind_mph=12.0,
+            precip=0.0,
+            temp_f=40.0,
+            source="open-meteo",
+            status="ok",
+            provider_as_of=provider,
+        )
+
+    g1 = _game(
+        week=1,
+        home="DEN",
+        away="SEA",
+        kickoff="2024-09-08T20:20:00.000Z",
+        venue="Empower Field",
+        season=2024,
+    )
+    g2 = _game(
+        week=2,
+        home="DEN",
+        away="NYJ",
+        kickoff="2024-09-12T00:15:00.000Z",
+        venue="Empower Field",
+        season=2024,
+    )
+    original = feed._utc_now_iso
+    feed._utc_now_iso = lambda: sentinel_now
+    try:
+        sourced = source_game_card(
+            g2,
+            [g1, g2],
+            fetch_weather=True,
+            cache_dir=tmp_path,
+            fetch_fn=with_provider,
+        )
+    finally:
+        feed._utc_now_iso = original
+
+    assert sourced.weather_meta.get("fetched_at") == sentinel_now
+    assert sourced.weather_meta.get("provider_as_of") == provider
+    factors = (sourced.modifier or {}).get("applied_factors") or []
+    assert factors
+    for entry in factors:
+        assert entry.get("timestamp") == provider
+        assert entry.get("timestamp") != sentinel_now

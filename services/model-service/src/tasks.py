@@ -5185,6 +5185,9 @@ def run_nfl_market_simulations(
                     "projection": projection,
                     "pre_calibration_total": pre_calibration_total,
                     "projection_created_at": projection_created_at,
+                    # Per-game captured snapshot. Storage stamps this item's
+                    # value — never the loop-level ledger_as_of leftover.
+                    "ledger_as_of": ledger_as_of,
                     "home_prior": home_prior if isinstance(home_prior, dict) else {},
                     "away_prior": away_prior if isinstance(away_prior, dict) else {},
                     "season_year": season_year,
@@ -5278,7 +5281,7 @@ def run_nfl_market_simulations(
             annotate_projection_model_handicap(
                 projection_for_storage,
                 line_role="model",
-                as_of=ledger_as_of,
+                as_of=item.get("ledger_as_of"),
             )
             consume_fair_ledger_fail_closed(projection_for_storage)
             audit_block = projection_for_storage.get("audit")
