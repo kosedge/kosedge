@@ -79,9 +79,18 @@ export function capActionAtPublishTag(
   server: NflPublishTag | string | null | undefined,
   fromAction: ActionLabel | string | null | undefined,
 ): NflPublishTag {
+  const action: ActionLabel | null =
+    fromAction === "PASS" ||
+    fromAction === "LEAN" ||
+    fromAction === "PLAY" ||
+    fromAction === "BEST VALUE" ||
+    fromAction === "ALERT" ||
+    fromAction === "STAY AWAY"
+      ? fromAction
+      : null;
   return keepServerPublishTag(
     coerceServerPublishTag(server),
-    publishTagFromActionLabel(fromAction),
+    publishTagFromActionLabel(action),
   );
 }
 
