@@ -1,5 +1,6 @@
 // apps/web/sentry.client.config.ts
 import * as Sentry from "@sentry/nextjs";
+import { sentryBeforeBreadcrumb, sentryBeforeSend } from "./lib/sentry-scrub";
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
@@ -22,4 +23,7 @@ Sentry.init({
       blockAllMedia: true,
     }),
   ],
+
+  beforeSend: sentryBeforeSend,
+  beforeBreadcrumb: sentryBeforeBreadcrumb,
 });
