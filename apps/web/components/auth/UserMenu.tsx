@@ -18,13 +18,13 @@ export default function UserMenu() {
       <div className="flex items-center gap-3">
         <Link
           href="/auth/signin"
-          className="px-4 py-2 text-sm font-semibold rounded-lg border border-kos-gold/45 text-kos-gold hover:bg-kos-gold/10 transition"
+          className="inline-flex min-h-11 items-center px-4 py-2 text-sm font-semibold rounded-lg border border-kos-gold/45 text-kos-gold hover:bg-kos-gold/10 transition"
         >
           Sign In
         </Link>
         <Link
           href="/auth/signup"
-          className="px-4 py-2 text-sm font-semibold rounded-lg bg-kos-gold text-black hover:brightness-110 transition"
+          className="inline-flex min-h-11 items-center px-4 py-2 text-sm font-semibold rounded-lg bg-kos-gold text-black hover:brightness-110 transition"
         >
           Sign Up
         </Link>
@@ -86,7 +86,7 @@ export default function UserMenu() {
               <Link
                 href="/pro"
                 role="menuitem"
-                className="block px-3 py-2 text-sm text-gray-300 hover:bg-white/10 rounded-lg transition"
+                className="flex min-h-11 items-center px-3 py-2 text-sm text-gray-300 hover:bg-white/10 rounded-lg transition"
                 onClick={() => setIsOpen(false)}
               >
                 Pro Dashboard
@@ -94,7 +94,7 @@ export default function UserMenu() {
               <Link
                 href="/account/billing"
                 role="menuitem"
-                className="block px-3 py-2 text-sm text-gray-300 hover:bg-white/10 rounded-lg transition"
+                className="flex min-h-11 items-center px-3 py-2 text-sm text-gray-300 hover:bg-white/10 rounded-lg transition"
                 onClick={() => setIsOpen(false)}
               >
                 Billing
@@ -102,7 +102,7 @@ export default function UserMenu() {
               <Link
                 href="/account"
                 role="menuitem"
-                className="block px-3 py-2 text-sm text-gray-300 hover:bg-white/10 rounded-lg transition"
+                className="flex min-h-11 items-center px-3 py-2 text-sm text-gray-300 hover:bg-white/10 rounded-lg transition"
                 onClick={() => setIsOpen(false)}
               >
                 Account Settings
@@ -110,7 +110,7 @@ export default function UserMenu() {
               <Link
                 href="/support"
                 role="menuitem"
-                className="block px-3 py-2 text-sm text-gray-300 hover:bg-white/10 rounded-lg transition"
+                className="flex min-h-11 items-center px-3 py-2 text-sm text-gray-300 hover:bg-white/10 rounded-lg transition"
                 onClick={() => setIsOpen(false)}
               >
                 Support

@@ -2,6 +2,10 @@ import Link from "next/link";
 import type { DashboardInsight } from "@/lib/pro/dashboard-insights";
 import type { SportBoardStatus } from "@/lib/pro/board-status";
 import type { UserPreferenceRecord } from "@/lib/preferences";
+import {
+  FOOTBALL_PUBLIC_NUMBERS_HEADING,
+  isFootballPublicFlagOff,
+} from "@/lib/cfb-edge-board-public";
 import { PRO_BILLING_HREF } from "@/lib/pro/billing-href";
 import { SPORTS, sportDisplayLabel } from "@/lib/sports";
 
@@ -119,6 +123,11 @@ export default function ProDashboardHome({
                 className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-kos-gold hover:underline"
               >
                 Open {board.label} overview
+                {isFootballPublicFlagOff(board.sport) ? (
+                  <span className="ml-2 text-[11px] font-semibold uppercase tracking-wide text-white/45">
+                    {FOOTBALL_PUBLIC_NUMBERS_HEADING}
+                  </span>
+                ) : null}
               </Link>
             </li>
           ))}

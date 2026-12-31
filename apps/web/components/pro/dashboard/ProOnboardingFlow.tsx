@@ -2,6 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  FOOTBALL_PUBLIC_NUMBERS_HEADING,
+  isFootballPublicFlagOff,
+} from "@/lib/cfb-edge-board-public";
 import { SPORTS, type SportKey } from "@/lib/sports";
 import {
   ODDS_FORMATS,
@@ -142,6 +146,11 @@ export default function ProOnboardingFlow({ initial, onSave }: Props) {
                     className="h-4 w-4"
                   />
                   {s.fullName}
+                  {isFootballPublicFlagOff(s.key) ? (
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-white/45">
+                      {FOOTBALL_PUBLIC_NUMBERS_HEADING}
+                    </span>
+                  ) : null}
                 </label>
               );
             })}

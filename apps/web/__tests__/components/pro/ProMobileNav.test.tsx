@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ProMobileNav from "@/components/pro/nav/ProMobileNav";
+import { FOOTBALL_PUBLIC_NUMBERS_HEADING } from "@/lib/cfb-edge-board-public";
 import { PRO_BILLING_HREF } from "@/lib/pro/billing-href";
 
 describe("ProMobileNav", () => {
@@ -34,6 +35,33 @@ describe("ProMobileNav", () => {
       "aria-current",
       "page",
     );
+  });
+
+  it("labels parked NFL and CFB sports Coming soon and does not treat NBA as parked", async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 375,
+    });
+    render(<ProMobileNav />);
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    const nfl = screen.getByRole("link", {
+      name: `NFL ${FOOTBALL_PUBLIC_NUMBERS_HEADING}`,
+    });
+    const cfb = screen.getByRole("link", {
+      name: `CFB ${FOOTBALL_PUBLIC_NUMBERS_HEADING}`,
+    });
+    expect(nfl).toHaveAttribute("href", "/pro/nfl/overview");
+    expect(cfb).toHaveAttribute("href", "/pro/cfb/overview");
+    expect(screen.getByRole("link", { name: "NBA" })).toHaveAttribute(
+      "href",
+      "/pro/nba/overview",
+    );
+    expect(
+      screen.queryByRole("link", {
+        name: `NBA ${FOOTBALL_PUBLIC_NUMBERS_HEADING}`,
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it("closes on Escape and restores focus to the menu button", async () => {

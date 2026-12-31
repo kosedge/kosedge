@@ -27,6 +27,12 @@ describe("UserMenu", () => {
 
     expect(screen.getByText("Sign In")).toBeInTheDocument();
     expect(screen.getByText("Sign Up")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign In" })).toHaveClass(
+      "min-h-11",
+    );
+    expect(screen.getByRole("link", { name: "Sign Up" })).toHaveClass(
+      "min-h-11",
+    );
   });
 
   it("should show loading state while checking session", () => {
