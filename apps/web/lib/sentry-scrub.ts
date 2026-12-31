@@ -103,14 +103,25 @@ function isAsciiLetter(c: string): boolean {
   return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
 }
 
-function isAsciiWs(c: string): boolean {
+/** JS `\s`: ASCII + Unicode space (NBSP, em/thin, U+2028, U+FEFF, …). */
+function isWs(c: string): boolean {
+  const code = c.charCodeAt(0);
   return (
-    c === " " ||
-    c === "\t" ||
-    c === "\n" ||
-    c === "\r" ||
-    c === "\f" ||
-    c === "\v"
+    code === 0x09 ||
+    code === 0x0a ||
+    code === 0x0b ||
+    code === 0x0c ||
+    code === 0x0d ||
+    code === 0x20 ||
+    code === 0xa0 ||
+    code === 0x1680 ||
+    (code >= 0x2000 && code <= 0x200a) ||
+    code === 0x2028 ||
+    code === 0x2029 ||
+    code === 0x202f ||
+    code === 0x205f ||
+    code === 0x3000 ||
+    code === 0xfeff
   );
 }
 
@@ -202,17 +213,36 @@ function nextEmailRange(
       continue;
     }
     let localLen = 1;
-    while (
-      start > 0 &&
-      localLen < EMAIL_LOCAL_MAX &&
-      isEmailLocalChar(s[start - 1]!)
-    ) {
+    let localOverflow = false;
+    while (start > 0 && isEmailLocalChar(s[start - 1]!)) {
+      if (localLen >= EMAIL_LOCAL_MAX) {
+        localOverflow = true;
+        break;
+      }
       start -= 1;
       localLen += 1;
     }
+    if (localOverflow) {
+      while (start > 0 && isEmailLocalChar(s[start - 1]!)) start -= 1;
+      let j = at + 1;
+      while (j < s.length && isEmailDomainChar(s[j]!)) j += 1;
+      return { start, end: j };
+    }
     let j = at + 1;
-    const domainLimit = Math.min(s.length, at + 1 + EMAIL_DOMAIN_MAX);
-    while (j < domainLimit && isEmailDomainChar(s[j]!)) j += 1;
+    let domainLen = 0;
+    let domainOverflow = false;
+    while (j < s.length && isEmailDomainChar(s[j]!)) {
+      if (domainLen >= EMAIL_DOMAIN_MAX) {
+        domainOverflow = true;
+        break;
+      }
+      j += 1;
+      domainLen += 1;
+    }
+    if (domainOverflow) {
+      while (j < s.length && isEmailDomainChar(s[j]!)) j += 1;
+      return { start, end: j };
+    }
     let end = j;
     while (end > at + 1 && !isAsciiLetter(s[end - 1]!)) end -= 1;
     let tldStart = end;
@@ -251,6 +281,13 @@ export function redactEmailsInText(s: string): string {
  * Linear JWT_IN_TEXT: \beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9._-]+\.[A-Za-z0-9_-]+\b
  * A period after the JWT is not a third segment (do not consume it).
  */
+/** Fail closed: consume the rest of a JWT-shaped run (b64url / dots). */
+function consumeJwtRun(s: string, start: number): number {
+  let j = start;
+  while (j < s.length && (isB64UrlChar(s[j]!) || s[j] === ".")) j += 1;
+  return j;
+}
+
 function consumeJwt(s: string, start: number): number {
   if (start > 0 && isAsciiWordChar(s[start - 1]!)) return -1;
   if (start + 10 > s.length) return -1;
@@ -260,11 +297,21 @@ function consumeJwt(s: string, start: number): number {
   let i = start;
   const headerLimit = Math.min(s.length, start + JWT_PART_MAX);
   while (i < headerLimit && isB64UrlChar(s[i]!)) i += 1;
+  if (i === headerLimit && i < s.length && isB64UrlChar(s[i]!)) {
+    return consumeJwtRun(s, start);
+  }
   if (i === start || i >= s.length || s[i] !== ".") return -1;
   const payloadStart = i + 1;
   let j = payloadStart;
   const restLimit = Math.min(s.length, payloadStart + JWT_PART_MAX * 2);
   while (j < restLimit && (isB64UrlChar(s[j]!) || s[j] === ".")) j += 1;
+  if (
+    j === restLimit &&
+    j < s.length &&
+    (isB64UrlChar(s[j]!) || s[j] === ".")
+  ) {
+    return consumeJwtRun(s, start);
+  }
   if (j < s.length && isAsciiWordChar(s[j]!)) return -1;
   while (j > payloadStart && s[j - 1] === ".") j -= 1;
   let lastDot = -1;
@@ -354,14 +401,14 @@ function redactBearerInText(s: string): string {
     }
     const at = i;
     let j = at + 6;
-    if (j >= s.length || !isAsciiWs(s[j]!)) {
+    if (j >= s.length || !isWs(s[j]!)) {
       out += s.slice(at, at + 6);
       i = at + 6;
       continue;
     }
-    while (j < s.length && isAsciiWs(s[j]!)) j += 1;
+    while (j < s.length && isWs(s[j]!)) j += 1;
     const tokenStart = j;
-    while (j < s.length && !isAsciiWs(s[j]!)) j += 1;
+    while (j < s.length && !isWs(s[j]!)) j += 1;
     if (j > tokenStart) {
       out += "Bearer [redacted]";
       i = j;
@@ -606,7 +653,12 @@ export function scrubTransactionName(name: string): string {
           : `${methodRoute[1]} ${scrubbed}${trailing}`;
       return redactTokenLikeInText(out);
     }
-    if (name.startsWith("/") || name.includes("/")) {
+    if (
+      name.startsWith("/") ||
+      name.includes("/") ||
+      name.includes("?") ||
+      name.includes("#")
+    ) {
       return redactTokenLikeInText(scrubPathTokensInText(name));
     }
     return redactTokenLikeInText(name);
@@ -671,6 +723,20 @@ function isPrismaException(ex: SentryExceptionLike): boolean {
   return false;
 }
 
+function isErrnoBodyChar(c: string): boolean {
+  const code = c.charCodeAt(0);
+  return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || c === "_";
+}
+
+/** Host:port or IPv4:port, not a clock time like 10:30. */
+function looksLikeHostPort(value: string): boolean {
+  return (
+    /(?:[A-Za-z][\w.-]*|\d+\.\d+\.\d+\.\d+):\d{1,5}\b/.test(value) ||
+    /\baddress\b/i.test(value) ||
+    /\bEAI_/.test(value)
+  );
+}
+
 function connectionCodeFromValue(value: string): string | undefined {
   for (const code of CONNECTION_CODES) {
     if (value.includes(code)) return code;
@@ -679,9 +745,26 @@ function connectionCodeFromValue(value: string): string | undefined {
     /\b(?:connect|read|write|getaddrinfo)\s+(E[A-Z0-9_]+)\b/,
   );
   if (syscall) return syscall[1];
-  const errno = value.match(/\b(E[A-Z0-9_]+)\b/);
-  if (!errno || errno[1] === "ERROR") return undefined;
-  if (/:\d+|address|EAI_/.test(value)) return errno[1];
+  let sawError = false;
+  let i = 0;
+  while (i < value.length) {
+    if (value[i] === "E" && (i === 0 || !isAsciiWordChar(value[i - 1]!))) {
+      let j = i + 1;
+      while (j < value.length && isErrnoBodyChar(value[j]!)) j += 1;
+      if (j === value.length || !isAsciiWordChar(value[j]!)) {
+        const code = value.slice(i, j);
+        if (code === "ERROR") {
+          sawError = true;
+        } else if (code.length > 1 && /:\d+|address|EAI_/.test(value)) {
+          return code;
+        }
+      }
+      i = j;
+      continue;
+    }
+    i += 1;
+  }
+  if (sawError && looksLikeHostPort(value)) return "ERROR";
   return undefined;
 }
 

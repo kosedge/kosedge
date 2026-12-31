@@ -424,6 +424,87 @@ describe("P14 residual-4 RETURN (old #762 vs new)", () => {
     expect(dumped).not.toContain("5432");
   });
 
+  it("slashless relative names drop query and fragment", () => {
+    expect(
+      sentryBeforeSendTransaction({ transaction: "cb?password=x" }).transaction,
+    ).toBe("cb");
+    expect(
+      sentryBeforeSendTransaction({ transaction: "cb#access_token=" })
+        .transaction,
+    ).toBe("cb");
+    expect(
+      sentryBeforeSendTransaction({ transaction: `page?email=${EMAIL}` })
+        .transaction,
+    ).toBe("page");
+    const dumped = JSON.stringify(
+      sentryBeforeSendTransaction({
+        transaction: `cb?password=${SECRET}#access_token=${TOKEN}`,
+      }),
+    );
+    expect(dumped).not.toContain("password=");
+    expect(dumped).not.toContain("access_token");
+    assertNoLeak(dumped);
+  });
+
+  it("redacts Bearer after Unicode whitespace (NBSP, em space, U+2028, U+FEFF, thin space)", () => {
+    const seps = ["\u00a0", "\u2003", "\u2028", "\ufeff", "\u2009"];
+    for (const sep of seps) {
+      const out = redactTokenLikeInText(`Bearer${sep}${opaque}`);
+      expect(out).toBe("Bearer [redacted]");
+      expect(out).not.toContain(opaque);
+    }
+  });
+
+  it("does not desync Bearer on length-changing lowercase (ß, İ)", () => {
+    const hay = `${"ß".repeat(24)}${"İ".repeat(12)} Bearer ${opaque}`;
+    const out = redactTokenLikeInText(hay);
+    expect(out).not.toContain(opaque);
+    expect(out).toContain("Bearer [redacted]");
+    expect(out.startsWith("ß".repeat(24))).toBe(true);
+  });
+
+  it("redacts oversized JWTs that exceed JWT_PART_MAX instead of keeping them", () => {
+    const oversized = `eyJ${"A".repeat(9000)}.payloadPart.signaturePart`;
+    const out = redactTokenLikeInText(`pre ${oversized} post`);
+    expect(out).not.toContain("eyJ");
+    expect(out).not.toContain("payloadPart");
+    expect(out).not.toContain("signaturePart");
+    expect(out).toBe("pre [redacted] post");
+    expect(isTokenLikeSegment(oversized)).toBe(true);
+  });
+
+  it("redacts emails whose local part exceeds 256 or domain exceeds 253", () => {
+    const longLocal = `${"a".repeat(300)}@example.com`;
+    const localOut = redactEmailsInText(`hi ${longLocal} z`);
+    expect(localOut).not.toContain("@example.com");
+    expect(localOut).not.toContain("example.com");
+    expect(localOut).toBe("hi [redacted] z");
+    const longDomain = `user@${"b".repeat(260)}.com`;
+    const domainOut = redactEmailsInText(`hi ${longDomain} z`);
+    expect(domainOut).not.toContain("user@");
+    expect(domainOut).not.toContain(".com");
+    expect(domainOut).toBe("hi [redacted] z");
+  });
+
+  it("skips ERROR then the next errno, and drops host on ERROR db.internal:5432", () => {
+    const event = sentryBeforeSend({
+      exception: {
+        values: [
+          { type: "Error", value: "ERROR db.internal:5432" },
+          { type: "Error", value: "ERROR EPROTO db.internal:5432" },
+          { type: "Error", value: "ERROR loading config at 10:30" },
+        ],
+      },
+    });
+    expect(event.exception?.values?.[0]?.value).toBe("ERROR");
+    expect(event.exception?.values?.[1]?.value).toBe("EPROTO");
+    expect(event.exception?.values?.[2]?.value).toBe(
+      "ERROR loading config at 10:30",
+    );
+    const dumped = JSON.stringify(event);
+    expect(dumped).not.toContain("db.internal");
+  });
+
   it("JWT and email matchers stay linear at 64k and 128k with no truncation leak", () => {
     for (const n of [64_000, 128_000]) {
       const pad = "z".repeat(n);
