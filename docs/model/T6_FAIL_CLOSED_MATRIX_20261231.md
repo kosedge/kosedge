@@ -35,19 +35,19 @@ The 94 cells call the **production display functions** (the same contract that s
 
 Production entrypoints (gate on the real request path):
 
-| Entrypoint                               | File                                             | Gate                                                                                        |
-| ---------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `GET /api/edge-board/nfl/assemble` week1 | `assemble/route.ts` → `assembleNflEdgeBoardRows` | `applyNflFailClosedFromFairLines` (`independent: false`)                                    |
-| `GET /api/edge-board/nfl/assemble` full  | `assemble/route.ts` governed snapshot            | `applyNflFailClosedToAssembledBoard`                                                        |
-| `GET /api/edge-board/nfl/today`          | `today/route.ts` cache v8                        | assemble gate + re-gate on every cache hit via `gateTodayRows`; NFL 503 on error (no stale-200 / file fallback) |
-| `getEdgeBoardRows` / `getTonightGames`   | `edge-board-tonight.ts`                          | same as week1 assemble                                                                      |
-| `GET /api/nfl/edges-desk`                | `fetchNflEdgesDesk`                              | production contract + today-ML merge by game id + gated propEdges                           |
-| `GET /api/nfl/fair-lines`                | `fair-lines/route.ts`                            | `presentNflFailClosedFairLines`                                                             |
-| Pick'em                                  | `pickem/page.tsx`                                | kill switch + `presentNflFailClosedFairLinesBoard`                                          |
-| Prediction market / execution            | those pages                                      | `isFootballPublicNumbersDisabled("nfl")` + present                                          |
-| Weekly slate                             | `nfl-slate.ts`                                   | present before cards                                                                        |
+| Entrypoint                               | File                                             | Gate                                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/edge-board/nfl/assemble` week1 | `assemble/route.ts` → `assembleNflEdgeBoardRows` | `applyNflFailClosedFromFairLines` (`independent: false`)                                                              |
+| `GET /api/edge-board/nfl/assemble` full  | `assemble/route.ts` governed snapshot            | `applyNflFailClosedToAssembledBoard`                                                                                  |
+| `GET /api/edge-board/nfl/today`          | `today/route.ts` cache v8                        | assemble gate + re-gate on every cache hit via `gateTodayRows`; NFL 503 on error (no stale-200 / file fallback)       |
+| `getEdgeBoardRows` / `getTonightGames`   | `edge-board-tonight.ts`                          | same as week1 assemble                                                                                                |
+| `GET /api/nfl/edges-desk`                | `fetchNflEdgesDesk`                              | production contract + today-ML merge by game id + gated propEdges                                                     |
+| `GET /api/nfl/fair-lines`                | `fair-lines/route.ts`                            | `presentNflFailClosedFairLines`                                                                                       |
+| Pick'em                                  | `pickem/page.tsx`                                | kill switch + `presentNflFailClosedFairLinesBoard`                                                                    |
+| Prediction market / execution            | those pages                                      | `isFootballPublicNumbersDisabled("nfl")` + present                                                                    |
+| Weekly slate                             | `nfl-slate.ts`                                   | present before cards                                                                                                  |
 | Survivor / survivor plan                 | those routes                                     | present before KEI overlay; fair-lines error or non-array `ranked_picks` → 503 unavailable (not raw engine win probs) |
-| `resolveKeiGames("nfl")`                 | `resolve-kei-lines.ts`                           | present before `keiGamesFromNflFairLines`; empty/error → `[]` (no file-KEI export)          |
+| `resolveKeiGames("nfl")`                 | `resolve-kei-lines.ts`                           | present before `keiGamesFromNflFairLines`; empty/error → `[]` (no file-KEI export)                                    |
 
 Customer public gate (asserted separately; flags stay false):
 
