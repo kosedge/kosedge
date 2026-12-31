@@ -24,11 +24,21 @@ import { loadAssembledEdgeBoardRows } from "@/lib/build-edge-board-rows";
 import { NFL_FAIL_CLOSED_CUSTOMER_INTERNAL_KEYS } from "@/lib/edge-board-assemble-quarantine";
 import { getEdgeBoardRows } from "@/lib/edge-board-tonight";
 import { fairLinesToEdgeBoardRows } from "@/lib/nfl-edge-board-from-fair-lines";
-import { t6ProductionFairLineRow } from "./nfl-t6-fail-closed-fixtures";
+import {
+  T6_NOW_MS,
+  t6ProductionFairLineRow,
+} from "./nfl-t6-fail-closed-fixtures";
 
 describe("getEdgeBoardRows NFL tonight (N-C)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Tonight fail-closed uses Date.now(); pin to T6_NOW so kickoff_in_play
+    // does not strip kei after the fixture kickoff (21:00Z 2026-12-31).
+    vi.spyOn(Date, "now").mockReturnValue(T6_NOW_MS);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("scrubs fail-closed internals on tonight rows", async () => {
