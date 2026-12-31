@@ -20,13 +20,12 @@ export type PrismaEngineLogEvent = {
  */
 export function logPrismaEngineEvent(
   level: "warn" | "error",
-  event: PrismaEngineLogEvent,
+  _event: PrismaEngineLogEvent,
 ): void {
   const payload = {
     class: PRISMA_OR_DB_LOG_CLASS,
     name: "PrismaEngineLog",
     level,
-    ...(typeof event.target === "string" ? { target: event.target } : {}),
   };
   if (level === "error") {
     logger.error(payload, "PrismaEngineLog");

@@ -4,6 +4,7 @@ import {
   PRISMA_OR_DB_LOG_CLASS,
   errorFieldsForLog,
   logger,
+  redactLogText,
 } from "@/lib/logger";
 
 const AUTHJS_LOG_CLASS = "AuthJsError";
@@ -47,13 +48,41 @@ function authJsError(error: unknown, metadata?: unknown): void {
   );
 }
 
+function redactAuthJsLine(value: string): string {
+  let out = redactLogText(value);
+  out = out.replace(/\{[^{}]*\}/g, "[redacted]");
+  out = out.replace(
+    /(password|token|secret|body)\s*[:=]\s*\S+/gi,
+    "$1=[redacted]",
+  );
+  return out;
+}
+
 function authJsWarn(code: unknown): void {
-  const line = typeof code === "string" ? code : "authjs_warn";
+  if (code instanceof Error) {
+    const fields = fieldsForAuthJsLog(code);
+    logger.warn(
+      { err: fields, surface: "authjs" },
+      typeof fields.name === "string" ? fields.name : AUTHJS_LOG_CLASS,
+    );
+    return;
+  }
+  const line =
+    typeof code === "string" ? redactAuthJsLine(code) : "authjs_warn";
   logger.warn({ surface: "authjs" }, line);
 }
 
 function authJsDebug(message: unknown): void {
-  const line = typeof message === "string" ? message : "authjs_debug";
+  if (message instanceof Error) {
+    const fields = fieldsForAuthJsLog(message);
+    logger.debug(
+      { err: fields, surface: "authjs" },
+      typeof fields.name === "string" ? fields.name : AUTHJS_LOG_CLASS,
+    );
+    return;
+  }
+  const line =
+    typeof message === "string" ? redactAuthJsLine(message) : "authjs_debug";
   logger.debug({ surface: "authjs" }, line);
 }
 

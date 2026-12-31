@@ -53,8 +53,8 @@ describe("authJsLogger", () => {
     const debugSpy = vi.spyOn(logger, "debug");
 
     authJsLogger.error(new Error(`login failed for ${EMAIL} ${BODY}`));
-    authJsLogger.warn("debug-enabled");
-    authJsLogger.debug("auth details", { email: EMAIL, body: BODY });
+    authJsLogger.warn(`debug-enabled for ${EMAIL} ${BODY}`);
+    authJsLogger.debug(`auth details ${EMAIL}`, { email: EMAIL, body: BODY });
 
     const dumped =
       JSON.stringify(errorSpy.mock.calls) +
@@ -62,7 +62,9 @@ describe("authJsLogger", () => {
       JSON.stringify(debugSpy.mock.calls);
     expect(dumped).toContain("AuthJsError");
     expect(dumped).toContain("authjs");
-    expect(debugSpy.mock.calls[0]?.[1]).toBe("auth details");
+    expect(String(debugSpy.mock.calls[0]?.[1])).toContain("auth details");
+    expect(String(debugSpy.mock.calls[0]?.[1])).not.toContain(EMAIL);
+    expect(String(warnSpy.mock.calls[0]?.[1])).not.toContain(EMAIL);
     expect(JSON.stringify(debugSpy.mock.calls[0]?.[0])).not.toContain(EMAIL);
     assertNoRawBody(dumped);
     errorSpy.mockRestore();

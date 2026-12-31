@@ -1,6 +1,8 @@
 import path from "path";
 import type { NextConfig } from "next";
 import createMDX from "@next/mdx";
+import { withSentryConfig } from "@sentry/nextjs";
+import { SENTRY_BUILD_OPTIONS } from "./lib/sentry-build-options";
 
 const withMDX = createMDX({
   extension: /\.mdx?$/,
@@ -308,4 +310,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withMDX(nextConfig);
+export default withSentryConfig(withMDX(nextConfig), SENTRY_BUILD_OPTIONS);

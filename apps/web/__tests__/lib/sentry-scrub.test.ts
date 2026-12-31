@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { sentryBeforeBreadcrumb, sentryBeforeSend } from "@/lib/sentry-scrub";
+import {
+  sentryBeforeBreadcrumb,
+  sentryBeforeSend,
+  sentryBeforeSendTransaction,
+} from "@/lib/sentry-scrub";
 
 const EMAIL = "pat@example.com";
 const TOKEN = "tok_live_leaky";
@@ -58,6 +62,62 @@ describe("sentryBeforeSend", () => {
     );
     assertNoLeak(JSON.stringify(event));
   });
+
+  it("scrubs apikey/password/pass/auth/session query, token paths, fragments, bodies, extras, contexts", () => {
+    const jwt =
+      "eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6InBhdEBleGFtcGxlLmNvbSJ9.signature";
+    const event = sentryBeforeSend({
+      request: {
+        url: `https://www.kosedge.com/reset/${jwt}#access_token=${TOKEN}`,
+        query_string: `apikey=${API_KEY}&api_key=${API_KEY}&password=${SECRET}&pass=${SECRET}&auth=${TOKEN}&session=${TOKEN}&ok=1`,
+        data: {
+          email: EMAIL,
+          password: SECRET,
+          nested: { token: TOKEN, note: "ok" },
+        },
+      },
+      extra: {
+        surface: "api",
+        password: SECRET,
+        raw: `login ${EMAIL}`,
+      },
+      contexts: {
+        os: { name: "linux" },
+        user: { email: EMAIL, token: TOKEN },
+      },
+    });
+    expect(String(event.request?.url)).toContain("[redacted]");
+    expect(String(event.request?.url)).not.toContain(jwt);
+    expect(String(event.request?.url)).not.toContain("access_token");
+    expect(String(event.request?.query_string)).toBe("ok=1");
+    expect(event.request?.data).toEqual({
+      email: "[redacted]",
+      password: "[redacted]",
+      nested: { token: "[redacted]", note: "ok" },
+    });
+    expect(event.extra).toEqual({ surface: "api" });
+    expect(event.contexts).toEqual({ os: { name: "linux" } });
+    assertNoLeak(JSON.stringify(event));
+  });
+});
+
+describe("sentryBeforeSendTransaction", () => {
+  it("applies the same scrubbing as beforeSend", () => {
+    const txn = sentryBeforeSendTransaction({
+      transaction: `https://www.kosedge.com/callback?token=${TOKEN}&email=${EMAIL}`,
+      request: {
+        url: `https://www.kosedge.com/session/${TOKEN}`,
+        data: { password: SECRET },
+      },
+      extra: { leak: SECRET, surface: "web" },
+    });
+    expect(String(txn.transaction)).not.toContain(TOKEN);
+    expect(String(txn.transaction)).not.toContain(EMAIL);
+    expect(String(txn.request?.url)).toContain("[redacted]");
+    expect(txn.request?.data).toEqual({ password: "[redacted]" });
+    expect(txn.extra).toEqual({ surface: "web" });
+    assertNoLeak(JSON.stringify(txn));
+  });
 });
 
 describe("sentryBeforeBreadcrumb", () => {
@@ -89,12 +149,13 @@ describe("Sentry config wiring", () => {
     "sentry.client.config.ts",
     "sentry.server.config.ts",
     "sentry.edge.config.ts",
-  ])("%s uses the scrubber and does not change DSN/env", (file) => {
+  ])("%s uses the scrubber hooks and stays inert without DSN", (file) => {
     const src = readFileSync(path.join(process.cwd(), file), "utf8");
-    expect(src).toContain("sentryBeforeSend");
-    expect(src).toContain("sentryBeforeBreadcrumb");
-    expect(src).toContain('from "./lib/sentry-scrub"');
-    expect(src).toContain("dsn: process.env.NEXT_PUBLIC_SENTRY_DSN");
+    expect(src).toContain("sentryRuntimeHooks");
+    expect(src).toContain("sentryDsnFromEnv");
+    expect(src).toContain("NEXT_PUBLIC_SENTRY_DSN");
+    expect(src).toContain("if (dsn)");
     expect(src).not.toMatch(/dsn:\s*["'`]/);
+    expect(src).not.toContain("SENTRY_AUTH_TOKEN");
   });
 });
