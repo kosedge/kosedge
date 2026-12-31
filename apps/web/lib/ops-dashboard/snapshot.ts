@@ -26,7 +26,12 @@ import {
   type SmokeRunSnapshot,
 } from "./smoke";
 import { sanitizeOpsPayload } from "./sanitize";
-import type { OpsPanel, OpsSnapshot } from "./types";
+import type { OpsPanel, OpsSnapshot, OpsSport } from "./types";
+import {
+  classifyAllCustomerKeiAvailability,
+  isSportAvailabilityProbeEnabled,
+  modelBackedCustomerKeiSports,
+} from "./customer-kei-availability";
 
 export type OpsCollectors = {
   c10Holds: boolean;
@@ -43,6 +48,9 @@ export type OpsCollectors = {
   loadSubscription: () => Promise<SubscriptionAdapterResult>;
   smoke: SmokeAdapter;
   probeModelServiceHealth: () => Promise<RailwayProbeResult | null>;
+  /** Default-off. When false, customer KEI rows are classified without a network call. */
+  sportAvailabilityProbesEnabled: boolean;
+  probeCustomerKei?: (sport: OpsSport) => Promise<RailwayProbeResult | null>;
 };
 
 function bodyLooksHealthy(
@@ -116,6 +124,27 @@ export function productionCollectors(
       );
       return ping;
     },
+    sportAvailabilityProbesEnabled: isSportAvailabilityProbeEnabled(envMap),
+    probeCustomerKei: async (sport) => {
+      if (c10Holds) return null;
+      if (!isSportAvailabilityProbeEnabled(envMap)) return null;
+      const base = env.MODEL_SERVICE_URL;
+      if (!base) return { reached: false, httpStatus: null, bodyOk: false };
+      try {
+        const res = await upstreamFetch(
+          `${base.replace(/\/$/, "")}/${sport}/fair-lines`,
+          { cache: "no-store", timeoutMs: UPSTREAM_TIMEOUT_MS.fast },
+        );
+        return {
+          reached: true,
+          httpStatus: res.status,
+          // Reachability only — empty offseason JSON is still a 200.
+          bodyOk: res.ok,
+        };
+      } catch {
+        return { reached: false, httpStatus: null, bodyOk: false };
+      }
+    },
   };
 }
 
@@ -170,6 +199,24 @@ export async function assembleOpsSnapshot(
     collectors.probeModelServiceHealth().catch(() => null),
   ]);
 
+  const probesEnabled = collectors.sportAvailabilityProbesEnabled;
+  const keiProbes: Partial<Record<OpsSport, RailwayProbeResult | null>> = {};
+  if (
+    probesEnabled &&
+    !c10 &&
+    typeof collectors.probeCustomerKei === "function"
+  ) {
+    const sports = modelBackedCustomerKeiSports();
+    const results = await Promise.all(
+      sports.map((sport) =>
+        collectors.probeCustomerKei!(sport).catch(() => null),
+      ),
+    );
+    sports.forEach((sport, i) => {
+      keiProbes[sport] = results[i];
+    });
+  }
+
   const freshnessItems = classifyAllSportFreshness({
     c10Holds: c10,
     payloads: { nfl: nflFreshness },
@@ -188,6 +235,11 @@ export async function assembleOpsSnapshot(
   ];
   const subscriptionItem = classifySubscription(subscription);
   const smokeItem = classifySmoke(smokeRun);
+  const customerKeiItems = classifyAllCustomerKeiAvailability({
+    c10Holds: c10,
+    probesEnabled,
+    probes: keiProbes,
+  });
 
   const snapshot: OpsSnapshot = {
     generatedAt: new Date().toISOString(),
@@ -216,6 +268,16 @@ export async function assembleOpsSnapshot(
         c10
           ? "Web ping evaluated; Railway is OFFLINE-EXPECTED (containment, not a pass)"
           : "Web ping + Railway model-service /health",
+      ),
+      panel(
+        "customer-kei-availability",
+        "Customer KEI availability",
+        customerKeiItems,
+        c10
+          ? "Model-backed KEI (NBA/NHL/MLB/WNBA) is OFFLINE-EXPECTED while C10 holds. CBB is file-backed on web. Football is Coming soon."
+          : probesEnabled
+            ? "Live fair-lines probes on for model-backed sports (reachability only)"
+            : "Live probes off. Model-backed KEI classified from architecture only.",
       ),
       panel(
         "subscription",

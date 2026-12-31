@@ -74,6 +74,7 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
             books: Array.isArray(data.books) ? data.books : [],
             asOf: data.asOf ?? null,
             bookAsOf: Array.isArray(data.bookAsOf) ? data.bookAsOf : [],
+            stale: data.stale === true,
           },
         });
       } catch {
@@ -205,8 +206,21 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
         ) : null}
 
         {state.status === "error" ? (
-          <div className="mt-3 rounded-2xl border border-white/12 bg-black/30 p-12 text-center text-gray-400">
+          <div
+            className="mt-3 rounded-2xl border border-white/12 bg-black/30 p-12 text-center text-gray-400"
+            data-testid="odds-compare-error"
+          >
             Odds temporarily unavailable. Refresh to try again.
+          </div>
+        ) : null}
+
+        {state.status === "ready" && state.data.stale ? (
+          <div
+            className="mt-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100"
+            data-testid="odds-compare-stale"
+          >
+            Last good snapshot — not a live refresh. As-of stamps below are from
+            that snapshot. We do not invent current numbers.
           </div>
         ) : null}
 
