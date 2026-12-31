@@ -16,7 +16,6 @@ export const LEGACY_GRANDFATHERED_SLUGS = [
   "price-matters",
   "bankroll-and-variance",
   "no-forced-action",
-  "process-over-outcomes",
   "from-simulation-to-price",
   "nfl-week-premarket-disagreement",
   "cfb-survivor-trap-spots",
@@ -50,8 +49,6 @@ export const LEGACY_CONTENT_HASHES: Record<LegacyGrandfatheredSlug, string> = {
     "e5c89420c258275a47673aed25a793a475e539f363222f047078c9b346f8a56f",
   "no-forced-action":
     "84cf0f1b89100c0979615b7a0624b1439036639fb9ec095bc8c27df64b4b7bbb",
-  "process-over-outcomes":
-    "45982fd8851ed4b21359d67adf6070fe7055c4ec42156b3b884121e012527900",
   "from-simulation-to-price":
     "52964cbee28768ed4449cdc86d19396e158561fd94383df595db1b8ea19f38b6",
   "nfl-week-premarket-disagreement":
@@ -65,6 +62,10 @@ export const LEGACY_CONTENT_HASHES: Record<LegacyGrandfatheredSlug, string> = {
   "cbb-market-vs-power":
     "2f106775ed2d75eff9bfcf1867dab37a4fe0281f9caf2a1ede6295c5189c9b52",
 };
+
+/** Filed source for Process Over Outcomes. Riley attestation JSON is not in this PR. */
+export const PROCESS_OVER_OUTCOMES_SOURCE_MD_PATH =
+  "content/writers/insights/process-over-outcomes.md";
 
 export const CURRENT_DOCTRINE_SLUGS = [
   "threshold-discipline",
@@ -153,8 +154,9 @@ function legacyDeskNote(args: {
  * and Riley issues a CLEAR attestation.
  *
  * Doctrine kept current: Threshold Discipline, Bankroll and Variance,
- * No Forced Action. Process Over Outcomes is in the current set but is
- * hidden until Riley re-gates the CLV Tracker link removal.
+ * No Forced Action. Process Over Outcomes left LEGACY after the CLV
+ * Tracker link removal; source `.md` is filed, attestation JSON is not
+ * in this PR (Riley will send it). Hidden until that CLEAR lands.
  * The other six doctrine essays are archived (no text edits).
  */
 export const INSIGHT_PUBLISH_REGISTRY: Readonly<
@@ -168,7 +170,16 @@ export const INSIGHT_PUBLISH_REGISTRY: Readonly<
   "price-matters": legacyDoctrine("price-matters"),
   "bankroll-and-variance": legacyDoctrine("bankroll-and-variance"),
   "no-forced-action": legacyDoctrine("no-forced-action"),
-  "process-over-outcomes": legacyDoctrine("process-over-outcomes"),
+  "process-over-outcomes": {
+    slug: "process-over-outcomes",
+    kind: "doctrine",
+    state: "published",
+    tier: "free",
+    sourceMdPath: PROCESS_OVER_OUTCOMES_SOURCE_MD_PATH,
+    publishAt: "2026-08-08T12:00:00-04:00",
+    expiresAt: null,
+    reviewBy: null,
+  },
   "from-simulation-to-price": legacyDoctrine("from-simulation-to-price"),
   "nfl-week-premarket-disagreement": legacyDeskNote({
     slug: "nfl-week-premarket-disagreement",

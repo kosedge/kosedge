@@ -136,7 +136,7 @@ function ctxForClear(
     articles: [article],
     records: { [article.slug]: record },
     now: opts.now ?? MIGRATION_NOW,
-    honorFixtureClearances: opts.honorFixtureClearances ?? true,
+    honorFixtureClearances: opts.honorFixtureClearances,
     readSourceBytes:
       opts.readSourceBytes ??
       ((rel) => {
@@ -228,6 +228,31 @@ describe("insights publishing workflow", () => {
     if (!view.ok) expect(view.reason).toBe("invalid_clearance");
   });
 
+  it("rejects fixture clearances in production even if INSIGHTS_ALLOW_FIXTURE_CLEARANCES is set", () => {
+    const article = sampleArticle({ slug: "fixture-env-var" });
+    const record = clearedRecord(article);
+    const prevNode = process.env.NODE_ENV;
+    const prevFlag = process.env.INSIGHTS_ALLOW_FIXTURE_CLEARANCES;
+    process.env.NODE_ENV = "production";
+    process.env.INSIGHTS_ALLOW_FIXTURE_CLEARANCES = "1";
+    try {
+      const view = evaluateInsightForReaders(
+        article.slug,
+        "anonymous",
+        ctxForClear(article, record),
+      );
+      expect(view.ok).toBe(false);
+      if (!view.ok) expect(view.reason).toBe("invalid_clearance");
+    } finally {
+      process.env.NODE_ENV = prevNode;
+      if (prevFlag === undefined) {
+        delete process.env.INSIGHTS_ALLOW_FIXTURE_CLEARANCES;
+      } else {
+        process.env.INSIGHTS_ALLOW_FIXTURE_CLEARANCES = prevFlag;
+      }
+    }
+  });
+
   it("rejects CLEAR when the rendered catalog hash no longer matches", () => {
     const article = sampleArticle({ slug: "catalog-mismatch" });
     const record = clearedRecord(article);
@@ -312,14 +337,43 @@ describe("insights publishing workflow", () => {
     if (!view.ok) expect(view.reason).toBe("clearance_hash_mismatch");
   });
 
-  it("hides process-over-outcomes until Riley re-gates the catalog edit", () => {
+  it("hides process-over-outcomes until Riley's attestation JSON is committed", () => {
+    const record = INSIGHT_PUBLISH_REGISTRY["process-over-outcomes"];
+    const article = DOCTRINE.find((a) => a.slug === "process-over-outcomes");
+    expect(article).toBeTruthy();
+    expect(record.legacy).toBeUndefined();
+    expect(record.sourceMdPath).toBe(
+      "content/writers/insights/process-over-outcomes.md",
+    );
+    expect(record.attestationPath).toBeUndefined();
+    const sourceMd = readFileSync(
+      path.join(
+        __dirname,
+        "../../../../../content/writers/insights/process-over-outcomes.md",
+      ),
+      "utf8",
+    );
+    expect(sourceMd).toContain(article!.title);
+    expect(sourceMd).toContain(article!.bottomLine);
+    for (const point of article!.keyPoints) {
+      expect(sourceMd).toContain(point);
+    }
+    for (const section of article!.sections) {
+      expect(sourceMd).toContain(section.heading);
+      for (const block of section.blocks) {
+        expect(sourceMd).toContain(block);
+      }
+    }
+    for (const item of article!.whatToDo) {
+      expect(sourceMd).toContain(item.text);
+    }
     const view = evaluateInsightForReaders(
       "process-over-outcomes",
       "anonymous",
       liveCtx(),
     );
     expect(view.ok).toBe(false);
-    if (!view.ok) expect(view.reason).toBe("clearance_hash_mismatch");
+    if (!view.ok) expect(view.reason).toBe("missing_clearance");
   });
 
   it("hides scheduled notes before publishAt and shows them after", () => {
@@ -484,7 +538,7 @@ describe("insights publishing workflow", () => {
 
     expect(registrySlugs.sort()).toEqual([...catalogSlugs].sort());
     expect([...LEGACY_GRANDFATHERED_SLUGS].sort()).toEqual(
-      [...catalogSlugs].sort(),
+      [...catalogSlugs].filter((s) => s !== "process-over-outcomes").sort(),
     );
     expect(DOCTRINE).toHaveLength(10);
     expect(DESK_NOTES).toHaveLength(5);
@@ -496,10 +550,7 @@ describe("insights publishing workflow", () => {
     for (const article of catalog) {
       const record = INSIGHT_PUBLISH_REGISTRY[article.slug];
       expect(record).toBeTruthy();
-      expect(record.migration).toBe("legacy-published-20261231");
-      expect(record.legacy?.status).toBe(LEGACY_GRANDFATHER_STATUS);
       expect(record.attestationPath).toBeUndefined();
-      expect(record.legacy?.contentHash).toMatch(/^[a-f0-9]{64}$/);
 
       const anonymous = evaluateInsightForReaders(
         article.slug,
@@ -508,12 +559,21 @@ describe("insights publishing workflow", () => {
       );
 
       if (article.slug === "process-over-outcomes") {
+        expect(record.legacy).toBeUndefined();
+        expect(record.migration).toBeUndefined();
+        expect(record.sourceMdPath).toBe(
+          "content/writers/insights/process-over-outcomes.md",
+        );
         expect(anonymous.ok).toBe(false);
         if (!anonymous.ok) {
-          expect(anonymous.reason).toBe("clearance_hash_mismatch");
+          expect(anonymous.reason).toBe("missing_clearance");
         }
         continue;
       }
+
+      expect(record.migration).toBe("legacy-published-20261231");
+      expect(record.legacy?.status).toBe(LEGACY_GRANDFATHER_STATUS);
+      expect(record.legacy?.contentHash).toMatch(/^[a-f0-9]{64}$/);
 
       expect(anonymous.ok).toBe(true);
       if (!anonymous.ok) continue;
@@ -704,6 +764,7 @@ describe("insights publishing workflow", () => {
       expect(cfg).toContain(route);
     }
     expect(cfg).not.toContain('"/pro/clv-tracker"');
+    expect(cfg).not.toContain("nfl-clv-benchmark-report.json");
     expect(
       isAllowedInsightSourcePath("content/insights/clearances/x.json"),
     ).toBe(true);
@@ -720,5 +781,14 @@ describe("insights publishing workflow", () => {
     expect(page).toContain("NflProShell");
     expect(page).not.toContain("loadNflClvBenchmarkReport");
     expect(page).not.toContain("restricted internal data");
+  });
+
+  it("does not import the CLV benchmark loader on the tracking page", () => {
+    const page = readFileSync(
+      path.join(__dirname, "../../../app/(pro)/pro/[sport]/tracking/page.tsx"),
+      "utf8",
+    );
+    expect(page).not.toContain("loadNflClvBenchmarkReport");
+    expect(page).toContain("CLV tracking is not currently available.");
   });
 });

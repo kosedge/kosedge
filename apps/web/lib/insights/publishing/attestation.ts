@@ -15,7 +15,6 @@ export function shouldHonorFixtureClearances(
   ctx?: InsightPublishContext,
 ): boolean {
   if (ctx?.honorFixtureClearances != null) return ctx.honorFixtureClearances;
-  if (process.env.INSIGHTS_ALLOW_FIXTURE_CLEARANCES === "1") return true;
   return process.env.NODE_ENV === "test";
 }
 

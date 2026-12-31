@@ -88,8 +88,7 @@ export type InsightPublishContext = {
   readSourceBytes?: InsightSourceBytesReader;
   /**
    * Honor attestations marked `fixture` or stored under `__tests__/`.
-   * Defaults to true only when NODE_ENV==='test' (or INSIGHTS_ALLOW_FIXTURE_CLEARANCES=1).
-   * Production must leave this unset/false.
+   * Defaults to true only when NODE_ENV==='test'. Production rejects fixtures.
    */
   honorFixtureClearances?: boolean;
 };

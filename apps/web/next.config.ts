@@ -86,7 +86,6 @@ const nextConfig: NextConfig = {
       "../../data/writers/**/*",
       "../../content/writers/camp-desk-2026/**/*",
     ],
-    "/pro/[sport]/tracking": ["../../data/ops/nfl-clv-benchmark-report.json"],
     "/pro/nfl/injuries": ["../../data/writers/**/*"],
     "/pro/prediction-market": [
       "../../data/ops/**/*",

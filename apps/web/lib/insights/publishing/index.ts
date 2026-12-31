@@ -45,6 +45,7 @@ export {
   INSIGHT_PUBLISH_REGISTRY,
   LEGACY_CONTENT_HASHES,
   LEGACY_GRANDFATHERED_SLUGS,
+  PROCESS_OVER_OUTCOMES_SOURCE_MD_PATH,
   isLegacyGrandfatheredSlug,
 } from "./registry";
 export {
