@@ -252,10 +252,18 @@ export function formatHoldPct(hold: number): string {
   return `${(hold * 100).toFixed(2)}%`;
 }
 
+function formatPlainInteger(n: number): string {
+  return Math.abs(Math.round(n)).toLocaleString("en-US", {
+    useGrouping: false,
+    maximumFractionDigits: 0,
+  });
+}
+
 export function formatSignedAmerican(price: number): string {
   if (!isValidAmericanOdds(price)) return "—";
   const n = Math.round(price);
-  return n > 0 ? `+${n}` : String(n);
+  const digits = formatPlainInteger(n);
+  return n > 0 ? `+${digits}` : `-${digits}`;
 }
 
 export function formatFairAmerican(price: number | null): string {
@@ -263,14 +271,6 @@ export function formatFairAmerican(price: number | null): string {
     return FAIR_AMERICAN_UNAVAILABLE;
   }
   return formatSignedAmerican(price);
-}
-
-/** Signed American-point gap (not itself a quote). */
-export function formatAmericanOddsDiff(diff: number): string {
-  if (!Number.isFinite(diff)) return FAIR_AMERICAN_UNAVAILABLE;
-  const n = Math.round(diff);
-  if (n === 0) return "0";
-  return n > 0 ? `+${n}` : String(n);
 }
 
 export function formatImpliedProbDiffPp(pp: number): string {

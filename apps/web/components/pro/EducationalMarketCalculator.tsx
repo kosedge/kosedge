@@ -7,7 +7,6 @@ import {
   EDUCATIONAL_CALCULATOR_LABEL,
   MARKET_SIDE_LABELS,
   compareTwoBooks,
-  formatAmericanOddsDiff,
   formatFairAmerican,
   formatHoldPct,
   formatImpliedPct,
@@ -29,10 +28,11 @@ type BookFields = {
 const EMPTY_BOOK: BookFields = { label: "", sideA: "", sideB: "" };
 
 function formatBetterSideMargin(side: BetterSide): string {
+  const pp = formatImpliedProbDiffPp(side.tied ? 0 : side.impliedProbDiffPp);
   if (side.tied) {
-    return `${SAME_PRICE_COPY} — 0 American · 0.0 pp implied`;
+    return `${SAME_PRICE_COPY} — ${pp} implied`;
   }
-  return `${formatAmericanOddsDiff(side.americanOddsDiff)} American · ${formatImpliedProbDiffPp(side.impliedProbDiffPp)} implied`;
+  return `${pp} implied`;
 }
 
 function BookResult({

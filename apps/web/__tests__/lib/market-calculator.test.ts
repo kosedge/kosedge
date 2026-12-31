@@ -169,6 +169,16 @@ describe("educational market calculator math", () => {
     expect(formatSignedAmerican(-110)).toBe("-110");
   });
 
+  it("formats very long American odds as plain integers, never scientific notation", () => {
+    expect(formatSignedAmerican(1_000_000_000_000)).toBe("+1000000000000");
+    expect(formatSignedAmerican(-1_000_000_000_000)).toBe("-1000000000000");
+    const huge = formatSignedAmerican(1e21);
+    expect(huge).toMatch(/^\+\d+$/);
+    expect(huge).not.toMatch(/e/i);
+    expect(formatSignedAmerican(-1e21)).toMatch(/^-\d+$/);
+    expect(formatSignedAmerican(-1e21)).not.toMatch(/e/i);
+  });
+
   it("treats +100 and -100 as the same price, not a better book", () => {
     expect(americanPricesAreEquivalent(100, -100)).toBe(true);
     expect(isBetterAmericanPrice(100, -100)).toBe(false);

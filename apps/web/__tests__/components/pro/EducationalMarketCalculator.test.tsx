@@ -55,12 +55,43 @@ describe("EducationalMarketCalculator", () => {
       "Book A -110",
     );
     expect(screen.getByTestId("margin-side-a")).toHaveTextContent(
-      "+210 American",
+      "2.4 pp implied",
     );
-    expect(screen.getByTestId("margin-side-a")).toHaveTextContent("pp implied");
+    expect(screen.getByTestId("margin-side-a")).not.toHaveTextContent(
+      "American",
+    );
     expect(screen.getByTestId("margin-side-b")).toHaveTextContent(
-      "+10 American",
+      "2.2 pp implied",
     );
+    expect(screen.getByTestId("margin-side-b")).not.toHaveTextContent(
+      "American",
+    );
+  });
+
+  it("shows +100 versus -110 as implied-probability points, not +210 American", async () => {
+    const user = userEvent.setup();
+    render(<EducationalMarketCalculator />);
+    await user.type(screen.getByLabelText("Book A: Away spread price"), "+100");
+    await user.type(screen.getByLabelText("Book A: Home spread price"), "-110");
+    await user.type(screen.getByLabelText("Book B: Away spread price"), "-110");
+    await user.type(screen.getByLabelText("Book B: Home spread price"), "-110");
+    const margin = await screen.findByTestId("margin-side-a");
+    expect(margin).toHaveTextContent("2.4 pp implied");
+    expect(margin).not.toHaveTextContent("American");
+    expect(margin).not.toHaveTextContent("+210");
+  });
+
+  it("shows -110 versus -120 as implied-probability points, not an American gap", async () => {
+    const user = userEvent.setup();
+    render(<EducationalMarketCalculator />);
+    await user.type(screen.getByLabelText("Book A: Away spread price"), "-110");
+    await user.type(screen.getByLabelText("Book A: Home spread price"), "-110");
+    await user.type(screen.getByLabelText("Book B: Away spread price"), "-120");
+    await user.type(screen.getByLabelText("Book B: Home spread price"), "-110");
+    const margin = await screen.findByTestId("margin-side-a");
+    expect(margin).toHaveTextContent("2.2 pp implied");
+    expect(margin).not.toHaveTextContent("American");
+    expect(margin).not.toHaveTextContent("+10");
   });
 
   it("shows invalid-input copy instead of inventing a result", async () => {
