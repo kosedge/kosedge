@@ -1,13 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import InsightArticleView from "@/components/insights/InsightArticleView";
-import { isEntitledProUser } from "@/lib/auth/pro";
-import {
-  canReadFullArticle,
-  getAllDeskNotes,
-  getDeskNoteBySlug,
-} from "@/lib/insights/content";
-import { publicPageMetadata } from "@/lib/seo";
+import { getEntitledProAccessState } from "@/lib/auth/pro";
+import { getAllDeskNotes } from "@/lib/insights/content";
+import { insightAudienceFromProState } from "@/lib/insights/publishing/audience";
+import { evaluateInsightForReaders } from "@/lib/insights/publishing/evaluate";
+import { insightRouteMetadata } from "@/lib/insights/publishing/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -21,13 +19,9 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = getDeskNoteBySlug(slug);
-  if (!article) return { title: "Desk note" };
-  return publicPageMetadata({
-    title: `${article.title} — Insights`,
-    description: article.bottomLine,
-    path: `/insights/notes/${article.slug}`,
-  });
+  // Crawlers are anonymous — never emit Pro bodies or current-looking expired copy.
+  const view = evaluateInsightForReaders(slug, "anonymous");
+  return insightRouteMetadata(view);
 }
 
 export default async function DeskNotePage({
@@ -36,12 +30,11 @@ export default async function DeskNotePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = getDeskNoteBySlug(slug);
-  if (!article) return notFound();
-
-  // Entitlement only — ignore OPEN_ACCESS_PREVIEW for Pro desk notes.
-  const isPro = await isEntitledProUser();
-  const locked = !canReadFullArticle(article, isPro);
+  const audience = insightAudienceFromProState(
+    await getEntitledProAccessState(),
+  );
+  const view = evaluateInsightForReaders(slug, audience);
+  if (!view.ok) return notFound();
 
   return (
     <main
@@ -55,7 +48,11 @@ export default async function DeskNotePage({
         ← This Week
       </Link>
       <div className="mt-8">
-        <InsightArticleView article={article} locked={locked} />
+        <InsightArticleView
+          article={view.article}
+          locked={view.bodyRedacted}
+          archived={view.visibility === "archived"}
+        />
       </div>
     </main>
   );

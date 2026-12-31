@@ -28,10 +28,13 @@ function Blocks({ blocks }: { blocks: InsightBlock[] }) {
 export default function InsightArticleView({
   article,
   locked = false,
+  archived = false,
 }: {
   article: InsightArticle;
   /** Pro-gated: show bottom line / teaser only. */
   locked?: boolean;
+  /** Past review-by / expiry — must not look like current desk copy. */
+  archived?: boolean;
 }) {
   return (
     <article className="mx-auto max-w-3xl">
@@ -61,6 +64,12 @@ export default function InsightArticleView({
         <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
           {article.title}
         </h1>
+        {archived && (
+          <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-100/90">
+            Archived — this note is past its review date and is not current desk
+            copy.
+          </p>
+        )}
       </header>
 
       <section className="mt-8 rounded-2xl border border-kos-gold/30 bg-kos-gold/5 p-5">

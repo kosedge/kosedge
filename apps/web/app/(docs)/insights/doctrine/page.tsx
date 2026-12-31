@@ -1,6 +1,7 @@
 import InsightsHeader from "@/components/insights/InsightsHeader";
 import InsightCard from "@/components/insights/InsightCard";
-import { getDoctrineArticles } from "@/lib/insights/content";
+import { listReadableInsights } from "@/lib/insights/publishing/evaluate";
+import { toInsightListItem } from "@/lib/insights/publishing/payload";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const metadata = publicPageMetadata({
@@ -11,7 +12,11 @@ export const metadata = publicPageMetadata({
 });
 
 export default function DoctrineLibraryPage() {
-  const articles = getDoctrineArticles();
+  const { current, archived } = listReadableInsights("anonymous", "doctrine");
+  const articles = [...current, ...archived]
+    .filter((v) => v.ok)
+    .map((v) => (v.ok ? v.article : null))
+    .filter((a): a is NonNullable<typeof a> => a != null);
 
   return (
     <main
@@ -27,7 +32,10 @@ export default function DoctrineLibraryPage() {
 
       <div className="mt-6 grid gap-4">
         {articles.map((article) => (
-          <InsightCard key={article.slug} article={article} />
+          <InsightCard
+            key={article.slug}
+            article={toInsightListItem(article)}
+          />
         ))}
       </div>
     </main>

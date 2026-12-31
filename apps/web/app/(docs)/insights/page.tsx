@@ -3,13 +3,12 @@ import InsightsHeader from "@/components/insights/InsightsHeader";
 import InsightCard from "@/components/insights/InsightCard";
 import UpgradeCta from "@/components/subscription/UpgradeCta";
 import { FunnelPageView } from "@/lib/analytics/FunnelPageView";
-import { isEntitledProUser } from "@/lib/auth/pro";
-import {
-  getRecentDeskNotes,
-  getAllDeskNotes,
-  partitionDeskNotesForUser,
-} from "@/lib/insights/content";
+import { getEntitledProAccessState } from "@/lib/auth/pro";
+import { insightAudienceFromProState } from "@/lib/insights/publishing/audience";
+import { listReadableInsights } from "@/lib/insights/publishing/evaluate";
+import { toInsightListItem } from "@/lib/insights/publishing/payload";
 import { publicPageMetadata } from "@/lib/seo";
+import type { InsightVisibleView } from "@/lib/insights/publishing/types";
 
 export const dynamic = "force-dynamic";
 
@@ -20,15 +19,24 @@ export const metadata = publicPageMetadata({
   path: "/insights",
 });
 
+function visibleOf(
+  views: ReturnType<typeof listReadableInsights>["current"],
+): InsightVisibleView[] {
+  return views.filter((v): v is InsightVisibleView => v.ok);
+}
+
 export default async function InsightsThisWeekPage() {
-  // Entitlement only — OPEN_ACCESS_PREVIEW must not unlock Pro notes in prod.
-  const isPro = await isEntitledProUser();
-  const recent = getRecentDeskNotes(21);
-  const shelf = recent.length > 0 ? recent : getAllDeskNotes().slice(0, 6);
-  const { visible, teaserOnly } = partitionDeskNotesForUser(shelf, isPro);
-  const archive = isPro
-    ? getAllDeskNotes().filter((n) => !shelf.some((s) => s.slug === n.slug))
-    : [];
+  const audience = insightAudienceFromProState(
+    await getEntitledProAccessState(),
+  );
+  const isPro = audience === "pro";
+  const { current, archived } = listReadableInsights(audience, "desk-note");
+  const currentVisible = visibleOf(current);
+  const archivedVisible = visibleOf(archived);
+  const openNotes = currentVisible.filter((v) => v.article.tier === "free");
+  const proCurrent = currentVisible.filter((v) => v.article.tier === "pro");
+  const archivedOpen = archivedVisible.filter((v) => v.article.tier === "free");
+  const archivedPro = archivedVisible.filter((v) => v.article.tier === "pro");
 
   return (
     <main
@@ -64,46 +72,67 @@ export default async function InsightsThisWeekPage() {
           Open notes
         </h2>
         <div className="mt-4 grid gap-4">
-          {visible.map((article) => (
-            <InsightCard key={article.slug} article={article} />
+          {openNotes.map((view) => (
+            <InsightCard
+              key={view.slug}
+              article={toInsightListItem(view.article)}
+            />
           ))}
-          {visible.length === 0 && (
+          {openNotes.length === 0 && (
             <p className="text-kos-text/60">
-              No open desk notes on the shelf yet. Check Doctrine while the week
-              builds.
+              No current desk notes on the shelf. Doctrine still applies.
+              Archived notes below need review before they can look current
+              again.
             </p>
           )}
         </div>
       </section>
 
-      {teaserOnly.length > 0 && (
+      {proCurrent.length > 0 && (
         <section className="mt-12">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
               Pro desk notes
             </h2>
-            <UpgradeCta intent="learn" variant="compact" />
+            {!isPro && <UpgradeCta intent="learn" variant="compact" />}
           </div>
           <p className="mt-2 text-sm text-kos-text/60">
             Deeper &quot;why this number,&quot; reprice diaries, and archives.
             Philosophy stays free in Doctrine.
           </p>
           <div className="mt-4 grid gap-4">
-            {teaserOnly.map((article) => (
-              <InsightCard key={article.slug} article={article} teaserOnly />
+            {proCurrent.map((view) => (
+              <InsightCard
+                key={view.slug}
+                article={toInsightListItem(view.article)}
+                teaserOnly={view.bodyRedacted}
+              />
             ))}
           </div>
         </section>
       )}
 
-      {isPro && archive.length > 0 && (
+      {archivedVisible.length > 0 && (
         <section className="mt-12">
           <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
-            Archive
+            Archived — needs review
           </h2>
+          <p className="mt-2 text-sm text-kos-text/60">
+            Past the review-by date. Kept for the URL, not as current desk copy.
+          </p>
           <div className="mt-4 grid gap-4">
-            {archive.map((article) => (
-              <InsightCard key={article.slug} article={article} />
+            {archivedOpen.map((view) => (
+              <InsightCard
+                key={view.slug}
+                article={toInsightListItem(view.article)}
+              />
+            ))}
+            {archivedPro.map((view) => (
+              <InsightCard
+                key={view.slug}
+                article={toInsightListItem(view.article)}
+                teaserOnly={view.bodyRedacted}
+              />
             ))}
           </div>
         </section>
