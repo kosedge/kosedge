@@ -76,8 +76,16 @@ function modelSpread(row: NflFairLineRow): number | null {
   return row.modelFairSpreadHome ?? row.modelSpreadHome;
 }
 
+function keiSpread(row: NflFairLineRow): number | null {
+  return row.keiFairSpreadHome ?? row.handicapSpreadHome ?? row.spreadHome;
+}
+
 function modelTotal(row: NflFairLineRow): number | null {
   return row.modelFairTotal ?? row.modelTotal;
+}
+
+function keiTotal(row: NflFairLineRow): number | null {
+  return row.keiFairTotal ?? row.handicapTotal ?? row.totalMean;
 }
 
 function fairTotalText(row: NflFairLineRow): string {
@@ -90,7 +98,7 @@ function fairMlText(row: NflFairLineRow): string {
   const formatted = t4Strings(row);
   if (formatted) return formatted.fairMl;
   if (row.fairMlEven) return "Even / Even";
-  return `H ${formatT4AmericanOdds(row.fairHomeMl)} / A ${formatT4AmericanOdds(row.fairAwayMl)}`;
+  return `H ${formatAmericanOdds(row.fairHomeMl)} / A ${formatAmericanOdds(row.fairAwayMl)}`;
 }
 
 function winProbText(row: NflFairLineRow): string {
@@ -423,9 +431,21 @@ export default function NflFairLinesClient({
                       </div>
                     </div>
                     <div>
+                      <div className="text-kos-gold/70">KEI spread</div>
+                      <div className="mt-0.5 font-semibold text-kos-gold">
+                        {formatSpread(keiSpread(row))}
+                      </div>
+                    </div>
+                    <div>
                       <div className="text-kos-text/50">Model total</div>
                       <div className="mt-0.5 text-kos-text/80">
                         {formatTotal(modelTotal(row))}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-kos-gold/70">KEI total</div>
+                      <div className="mt-0.5 font-semibold text-kos-gold">
+                        {formatTotal(keiTotal(row))}
                       </div>
                     </div>
                     <div>
@@ -436,7 +456,12 @@ export default function NflFairLinesClient({
                       </div>
                     </div>
                     <div>
-                      <div className="text-kos-text/50">{T4_FAIR_ML_LABEL}</div>
+                      <div
+                        className="text-kos-text/50"
+                        title={T4_FAIR_ML_LABEL}
+                      >
+                        Fair ML
+                      </div>
                       <div className="mt-0.5 text-kos-text/80">
                         {fairMlText(row)}
                       </div>
@@ -478,10 +503,19 @@ export default function NflFairLinesClient({
                       Fair total
                     </th>
                     <th className="px-3 py-2 font-semibold">Model spread</th>
+                    <th className="px-3 py-2 font-semibold text-kos-gold/80">
+                      KEI spread
+                    </th>
                     <th className="px-3 py-2 font-semibold">Model total</th>
+                    <th className="px-3 py-2 font-semibold text-kos-gold/80">
+                      KEI total
+                    </th>
                     <th className="px-3 py-2 font-semibold">Model ML</th>
-                    <th className="px-3 py-2 font-semibold">
-                      {T4_FAIR_ML_LABEL}
+                    <th
+                      className="px-3 py-2 font-semibold"
+                      title={T4_FAIR_ML_LABEL}
+                    >
+                      Fair ML
                     </th>
                     <th className="px-3 py-2 font-semibold">Win probs</th>
                     <th className="px-3 py-2 font-semibold">Market ML</th>
@@ -549,8 +583,14 @@ function FairLineRow({ row }: { row: NflFairLineRow }) {
       <td className="px-3 py-3 text-kos-text/80">
         {formatSpread(modelSpread(row))}
       </td>
+      <td className="px-3 py-3 font-semibold text-kos-gold">
+        {formatSpread(keiSpread(row))}
+      </td>
       <td className="px-3 py-3 text-kos-text/80">
         {formatTotal(modelTotal(row))}
+      </td>
+      <td className="px-3 py-3 font-semibold text-kos-gold">
+        {formatTotal(keiTotal(row))}
       </td>
       <td className="px-3 py-3 text-kos-text/80">
         H {formatAmericanOdds(row.modelHomeMl)} / A{" "}
