@@ -36,17 +36,18 @@ export default function SportProHeader({
           >
             <Image
               src="/brand/kosedge-logo.png"
-              alt="Kos Edge Analytics"
+              alt=""
               width={176}
               height={52}
               priority
+              sizes="(max-width: 640px) 160px, 176px"
               className="h-11 w-auto sm:h-12"
             />
             <div className="leading-tight">
               <div className="text-lg font-extrabold tracking-wide text-kos-text sm:text-xl">
                 KosEdge Analytics
               </div>
-              <div className="text-[10px] tracking-[0.14em] uppercase text-kos-text/60 sm:text-[11px]">
+              <div className="text-[10px] tracking-[0.14em] uppercase text-kos-text/70 sm:text-[11px]">
                 {tagline}
               </div>
             </div>

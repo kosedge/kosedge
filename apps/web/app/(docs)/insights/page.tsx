@@ -7,14 +7,16 @@ import {
   getAllDeskNotes,
   partitionDeskNotesForUser,
 } from "@/lib/insights/content";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = publicPageMetadata({
   title: "Insights — This Week",
   description:
     "Weekly desk notes from KosEdge: market vs model, reprice logic, survivor traps, and process — free teasers and full Pro set.",
-};
+  path: "/insights",
+});
 
 export default async function InsightsThisWeekPage() {
   // Entitlement only — OPEN_ACCESS_PREVIEW must not unlock Pro notes in prod.
@@ -27,7 +29,10 @@ export default async function InsightsThisWeekPage() {
     : [];
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-14">
+    <main
+      id="main-content"
+      className="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-14"
+    >
       <InsightsHeader active="this-week" />
 
       <div className="mt-8 flex flex-wrap gap-3 text-sm">
@@ -52,7 +57,7 @@ export default async function InsightsThisWeekPage() {
       </div>
 
       <section className="mt-10">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
+        <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/70">
           Open notes
         </h2>
         <div className="mt-4 grid gap-4">
@@ -71,7 +76,7 @@ export default async function InsightsThisWeekPage() {
       {teaserOnly.length > 0 && (
         <section className="mt-12">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/70">
               Pro desk notes
             </h2>
             <Link
@@ -95,7 +100,7 @@ export default async function InsightsThisWeekPage() {
 
       {isPro && archive.length > 0 && (
         <section className="mt-12">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/70">
             Archive
           </h2>
           <div className="mt-4 grid gap-4">

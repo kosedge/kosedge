@@ -7,6 +7,7 @@ import {
   getAllDeskNotes,
   getDeskNoteBySlug,
 } from "@/lib/insights/content";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -22,10 +23,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const article = getDeskNoteBySlug(slug);
   if (!article) return { title: "Desk note" };
-  return {
+  return publicPageMetadata({
     title: `${article.title} — Insights`,
     description: article.bottomLine,
-  };
+    path: `/insights/notes/${article.slug}`,
+  });
 }
 
 export default async function DeskNotePage({
@@ -42,7 +44,10 @@ export default async function DeskNotePage({
   const locked = !canReadFullArticle(article, isPro);
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-14">
+    <main
+      id="main-content"
+      className="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-14"
+    >
       <Link
         href="/insights"
         className="text-sm font-medium text-kos-text/60 hover:text-kos-gold"

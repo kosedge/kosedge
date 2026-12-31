@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getProAccessState } from "@/lib/auth/pro";
 import { isPublicProPath } from "@/lib/pro-public-paths";
+import { noIndexMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = noIndexMetadata({
+  title: "Pro",
+  description: "Kos Edge Analytics Pro desk.",
+});
 
 export default async function ProRootLayout({
   children,

@@ -46,7 +46,11 @@ export default function SportsbookBadge({
 
   if (!meta.homepage) {
     return (
-      <span title={`${meta.name} consensus`} className="inline-flex">
+      <span
+        title={`${meta.name} consensus`}
+        aria-label={`${meta.name} consensus`}
+        className="inline-flex"
+      >
         {chip}
       </span>
     );
@@ -62,6 +66,11 @@ export default function SportsbookBadge({
         meta.key === "keinfl"
           ? "KEINFL provisional line (books not posted yet)"
           : `${meta.name} — best price · opens homepage`
+      }
+      aria-label={
+        meta.key === "keinfl"
+          ? "KEINFL provisional line (books not posted yet)"
+          : `${meta.name} — best price, opens homepage`
       }
       className="inline-flex"
     >
