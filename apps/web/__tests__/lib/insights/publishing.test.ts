@@ -337,7 +337,7 @@ describe("insights publishing workflow", () => {
     if (!view.ok) expect(view.reason).toBe("clearance_hash_mismatch");
   });
 
-  it("hides process-over-outcomes until Riley's attestation JSON is committed", () => {
+  it("shows process-over-outcomes with Riley's CLEAR attestation", () => {
     const record = INSIGHT_PUBLISH_REGISTRY["process-over-outcomes"];
     const article = DOCTRINE.find((a) => a.slug === "process-over-outcomes");
     expect(article).toBeTruthy();
@@ -345,7 +345,9 @@ describe("insights publishing workflow", () => {
     expect(record.sourceMdPath).toBe(
       "content/writers/insights/process-over-outcomes.md",
     );
-    expect(record.attestationPath).toBeUndefined();
+    expect(record.attestationPath).toBe(
+      "content/insights/clearances/process-over-outcomes.json",
+    );
     const sourceMd = readFileSync(
       path.join(
         __dirname,
@@ -372,8 +374,15 @@ describe("insights publishing workflow", () => {
       "anonymous",
       liveCtx(),
     );
-    expect(view.ok).toBe(false);
-    if (!view.ok) expect(view.reason).toBe("missing_clearance");
+    expect(view.ok).toBe(true);
+    if (view.ok) {
+      expect(view.visibility).toBe("current");
+      expect(view.bodyRedacted).toBe(false);
+      expect(view.article.title).toBe("Process Over Outcomes");
+    }
+    expect(hashRenderedCatalog(article!, record)).toBe(
+      "b30a98958dfb8395e52976d7df18028a9fd732c57748bf6faab2175320241b4b",
+    );
   });
 
   it("hides scheduled notes before publishAt and shows them after", () => {
@@ -550,7 +559,6 @@ describe("insights publishing workflow", () => {
     for (const article of catalog) {
       const record = INSIGHT_PUBLISH_REGISTRY[article.slug];
       expect(record).toBeTruthy();
-      expect(record.attestationPath).toBeUndefined();
 
       const anonymous = evaluateInsightForReaders(
         article.slug,
@@ -564,12 +572,18 @@ describe("insights publishing workflow", () => {
         expect(record.sourceMdPath).toBe(
           "content/writers/insights/process-over-outcomes.md",
         );
-        expect(anonymous.ok).toBe(false);
-        if (!anonymous.ok) {
-          expect(anonymous.reason).toBe("missing_clearance");
+        expect(record.attestationPath).toBe(
+          "content/insights/clearances/process-over-outcomes.json",
+        );
+        expect(anonymous.ok).toBe(true);
+        if (anonymous.ok) {
+          expect(anonymous.visibility).toBe("current");
+          expect(anonymous.bodyRedacted).toBe(false);
         }
         continue;
       }
+
+      expect(record.attestationPath).toBeUndefined();
 
       expect(record.migration).toBe("legacy-published-20261231");
       expect(record.legacy?.status).toBe(LEGACY_GRANDFATHER_STATUS);
@@ -614,7 +628,7 @@ describe("insights publishing workflow", () => {
       sitemap.some(
         (e) => e.path === "/insights/doctrine/process-over-outcomes",
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       sitemap.some(
         (e) => e.path === "/insights/doctrine/make-our-number-first",
@@ -631,14 +645,14 @@ describe("insights publishing workflow", () => {
       );
       expect(docs.some((d) => d.kind === "desk-note")).toBe(false);
       expect(docs.some((d) => d.slug === "make-our-number-first")).toBe(false);
-      expect(docs.some((d) => d.slug === "process-over-outcomes")).toBe(false);
+      expect(docs.some((d) => d.slug === "process-over-outcomes")).toBe(true);
     }
 
     const publicSitemap = buildPublicSitemap();
     const paths = publicSitemap.map((e) => e.path);
     expect(paths).toContain("/insights/doctrine/threshold-discipline");
+    expect(paths).toContain("/insights/doctrine/process-over-outcomes");
     expect(paths).not.toContain("/insights/doctrine/make-our-number-first");
-    expect(paths).not.toContain("/insights/doctrine/process-over-outcomes");
     expect(paths).not.toContain("/insights/notes/cfb-survivor-trap-spots");
     expect(paths).not.toContain("/insights/notes/mlb-injury-reprice-logic");
     expect(JSON.stringify(publicSitemap)).not.toContain(PRO_BODY_SNIPPET);

@@ -176,6 +176,7 @@ export const INSIGHT_PUBLISH_REGISTRY: Readonly<
     state: "published",
     tier: "free",
     sourceMdPath: PROCESS_OVER_OUTCOMES_SOURCE_MD_PATH,
+    attestationPath: "content/insights/clearances/process-over-outcomes.json",
     publishAt: "2026-08-08T12:00:00-04:00",
     expiresAt: null,
     reviewBy: null,
