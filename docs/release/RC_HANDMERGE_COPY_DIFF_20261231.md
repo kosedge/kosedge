@@ -128,4 +128,3 @@ If a section says “none”, the merge combined code/structure without inventin
 
 - Unique merge: `5edd4bf180` — rc: merge #729 account DB lifecycle (parents `8feaa29930`, `2f1e5ac3c9`)
 - Customer-visible copy **created by the merge**: none (not a customer surface).
-
