@@ -208,8 +208,23 @@ def http_props_layer_remat(
         f"{root}/nfl/ops/rebuild-props-layers?"
         + urllib.parse.urlencode({"season": int(season), "weeks": weeks_q})
     )
+    from src.ops_auth import configured_internal_api_secret
+
+    secret = configured_internal_api_secret()
+    if not secret:
+        return RematResult(
+            ok=False,
+            run_id="",
+            error="INTERNAL_API_SECRET not configured",
+            mode="enqueue",
+        )
     try:
-        req = urllib.request.Request(url, method="POST", data=b"")
+        req = urllib.request.Request(
+            url,
+            method="POST",
+            data=b"",
+            headers={"x-kosedge-secret": secret},
+        )
         with urllib.request.urlopen(req, timeout=60) as resp:
             payload = _json.loads(resp.read().decode("utf-8"))
         task_id = str(payload.get("task_id") or "")
