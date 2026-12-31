@@ -16,6 +16,7 @@ import {
   type SportKey,
 } from "@/lib/sports";
 import { recordSportTrackingState } from "@/lib/record-sports";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -112,10 +113,11 @@ export async function generateMetadata({
       : ((params as { sport?: string }) ?? {});
   const sportKey = resolveSportKey(resolved?.sport, "cfb");
   const label = sportDisplayLabel(sportKey, "Sport");
-  return {
+  return publicPageMetadata({
     title: `${label} desk record`,
     description: `Kos Edge ${label} desk PLAY/LEAN ATS and ROI at best pre-kick juice. Public record — not a picks feed.`,
-  };
+    path: `/record/${sportKey}`,
+  });
 }
 
 export default async function DeskRecordPage({

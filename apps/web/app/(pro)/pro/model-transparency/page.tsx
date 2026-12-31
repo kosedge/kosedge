@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import NflProShell from "@/components/pro/nfl/NflProShell";
 import VerifiedPerformanceRecords from "@/components/VerifiedPerformanceRecords";
 import { TransparencyClaimBlocks } from "@/components/TransparencyClaimBlocks";
+import { publicPageMetadata } from "@/lib/seo";
 import {
   MODEL_TRANSPARENCY_CONTRACT,
   MODEL_TRANSPARENCY_DONT,
@@ -14,10 +14,11 @@ import {
 } from "@/lib/model-transparency-hub";
 import { PERFORMANCE_PENDING_HEADING } from "@/lib/model-transparency-public";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: MODEL_TRANSPARENCY_TITLE,
   description: MODEL_TRANSPARENCY_ONE_LINER,
-};
+  path: "/pro/model-transparency",
+});
 
 export default function ModelTransparencyPage() {
   return (

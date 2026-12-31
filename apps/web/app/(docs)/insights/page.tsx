@@ -9,14 +9,16 @@ import {
   getAllDeskNotes,
   partitionDeskNotesForUser,
 } from "@/lib/insights/content";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = publicPageMetadata({
   title: "Insights — This Week",
   description:
     "Weekly desk notes from KosEdge: market vs model, reprice logic, survivor traps, and process — free teasers and full Pro set.",
-};
+  path: "/insights",
+});
 
 export default async function InsightsThisWeekPage() {
   // Entitlement only — OPEN_ACCESS_PREVIEW must not unlock Pro notes in prod.
@@ -29,7 +31,10 @@ export default async function InsightsThisWeekPage() {
     : [];
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-14">
+    <main
+      id="main-content"
+      className="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-14"
+    >
       <FunnelPageView event="free_value_view" surface="insights" />
       <InsightsHeader active="this-week" />
 

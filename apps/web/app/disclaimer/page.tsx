@@ -7,12 +7,14 @@ import {
   HELP_PHONE_LABEL,
   HELP_PHONE_TEL,
 } from "@/lib/legal/trust-ui";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = publicPageMetadata({
   title: "Disclaimer",
   description:
     "KosEdge Analytics disclaimer: entertainment and informational only. Not advice. Models and KEI are estimates, not instructions to bet.",
-};
+  path: "/disclaimer",
+});
 
 /** DRAFT – REQUIRES OWNER/COUNSEL REVIEW BEFORE LAUNCH */
 

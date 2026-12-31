@@ -13,12 +13,14 @@ import {
   getTransparencyClaim,
 } from "@/lib/model-transparency-public";
 import { MODEL_TRANSPARENCY_HREF } from "@/lib/model-transparency-hub";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = publicPageMetadata({
   title: "Methodology",
   description:
     "How KosEdge Model, KEI, and fair lines are built; what confidence means; named data sources; update cadence; and known limitations.",
-};
+  path: "/methodology",
+});
 
 export default function MethodologyPage() {
   return (

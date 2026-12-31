@@ -25,7 +25,7 @@ export default function InsightCard({
 
   return (
     <article className="rounded-2xl border border-kos-border bg-kos-surface/40 p-5 transition hover:border-kos-gold/35">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-kos-text/55">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-kos-text/70">
         <time dateTime={article.updatedAt}>
           {formatInsightDate(article.updatedAt)}
         </time>

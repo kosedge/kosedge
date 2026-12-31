@@ -7,12 +7,14 @@ import {
   HELP_PHONE_TEL,
   SUPPORT_EMAIL,
 } from "@/lib/legal/trust-ui";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = publicPageMetadata({
   title: "Contact",
   description:
     "Contact KosEdge Analytics for product support, privacy requests, and partnerships.",
-};
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

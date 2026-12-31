@@ -8,12 +8,14 @@ import {
   HELP_PHONE_TEL,
   SUPPORT_EMAIL,
 } from "@/lib/legal/trust-ui";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = publicPageMetadata({
   title: "Terms of Service",
   description:
     "KosEdge Analytics Terms of Service — eligibility, accounts, subscriptions, acceptable use, and liability.",
-};
+  path: "/terms",
+});
 
 /** DRAFT – REQUIRES OWNER/COUNSEL REVIEW BEFORE LAUNCH */
 

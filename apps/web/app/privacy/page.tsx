@@ -1,12 +1,14 @@
 import Link from "next/link";
 import LegalPageShell from "@/components/legal/LegalPageShell";
 import { AGE_REQUIREMENT_NOTICE, SUPPORT_EMAIL } from "@/lib/legal/trust-ui";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = publicPageMetadata({
   title: "Privacy Policy",
   description:
     "KosEdge Analytics privacy policy — what we collect, how we use it, and your choices.",
-};
+  path: "/privacy",
+});
 
 /** DRAFT – REQUIRES OWNER/COUNSEL REVIEW BEFORE LAUNCH */
 

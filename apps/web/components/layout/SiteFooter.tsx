@@ -16,7 +16,7 @@ export default function SiteFooter({
       <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6">
         <nav
           aria-label="Legal"
-          className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-white/65"
+          className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-white/75"
         >
           {TRUST_FOOTER_LINKS.map((link) => (
             <Link
@@ -40,7 +40,7 @@ export default function SiteFooter({
             {HELP_PHONE_LABEL}
           </a>
         </p>
-        <p className="mt-2 text-center text-xs text-white/45">
+        <p className="mt-2 text-center text-xs text-white/70">
           © {new Date().getFullYear()} KosEdge Analytics
         </p>
       </div>

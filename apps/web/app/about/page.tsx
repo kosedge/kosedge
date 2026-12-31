@@ -5,12 +5,14 @@ import {
   AGE_REQUIREMENT_NOTICE,
   ENTERTAINMENT_NOTICE,
 } from "@/lib/legal/trust-ui";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = publicPageMetadata({
   title: "About",
   description:
     "KosEdge is a multi-sport analytics desk. Built on Data. Driven by Edge. For entertainment and informational purposes, not betting advice.",
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (

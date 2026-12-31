@@ -3,8 +3,17 @@ import Link from "next/link";
 import Image from "next/image";
 import FeatureComparisonTable from "@/components/subscription/FeatureComparisonTable";
 import ProductPreview from "@/components/subscription/ProductPreview";
+import HomeEdgePreview from "@/components/layout/HomeEdgePreview";
 import SiteFooter from "@/components/layout/SiteFooter";
 import { FunnelPageView } from "@/lib/analytics/FunnelPageView";
+import { publicPageMetadata } from "@/lib/seo";
+
+export const metadata = publicPageMetadata({
+  title: "Kos Edge Analytics — Built on Data. Driven by Edge.",
+  description:
+    "Independent sports analytics desk: best-line shopping, model vs market, and a live Edge Board. Built on data. Driven by edge.",
+  path: "/",
+});
 
 type Accent = "gold" | "green";
 
@@ -33,7 +42,10 @@ export default function Home() {
     <div className="min-h-screen bg-[#070A0F] text-gray-100 font-inter relative overflow-hidden">
       <FunnelPageView event="discovery" surface="home" />
       {/* Background FX */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+        aria-hidden="true"
+      >
         <div className="absolute -top-44 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-kos-gold/12 blur-3xl animate-pulse-slow" />
         <div className="absolute top-24 -left-40 h-[520px] w-[520px] rounded-full bg-kos-green/10 blur-3xl animate-pulse-slow" />
         <div className="absolute -bottom-56 -right-56 h-[640px] w-[640px] rounded-full bg-kos-gold/10 blur-3xl animate-pulse-slow" />
@@ -51,17 +63,14 @@ export default function Home() {
       {/* Header */}
       <header className="relative z-20 border-b border-white/10 bg-black/35 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 py-4 flex items-center justify-between">
-          <Link
-            href="/"
-            className="flex items-center gap-3 sm:gap-4"
-            aria-label="Kos Edge Analytics Home"
-          >
+          <Link href="/" className="flex items-center gap-3 sm:gap-4">
             <Image
               src="/brand/kosedge-logo.png"
-              alt="Kos Edge Analytics"
+              alt=""
               width={192}
               height={56}
               priority
+              sizes="(max-width: 640px) 176px, 192px"
               className="h-11 w-auto sm:h-12"
             />
             <div className="leading-tight">
@@ -74,7 +83,10 @@ export default function Home() {
             </div>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-300">
+          <nav
+            aria-label="Primary"
+            className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-300"
+          >
             <Link href="/insights" className="hover:text-kos-gold transition">
               Insights
             </Link>
@@ -86,6 +98,12 @@ export default function Home() {
               className="hover:text-kos-gold transition"
             >
               Methodology
+            </Link>
+            <Link
+              href="/limitations"
+              className="hover:text-kos-gold transition"
+            >
+              Limitations
             </Link>
             <Link href="/disclaimer" className="hover:text-kos-gold transition">
               Disclaimer
@@ -115,7 +133,10 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="md:hidden border-t border-white/10">
+        <nav
+          aria-label="Primary"
+          className="md:hidden border-t border-white/10"
+        >
           <div className="max-w-7xl mx-auto px-5 py-3 flex items-center justify-between text-sm text-gray-300">
             <Link href="/insights" className="hover:text-kos-gold transition">
               Insights
@@ -129,15 +150,24 @@ export default function Home() {
             >
               Methodology
             </Link>
+            <Link
+              href="/limitations"
+              className="hover:text-kos-gold transition"
+            >
+              Limitations
+            </Link>
             <Link href="/disclaimer" className="hover:text-kos-gold transition">
               Disclaimer
             </Link>
           </div>
-        </div>
+        </nav>
       </header>
 
       {/* HERO */}
-      <main className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 pt-10 sm:pt-14 pb-16 sm:pb-20">
+      <main
+        id="main-content"
+        className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 pt-10 sm:pt-14 pb-16 sm:pb-20"
+      >
         {/* Hero row grows with the taller Edge Board; clear gap before lower block */}
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           <div className="lg:col-span-7">
@@ -184,9 +214,11 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 self-start min-w-0">
-            <ProductPreview compact showUpgrade={false} />
-          </div>
+          <HomeEdgePreview />
+        </div>
+
+        <div className="mt-12 sm:mt-16">
+          <ProductPreview compact showUpgrade={false} />
         </div>
 
         <div className="mt-12 sm:mt-16">
@@ -219,11 +251,11 @@ export default function Home() {
                     <div className={["text-sm font-semibold", icon].join(" ")}>
                       ●
                     </div>
-                    <h3
+                    <h2
                       className={["mt-2 text-2xl font-bebas", title].join(" ")}
                     >
                       {p.title}
-                    </h3>
+                    </h2>
                     <p className="mt-2 text-sm text-gray-200/80 leading-relaxed">
                       {p.desc}
                     </p>
@@ -234,9 +266,9 @@ export default function Home() {
 
             <div className="grid sm:grid-cols-2 gap-4 sm:gap-5">
               <div className="bg-black/30 border border-white/12 rounded-2xl p-6 backdrop-blur-xl shadow-xl">
-                <h3 className="text-2xl font-bebas text-kos-gold">
+                <h2 className="text-2xl font-bebas text-kos-gold">
                   What you get
-                </h3>
+                </h2>
                 <p className="mt-2 text-sm text-gray-200/85 leading-relaxed">
                   Best lines, edge thresholds, disciplined sizing, and clean
                   tracking that fits a serious workflow.
@@ -244,9 +276,9 @@ export default function Home() {
               </div>
 
               <div className="bg-black/30 border border-white/12 rounded-2xl p-6 backdrop-blur-xl shadow-xl">
-                <h3 className="text-2xl font-bebas text-red-400">
+                <h2 className="text-2xl font-bebas text-red-400">
                   What we avoid
-                </h3>
+                </h2>
                 <p className="mt-2 text-sm text-gray-200/85 leading-relaxed">
                   Hype picks, “lock” talk, chasing, and gimmicks that don’t
                   scale.
@@ -257,9 +289,9 @@ export default function Home() {
 
           <div className="lg:col-span-5">
             <div className="bg-black/30 border border-white/12 rounded-2xl p-6 backdrop-blur-xl shadow-xl">
-              <h3 className="text-2xl font-bebas text-kos-gold">
+              <h2 className="text-2xl font-bebas text-kos-gold">
                 One board. Every sport.
-              </h3>
+              </h2>
               <p className="mt-2 text-sm text-gray-200/85 leading-relaxed">
                 Behind the scenes, each sport has its own model. Up front,
                 everything flows into the same Edge Board so your workflow stays
