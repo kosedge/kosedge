@@ -399,10 +399,12 @@ function winsWatermarkFor(
 }
 
 /**
- * Refund EXPIRED clears on a different, newer ACTIVE/TRIAL sub while
- * refundRevokedAt is still set. After checkout CAS has already cleared the
- * flag and stored sub B, a matching B snapshot may grant. A different sub
- * must not reactivate EXPIRED once the stored sub is already B.
+ * Refund EXPIRED clears on a different, newer ACTIVE (paid) sub while
+ * refundRevokedAt is still set. TRIAL / trialing never clears a refund
+ * marker. After checkout CAS has already cleared the flag and stored sub B,
+ * a matching B snapshot may grant. A different sub must not reactivate
+ * EXPIRED once the stored sub is already B. isNewActiveStatus still allows
+ * TRIAL for non-refund-revoked EXPIRED same-sub restore.
  */
 function canClearRefundRevocation(
   user: UserLookup,
@@ -412,18 +414,18 @@ function canClearRefundRevocation(
 ): boolean {
   if (user.billingDisputeOpen === true) return false;
   if (!subscriptionId || mapped == null) return false;
-  if (!isNewActiveStatus(mapped) || !winsWatermark) return false;
+  if (!winsWatermark) return false;
 
   const refundFlag = user.refundRevokedAt != null;
   if (refundFlag && subscriptionId !== user.stripeSubscriptionId) {
-    return true;
+    return mapped === SubscriptionStatus.ACTIVE;
   }
   if (
     !refundFlag &&
     user.subscriptionStatus === SubscriptionStatus.EXPIRED &&
     subscriptionId === user.stripeSubscriptionId
   ) {
-    return true;
+    return isNewActiveStatus(mapped);
   }
   return false;
 }
@@ -591,12 +593,10 @@ async function handleCheckoutCompleted(
 
   const winsWatermark = winsWatermarkFor(user, event);
   const paymentStatus = asString(obj.payment_status);
-  const paidLike =
-    paymentStatus === "paid" || paymentStatus === "no_payment_required";
 
   if (stickyRevoked(user)) {
     if (
-      paidLike &&
+      paymentStatus === "paid" &&
       subscriptionId &&
       canClearRefundViaCheckout(user, subscriptionId, winsWatermark)
     ) {

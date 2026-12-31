@@ -378,6 +378,145 @@ describe.skipIf(!required)(
       expect(afterUnpaid?.refundRevokedAt).toBeInstanceOf(Date);
     });
 
+    it("refund then trial checkout stays revoked", async () => {
+      const ids = nextIds();
+      await seedUser(ids);
+      expect(
+        await processStripeEvent(
+          stampSubscription(
+            subscriptionCreated,
+            ids,
+            ids.subA,
+            1_700_000_000,
+            `${ids.prefix}_sub_created`,
+          ),
+        ),
+      ).toBe("processed");
+      expect(
+        await processStripeEvent(
+          stampRefund(
+            chargeRefundedFull,
+            ids,
+            1_700_008_300,
+            `${ids.prefix}_refund`,
+          ),
+        ),
+      ).toBe("processed");
+      expect((await loadUser(ids.userId))?.refundRevokedAt).toBeInstanceOf(
+        Date,
+      );
+
+      expect(
+        await processStripeEvent(
+          stampCheckout(
+            checkoutNewSub,
+            ids,
+            ids.subB,
+            2_000_000_210,
+            `${ids.prefix}_trial_checkout`,
+            "no_payment_required",
+          ),
+        ),
+      ).toBe("processed");
+      const afterTrialCheckout = await loadUser(ids.userId);
+      expect(afterTrialCheckout?.subscriptionStatus).toBe(
+        SubscriptionStatus.EXPIRED,
+      );
+      expect(afterTrialCheckout?.stripeSubscriptionId).toBe(ids.subA);
+      expect(afterTrialCheckout?.refundRevokedAt).toBeInstanceOf(Date);
+    });
+
+    it("refund then trialing sub update stays revoked", async () => {
+      const ids = nextIds();
+      await seedUser(ids);
+      expect(
+        await processStripeEvent(
+          stampSubscription(
+            subscriptionCreated,
+            ids,
+            ids.subA,
+            1_700_000_000,
+            `${ids.prefix}_sub_created`,
+          ),
+        ),
+      ).toBe("processed");
+      expect(
+        await processStripeEvent(
+          stampRefund(
+            chargeRefundedFull,
+            ids,
+            1_700_008_300,
+            `${ids.prefix}_refund`,
+          ),
+        ),
+      ).toBe("processed");
+      expect((await loadUser(ids.userId))?.refundRevokedAt).toBeInstanceOf(
+        Date,
+      );
+
+      const trialSub = stampSubscription(
+        subscriptionCreated,
+        ids,
+        ids.subB,
+        2_000_000_201,
+        `${ids.prefix}_trial_sub_b`,
+      );
+      trialSub.data.object.status = "trialing";
+      expect(await processStripeEvent(trialSub)).toBe("processed");
+      const afterTrialSub = await loadUser(ids.userId);
+      expect(afterTrialSub?.subscriptionStatus).toBe(
+        SubscriptionStatus.EXPIRED,
+      );
+      expect(afterTrialSub?.stripeSubscriptionId).toBe(ids.subA);
+      expect(afterTrialSub?.refundRevokedAt).toBeInstanceOf(Date);
+    });
+
+    it("refund then paid checkout clears the refund marker without granting", async () => {
+      const ids = nextIds();
+      await seedUser(ids);
+      expect(
+        await processStripeEvent(
+          stampSubscription(
+            subscriptionCreated,
+            ids,
+            ids.subA,
+            1_700_000_000,
+            `${ids.prefix}_sub_created`,
+          ),
+        ),
+      ).toBe("processed");
+      expect(
+        await processStripeEvent(
+          stampRefund(
+            chargeRefundedFull,
+            ids,
+            1_700_008_300,
+            `${ids.prefix}_refund`,
+          ),
+        ),
+      ).toBe("processed");
+      expect((await loadUser(ids.userId))?.refundRevokedAt).toBeInstanceOf(
+        Date,
+      );
+
+      expect(
+        await processStripeEvent(
+          stampCheckout(
+            checkoutNewSub,
+            ids,
+            ids.subB,
+            2_000_000_200,
+            `${ids.prefix}_paid_checkout`,
+            "paid",
+          ),
+        ),
+      ).toBe("processed");
+      const afterPaid = await loadUser(ids.userId);
+      expect(afterPaid?.refundRevokedAt).toBeNull();
+      expect(afterPaid?.stripeSubscriptionId).toBe(ids.subB);
+      expect(afterPaid?.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
+    });
+
     it("paused sub-A update cannot reactivate after refund then paid checkout B", async () => {
       const ids = nextIds();
       await seedUser(ids);

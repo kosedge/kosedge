@@ -831,6 +831,64 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
     );
   });
 
+  it("refund then trial checkout stays revoked", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(chargeRefundedFull))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
+    const trialCheckout = asEvent(checkoutNewSub);
+    trialCheckout.id = "evt_test_checkout_trial_new_sub";
+    trialCheckout.data.object.payment_status = "no_payment_required";
+    expect(await processStripeEvent(trialCheckout)).toBe("processed");
+    const user = db.userById("user_1")!;
+    expect(user.refundRevokedAt).toBeInstanceOf(Date);
+    expect(user.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
+    expect(user.stripeSubscriptionId).toBe("sub_test_1");
+  });
+
+  it("refund then trialing sub update stays revoked", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(chargeRefundedFull))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
+    const trialSub = withCreated(
+      subscriptionCreated,
+      2_000_000_201,
+      "evt_trial_sub_b",
+    );
+    trialSub.data.object.id = "sub_new_2";
+    trialSub.data.object.status = "trialing";
+    expect(await processStripeEvent(trialSub)).toBe("processed");
+    const user = db.userById("user_1")!;
+    expect(user.refundRevokedAt).toBeInstanceOf(Date);
+    expect(user.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
+    expect(user.stripeSubscriptionId).toBe("sub_test_1");
+  });
+
+  it("refund then paid checkout clears the refund marker without granting", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(chargeRefundedFull))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
+    expect(await processStripeEvent(asEvent(checkoutNewSub))).toBe("processed");
+    const user = db.userById("user_1")!;
+    expect(user.refundRevokedAt).toBeNull();
+    expect(user.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
+    expect(user.stripeSubscriptionId).toBe("sub_new_2");
+  });
+
   it("B2 interleaving: grant updateMany loses when refundRevokedAt is set concurrently", async () => {
     await seedMappedSubscription();
     db.interceptUserUpdateMany(({ where }) => {
