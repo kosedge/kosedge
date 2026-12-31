@@ -812,36 +812,9 @@ export function fairLinesToEdgeBoardRows(
       ...sharedMatchup,
       ...failClosedStamp,
     } as EdgeBoardRow);
-
-    const keiHomeMl =
-      line.fairHomeMl != null && Number.isFinite(line.fairHomeMl)
-        ? formatJuice(line.fairHomeMl)
-        : undefined;
-    rows.push({
-      id: `${idBase}-ml`,
-      game,
-      time: kickoff.time,
-      kickoffDate: kickoff.kickoffDate,
-      kickoffTime: kickoff.kickoffTime,
-      commenceTime,
-      market: "Moneyline",
-      open:
-        line.marketAwayMl != null && Number.isFinite(line.marketAwayMl)
-          ? formatJuice(line.marketAwayMl)
-          : undefined,
-      best:
-        line.marketHomeMl != null && Number.isFinite(line.marketHomeMl)
-          ? formatJuice(line.marketHomeMl)
-          : undefined,
-      book: line.bestSpreadBook ?? undefined,
-      bookKey: line.bestSpreadBook ?? undefined,
-      kei: keiHomeMl,
-      week,
-      seasonType,
-      linesAsOf,
-      ...sharedMatchup,
-      ...failClosedStamp,
-    } as EdgeBoardRow);
+    // Moneyline is not a converter board row (Chief / MVL: scope creep —
+    // overlayKind treats non-Total as spread; ML book identity is unfinished).
+    // ML fail-closed coverage is desk + fair-line present + test-only ML rows.
   }
 
   return rows;

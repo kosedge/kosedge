@@ -306,7 +306,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
 
   it("fills KEINFL + current market; open only from first-capture fields", () => {
     const rows = fairLinesToEdgeBoardRows([line({})]);
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(2);
     const spread = rows.find((r) => r.market === "Spread")!;
     const total = rows.find((r) => r.market === "Total")!;
     expect(spread.kei).toBe("-3.5");
@@ -490,7 +490,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
         book: "DraftKings",
       } as any,
     ]);
-    expect(out).toHaveLength(3);
+    expect(out).toHaveLength(2);
     expect(out.every((r) => r.game?.includes("Seahawks"))).toBe(true);
   });
 
@@ -665,7 +665,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
       } as any,
     ];
     const filtered = filterNflProjectionBackedRows(rows);
-    expect(filtered).toHaveLength(3);
+    expect(filtered).toHaveLength(2);
     expect(filtered.every((r) => r.kei)).toBe(true);
   });
 

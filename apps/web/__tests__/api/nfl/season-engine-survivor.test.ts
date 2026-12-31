@@ -228,4 +228,30 @@ describe("POST /api/nfl/season-engine/survivor", () => {
     expect(data.ranked_picks).toBeUndefined();
     expect(data.rows).toEqual([]);
   });
+
+  it("returns unavailable when ranked_picks is not an array (N-E)", async () => {
+    vi.mocked(fetchSeasonEngineSurvivor).mockResolvedValue({
+      mode: "demo",
+      season: 2026,
+      week: 5,
+      n_sims: 200,
+      engine_version: "nfl-season-engine-v1.4.1-hardened",
+      already_used: ["KC"],
+      ranked_picks: { team: "DEN", win_rate: 0.71 },
+    } as never);
+
+    const res = await POST(
+      new Request("http://localhost/api/nfl/season-engine/survivor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ week: 5, alreadyUsed: ["KC"], nSims: 200 }),
+      }),
+    );
+    const data = await res.json();
+    expect(res.status).toBe(503);
+    expect(data.error).toBe(NFL_EDGE_BOARD_UNAVAILABLE_CODE);
+    expect(data.ranked_picks).toBeUndefined();
+    expect(data.win_rate).toBeUndefined();
+    expect(data.rows).toEqual([]);
+  });
 });

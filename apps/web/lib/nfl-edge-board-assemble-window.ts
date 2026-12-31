@@ -8,6 +8,12 @@
  *
  * B/D snapshot spine (writer/publisher) is follow-on — this module only loads
  * a shipped governed artifact and refuses ungoverned live wide assemble.
+ *
+ * T6 / Chief: snapshot WRITE must carry converter provenance (modelVersion,
+ * projectionCreatedAt, oddsCapturedAt, stake books, numeric juice) so the
+ * read-path re-gate can pass valid rows. Snapshots written before that stamp
+ * lack provenance and fail closed per market — that is correct; regenerate
+ * after restore. Read does not backfill. Do not invent missing fields.
  */
 
 import "server-only";
@@ -69,8 +75,52 @@ export type GovernedNflFullSlate = {
 };
 
 /**
+ * Provenance + stake/juice internals the fail-closed re-gate reads from a
+ * stored full-slate snapshot row. Writer must persist these; read must not
+ * invent them. Old artifacts without them fail closed (correct).
+ */
+export const NFL_FULL_SLATE_SNAPSHOT_PROVENANCE_KEYS = [
+  "modelVersion",
+  "projectionCreatedAt",
+  "oddsCapturedAt",
+  "stakeSpreadBook",
+  "stakeTotalBook",
+  "stakeSpreadHome",
+  "stakeTotal",
+  "bestSpreadBook",
+  "bestTotalBook",
+  "bestSpreadAwayJuice",
+  "bestSpreadHomeJuice",
+  "bestTotalOverJuice",
+  "bestTotalUnderJuice",
+  "fairHomeMl",
+  "fairAwayMl",
+  "marketHomeMl",
+  "marketAwayMl",
+] as const;
+
+/**
+ * Snapshot WRITE: copy converter provenance onto stored rows.
+ * Does not invent missing fields. Call this when materializing the governed
+ * artifact — not on read. Pre-stamp snapshots fail closed until regenerated.
+ */
+export function stampNflFullSlateSnapshotRows(
+  rows: EdgeBoardRow[],
+): EdgeBoardRow[] {
+  return rows.map((row) => {
+    const rec = row as EdgeBoardRow & Record<string, unknown>;
+    const stamped: Record<string, unknown> = { ...rec };
+    for (const key of NFL_FULL_SLATE_SNAPSHOT_PROVENANCE_KEYS) {
+      if (rec[key] !== undefined) stamped[key] = rec[key];
+    }
+    return stamped as EdgeBoardRow;
+  });
+}
+
+/**
  * Load governed full-slate snapshot if shipped.
  * Returns null when absent/corrupt — caller must fail closed (never invent).
+ * Does not backfill provenance: pre-stamp rows fail closed at re-gate.
  */
 export function loadGovernedNflFullSlate(): GovernedNflFullSlate | null {
   const path = getEdgeBoardFullSlatePath("nfl");

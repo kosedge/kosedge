@@ -34,6 +34,11 @@ const sportCache = new Map<string, { rows: unknown[]; ts: number }>();
 const cacheKeyForSport = (sport: string, slate: string) =>
   `edge-board:${sport}:today:v8:${slate}`;
 
+/** Test hook so cache-hit goldens can force the redis path. */
+export function resetTodaySportCacheForTests(): void {
+  sportCache.clear();
+}
+
 function nflTodayUnavailable(requestId: string) {
   return json(footballPublicNumbersAssembleUnavailablePayload("nfl"), 503, {
     "x-request-id": requestId,

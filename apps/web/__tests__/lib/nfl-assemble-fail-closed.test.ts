@@ -12,6 +12,11 @@ import {
 } from "@/lib/nfl-assemble-fail-closed";
 import { fairLinesToEdgeBoardRows } from "@/lib/nfl-edge-board-from-fair-lines";
 import { deskEdgesFromFairLine } from "@/lib/nfl-edges";
+import type { EdgeBoardRow } from "@kosedge/contracts";
+import {
+  NFL_FULL_SLATE_SNAPSHOT_PROVENANCE_KEYS,
+  stampNflFullSlateSnapshotRows,
+} from "@/lib/nfl-edge-board-assemble-window";
 import {
   T6_BOOK,
   T6_GAME_ID,
@@ -31,6 +36,35 @@ const webRoot = path.join(__dirname, "../..");
 
 function readWeb(rel: string): string {
   return readFileSync(path.join(webRoot, rel), "utf8");
+}
+
+/** Test-only ML board row — converter emits Spread + Total only. */
+function t6TestOnlyMlBoardRow(
+  spread: EdgeBoardRow,
+  fair: ReturnType<typeof t6ProductionFairLineRow>,
+): EdgeBoardRow {
+  const n = (v: unknown) =>
+    typeof v === "number" && Number.isFinite(v) ? v : undefined;
+  const juice = (price: number | undefined) => {
+    if (price == null) return undefined;
+    const rounded = Math.round(price);
+    return rounded > 0 ? `+${rounded}` : String(rounded);
+  };
+  return {
+    ...spread,
+    id: `${fair.gameId}-ml`,
+    market: "Moneyline",
+    open: juice(n(fair.marketAwayMl)),
+    best: juice(n(fair.marketHomeMl)),
+    kei: juice(n(fair.fairHomeMl)),
+    modelKei: undefined,
+    fairHomeMl: n(fair.fairHomeMl),
+    fairAwayMl: n(fair.fairAwayMl),
+    marketHomeMl: n(fair.marketHomeMl),
+    marketAwayMl: n(fair.marketAwayMl),
+    homeWinProb: n(fair.homeWinProb),
+    awayWinProb: n(fair.awayWinProb),
+  } as EdgeBoardRow;
 }
 
 describe("NFL assemble fail-closed gate", () => {
@@ -214,7 +248,7 @@ describe("NFL assemble fail-closed gate", () => {
     expect(gatedFair[1]?.publishTagSpread).toBe("LEAN");
   });
 
-  it("production fair-line without sd stays byte-identical through assemble, assembled board, and cache-hit re-gate", () => {
+  it("production fair-line without sd stays byte-identical through assemble week1 and assembled board", () => {
     const row = t6ProductionFairLineRow();
     const contract = nflFailClosedProductionContract(row, {
       nowMs: T6_NOW_MS,
@@ -237,11 +271,10 @@ describe("NFL assemble fail-closed gate", () => {
       oddsAsOf:
         typeof row.oddsCapturedAt === "string" ? row.oddsCapturedAt : null,
     });
+    expect(converted).toHaveLength(2);
+    expect(converted.map((r) => r.market)).toEqual(["Spread", "Total"]);
     const spread = converted.find((r) => r.market === "Spread");
     const total = converted.find((r) => r.market === "Total");
-    const ml = converted.find((r) =>
-      /ml|moneyline/i.test(String(r.market ?? "")),
-    );
     expect(spread?.modelVersion).toBe(T6_MODEL_VERSION);
     expect(spread?.projectionCreatedAt).toBe(row.projectionCreatedAt);
     expect(spread?.oddsCapturedAt).toBe(row.oddsCapturedAt);
@@ -255,22 +288,12 @@ describe("NFL assemble fail-closed gate", () => {
     expect(
       (total as { stakeTotalBook?: string } | undefined)?.stakeTotalBook,
     ).toBe(T6_BOOK);
-    expect(ml?.modelVersion).toBe(T6_MODEL_VERSION);
-    expect(
-      typeof (ml as { fairHomeMl?: unknown } | undefined)?.fairHomeMl,
-    ).toBe("number");
 
     const full = applyNflFailClosedToAssembledBoard(converted, {
       nowMs: T6_NOW_MS,
       expectedModelVersion: T6_MODEL_VERSION,
     });
     expect(t6Canon(full)).toBe(t6Canon(converted));
-
-    const todayCacheHit = applyNflFailClosedToAssembledBoard(full, {
-      nowMs: T6_NOW_MS,
-      expectedModelVersion: T6_MODEL_VERSION,
-    });
-    expect(t6Canon(todayCacheHit)).toBe(t6Canon(full));
 
     const gatedFair = presentNflFailClosedFairLines([row], { contract });
     expect(t6Canon(gatedFair)).toBe(t6Canon([row]));
@@ -306,25 +329,21 @@ describe("NFL assemble fail-closed gate", () => {
     });
     const spread = gated.find((r) => r.market === "Spread");
     const total = gated.find((r) => r.market === "Total");
-    const ml = gated.find((r) => /ml|moneyline/i.test(String(r.market ?? "")));
     expect(spread?.kei).toBeUndefined();
     expect(total?.kei).toBe(converted.find((r) => r.market === "Total")?.kei);
-    expect(ml?.kei).toBe(
-      converted.find((r) => /ml|moneyline/i.test(String(r.market ?? "")))?.kei,
-    );
   });
 
-  it("applyNflFailClosedToAssembledBoard keeps converter Moneyline and strips unparseable paint", () => {
+  it("applyNflFailClosedToAssembledBoard gates a test-only ML row (converter emits none)", () => {
     const row = t6ProductionFairLineRow();
     const converted = fairLinesToEdgeBoardRows([row], {
       oddsAsOf:
         typeof row.oddsCapturedAt === "string" ? row.oddsCapturedAt : null,
     });
-    const ok = converted.find((r) =>
-      /ml|moneyline/i.test(String(r.market ?? "")),
+    expect(converted.some((r) => /ml|moneyline/i.test(String(r.market)))).toBe(
+      false,
     );
-    expect(ok).toBeDefined();
-    const kept = applyNflFailClosedToAssembledBoard([ok!], {
+    const ok = t6TestOnlyMlBoardRow(converted[0]!, row);
+    const kept = applyNflFailClosedToAssembledBoard([ok], {
       nowMs: T6_NOW_MS,
       expectedModelVersion: T6_MODEL_VERSION,
     });
@@ -339,6 +358,42 @@ describe("NFL assemble fail-closed gate", () => {
     expect(
       (stripped[0] as { decision?: { reason?: string } }).decision?.reason,
     ).toBeTruthy();
+  });
+
+  it("stored-snapshot shape: old rows fail closed per market; stamped rows paint", () => {
+    const row = t6ProductionFairLineRow();
+    const converted = fairLinesToEdgeBoardRows([row], {
+      oddsAsOf:
+        typeof row.oddsCapturedAt === "string" ? row.oddsCapturedAt : null,
+    });
+    // Synthetic stored-snapshot JSON only — never loadGovernedNflFullSlate /
+    // edge_board_full_slate_nfl.json / data/.
+    const oldShape = converted.map((boardRow) => {
+      const rec = { ...(boardRow as EdgeBoardRow & Record<string, unknown>) };
+      for (const key of NFL_FULL_SLATE_SNAPSHOT_PROVENANCE_KEYS) {
+        delete rec[key];
+      }
+      return rec as EdgeBoardRow;
+    });
+    const oldGated = applyNflFailClosedToAssembledBoard(oldShape, {
+      nowMs: T6_NOW_MS,
+      expectedModelVersion: T6_MODEL_VERSION,
+    });
+    expect(oldGated).toHaveLength(2);
+    for (const gated of oldGated) {
+      expect(gated.kei).toBeUndefined();
+      expect(
+        (gated as { decision?: { reason?: string } }).decision?.reason,
+      ).toBeTruthy();
+    }
+
+    const newShape = stampNflFullSlateSnapshotRows(converted);
+    const newGated = applyNflFailClosedToAssembledBoard(newShape, {
+      nowMs: T6_NOW_MS,
+      expectedModelVersion: T6_MODEL_VERSION,
+    });
+    expect(t6Canon(newGated)).toBe(t6Canon(newShape));
+    expect(t6Canon(newGated)).toBe(t6Canon(converted));
   });
 });
 
@@ -407,5 +462,11 @@ describe("T6 fail-closed is wired at production entrypoints", () => {
     expect(
       readWeb("__tests__/lib/nfl-slate-schedule-fallback.test.ts"),
     ).not.toContain("function paintReadyLine");
+    expect(readWeb("lib/nfl-edge-board-from-fair-lines.ts")).not.toContain(
+      'market: "Moneyline"',
+    );
+    expect(readWeb("app/api/nfl/season-engine/survivor/route.ts")).toContain(
+      "!Array.isArray(result.ranked_picks)",
+    );
   });
 });

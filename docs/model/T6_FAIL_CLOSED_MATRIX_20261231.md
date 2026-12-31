@@ -39,14 +39,14 @@ Production entrypoints (gate on the real request path):
 | ---------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
 | `GET /api/edge-board/nfl/assemble` week1 | `assemble/route.ts` → `assembleNflEdgeBoardRows` | `applyNflFailClosedFromFairLines` (`independent: false`)                                    |
 | `GET /api/edge-board/nfl/assemble` full  | `assemble/route.ts` governed snapshot            | `applyNflFailClosedToAssembledBoard`                                                        |
-| `GET /api/edge-board/nfl/today`          | `today/route.ts` cache v8                        | assemble gate + re-gate on every cache hit; NFL 503 on error (no stale-200 / file fallback) |
+| `GET /api/edge-board/nfl/today`          | `today/route.ts` cache v8                        | assemble gate + re-gate on every cache hit via `gateTodayRows`; NFL 503 on error (no stale-200 / file fallback) |
 | `getEdgeBoardRows` / `getTonightGames`   | `edge-board-tonight.ts`                          | same as week1 assemble                                                                      |
 | `GET /api/nfl/edges-desk`                | `fetchNflEdgesDesk`                              | production contract + today-ML merge by game id + gated propEdges                           |
 | `GET /api/nfl/fair-lines`                | `fair-lines/route.ts`                            | `presentNflFailClosedFairLines`                                                             |
 | Pick'em                                  | `pickem/page.tsx`                                | kill switch + `presentNflFailClosedFairLinesBoard`                                          |
 | Prediction market / execution            | those pages                                      | `isFootballPublicNumbersDisabled("nfl")` + present                                          |
 | Weekly slate                             | `nfl-slate.ts`                                   | present before cards                                                                        |
-| Survivor / survivor plan                 | those routes                                     | present before KEI overlay; fair-lines error → 503 unavailable (not raw engine win probs)   |
+| Survivor / survivor plan                 | those routes                                     | present before KEI overlay; fair-lines error or non-array `ranked_picks` → 503 unavailable (not raw engine win probs) |
 | `resolveKeiGames("nfl")`                 | `resolve-kei-lines.ts`                           | present before `keiGamesFromNflFairLines`; empty/error → `[]` (no file-KEI export)          |
 
 Customer public gate (asserted separately; flags stay false):
@@ -180,7 +180,12 @@ One validation layer at the assemble boundary (`nfl-assemble-fail-closed.ts`):
 - `sanitizeMarketCaptureIso` returns `null` on NaN / non-string (no throw). Invalid provenance/kickoff **clears** last-good as-of. Empty `fair.lines` does not fall back to the file-KEI export.
 - Hygiene constants are reused, not retuned (`SPREAD_MIN/MAX`, `TOTAL_MIN/MAX`, `ML_AMERICAN_ABS_MIN`, `MARKET_ASOF_STALE_MS`).
 - Inner math helpers (`fairLinesToEdgeBoardRows` without the wrap, `deskEdgesFromFairLine` without `failClosed`) stay ungated so unit tests of convert/desk arithmetic stay green. Production board / desk / fair-line **display** entrypoints always run the gate.
-- Golden: valid synthetic input is byte-identical gated vs ungated (board, desk, fair-line present). PLAY/LEAN multi-game slate with populated `decision` and `keiReprice` is also byte-identical. `applyNflFailClosedToAssembledBoard` has an ML board path.
+- Golden: valid synthetic input is byte-identical gated vs ungated (board, desk, fair-line present). PLAY/LEAN multi-game slate with populated `decision` and `keiReprice` is also byte-identical.
+- Converter emits **two** rows per game (Spread + Total). A Moneyline board row is out of scope (overlayKind treats non-Total as spread; ML-book identity unfinished) — future PR. ML gating coverage is desk + fair-line present + a **test-only** ML row.
+- Full-slate snapshot WRITE stamps converter provenance (`modelVersion`, `projectionCreatedAt`, `oddsCapturedAt`, stake books, numeric juice). Old stored snapshots without those fields fail closed per market (correct); regenerate after restore. Read does not backfill. Goldens use a synthetic stored-snapshot shape — never a real snapshot file.
+- Today cache-hit golden goes through `today/route.ts`'s redis cache path (mocked `getCache`), not a second assembled pass.
+- N-C: customer assemble JSON scrubs the new internals (`edge-board-assemble-quarantine.ts`). Formatted `kei` / `book` / juice strings remain.
+- N-E: survivor returns 503 when `ranked_picks` is not an array (no raw engine body).
 
 `play_triple_cleared` / `totals_play_sat` / `outside_spread_play_v2_cap7` remain tag-lock reasons on a still-valid one-sided market. They are not counted as the data-gap reason; the gated market always carries an explicit T6 code.
 

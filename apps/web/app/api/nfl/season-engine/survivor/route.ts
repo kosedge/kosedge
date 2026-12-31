@@ -91,24 +91,27 @@ export async function POST(req: Request) {
         { status: 503 },
       );
     }
-    if (Array.isArray(result.ranked_picks)) {
-      return NextResponse.json({
-        ...result,
-        ranked_picks: overlaySurvivorHelperPicksWithKei(
-          result.ranked_picks,
-          week,
-          presentNflFailClosedFairLinesBoard(board.lines, {
-            expectedModelVersion: board.modelVersion,
-          }),
-        ),
-      });
+    if (!Array.isArray(result.ranked_picks)) {
+      // N-E: never return a raw engine body when ranked_picks is missing.
+      return NextResponse.json(
+        footballPublicNumbersAssembleUnavailablePayload("nfl"),
+        { status: 503 },
+      );
     }
+    return NextResponse.json({
+      ...result,
+      ranked_picks: overlaySurvivorHelperPicksWithKei(
+        result.ranked_picks,
+        week,
+        presentNflFailClosedFairLinesBoard(board.lines, {
+          expectedModelVersion: board.modelVersion,
+        }),
+      ),
+    });
   } catch {
     return NextResponse.json(
       footballPublicNumbersAssembleUnavailablePayload("nfl"),
       { status: 503 },
     );
   }
-
-  return NextResponse.json(result);
 }
