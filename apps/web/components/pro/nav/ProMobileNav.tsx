@@ -2,8 +2,19 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  FOOTBALL_PUBLIC_NUMBERS_HEADING,
+  isCfbEdgeBoardCustomerEnabled,
+  isNflEdgeBoardCustomerEnabled,
+} from "@/lib/cfb-edge-board-public";
 import { PRO_BILLING_HREF } from "@/lib/pro/billing-href";
 import { SPORTS } from "@/lib/sports";
+
+function footballNumbersParked(key: string): boolean {
+  if (key === "nfl") return !isNflEdgeBoardCustomerEnabled();
+  if (key === "cfb") return !isCfbEdgeBoardCustomerEnabled();
+  return false;
+}
 
 export type ProNavLink = {
   href: string;
@@ -166,6 +177,11 @@ export default function ProMobileNav({
                         }
                       >
                         {s.label}
+                        {footballNumbersParked(s.key) ? (
+                          <span className="ml-2 text-[11px] font-semibold uppercase tracking-wide text-white/45">
+                            {FOOTBALL_PUBLIC_NUMBERS_HEADING}
+                          </span>
+                        ) : null}
                       </Link>
                     </li>
                   ))}

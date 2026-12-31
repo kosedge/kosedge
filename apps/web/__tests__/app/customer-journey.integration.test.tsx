@@ -6,7 +6,9 @@ import userEvent from "@testing-library/user-event";
 import SiteHeader from "@/components/layout/SiteHeader";
 import SiteFooter from "@/components/layout/SiteFooter";
 import UserMenu from "@/components/auth/UserMenu";
+import ProMobileNav from "@/components/pro/nav/ProMobileNav";
 import ProDashboardHome from "@/components/pro/dashboard/ProDashboardHome";
+import { FOOTBALL_PUBLIC_NUMBERS_HEADING } from "@/lib/cfb-edge-board-public";
 import FaqPage from "@/app/faq/page";
 import SupportPage from "@/app/support/page";
 import { useSession } from "next-auth/react";
@@ -107,6 +109,32 @@ describe("public chrome links the journey", () => {
       "href",
       "/auth/signup",
     );
+    expect(screen.getByRole("link", { name: "Sign In" })).toHaveClass(
+      "min-h-11",
+    );
+    expect(screen.getByRole("link", { name: "Sign Up" })).toHaveClass(
+      "min-h-11",
+    );
+  });
+
+  it("Pro mobile sports nav marks NFL and CFB Coming soon at 375px", async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 375,
+    });
+    render(<ProMobileNav />);
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(
+      screen.getByRole("link", {
+        name: `NFL ${FOOTBALL_PUBLIC_NUMBERS_HEADING}`,
+      }),
+    ).toHaveAttribute("href", "/pro/nfl/overview");
+    expect(
+      screen.getByRole("link", {
+        name: `CFB ${FOOTBALL_PUBLIC_NUMBERS_HEADING}`,
+      }),
+    ).toHaveAttribute("href", "/pro/cfb/overview");
   });
 
   it("FAQ and Support stay internally linked", () => {
