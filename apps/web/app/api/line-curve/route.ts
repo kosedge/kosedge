@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getProAccessState } from "@/lib/auth/pro";
-import { footballUncertifiedLineCurveHttpResponse } from "@/lib/football-internal-qa";
+import {
+  footballUncertifiedLineCurveHttpResponse,
+  footballUncertifiedLineCurvePostResponse,
+} from "@/lib/football-internal-qa";
 import { getLineCurve } from "@/lib/line-curve/service";
 import { closed } from "@/lib/line-curve/guardrails";
 import type {
@@ -78,6 +81,9 @@ export async function POST(req: Request) {
     body = {};
   }
 
+  const uncertified = await footballUncertifiedLineCurvePostResponse(body);
+  if (uncertified) return uncertified;
+
   if (body.fixture) {
     return noStore({
       researchOnly: true,
@@ -87,11 +93,6 @@ export async function POST(req: Request) {
       ),
     });
   }
-
-  const uncertified = await footballUncertifiedLineCurveHttpResponse(
-    body.sport,
-  );
-  if (uncertified) return uncertified;
 
   if (!body.eventId || !body.side || !body.book || !body.model) {
     return noStore({

@@ -21,7 +21,7 @@ export async function GET(req: Request) {
       : true,
   });
   if (status.error && !status.engine_version) {
-    return footballForecastJsonResponse({
+    return footballForecastJsonResponse("cfb", {
       ...status,
       used_in_spread: false,
       error: status.error.startsWith("model unreachable")
@@ -29,5 +29,8 @@ export async function GET(req: Request) {
         : `model unreachable: ${status.error}`,
     });
   }
-  return footballForecastJsonResponse({ ...status, used_in_spread: false });
+  return footballForecastJsonResponse("cfb", {
+    ...status,
+    used_in_spread: false,
+  });
 }

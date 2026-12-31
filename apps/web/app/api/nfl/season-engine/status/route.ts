@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
 import {
   footballForecastJsonResponse,
@@ -15,7 +14,7 @@ export async function GET(req: Request) {
   if (uncertified) return uncertified;
   const status = await fetchSeasonEngineStatus();
   if (status.error) {
-    return NextResponse.json(status, { status: 502 });
+    return footballForecastJsonResponse("nfl", status, 502);
   }
-  return footballForecastJsonResponse(status);
+  return footballForecastJsonResponse("nfl", status);
 }

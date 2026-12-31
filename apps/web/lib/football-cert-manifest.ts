@@ -6,6 +6,9 @@
  * `CFB_CERT_SIGNER_PUBKEY`, `*_CERT_MANIFEST`, `*_CERT_MANIFEST_SIG`).
  * Builders and agents cannot mint a pass. Never read NEXT_PUBLIC_*.
  *
+ * Observed is always hashed from the payload about to be returned.
+ * Nothing in env (including any SERVED_ARTIFACT) may stand in for it.
+ *
  * Do not generate or commit a production key. Tests mint ephemeral keys.
  */
 import "server-only";
@@ -17,8 +20,8 @@ import {
   type KeyObject,
 } from "node:crypto";
 import {
+  NFL_FAIR_LINES_CERT_MAX_AGE_HOURS,
   registerFootballCertExpectedLoader,
-  registerFootballCertObservedLoader,
   type NflFairLinesCertifiedBinding,
   type NflFairLinesCertObserved,
 } from "@/lib/cfb-edge-board-public";
@@ -26,12 +29,16 @@ import {
 export const FOOTBALL_CERT_SIGNERS = ["ryan", "imv"] as const;
 export type FootballCertSigner = (typeof FOOTBALL_CERT_SIGNERS)[number];
 
+export const FOOTBALL_CERT_SPORTS = ["nfl", "cfb"] as const;
+export type FootballCertSport = (typeof FOOTBALL_CERT_SPORTS)[number];
+
 export type FootballCertManifest = {
   runId: string;
   artifactSha256: string;
   certifiedAt: string;
   maxAgeHours: number;
   signer: FootballCertSigner;
+  sport: FootballCertSport;
 };
 
 export type FootballCertVerifyReason =
@@ -41,7 +48,9 @@ export type FootballCertVerifyReason =
   | "missing_signature"
   | "invalid_signature"
   | "invalid_manifest"
-  | "invalid_signer";
+  | "invalid_signer"
+  | "sport_mismatch"
+  | "max_age_hours_exceeded";
 
 export type FootballCertVerifyResult = {
   ok: boolean;
@@ -79,6 +88,7 @@ export function canonicalFootballCertManifestJson(
     maxAgeHours: manifest.maxAgeHours,
     runId: manifest.runId,
     signer: manifest.signer,
+    sport: manifest.sport,
   });
 }
 
@@ -114,18 +124,28 @@ function parseManifest(raw: string): FootballCertManifest | null {
       !parsed.certifiedAt.trim() ||
       typeof parsed.maxAgeHours !== "number" ||
       !Number.isFinite(parsed.maxAgeHours) ||
-      typeof parsed.signer !== "string"
+      typeof parsed.signer !== "string" ||
+      typeof parsed.sport !== "string"
     ) {
       return null;
     }
     const signer = parsed.signer.trim().toLowerCase();
     if (signer !== "ryan" && signer !== "imv") return null;
+    const sport = parsed.sport.trim().toLowerCase();
+    if (sport !== "nfl" && sport !== "cfb") return null;
+    if (
+      parsed.maxAgeHours <= 0 ||
+      parsed.maxAgeHours > NFL_FAIR_LINES_CERT_MAX_AGE_HOURS
+    ) {
+      return null;
+    }
     return {
       runId: parsed.runId.trim(),
       artifactSha256: parsed.artifactSha256.trim().toLowerCase(),
       certifiedAt: parsed.certifiedAt.trim(),
       maxAgeHours: parsed.maxAgeHours,
       signer,
+      sport,
     };
   } catch {
     return null;
@@ -162,7 +182,21 @@ export function loadVerifiedFootballCertBinding(
   const manifestRaw = readServerEnv(envName(sport, "MANIFEST"));
   if (!manifestRaw) return fail("missing_manifest");
   const manifest = parseManifest(manifestRaw);
-  if (!manifest) return fail("invalid_manifest");
+  if (!manifest) {
+    try {
+      const parsed = JSON.parse(manifestRaw) as { maxAgeHours?: unknown };
+      if (
+        typeof parsed.maxAgeHours === "number" &&
+        parsed.maxAgeHours > NFL_FAIR_LINES_CERT_MAX_AGE_HOURS
+      ) {
+        return fail("max_age_hours_exceeded");
+      }
+    } catch {
+      /* invalid JSON falls through */
+    }
+    return fail("invalid_manifest");
+  }
+  if (manifest.sport !== sport) return fail("sport_mismatch");
   if (manifest.signer !== "ryan" && manifest.signer !== "imv") {
     return fail("invalid_signer");
   }
@@ -199,6 +233,22 @@ export function loadVerifiedFootballCertBinding(
   };
 }
 
+export function extractForecastRunId(body: unknown): string | null {
+  if (!body || typeof body !== "object") return null;
+  const rec = body as Record<string, unknown>;
+  for (const key of [
+    "runId",
+    "run_id",
+    "modelVersion",
+    "model_version",
+    "engine_version",
+  ]) {
+    const value = rec[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return null;
+}
+
 export function observeForecastArtifact(
   runId: string | null | undefined,
   artifact: unknown,
@@ -214,31 +264,6 @@ export function observeForecastArtifact(
   };
 }
 
-export function loadServedFootballForecastObserved(
-  sport: "nfl" | "cfb",
-): NflFairLinesCertObserved {
-  const raw = readServerEnv(envName(sport, "SERVED_ARTIFACT"));
-  if (!raw) {
-    return { runId: null, sha256: null, at: new Date() };
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    const rec =
-      parsed && typeof parsed === "object"
-        ? (parsed as Record<string, unknown>)
-        : null;
-    const runId =
-      typeof rec?.runId === "string"
-        ? rec.runId
-        : typeof rec?.run_id === "string"
-          ? rec.run_id
-          : null;
-    return observeForecastArtifact(runId, parsed);
-  } catch {
-    return { runId: null, sha256: null, at: new Date() };
-  }
-}
-
 export function expectedBindingFromVerifiedCert(
   sport: "nfl" | "cfb",
 ): NflFairLinesCertifiedBinding {
@@ -246,4 +271,3 @@ export function expectedBindingFromVerifiedCert(
 }
 
 registerFootballCertExpectedLoader(expectedBindingFromVerifiedCert);
-registerFootballCertObservedLoader(loadServedFootballForecastObserved);

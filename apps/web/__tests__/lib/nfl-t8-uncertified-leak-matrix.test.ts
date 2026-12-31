@@ -28,6 +28,7 @@ import {
   t8DefaultPublicFlag,
   t8ExpectedVerdict,
   t8LeakSentinels,
+  t8EvidenceCounts,
   t8MatrixCounts,
   t8SurfaceOwner,
 } from "@/lib/nfl-t8-uncertified-leak";
@@ -143,7 +144,13 @@ describe("T8 uncertified NFL forecast leak matrix", () => {
         t8ExpectedVerdict(surface) !== "PASS",
     ).map((surface) => surface.id);
     expect(leftover).toEqual([]);
-    expect(t8MatrixCounts()).toEqual({ total: 95, pass: 95, finding: 0 });
+    const declared = t8MatrixCounts();
+    expect(declared).toEqual({ total: 95, pass: 95, finding: 0 });
+    expect(t8EvidenceCounts()).toEqual({
+      declared: 95,
+      executed: 92,
+      declaredOnly: 3,
+    });
   });
 
   it("documents schedule/intel exemptions with reasons", () => {
@@ -209,6 +216,19 @@ describe("T8 uncertified NFL forecast leak matrix", () => {
       const src = readRel(surface.sourceFile);
       expect(src, surface.id).toContain(surface.requiredSourceToken);
     }
+  });
+
+  it("does not let env stand in for the served artifact", () => {
+    expect(readRel("lib/football-cert-manifest.ts")).not.toMatch(
+      /CERT_SERVED_ARTIFACT/,
+    );
+    expect(readRel("lib/football-internal-qa.ts")).not.toMatch(
+      /CERT_SERVED_ARTIFACT/,
+    );
+    expect(readRel("lib/football-cert-manifest.ts")).toContain("sport:");
+    expect(readRel("app/(pro)/pro/nfl/props/page.tsx")).toContain(
+      'dynamic = "force-dynamic"',
+    );
   });
 
   it("strips leak fields from an injected payload", () => {

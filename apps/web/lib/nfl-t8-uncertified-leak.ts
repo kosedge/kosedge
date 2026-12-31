@@ -1239,6 +1239,38 @@ export function t8MatrixCounts(): {
   return { total: T8_SURFACES.length, pass, finding };
 }
 
+/**
+ * Surfaces with no Next.js handler/page in this package (Kotlin, Python).
+ * Do not present this list as a pass count. EXECUTED is the handler/page
+ * invocations in the production matrix test.
+ */
+export const T8_DECLARED_ONLY_SURFACE_IDS = [
+  "android-odds-widget",
+  "c10-model-service",
+  "rss-injury",
+] as const;
+
+export function t8ExecutedTargetIds(): string[] {
+  const declared = new Set<string>(T8_DECLARED_ONLY_SURFACE_IDS);
+  return T8_SURFACES.map((surface) => surface.id).filter(
+    (id) => !declared.has(id),
+  );
+}
+
+export function t8EvidenceCounts(): {
+  declared: number;
+  executed: number;
+  declaredOnly: number;
+} {
+  const declared = T8_SURFACES.length;
+  const declaredOnly = T8_DECLARED_ONLY_SURFACE_IDS.length;
+  return {
+    declared,
+    executed: declared - declaredOnly,
+    declaredOnly,
+  };
+}
+
 export function t8IsEditorialSurface(surface: T8Surface): boolean {
   return T8_EDITORIAL_GATES.has(surface.gate);
 }

@@ -80,7 +80,7 @@ export async function POST(req: Request) {
   });
 
   if (result.error) {
-    return NextResponse.json(result, { status: 502 });
+    return footballForecastJsonResponse("nfl", result, 502);
   }
 
   try {
@@ -94,7 +94,7 @@ export async function POST(req: Request) {
       board.lines.length &&
       Array.isArray(result.ranked_picks)
     ) {
-      return footballForecastJsonResponse({
+      return footballForecastJsonResponse("nfl", {
         ...result,
         ranked_picks: overlaySurvivorHelperPicksWithKei(
           result.ranked_picks,
@@ -107,5 +107,5 @@ export async function POST(req: Request) {
     // Keep engine payload when fair-lines miss.
   }
 
-  return footballForecastJsonResponse(result);
+  return footballForecastJsonResponse("nfl", result);
 }

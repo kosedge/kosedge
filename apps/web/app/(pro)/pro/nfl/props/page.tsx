@@ -32,6 +32,8 @@ import {
 import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 
+export const dynamic = "force-dynamic";
+
 /** Soft-launch default: current season board — never archive-week CTAs. */
 const DEFAULT_SEASON = 2026;
 const DEFAULT_WEEK = 1;

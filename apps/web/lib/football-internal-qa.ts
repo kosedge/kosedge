@@ -3,7 +3,7 @@
  * Never a subscriber CLEAR. Do not read NEXT_PUBLIC_* here.
  *
  * Subscriber paint: signed cert manifest (Ryan / IMV) + observed payload
- * (runId + sha of the served artifact). Never bind with `{}`.
+ * hashed from the body about to be returned. Never bind with env artifacts.
  */
 import "server-only";
 
@@ -20,14 +20,30 @@ import {
   type NflSubscriberForecastReleaseDecision,
 } from "@/lib/cfb-edge-board-public";
 import {
-  loadServedFootballForecastObserved,
+  extractForecastRunId,
   loadVerifiedFootballCertBinding,
+  observeForecastArtifact,
 } from "@/lib/football-cert-manifest";
 import {
   classifyLineCurveSport,
   collectOptimizeLineCurveSports,
+  collectPostLineCurveSports,
+  lineCurveSportsMismatch,
+  optimizeLegMissingSport,
 } from "@/lib/line-curve/sport-gate";
 import { pageDataCacheHeaders } from "@/lib/page-data-cache";
+
+const PRE_FETCH_DENY = new Set([
+  "public_flag_off",
+  "missing_signer_key",
+  "missing_manifest",
+  "missing_signature",
+  "invalid_signature",
+  "invalid_manifest",
+  "invalid_signer",
+  "sport_mismatch",
+  "max_age_hours_exceeded",
+]);
 
 export async function isFootballInternalQaAllowed(
   sport: "nfl" | "cfb",
@@ -45,7 +61,8 @@ function releaseFromVerified(
   sport: "nfl" | "cfb",
   input: {
     internalOverride: boolean;
-    observed: NflFairLinesCertObserved;
+    observed?: NflFairLinesCertObserved;
+    stampOnly?: boolean;
   },
 ): NflSubscriberForecastReleaseDecision {
   const verified = loadVerifiedFootballCertBinding(sport);
@@ -61,6 +78,7 @@ function releaseFromVerified(
       internalOverride: false,
       observed: input.observed,
       expected: verified.expected,
+      stampOnly: input.stampOnly,
     });
     if (!flagged.allowed && flagged.reason === "public_flag_off") {
       return flagged;
@@ -71,6 +89,7 @@ function releaseFromVerified(
     internalOverride: input.internalOverride,
     observed: input.observed,
     expected: verified.expected,
+    stampOnly: input.stampOnly,
   });
 }
 
@@ -79,7 +98,7 @@ export async function evaluateNflSubscriberForecastReleaseForRequest(
 ): Promise<NflSubscriberForecastReleaseDecision> {
   return releaseFromVerified("nfl", {
     internalOverride: await isFootballInternalQaAllowed("nfl"),
-    observed: observed ?? loadServedFootballForecastObserved("nfl"),
+    observed,
   });
 }
 
@@ -88,14 +107,42 @@ export async function evaluateCfbSubscriberForecastReleaseForRequest(
 ): Promise<NflSubscriberForecastReleaseDecision> {
   return releaseFromVerified("cfb", {
     internalOverride: await isFootballInternalQaAllowed("cfb"),
-    observed: observed ?? loadServedFootballForecastObserved("cfb"),
+    observed,
   });
 }
 
-export function footballForecastJsonResponse(
+async function evaluateFootballSubscriberForecastStampForRequest(
+  sport: "nfl" | "cfb",
+): Promise<NflSubscriberForecastReleaseDecision> {
+  return releaseFromVerified(sport, {
+    internalOverride: await isFootballInternalQaAllowed(sport),
+    stampOnly: true,
+  });
+}
+
+export async function footballForecastJsonResponse(
+  sport: "nfl" | "cfb",
   body: unknown,
   status = 200,
-): NextResponse {
+): Promise<NextResponse> {
+  const observed = observeForecastArtifact(extractForecastRunId(body), body);
+  const decision =
+    sport === "nfl"
+      ? await evaluateNflSubscriberForecastReleaseForRequest(observed)
+      : await evaluateCfbSubscriberForecastReleaseForRequest(observed);
+  if (!decision.allowed) {
+    return NextResponse.json(
+      {
+        ...footballPublicNumbersAssembleUnavailablePayload(sport),
+        reason: decision.reason,
+        cert: 0 as const,
+      },
+      {
+        status: 503,
+        headers: pageDataCacheHeaders({ cacheable: false }),
+      },
+    );
+  }
   return NextResponse.json(body, {
     status,
     headers: pageDataCacheHeaders({ cacheable: false }),
@@ -116,6 +163,7 @@ export async function footballUncertifiedForecastHttpResponse(
       ? await evaluateNflSubscriberForecastReleaseForRequest()
       : await evaluateCfbSubscriberForecastReleaseForRequest();
   if (decision.allowed) return null;
+  if (!PRE_FETCH_DENY.has(decision.reason)) return null;
   return NextResponse.json(
     {
       ...footballPublicNumbersAssembleUnavailablePayload(key),
@@ -129,25 +177,71 @@ export async function footballUncertifiedForecastHttpResponse(
   );
 }
 
+function lineCurveDenyJson(
+  error: string,
+  reason: string,
+  status: number,
+): NextResponse {
+  return NextResponse.json(
+    { error, reason, cert: 0 as const },
+    {
+      status,
+      headers: pageDataCacheHeaders({ cacheable: false }),
+    },
+  );
+}
+
 export async function footballUncertifiedLineCurveHttpResponse(
   sportRaw: unknown,
 ): Promise<NextResponse | null> {
   const classified = classifyLineCurveSport(sportRaw);
   if (classified.kind === "allowlisted") return null;
   if (classified.kind === "rejected") {
-    return NextResponse.json(
-      {
-        error: "unsupported_line_curve_sport",
-        reason: "sport_not_allowlisted",
-        cert: 0 as const,
-      },
-      {
-        status: 503,
-        headers: pageDataCacheHeaders({ cacheable: false }),
-      },
+    const status = classified.sport === "football" ? 400 : 503;
+    const reason =
+      classified.sport === "football"
+        ? "sport_ambiguous"
+        : "sport_not_allowlisted";
+    return lineCurveDenyJson("unsupported_line_curve_sport", reason, status);
+  }
+  const decision =
+    classified.sport === "nfl"
+      ? await evaluateFootballSubscriberForecastStampForRequest("nfl")
+      : await evaluateFootballSubscriberForecastStampForRequest("cfb");
+  if (decision.allowed) return null;
+  return NextResponse.json(
+    {
+      ...footballPublicNumbersAssembleUnavailablePayload(classified.sport),
+      reason: decision.reason,
+      cert: 0 as const,
+    },
+    {
+      status: 503,
+      headers: pageDataCacheHeaders({ cacheable: false }),
+    },
+  );
+}
+
+export async function footballUncertifiedLineCurvePostResponse(body: {
+  sport?: unknown;
+  snapshot?: { sport?: unknown };
+  model?: { sport?: unknown };
+}): Promise<NextResponse | null> {
+  const sports = collectPostLineCurveSports(body);
+  if (lineCurveSportsMismatch(sports)) {
+    return lineCurveDenyJson(
+      "line_curve_sport_mismatch",
+      "sport_mismatch",
+      400,
     );
   }
-  return footballUncertifiedForecastHttpResponse(classified.sport);
+  for (const sport of sports) {
+    if (sport == null || sport === "") continue;
+    const denied = await footballUncertifiedLineCurveHttpResponse(sport);
+    if (denied) return denied;
+  }
+  const bodySport = body.sport ?? body.snapshot?.sport ?? body.model?.sport;
+  return footballUncertifiedLineCurveHttpResponse(bodySport);
 }
 
 export async function footballUncertifiedLineCurveOptimizeResponse(body: {
@@ -155,7 +249,21 @@ export async function footballUncertifiedLineCurveOptimizeResponse(body: {
   legA?: { snapshot?: { sport?: unknown }; model?: { sport?: unknown } };
   legB?: { snapshot?: { sport?: unknown }; model?: { sport?: unknown } };
 }): Promise<NextResponse | null> {
+  if (optimizeLegMissingSport(body)) {
+    return lineCurveDenyJson(
+      "line_curve_sport_required",
+      "sport_missing_on_leg",
+      400,
+    );
+  }
   const sports = collectOptimizeLineCurveSports(body);
+  if (lineCurveSportsMismatch(sports)) {
+    return lineCurveDenyJson(
+      "line_curve_sport_mismatch",
+      "sport_mismatch",
+      400,
+    );
+  }
   const requested = sports.filter((value) => value != null && value !== "");
   if (requested.length === 0) {
     return footballUncertifiedLineCurveHttpResponse("");

@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   classifyLineCurveSport,
   collectOptimizeLineCurveSports,
+  collectPostLineCurveSports,
+  lineCurveSportsMismatch,
+  optimizeLegMissingSport,
 } from "@/lib/line-curve/sport-gate";
 
 describe("line-curve sport allowlist", () => {
-  it("gates nfl, cfb, ncaaf, football, unknown, and empty", () => {
+  it("gates nfl, cfb, ncaaf; rejects football as ambiguous", () => {
     expect(classifyLineCurveSport("nfl")).toEqual({
       kind: "football",
       sport: "nfl",
@@ -19,8 +22,8 @@ describe("line-curve sport allowlist", () => {
       sport: "cfb",
     });
     expect(classifyLineCurveSport("football")).toEqual({
-      kind: "football",
-      sport: "cfb",
+      kind: "rejected",
+      sport: "football",
     });
     expect(classifyLineCurveSport("")).toMatchObject({ kind: "rejected" });
     expect(classifyLineCurveSport(undefined)).toMatchObject({
@@ -48,5 +51,39 @@ describe("line-curve sport allowlist", () => {
         legB: { snapshot: { sport: "nfl" }, model: { sport: "ncaaf" } },
       }),
     ).toEqual(["nfl", "cfb", "nba", "nfl", "ncaaf"]);
+  });
+
+  it("collects POST body, snapshot, and model sports", () => {
+    expect(
+      collectPostLineCurveSports({
+        sport: "nfl",
+        snapshot: { sport: "cfb" },
+        model: { sport: "nfl" },
+      }),
+    ).toEqual(["nfl", "cfb", "nfl"]);
+  });
+
+  it("detects sport mismatch across POST fields", () => {
+    expect(lineCurveSportsMismatch(["nfl", "nfl", "nfl"])).toBe(false);
+    expect(lineCurveSportsMismatch(["nfl", "cfb"])).toBe(true);
+    expect(lineCurveSportsMismatch(["nfl", null, ""])).toBe(false);
+  });
+
+  it("fail-closes optimize legs that omit sport", () => {
+    expect(
+      optimizeLegMissingSport({
+        sport: "nba",
+        legA: { snapshot: {}, model: { sport: "nba" } },
+        legB: { snapshot: { sport: "nba" }, model: { sport: "nba" } },
+      }),
+    ).toBe(true);
+    expect(
+      optimizeLegMissingSport({
+        sport: "nba",
+        legA: { snapshot: { sport: "nba" }, model: { sport: "nba" } },
+        legB: { snapshot: { sport: "nba" }, model: { sport: "nba" } },
+      }),
+    ).toBe(false);
+    expect(optimizeLegMissingSport({})).toBe(false);
   });
 });

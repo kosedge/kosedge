@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
 import {
   footballForecastJsonResponse,
@@ -64,7 +63,7 @@ export async function POST(req: Request) {
       )
         ? 400
         : 502;
-    return NextResponse.json(result, { status });
+    return footballForecastJsonResponse("nfl", result, status);
   }
-  return footballForecastJsonResponse(result);
+  return footballForecastJsonResponse("nfl", result);
 }

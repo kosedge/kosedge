@@ -1,12 +1,12 @@
 /**
  * T8 — signed cert manifest. Ephemeral test keys only. No production key.
+ * Observed is hashed from the payload; SERVED_ARTIFACT env is ignored.
  */
 import { generateKeyPairSync, sign } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import { evaluateNflSubscriberForecastRelease } from "@/lib/cfb-edge-board-public";
 import {
   canonicalFootballCertManifestJson,
-  loadServedFootballForecastObserved,
   loadVerifiedFootballCertBinding,
   observeForecastArtifact,
   sha256CanonicalHex,
@@ -43,6 +43,7 @@ function validManifest(
     certifiedAt: new Date().toISOString(),
     maxAgeHours: 168,
     signer: "ryan",
+    sport: "nfl",
     ...overrides,
   };
 }
@@ -51,16 +52,24 @@ function setNflCertEnv(args: {
   pub?: string;
   manifest?: FootballCertManifest;
   sig?: string;
-  served?: unknown;
 }) {
   if (args.pub) process.env.NFL_CERT_SIGNER_PUBKEY = args.pub;
   if (args.manifest) {
     process.env.NFL_CERT_MANIFEST = JSON.stringify(args.manifest);
   }
   if (args.sig) process.env.NFL_CERT_MANIFEST_SIG = args.sig;
-  if (args.served !== undefined) {
-    process.env.NFL_CERT_SERVED_ARTIFACT = JSON.stringify(args.served);
-  }
+}
+
+function signAndSet(
+  signer: ReturnType<typeof mintTestSigner>,
+  manifest: FootballCertManifest,
+) {
+  const canonical = canonicalFootballCertManifestJson(manifest);
+  setNflCertEnv({
+    pub: signer.pub,
+    manifest,
+    sig: signer.signCanonical(canonical),
+  });
 }
 
 describe("signed football cert manifest", () => {
@@ -69,6 +78,7 @@ describe("signed football cert manifest", () => {
     delete process.env.NFL_CERT_MANIFEST;
     delete process.env.NFL_CERT_MANIFEST_SIG;
     delete process.env.NFL_CERT_SERVED_ARTIFACT;
+    delete process.env.CFB_CERT_SERVED_ARTIFACT;
     delete process.env.NEXT_PUBLIC_NFL_CERT_SIGNER_PUBKEY;
   });
 
@@ -115,24 +125,60 @@ describe("signed football cert manifest", () => {
     );
   });
 
+  it("rejects sport mismatch and maxAgeHours above 168", () => {
+    const signer = mintTestSigner();
+    signAndSet(signer, validManifest({ sport: "cfb" }));
+    expect(loadVerifiedFootballCertBinding("nfl").reason).toBe(
+      "sport_mismatch",
+    );
+    signAndSet(signer, validManifest({ maxAgeHours: 169 }));
+    expect(loadVerifiedFootballCertBinding("nfl").reason).toBe(
+      "max_age_hours_exceeded",
+    );
+  });
+
+  it("ignores SERVED_ARTIFACT env; observed is hashed from the payload", () => {
+    const signer = mintTestSigner();
+    const payload = {
+      runId: FIXTURE_RUN_ID,
+      rows: [{ home: "North River Pike" }],
+    };
+    const other = { runId: FIXTURE_RUN_ID, other: true };
+    signAndSet(
+      signer,
+      validManifest({ artifactSha256: sha256CanonicalHex(payload) }),
+    );
+    process.env.NFL_CERT_SERVED_ARTIFACT = JSON.stringify(payload);
+    const verified = loadVerifiedFootballCertBinding("nfl");
+    expect(verified.ok).toBe(true);
+    const fromEnvStandIn = evaluateNflSubscriberForecastRelease({
+      publicEnabled: true,
+      observed: observeForecastArtifact(FIXTURE_RUN_ID, other),
+      expected: verified.expected,
+    });
+    expect(fromEnvStandIn.allowed).toBe(false);
+    expect(fromEnvStandIn.reason).toBe("sha256_mismatch");
+    const fromPayload = evaluateNflSubscriberForecastRelease({
+      publicEnabled: true,
+      observed: observeForecastArtifact(FIXTURE_RUN_ID, payload),
+      expected: verified.expected,
+    });
+    expect(fromPayload).toMatchObject({ allowed: true, reason: "ok", cert: 1 });
+  });
+
   it("positive control: valid signed cert + flag paints matching payload", () => {
-    const { pub, signCanonical } = mintTestSigner();
+    const signer = mintTestSigner();
     const served = {
       runId: FIXTURE_RUN_ID,
       rows: [{ home: "North River Pike" }],
     };
-    const manifest = validManifest({
-      artifactSha256: sha256CanonicalHex(served),
-    });
-    setNflCertEnv({
-      pub,
-      manifest,
-      sig: signCanonical(canonicalFootballCertManifestJson(manifest)),
-      served,
-    });
+    signAndSet(
+      signer,
+      validManifest({ artifactSha256: sha256CanonicalHex(served) }),
+    );
     const verified = loadVerifiedFootballCertBinding("nfl");
     expect(verified.ok).toBe(true);
-    const observed = loadServedFootballForecastObserved("nfl");
+    const observed = observeForecastArtifact(FIXTURE_RUN_ID, served);
     const decision = evaluateNflSubscriberForecastRelease({
       publicEnabled: true,
       internalOverride: false,
@@ -142,28 +188,28 @@ describe("signed football cert manifest", () => {
     expect(decision).toMatchObject({ allowed: true, reason: "ok", cert: 1 });
   });
 
-  it("negative controls: mismatched, stale, future-dated, bad-signature, unbound", () => {
-    const { pub, signCanonical } = mintTestSigner();
+  it("negative controls: mismatch, stale, future, bad signature, unbound — signed manifests, not hand-edited expected", () => {
+    const signer = mintTestSigner();
     const served = {
       runId: FIXTURE_RUN_ID,
       rows: [{ home: "North River Pike" }],
     };
-    const manifest = validManifest({
-      artifactSha256: sha256CanonicalHex(served),
-    });
-    const canonical = canonicalFootballCertManifestJson(manifest);
 
-    setNflCertEnv({ pub, manifest, sig: "not-a-real-signature" });
+    setNflCertEnv({
+      pub: signer.pub,
+      manifest: validManifest(),
+      sig: "not-a-real-signature",
+    });
     expect(loadVerifiedFootballCertBinding("nfl").reason).toBe(
       "invalid_signature",
     );
 
-    setNflCertEnv({
-      pub,
-      manifest,
-      sig: signCanonical(canonical),
-    });
+    signAndSet(
+      signer,
+      validManifest({ artifactSha256: sha256CanonicalHex(served) }),
+    );
     const verified = loadVerifiedFootballCertBinding("nfl");
+    expect(verified.ok).toBe(true);
     const mismatch = evaluateNflSubscriberForecastRelease({
       publicEnabled: true,
       observed: observeForecastArtifact(FIXTURE_RUN_ID, { other: true }),
@@ -172,24 +218,36 @@ describe("signed football cert manifest", () => {
     expect(mismatch.allowed).toBe(false);
     expect(mismatch.reason).toBe("sha256_mismatch");
 
+    signAndSet(
+      signer,
+      validManifest({
+        artifactSha256: sha256CanonicalHex(served),
+        certifiedAt: "2020-01-01T00:00:00.000Z",
+        maxAgeHours: 1,
+      }),
+    );
+    const staleVerified = loadVerifiedFootballCertBinding("nfl");
+    expect(staleVerified.ok).toBe(true);
     const stale = evaluateNflSubscriberForecastRelease({
       publicEnabled: true,
       observed: observeForecastArtifact(FIXTURE_RUN_ID, served),
-      expected: {
-        ...verified.expected,
-        certifiedAt: "2020-01-01T00:00:00.000Z",
-        maxAgeHours: 1,
-      },
+      expected: staleVerified.expected,
     });
     expect(stale.reason).toBe("stale");
 
+    signAndSet(
+      signer,
+      validManifest({
+        artifactSha256: sha256CanonicalHex(served),
+        certifiedAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      }),
+    );
+    const futureVerified = loadVerifiedFootballCertBinding("nfl");
+    expect(futureVerified.ok).toBe(true);
     const future = evaluateNflSubscriberForecastRelease({
       publicEnabled: true,
       observed: observeForecastArtifact(FIXTURE_RUN_ID, served),
-      expected: {
-        ...verified.expected,
-        certifiedAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      },
+      expected: futureVerified.expected,
     });
     expect(future.reason).toBe("future_certified_at");
 

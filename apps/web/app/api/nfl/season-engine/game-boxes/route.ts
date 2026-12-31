@@ -105,9 +105,9 @@ export async function GET(req: Request) {
   });
   if (result.error) {
     const status = result.error.includes("must") ? 400 : 502;
-    return NextResponse.json(result, { status });
+    return footballForecastJsonResponse("nfl", result, status);
   }
-  return footballForecastJsonResponse(result);
+  return footballForecastJsonResponse("nfl", result);
 }
 
 export async function POST(req: Request) {
@@ -141,7 +141,7 @@ export async function POST(req: Request) {
   });
   if (result.error) {
     const status = result.error.includes("must") ? 400 : 502;
-    return NextResponse.json(result, { status });
+    return footballForecastJsonResponse("nfl", result, status);
   }
-  return footballForecastJsonResponse(result);
+  return footballForecastJsonResponse("nfl", result);
 }

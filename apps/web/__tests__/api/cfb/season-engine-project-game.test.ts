@@ -15,9 +15,13 @@ vi.mock("@/lib/cfb-kei-artifacts", () => ({
 vi.mock("@/lib/football-internal-qa", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/football-internal-qa")>();
+  const { NextResponse } = await import("next/server");
   return {
     ...actual,
     footballUncertifiedForecastHttpResponse: vi.fn(async () => null),
+    footballForecastJsonResponse: vi.fn(async (_sport, body) =>
+      NextResponse.json(body),
+    ),
   };
 });
 

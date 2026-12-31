@@ -1,8 +1,52 @@
 /**
  * T8 production-backed matrix — real route handlers and pages.
- * Session/data mocked; cert gate is not mocked.
+ * Session/data mocked; cert gate is not mocked. Flag override is test-only.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const publicFlagCell = vi.hoisted(() => ({ nfl: false, cfb: false }));
+
+vi.mock("@/lib/cfb-edge-board-public", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/cfb-edge-board-public")>();
+  return {
+    ...actual,
+    evaluateNflSubscriberForecastRelease: (
+      input: Parameters<
+        typeof actual.evaluateNflSubscriberForecastRelease
+      >[0] = {},
+    ) =>
+      actual.evaluateNflSubscriberForecastRelease({
+        ...input,
+        publicEnabled: input.publicEnabled ?? publicFlagCell.nfl,
+      }),
+    evaluateCfbSubscriberForecastRelease: (
+      input: Parameters<
+        typeof actual.evaluateCfbSubscriberForecastRelease
+      >[0] = {},
+    ) =>
+      actual.evaluateCfbSubscriberForecastRelease({
+        ...input,
+        publicEnabled: input.publicEnabled ?? publicFlagCell.cfb,
+      }),
+  };
+});
+
+vi.mock("@/lib/nfl-season-engine", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/nfl-season-engine")>();
+  return {
+    ...actual,
+    fetchSeasonEngineStatus: vi.fn((...args: unknown[]) =>
+      (
+        actual.fetchSeasonEngineStatus as (
+          ...inner: unknown[]
+        ) => ReturnType<typeof actual.fetchSeasonEngineStatus>
+      )(...args),
+    ),
+  };
+});
 
 vi.mock("@/lib/auth", () => ({
   auth: vi.fn(async () => null),
@@ -48,9 +92,16 @@ import DeskRecordPage from "@/app/record/[sport]/page";
 import NflWallChart2026Page from "@/app/wall-chart/nfl-2026/page";
 import { resolveKeiGames } from "@/lib/resolve-kei-lines";
 import {
+  t8EvidenceCounts,
   t8MatrixCounts,
   t8ScanForecastPayload,
 } from "@/lib/nfl-t8-uncertified-leak";
+import {
+  canonicalFootballCertManifestJson,
+  sha256CanonicalHex,
+  type FootballCertManifest,
+} from "@/lib/football-cert-manifest";
+import { fetchSeasonEngineStatus } from "@/lib/nfl-season-engine";
 import { generateWeeklyReport } from "@/lib/retention/report";
 import { defaultPrefsFor } from "@/lib/retention/prefs";
 import { SYNTHETIC_NOW_ISO } from "@/lib/retention/synthetic-fixtures";
@@ -101,18 +152,60 @@ async function jsonOf(res: Response): Promise<unknown> {
   }
 }
 
+const FIXTURE_RUN_ID = "nfl-t8-handler-fixture-not-production";
+
+function mintTestSigner() {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const pub = publicKey
+    .export({ type: "spki", format: "der" })
+    .toString("base64");
+  return {
+    pub,
+    signCanonical(canonical: string) {
+      return sign(null, Buffer.from(canonical, "utf8"), privateKey).toString(
+        "base64",
+      );
+    },
+  };
+}
+
+function bindSignedNflCert(manifest: FootballCertManifest) {
+  const signer = mintTestSigner();
+  process.env.NFL_CERT_SIGNER_PUBKEY = signer.pub;
+  process.env.NFL_CERT_MANIFEST = JSON.stringify(manifest);
+  process.env.NFL_CERT_MANIFEST_SIG = signer.signCanonical(
+    canonicalFootballCertManifestJson(manifest),
+  );
+}
+
 describe("T8 production-backed leak matrix", () => {
   beforeEach(() => {
+    publicFlagCell.nfl = false;
+    publicFlagCell.cfb = false;
     delete process.env.NFL_CERT_SIGNER_PUBKEY;
     delete process.env.NFL_CERT_MANIFEST;
     delete process.env.NFL_CERT_MANIFEST_SIG;
+    delete process.env.NFL_CERT_SERVED_ARTIFACT;
     delete process.env.CFB_CERT_SIGNER_PUBKEY;
     delete process.env.CFB_CERT_MANIFEST;
     delete process.env.CFB_CERT_MANIFEST_SIG;
+    delete process.env.CFB_CERT_SERVED_ARTIFACT;
+    vi.mocked(fetchSeasonEngineStatus).mockReset();
   });
 
-  it("counts 95 PASS / 0 FINDING", () => {
-    expect(t8MatrixCounts()).toEqual({ total: 95, pass: 95, finding: 0 });
+  afterEach(() => {
+    publicFlagCell.nfl = false;
+    publicFlagCell.cfb = false;
+  });
+
+  it("separates DECLARED metadata from EXECUTED handler targets", () => {
+    const declared = t8MatrixCounts();
+    expect(declared).toEqual({ total: 95, pass: 95, finding: 0 });
+    expect(t8EvidenceCounts()).toEqual({
+      declared: 95,
+      executed: 92,
+      declaredOnly: 3,
+    });
   });
 
   it("real APIs fail closed and do not paint forecast keys or PLAY/LEAN", async () => {
@@ -164,11 +257,10 @@ describe("T8 production-backed leak matrix", () => {
         }),
       }),
     );
-    responses.push({
-      id: "api-line-curve-optimize-mixed",
-      status: optFootball.status,
-      body: await jsonOf(optFootball),
-    });
+    expect(optFootball.status).toBe(400);
+    const optMixedBody = (await jsonOf(optFootball)) as { reason?: string };
+    expect(optMixedBody.reason).toBe("sport_mismatch");
+    expect(t8ScanForecastPayload(optMixedBody)).toEqual([]);
 
     for (const [id, handler, init] of [
       [
@@ -350,5 +442,167 @@ describe("T8 production-backed leak matrix", () => {
       t8ScanForecastPayload(report.html).filter((h) => h.startsWith("token:")),
     ).toEqual([]);
     expect(report.previewHitCount).toBe(0);
+  });
+
+  it("POST line-curve 400s on sport mismatch, football, and optimize missing-on-leg", async () => {
+    const mismatch = await postLineCurve(
+      new Request("http://localhost/api/line-curve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sport: "nfl",
+          snapshot: { sport: "cfb" },
+          model: { sport: "nfl" },
+        }),
+      }),
+    );
+    expect(mismatch.status).toBe(400);
+    expect((await jsonOf(mismatch)) as { reason?: string }).toMatchObject({
+      reason: "sport_mismatch",
+    });
+
+    const football = await postLineCurve(
+      new Request("http://localhost/api/line-curve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sport: "football" }),
+      }),
+    );
+    expect(football.status).toBe(400);
+    expect((await jsonOf(football)) as { reason?: string }).toMatchObject({
+      reason: "sport_ambiguous",
+    });
+
+    const missing = await postLineCurveOptimize(
+      new Request("http://localhost/api/line-curve/optimize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sport: "nba",
+          legA: { snapshot: {}, model: { sport: "nba" } },
+          legB: { snapshot: { sport: "nba" }, model: { sport: "nba" } },
+        }),
+      }),
+    );
+    expect(missing.status).toBe(400);
+    expect((await jsonOf(missing)) as { reason?: string }).toMatchObject({
+      reason: "sport_missing_on_leg",
+    });
+  });
+
+  it("handler positive control: valid signed cert + flag paints hashed payload", async () => {
+    publicFlagCell.nfl = true;
+    const fixture = {
+      engine_version: FIXTURE_RUN_ID,
+      ready: true,
+      season: 2024,
+    };
+    vi.mocked(fetchSeasonEngineStatus).mockResolvedValue(
+      fixture as Awaited<ReturnType<typeof fetchSeasonEngineStatus>>,
+    );
+    bindSignedNflCert({
+      runId: FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex(fixture),
+      certifiedAt: new Date().toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "nfl",
+    });
+    const res = await getNflStatus(
+      new Request("http://localhost/api/nfl/season-engine/status"),
+    );
+    expect(res.status).toBe(200);
+    const body = (await jsonOf(res)) as {
+      engine_version?: string;
+      cert?: number;
+    };
+    expect(body.engine_version).toBe(FIXTURE_RUN_ID);
+    expect(body.cert).toBeUndefined();
+    expect(t8ScanForecastPayload(body)).toEqual([]);
+  });
+
+  it("handler negative controls: payload mismatch, stale, future, bad signature, unbound", async () => {
+    publicFlagCell.nfl = true;
+    const fixture = {
+      engine_version: FIXTURE_RUN_ID,
+      ready: true,
+      season: 2024,
+    };
+    vi.mocked(fetchSeasonEngineStatus).mockResolvedValue(
+      fixture as Awaited<ReturnType<typeof fetchSeasonEngineStatus>>,
+    );
+    const statusReq = () =>
+      getNflStatus(
+        new Request("http://localhost/api/nfl/season-engine/status"),
+      );
+
+    process.env.NFL_CERT_SERVED_ARTIFACT = JSON.stringify(fixture);
+    bindSignedNflCert({
+      runId: FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex({ other: true }),
+      certifiedAt: new Date().toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "nfl",
+    });
+    const mismatch = await statusReq();
+    expect(mismatch.status).toBe(503);
+    expect((await jsonOf(mismatch)) as { reason?: string }).toMatchObject({
+      reason: "sha256_mismatch",
+    });
+
+    bindSignedNflCert({
+      runId: FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex(fixture),
+      certifiedAt: "2020-01-01T00:00:00.000Z",
+      maxAgeHours: 1,
+      signer: "ryan",
+      sport: "nfl",
+    });
+    const stale = await statusReq();
+    expect(stale.status).toBe(503);
+    expect((await jsonOf(stale)) as { reason?: string }).toMatchObject({
+      reason: "stale",
+    });
+
+    bindSignedNflCert({
+      runId: FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex(fixture),
+      certifiedAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "nfl",
+    });
+    const future = await statusReq();
+    expect(future.status).toBe(503);
+    expect((await jsonOf(future)) as { reason?: string }).toMatchObject({
+      reason: "future_certified_at",
+    });
+
+    const signer = mintTestSigner();
+    process.env.NFL_CERT_SIGNER_PUBKEY = signer.pub;
+    process.env.NFL_CERT_MANIFEST = JSON.stringify({
+      runId: FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex(fixture),
+      certifiedAt: new Date().toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "nfl",
+    });
+    process.env.NFL_CERT_MANIFEST_SIG = "not-a-real-signature";
+    const badSig = await statusReq();
+    expect(badSig.status).toBe(503);
+    expect((await jsonOf(badSig)) as { reason?: string }).toMatchObject({
+      reason: "invalid_signature",
+    });
+
+    delete process.env.NFL_CERT_SIGNER_PUBKEY;
+    delete process.env.NFL_CERT_MANIFEST;
+    delete process.env.NFL_CERT_MANIFEST_SIG;
+    const unbound = await statusReq();
+    expect(unbound.status).toBe(503);
+    expect((await jsonOf(unbound)) as { reason?: string }).toMatchObject({
+      reason: "missing_signer_key",
+    });
   });
 });

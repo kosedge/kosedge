@@ -122,7 +122,10 @@ export async function POST(req: Request) {
       const base = includeDiagnostics
         ? (cached as Record<string, unknown>)
         : slimInteractiveSurvivorPlan(cached as Record<string, unknown>);
-      return footballForecastJsonResponse(await withKeiOverlay(base, season));
+      return footballForecastJsonResponse(
+        "nfl",
+        await withKeiOverlay(base, season),
+      );
     }
   }
 
@@ -158,12 +161,12 @@ export async function POST(req: Request) {
               "Engine warming — survivor rankings timed out. Retry in a few seconds; this is not a blank hang.",
           }
         : result;
-    return NextResponse.json(warming, { status });
+    return footballForecastJsonResponse("nfl", warming, status);
   }
   const payload = includeDiagnostics
     ? (result as unknown as Record<string, unknown>)
     : slimInteractiveSurvivorPlan(result as unknown as Record<string, unknown>);
   const withKei = await withKeiOverlay(payload, season);
   if (cacheKey) setEmptySurvivorPlan(cacheKey, withKei);
-  return footballForecastJsonResponse(withKei);
+  return footballForecastJsonResponse("nfl", withKei);
 }

@@ -93,10 +93,10 @@ export async function POST(req: Request) {
       result.error.includes("must") || result.error.includes("differ")
         ? 400
         : 502;
-    return NextResponse.json(result, { status });
+    return footballForecastJsonResponse("cfb", result, status);
   }
   const published = findCfbKeiGame(body.homeTeam, body.awayTeam, body.week);
-  return footballForecastJsonResponse({
+  return footballForecastJsonResponse("cfb", {
     ...result,
     published_kei_spread_home: published?.kei?.kei_spread_home ?? null,
     published_kei_tag: published?.kei?.tag ?? null,

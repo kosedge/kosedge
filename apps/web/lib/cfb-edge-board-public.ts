@@ -97,7 +97,8 @@ export type NflFairLinesCertBindReason =
   | "diagnostic_stop"
   | "missing_certified_at"
   | "stale"
-  | "future_certified_at";
+  | "future_certified_at"
+  | "max_age_hours_exceeded";
 
 /**
  * T8 — subscriber forecast release. A public flag alone is not a CLEAR.
@@ -113,7 +114,8 @@ export type NflSubscriberForecastReleaseReason =
   | "missing_signature"
   | "invalid_signature"
   | "invalid_manifest"
-  | "invalid_signer";
+  | "invalid_signer"
+  | "sport_mismatch";
 
 export type NflSubscriberForecastReleaseDecision = {
   allowed: boolean;
@@ -130,6 +132,8 @@ export type NflSubscriberForecastReleaseInput = {
   internalOverride?: boolean;
   observed?: NflFairLinesCertObserved;
   expected?: NflFairLinesCertifiedBinding;
+  /** When true, check flag + cert time only — no payload sha. */
+  stampOnly?: boolean;
 };
 
 export type CfbSubscriberForecastReleaseInput =
@@ -168,24 +172,14 @@ const EMPTY_OBSERVED: NflFairLinesCertObserved = {
 type FootballCertExpectedLoader = (
   sport: "nfl" | "cfb",
 ) => NflFairLinesCertifiedBinding;
-type FootballCertObservedLoader = (
-  sport: "nfl" | "cfb",
-) => NflFairLinesCertObserved;
 
 let footballCertExpectedLoader: FootballCertExpectedLoader | null = null;
-let footballCertObservedLoader: FootballCertObservedLoader | null = null;
 
 /** Server-only registrar. Client bundles leave loaders null (fail closed). */
 export function registerFootballCertExpectedLoader(
   loader: FootballCertExpectedLoader,
 ): void {
   footballCertExpectedLoader = loader;
-}
-
-export function registerFootballCertObservedLoader(
-  loader: FootballCertObservedLoader,
-): void {
-  footballCertObservedLoader = loader;
 }
 
 function resolvedExpectedBinding(
@@ -197,15 +191,6 @@ function resolvedExpectedBinding(
   return sport === "cfb"
     ? cfbFairLinesCertifiedBinding()
     : nflFairLinesCertifiedBinding();
-}
-
-function resolvedObserved(
-  sport: "nfl" | "cfb",
-  input?: NflFairLinesCertObserved,
-): NflFairLinesCertObserved {
-  if (input) return input;
-  if (footballCertObservedLoader) return footballCertObservedLoader(sport);
-  return EMPTY_OBSERVED;
 }
 
 /** Customer heading on parked NFL/CFB number surfaces. */
@@ -609,9 +594,10 @@ function evaluateFootballSubscriberForecastRelease(
     return { allowed: false, reason: "public_flag_off", cert: 0 };
   }
 
-  const observed = resolvedObserved(sport, input.observed);
   const expected = resolvedExpectedBinding(sport, input.expected);
-  const bind = bindNflFairLinesCertifiedRun(observed, expected);
+  const bind = input.stampOnly
+    ? bindNflFairLinesCertifiedStamp(expected)
+    : bindNflFairLinesCertifiedRun(input.observed ?? EMPTY_OBSERVED, expected);
   if (!bind.ok) {
     const reason: NflSubscriberForecastReleaseReason =
       bind.reason === "ok" ? "uncertified_forecast" : bind.reason;
@@ -712,6 +698,13 @@ export function bindNflFairLinesCertifiedRun(
   if (!expectedRunId || !expectedSha256) {
     return certBindResult("unbound_certified_slot", expected, observed);
   }
+  if (
+    !Number.isFinite(expected.maxAgeHours) ||
+    expected.maxAgeHours <= 0 ||
+    expected.maxAgeHours > NFL_FAIR_LINES_CERT_MAX_AGE_HOURS
+  ) {
+    return certBindResult("max_age_hours_exceeded", expected, observed);
+  }
   if (!SHA256_HEX.test(expectedSha256)) {
     return certBindResult("invalid_sha256", expected, observed);
   }
@@ -777,6 +770,23 @@ export function bindNflFairLinesCertifiedRun(
   }
 
   return certBindResult("ok", expected, observed);
+}
+
+/**
+ * Flag + cert time only. Used when the surface is not returning the
+ * certified artifact (pages / line-curve). Payload sha is never read from env.
+ */
+export function bindNflFairLinesCertifiedStamp(
+  expected: NflFairLinesCertifiedBinding = nflFairLinesCertifiedBinding(),
+): NflFairLinesCertBindResult {
+  return bindNflFairLinesCertifiedRun(
+    {
+      runId: expected.runId,
+      sha256: expected.sha256,
+      at: new Date(),
+    },
+    expected,
+  );
 }
 
 /**
