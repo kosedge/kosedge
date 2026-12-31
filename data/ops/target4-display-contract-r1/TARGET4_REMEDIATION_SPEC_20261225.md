@@ -12,7 +12,7 @@
 
 1. Non-production branch ONLY, created from `f5e3bb58`. **ZERO merges** to `main` or `deploy-vercel`; **ZERO pushes** to `deploy-vercel` (pushes to `deploy-vercel` have produced Vercel production deployments); **ZERO deploys**; **ZERO live publication**; zero Vercel/Railway changes.
 2. Coming Soon stays ON; the customer-surface closure (`isNflFairLinesCustomerSurfaceClosed()`, public NFL spread/ML/total flags false, `/api/nfl/fair-lines` 503 when closed) must be unchanged.
-3. Zero credits; zero sealed or locked reads (2022–23, 2025, 2026 sealed; 2017–19 H locked). Only existing 2024 DEV fixtures.
+3. Zero credits; zero sealed or locked reads. Only existing 2024 DEV fixtures.
 4. No secrets, `.env`, crontab or key reads.
 5. Return for a separate verification ruling: branch name + branch SHA, the API contract as implemented, fixture-backed test results, and rendered evidence (card and Edge Board) from the branch.
 
