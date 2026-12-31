@@ -156,6 +156,8 @@ export default async function InsightsSportPage({
               <InsightCard
                 key={v.slug}
                 article={toInsightListItem(v.article)}
+                teaserOnly={v.bodyRedacted}
+                comingSoon={v.bodyWithheld}
               />
             ))}
           </div>
@@ -175,6 +177,8 @@ export default async function InsightsSportPage({
               <InsightCard
                 key={v.slug}
                 article={toInsightListItem(v.article)}
+                teaserOnly={v.bodyRedacted}
+                comingSoon={v.bodyWithheld}
                 archived
               />
             ))}

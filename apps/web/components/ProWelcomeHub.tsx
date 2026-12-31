@@ -4,6 +4,7 @@ import { publicEdgeBoardSports } from "@/lib/cfb-edge-board-public";
 import { nflRegWeekPostureLine } from "@/lib/nfl-current-week";
 import { SPORTS } from "@/lib/sports";
 import { getFeaturedDeskNote } from "@/lib/insights/content";
+import { featuredInsightSummary } from "@/lib/insights/publishing/payload";
 import { TOP_EDGE, HIGHLIGHTED_GAMES } from "@/lib/featured-games";
 import EdgeBoardPreview from "./EdgeBoardPreview";
 
@@ -187,7 +188,9 @@ export default function ProWelcomeHub() {
             {deskNote ? (
               <>
                 <p className="font-medium text-kos-gold">{deskNote.title}</p>
-                <p className="mt-2 text-gray-300/90">{deskNote.bottomLine}</p>
+                <p className="mt-2 text-gray-300/90">
+                  {featuredInsightSummary(deskNote)}
+                </p>
               </>
             ) : (
               <p className="text-gray-400">

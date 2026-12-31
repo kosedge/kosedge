@@ -25,7 +25,8 @@ export type ProBodySourceId = (typeof PRO_BODY_SOURCE_IDS)[number];
  * Explicit inventory of Pro Insights slugs that already exist in this
  * public repo (TypeScript catalog; some may later appear under content/).
  * The git-leak guard warns on these by default and fails on any *new*
- * Pro-marked file under content/ whose body is longer than its teaser.
+ * Pro body in content/, the TS catalog, the publish registry, or a
+ * file a Pro registry record links to.
  */
 export const CURRENT_PRO_INSIGHT_SLUGS = [
   "mlb-injury-reprice-logic",
@@ -57,7 +58,8 @@ export interface ProBodySource {
 
 function withholdProBody(article: InsightArticle): InsightArticle {
   if (article.tier !== "pro") return article;
-  return redactInsightBody(article);
+  const stripped = redactInsightBody(article);
+  return { ...stripped, bottomLine: "" };
 }
 
 /** Production default. Title + teaser may list; the body is never served. */

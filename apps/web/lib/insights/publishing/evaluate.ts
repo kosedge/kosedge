@@ -372,7 +372,9 @@ export function listSearchableInsightDocuments(
     }
     if (view.article.tier === "pro" && audience !== "pro") continue;
     const includeBody =
-      view.article.tier === "free" || canReadProInsightBody(audience);
+      !view.bodyWithheld &&
+      !view.bodyRedacted &&
+      (view.article.tier === "free" || canReadProInsightBody(audience));
     docs.push({
       slug: view.article.slug,
       kind: view.article.kind,

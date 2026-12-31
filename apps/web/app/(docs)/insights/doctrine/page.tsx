@@ -2,6 +2,7 @@ import InsightsHeader from "@/components/insights/InsightsHeader";
 import InsightCard from "@/components/insights/InsightCard";
 import { listReadableInsights } from "@/lib/insights/publishing/evaluate";
 import { toInsightListItem } from "@/lib/insights/publishing/payload";
+import type { InsightVisibleView } from "@/lib/insights/publishing/types";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const metadata = publicPageMetadata({
@@ -13,14 +14,8 @@ export const metadata = publicPageMetadata({
 
 export default function DoctrineLibraryPage() {
   const { current, archived } = listReadableInsights("anonymous", "doctrine");
-  const currentArticles = current
-    .filter((v) => v.ok)
-    .map((v) => (v.ok ? v.article : null))
-    .filter((a): a is NonNullable<typeof a> => a != null);
-  const archivedArticles = archived
-    .filter((v) => v.ok)
-    .map((v) => (v.ok ? v.article : null))
-    .filter((a): a is NonNullable<typeof a> => a != null);
+  const currentViews = current.filter((v): v is InsightVisibleView => v.ok);
+  const archivedViews = archived.filter((v): v is InsightVisibleView => v.ok);
 
   return (
     <main
@@ -34,15 +29,17 @@ export default function DoctrineLibraryPage() {
       </p>
 
       <div className="mt-6 grid gap-4">
-        {currentArticles.map((article) => (
+        {currentViews.map((v) => (
           <InsightCard
-            key={article.slug}
-            article={toInsightListItem(article)}
+            key={v.slug}
+            article={toInsightListItem(v.article)}
+            teaserOnly={v.bodyRedacted}
+            comingSoon={v.bodyWithheld}
           />
         ))}
       </div>
 
-      {archivedArticles.length > 0 && (
+      {archivedViews.length > 0 && (
         <section className="mt-12">
           <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
             Archived
@@ -51,10 +48,12 @@ export default function DoctrineLibraryPage() {
             Not current desk copy.
           </p>
           <div className="mt-4 grid gap-4">
-            {archivedArticles.map((article) => (
+            {archivedViews.map((v) => (
               <InsightCard
-                key={article.slug}
-                article={toInsightListItem(article)}
+                key={v.slug}
+                article={toInsightListItem(v.article)}
+                teaserOnly={v.bodyRedacted}
+                comingSoon={v.bodyWithheld}
                 archived
               />
             ))}

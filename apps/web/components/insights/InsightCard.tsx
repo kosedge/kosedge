@@ -25,10 +25,10 @@ export default function InsightCard({
   comingSoon?: boolean;
 }) {
   const href = hrefFor(article);
+  const withheld = comingSoon;
+  const showComingSoon = withheld && !archived;
   const summary =
-    teaserOnly || comingSoon
-      ? (article.teaser ?? article.bottomLine)
-      : article.bottomLine;
+    withheld || teaserOnly ? (article.teaser ?? "") : article.bottomLine;
 
   return (
     <article className="rounded-2xl border border-kos-border bg-kos-surface/40 p-5 transition hover:border-kos-gold/35">
@@ -74,9 +74,9 @@ export default function InsightCard({
           href={href}
           className="text-sm font-semibold text-kos-gold hover:underline"
         >
-          {comingSoon || teaserOnly ? "Preview →" : "Read →"}
+          {showComingSoon || teaserOnly ? "Preview →" : "Read →"}
         </Link>
-        {comingSoon ? (
+        {showComingSoon ? (
           <span
             data-testid="pro-article-coming-soon"
             className="text-xs text-kos-text/55"
@@ -84,6 +84,7 @@ export default function InsightCard({
             {PRO_ARTICLE_COMING_SOON}
           </span>
         ) : (
+          !archived &&
           teaserOnly && <UpgradeCta intent="learn" variant="compact" />
         )}
       </div>

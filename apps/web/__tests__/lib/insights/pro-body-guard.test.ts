@@ -10,20 +10,26 @@ const SCRIPT = path.resolve(
   "../../../../../scripts/ci/check-insights-pro-bodies.mjs",
 );
 
+type GuardResult = {
+  ok: boolean;
+  failExisting: boolean;
+  currentSlugs: string[];
+  scanned: Array<{ slug: string; longer: boolean; listed: boolean }>;
+  warnings: string[];
+  failures: string[];
+};
+
 async function loadGuard() {
   return import(pathToFileURL(SCRIPT).href) as Promise<{
     CURRENT_PRO_INSIGHT_SLUGS: string[];
     scanContentProBodies: (
       root: string,
       opts?: { failExisting?: boolean },
-    ) => {
-      ok: boolean;
-      failExisting: boolean;
-      currentSlugs: string[];
-      scanned: Array<{ slug: string; longer: boolean; listed: boolean }>;
-      warnings: string[];
-      failures: string[];
-    };
+    ) => GuardResult;
+    scanRepoProBodies: (
+      root: string,
+      opts?: { failExisting?: boolean },
+    ) => GuardResult;
   }>;
 }
 
@@ -32,6 +38,36 @@ function fixtureRoot(): string {
   mkdirSync(path.join(dir, "writers"), { recursive: true });
   return dir;
 }
+
+function miniRepo(): string {
+  const root = mkdtempSync(path.join(tmpdir(), "insights-pro-repo-"));
+  mkdirSync(path.join(root, "content", "writers"), { recursive: true });
+  mkdirSync(path.join(root, "apps/web/lib/insights/content"), {
+    recursive: true,
+  });
+  mkdirSync(path.join(root, "apps/web/lib/insights/publishing"), {
+    recursive: true,
+  });
+  writeFileSync(
+    path.join(root, "apps/web/lib/insights/content/desk-notes.ts"),
+    "export const DESK_NOTES = [];\n",
+    "utf8",
+  );
+  writeFileSync(
+    path.join(root, "apps/web/lib/insights/content/doctrine.ts"),
+    "export const DOCTRINE = [];\n",
+    "utf8",
+  );
+  writeFileSync(
+    path.join(root, "apps/web/lib/insights/publishing/registry.ts"),
+    "export const INSIGHT_PUBLISH_REGISTRY = {};\n",
+    "utf8",
+  );
+  return root;
+}
+
+const NEW_PRO_BODY =
+  "A future commit must not add a new Pro body to this public repo. This paragraph is longer than the teaser on purpose.";
 
 describe("Insights Pro body git-leak guard", () => {
   it("shares the explicit current Pro slug list with the publishing lib", async () => {
@@ -156,5 +192,167 @@ A long free body is allowed in this public repo.
     );
     const result = guard.scanContentProBodies(contentRoot);
     expect(result.ok).toBe(true);
+  });
+
+  it("passes the real repo catalog/registry in warn-only mode", async () => {
+    const guard = await loadGuard();
+    const repoRoot = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "../../../../../",
+    );
+    const result = guard.scanRepoProBodies(repoRoot);
+    expect(result.ok).toBe(true);
+    expect(
+      result.scanned.some((s) => s.slug === "mlb-injury-reprice-logic"),
+    ).toBe(true);
+  });
+
+  it("fails a new Pro body added via the TypeScript catalog", async () => {
+    const guard = await loadGuard();
+    const root = miniRepo();
+    writeFileSync(
+      path.join(root, "apps/web/lib/insights/content/desk-notes.ts"),
+      `export const DESK_NOTES = [
+  {
+    slug: "brand-new-catalog-pro",
+    kind: "desk-note",
+    title: "New catalog Pro",
+    updatedAt: "2026-12-31",
+    tier: "pro",
+    teaser: "short",
+    bottomLine: "${NEW_PRO_BODY}",
+    keyPoints: ["secret catalog key point"],
+    sections: [{ heading: "Body", blocks: ["${NEW_PRO_BODY}"] }],
+    whatToDo: [{ text: "Hide this." }],
+  },
+];
+`,
+      "utf8",
+    );
+    const result = guard.scanRepoProBodies(root);
+    expect(result.ok).toBe(false);
+    expect(
+      result.failures.some((f) => f.includes("brand-new-catalog-pro")),
+    ).toBe(true);
+  });
+
+  it("fails a new Pro body added via the publish registry", async () => {
+    const guard = await loadGuard();
+    const root = miniRepo();
+    writeFileSync(
+      path.join(root, "apps/web/lib/insights/publishing/registry.ts"),
+      `export const INSIGHT_PUBLISH_REGISTRY = {
+  "brand-new-registry-pro": {
+    slug: "brand-new-registry-pro",
+    kind: "desk-note",
+    state: "published",
+    tier: "pro",
+    teaser: "short",
+    bottomLine: "${NEW_PRO_BODY}",
+    keyPoints: ["registry secret"],
+    sections: [{ heading: "Body", blocks: ["${NEW_PRO_BODY}"] }],
+  },
+};
+`,
+      "utf8",
+    );
+    const result = guard.scanRepoProBodies(root);
+    expect(result.ok).toBe(false);
+    expect(
+      result.failures.some((f) => f.includes("brand-new-registry-pro")),
+    ).toBe(true);
+  });
+
+  it("fails a new Pro body in a file a Pro registry record links to", async () => {
+    const guard = await loadGuard();
+    const root = miniRepo();
+    writeFileSync(
+      path.join(root, "content/writers/linked-new-pro.md"),
+      `# Linked Pro body\n\n${NEW_PRO_BODY}\n`,
+      "utf8",
+    );
+    writeFileSync(
+      path.join(root, "apps/web/lib/insights/publishing/registry.ts"),
+      `export const INSIGHT_PUBLISH_REGISTRY = {
+  "brand-new-linked-pro": {
+    slug: "brand-new-linked-pro",
+    tier: "pro",
+    sourceMdPath: "content/writers/linked-new-pro.md",
+  },
+};
+`,
+      "utf8",
+    );
+    const result = guard.scanRepoProBodies(root);
+    expect(result.ok).toBe(false);
+    expect(
+      result.failures.some((f) => f.includes("brand-new-linked-pro")),
+    ).toBe(true);
+  });
+
+  it("fails a new frontmatter-less Pro markdown file", async () => {
+    const guard = await loadGuard();
+    const root = miniRepo();
+    writeFileSync(
+      path.join(root, "content/writers/no-frontmatter-pro.md"),
+      `slug: brand-new-fm-less-pro
+tier: pro
+teaser: short
+
+${NEW_PRO_BODY}
+`,
+      "utf8",
+    );
+    const result = guard.scanRepoProBodies(root);
+    expect(result.ok).toBe(false);
+    expect(
+      result.failures.some((f) => f.includes("brand-new-fm-less-pro")),
+    ).toBe(true);
+  });
+
+  it("fails a new isPro-only markdown file", async () => {
+    const guard = await loadGuard();
+    const root = miniRepo();
+    writeFileSync(
+      path.join(root, "content/writers/ispro-only.md"),
+      `---
+slug: brand-new-ispro-only
+isPro: true
+teaser: short
+---
+
+${NEW_PRO_BODY}
+`,
+      "utf8",
+    );
+    const result = guard.scanRepoProBodies(root);
+    expect(result.ok).toBe(false);
+    expect(
+      result.failures.some((f) => f.includes("brand-new-ispro-only")),
+    ).toBe(true);
+  });
+
+  it("fails a new Pro body in a JSON array", async () => {
+    const guard = await loadGuard();
+    const root = miniRepo();
+    mkdirSync(path.join(root, "content/insights"), { recursive: true });
+    writeFileSync(
+      path.join(root, "content/insights/new-pro-array.json"),
+      JSON.stringify([
+        {
+          slug: "brand-new-json-array-pro",
+          tier: "pro",
+          teaser: "short",
+          bottomLine: NEW_PRO_BODY,
+          body: NEW_PRO_BODY,
+        },
+      ]),
+      "utf8",
+    );
+    const result = guard.scanRepoProBodies(root);
+    expect(result.ok).toBe(false);
+    expect(
+      result.failures.some((f) => f.includes("brand-new-json-array-pro")),
+    ).toBe(true);
   });
 });

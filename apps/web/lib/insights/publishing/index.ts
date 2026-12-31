@@ -33,6 +33,7 @@ export {
   isInsightContentHash,
 } from "./hash";
 export {
+  featuredInsightSummary,
   insightApiDocument,
   insightDocumentContainsBody,
   presentInsightForAudience,

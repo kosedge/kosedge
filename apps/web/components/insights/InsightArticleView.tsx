@@ -46,6 +46,7 @@ export default function InsightArticleView({
    */
   comingSoon?: boolean;
 }) {
+  const showComingSoon = comingSoon && !archived;
   return (
     <article className="mx-auto max-w-3xl">
       <header>
@@ -81,7 +82,7 @@ export default function InsightArticleView({
         )}
       </header>
 
-      {comingSoon ? (
+      {showComingSoon ? (
         <>
           {article.teaser ? (
             <p className="mt-8 text-base leading-7 text-kos-text/85">
@@ -97,7 +98,20 @@ export default function InsightArticleView({
             </p>
           </div>
         </>
-      ) : (
+      ) : comingSoon ? (
+        article.teaser ? (
+          <p className="mt-8 text-base leading-7 text-kos-text/85">
+            {article.teaser}
+          </p>
+        ) : (
+          <p
+            data-testid="pro-article-unavailable"
+            className="mt-8 text-sm leading-6 text-kos-text/65"
+          >
+            This article is not available.
+          </p>
+        )
+      ) : article.bottomLine ? (
         <section className="mt-8 rounded-2xl border border-kos-gold/30 bg-kos-gold/5 p-5">
           <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-kos-gold">
             Bottom line
@@ -106,7 +120,7 @@ export default function InsightArticleView({
             {article.bottomLine}
           </p>
         </section>
-      )}
+      ) : null}
 
       {comingSoon ? null : locked ? (
         <div className="mt-10 rounded-2xl border border-kos-border bg-kos-surface/40 p-6 text-center sm:p-8">

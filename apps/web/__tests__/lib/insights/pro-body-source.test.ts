@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getFeaturedDeskNote } from "@/lib/insights/content";
 import { DESK_NOTES } from "@/lib/insights/content/desk-notes";
 import { DOCTRINE } from "@/lib/insights/content/doctrine";
 import type { InsightArticle } from "@/lib/insights/types";
+import { listDashboardInsights } from "@/lib/pro/dashboard-insights";
 import {
   CURRENT_PRO_INSIGHT_SLUGS,
   evaluateInsightForReaders,
+  featuredInsightSummary,
   hashRenderedCatalog,
   hashUtf8Bytes,
   insightApiDocument,
@@ -19,9 +22,11 @@ import {
   parseProBodySourceId,
   PRO_ARTICLE_COMING_SOON,
   publicInsightDocument,
+  redactInsightBody,
   resolveProBodySource,
   resolveProBodySourceId,
   RILEY_NASH_EDITOR,
+  toInsightListItem,
   INSIGHT_PUBLISH_REGISTRY,
   type InsightAudience,
   type InsightClearanceAttestation,
@@ -208,6 +213,7 @@ describe("ProBodySource selection", () => {
     expect(served.keyPoints).toEqual([]);
     expect(served.sections).toEqual([]);
     expect(served.whatToDo).toEqual([]);
+    expect(served.bottomLine).toBe("");
     expect(served.title).toBe(PRO_ARTICLE.title);
     expect(served.teaser).toBe(PRO_ARTICLE.teaser);
   });
@@ -306,8 +312,12 @@ describe("Pro page and API under none", () => {
       expect(view.article.keyPoints).toEqual([]);
       expect(view.article.sections).toEqual([]);
       expect(view.article.whatToDo).toEqual([]);
+      expect(view.article.bottomLine).toBe("");
       expect(JSON.stringify(view.article)).not.toContain(
         "Pro-only section unique.",
+      );
+      expect(JSON.stringify(view.article)).not.toContain(
+        PRO_ARTICLE.bottomLine,
       );
 
       const api = insightApiDocument(view);
@@ -405,5 +415,102 @@ describe("sitemap / search / OG stay free of Pro bodies", () => {
 
   it("documents the coming-soon copy used on the Pro page", () => {
     expect(PRO_ARTICLE_COMING_SOON).toBe("Pro article coming soon");
+  });
+});
+
+describe("Pro bottomLine is withheld after hashing", () => {
+  const UNIQUE_BOTTOM = "UNIQUE_PRO_BOTTOM_LINE_MUST_NOT_LEAK_xyz";
+
+  function currentProArticle(): InsightArticle {
+    return sampleArticle({
+      slug: "sim-current-pro-note",
+      tier: "pro",
+      title: "Simulated current Pro note",
+      updatedAt: "2026-12-30",
+      bottomLine: UNIQUE_BOTTOM,
+      teaser: "Public teaser only for sim current pro.",
+      keyPoints: ["Secret key point"],
+      sections: [{ heading: "Secret", blocks: ["Secret body paragraph."] }],
+    });
+  }
+
+  function currentProCtx(article: InsightArticle): InsightPublishContext {
+    const record = clearedRecord(article, {
+      publishAt: "2026-12-30T12:00:00-05:00",
+      expiresAt: null,
+      reviewBy: null,
+    });
+    return ctxForClear(article, record, {
+      proBodySource: "none",
+      honorFixtureClearances: true,
+    });
+  }
+
+  it("does not emit bottomLine in evaluate, API, search, dashboard, hub, or cards", () => {
+    const article = currentProArticle();
+    const ctx = currentProCtx(article);
+    expect(hashRenderedCatalog(article, ctx.records[article.slug])).toMatch(
+      /^[a-f0-9]{64}$/,
+    );
+
+    const stripped = redactInsightBody(article);
+    expect(stripped.bottomLine).toBe("");
+    expect(JSON.stringify(stripped)).not.toContain(UNIQUE_BOTTOM);
+
+    const served = resolveProBodySource("none", "test").apply(article);
+    expect(served.bottomLine).toBe("");
+    expect(JSON.stringify(served)).not.toContain(UNIQUE_BOTTOM);
+
+    for (const audience of ["anonymous", "free", "pro"] as InsightAudience[]) {
+      const view = evaluateInsightForReaders(article.slug, audience, ctx);
+      expect(view.ok).toBe(true);
+      if (!view.ok) continue;
+      expect(view.bodyWithheld).toBe(true);
+      expect(JSON.stringify(view.article)).not.toContain(UNIQUE_BOTTOM);
+      expect(JSON.stringify(insightApiDocument(view))).not.toContain(
+        UNIQUE_BOTTOM,
+      );
+    }
+
+    const docs = listSearchableInsightDocuments("pro", ctx);
+    expect(JSON.stringify(docs)).not.toContain(UNIQUE_BOTTOM);
+    const simDoc = docs.find((d) => d.slug === article.slug);
+    expect(simDoc).toBeTruthy();
+    expect(simDoc?.bottomLine).toBeNull();
+
+    const cards = listDashboardInsights([], 5, ctx);
+    expect(JSON.stringify(cards)).not.toContain(UNIQUE_BOTTOM);
+    expect(cards.some((c) => c.slug === article.slug)).toBe(true);
+
+    const featured = getFeaturedDeskNote(ctx);
+    expect(featured).toBeTruthy();
+    expect(featuredInsightSummary(featured!)).not.toContain(UNIQUE_BOTTOM);
+    expect(JSON.stringify(featured)).not.toContain(UNIQUE_BOTTOM);
+
+    expect(JSON.stringify(toInsightListItem(article))).not.toContain(
+      UNIQUE_BOTTOM,
+    );
+
+    const hub = readFileSync(
+      path.join(__dirname, "../../../components/ProWelcomeHub.tsx"),
+      "utf8",
+    );
+    expect(hub).not.toContain("deskNote.bottomLine");
+    expect(hub).toContain("featuredInsightSummary");
+
+    const doctrineList = readFileSync(
+      path.join(__dirname, "../../../app/(docs)/insights/doctrine/page.tsx"),
+      "utf8",
+    );
+    expect(doctrineList).toContain("comingSoon={v.bodyWithheld}");
+
+    const sportPage = readFileSync(
+      path.join(
+        __dirname,
+        "../../../app/(docs)/insights/sports/[sport]/page.tsx",
+      ),
+      "utf8",
+    );
+    expect(sportPage).toContain("comingSoon={v.bodyWithheld}");
   });
 });

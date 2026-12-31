@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import InsightArticleView from "@/components/insights/InsightArticleView";
-import { getDoctrineArticles } from "@/lib/insights/content";
+import { getDoctrineArticles, getDoctrineBySlug } from "@/lib/insights/content";
 import { evaluateInsightForReaders } from "@/lib/insights/publishing/evaluate";
 import { insightRouteMetadata } from "@/lib/insights/publishing/metadata";
+import { noIndexMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return getDoctrineArticles().map((a) => ({ slug: a.slug }));
@@ -15,7 +16,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  if (!getDoctrineBySlug(slug)) {
+    return noIndexMetadata({ title: "Insights" });
+  }
   const view = evaluateInsightForReaders(slug, "anonymous");
+  if (view.ok && view.article.kind !== "doctrine") {
+    return noIndexMetadata({ title: "Insights" });
+  }
   return insightRouteMetadata(view);
 }
 
@@ -25,8 +32,10 @@ export default async function DoctrineArticlePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  if (!getDoctrineBySlug(slug)) return notFound();
   const view = evaluateInsightForReaders(slug, "anonymous");
   if (!view.ok) return notFound();
+  if (view.article.kind !== "doctrine") return notFound();
 
   return (
     <main
@@ -42,7 +51,9 @@ export default async function DoctrineArticlePage({
       <div className="mt-8">
         <InsightArticleView
           article={view.article}
+          locked={view.bodyRedacted}
           archived={view.visibility === "archived"}
+          comingSoon={view.bodyWithheld}
         />
       </div>
     </main>

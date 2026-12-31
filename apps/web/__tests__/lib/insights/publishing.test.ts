@@ -693,7 +693,9 @@ describe("insights publishing workflow", () => {
     expect(item.sections).toEqual([]);
     expect(item.keyPoints).toEqual([]);
     expect(item.whatToDo).toEqual([]);
+    expect(item.bottomLine).toBe("");
     expect(JSON.stringify(item)).not.toContain(PRO_BODY_SNIPPET);
+    expect(JSON.stringify(item)).not.toContain(pro!.bottomLine);
   });
 
   it("noindexes Pro and archived notes and prefixes archived metadata", () => {
