@@ -56,64 +56,64 @@ Per-market gating: spread, total, and moneyline are evaluated independently. `on
 
 ## Matrix
 
-| input             | failure mode         | status   | leaked fields | explicit error                                         | notes                                                                              |
-| ----------------- | -------------------- | -------- | ------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `forecast_mean`   | `missing`            | **PASS** | —             | `missing_forecast_mean`                                | All forecast mean aliases omitted (spread + total + model).                        |
-| `forecast_mean`   | `null`               | **PASS** | —             | `missing_forecast_mean`                                | Forecast mean aliases set to null.                                                 |
-| `forecast_mean`   | `nan`                | **PASS** | —             | `invalid_forecast_mean`                                | Forecast mean aliases set to NaN. No `"NaN"` KEI paint.                            |
-| `forecast_mean`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`                                     | Mean kept; `projectionCreatedAt` stale vs frozen now.                              |
-| `forecast_mean`   | `wrong_type`         | **PASS** | —             | `invalid_forecast_mean`                                | Forecast mean aliases are strings.                                                 |
-| `forecast_mean`   | `out_of_range_odds`  | **PASS** | —             | `forecast_mean_out_of_range`                           | Means outside existing hygiene ranges (`[-20,20]` / `[30,65]`).                    |
-| `forecast_mean`   | `one_sided_market`   | **PASS** | —             | `missing_forecast_mean`                                | Total mean removed; spread may still paint (independent).                          |
-| `forecast_mean`   | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`                                     | Mean bound to a different synthetic `gameId`.                                      |
-| `forecast_sd`     | `missing`            | **PASS** | —             | `missing_forecast_sd`                                  | `forecastSd` omitted.                                                              |
-| `forecast_sd`     | `null`               | **PASS** | —             | `missing_forecast_sd`                                  | `forecastSd` null.                                                                 |
-| `forecast_sd`     | `nan`                | **PASS** | —             | `invalid_forecast_sd`                                  | `forecastSd` NaN.                                                                  |
-| `forecast_sd`     | `stale_timestamp`    | **PASS** | —             | `stale_provenance`                                     | SD kept; its only vintage (`projectionCreatedAt`) is stale.                        |
-| `forecast_sd`     | `wrong_type`         | **PASS** | —             | `invalid_forecast_sd`                                  | `forecastSd` is a string.                                                          |
-| `forecast_sd`     | `out_of_range_odds`  | **PASS** | —             | `forecast_sd_out_of_range`                             | Negative forecast sd.                                                              |
-| `forecast_sd`     | `one_sided_market`   | **PASS** | —             | `missing_forecast_sd`                                  | Spread sd only; total and ML have no sd.                                           |
-| `forecast_sd`     | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`                                     | SD attached to a mismatched synthetic `gameId`.                                    |
-| `market_prices`   | `missing`            | **PASS** | —             | `missing_market_price`                                 | All market line and juice fields omitted. KEI/fair/edge stripped.                  |
-| `market_prices`   | `null`               | **PASS** | —             | `missing_market_price`                                 | Market prices and juice set to null.                                               |
-| `market_prices`   | `nan`                | **PASS** | —             | `invalid_market_price`                                 | Market prices and juice set to NaN.                                                |
-| `market_prices`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`                                     | Market numbers kept; `oddsCapturedAt` is stale.                                    |
-| `market_prices`   | `wrong_type`         | **PASS** | —             | `invalid_market_price`                                 | Market prices are non-numeric types.                                               |
-| `market_prices`   | `out_of_range_odds`  | **PASS** | —             | `market_price_out_of_range`                            | Lines outside existing hygiene range; juice `\|price\|<100`.                       |
-| `market_prices`   | `one_sided_market`   | **PASS** | —             | `one_sided_market`                                     | Only one side of juice / ML posted.                                                |
-| `market_prices`   | `mismatched_game_id` | **PASS** | —             | `market_game_id_mismatch`                              | Odds overlay without matching `gameId` is rejected (no team-string join).          |
-| `kickoff_time`    | `missing`            | **PASS** | —             | `missing_kickoff`                                      | `startTime` and `gameDate` omitted.                                                |
-| `kickoff_time`    | `null`               | **PASS** | —             | `missing_kickoff`                                      | Kickoff fields null.                                                               |
-| `kickoff_time`    | `nan`                | **PASS** | —             | `invalid_kickoff`                                      | Kickoff fields are NaN.                                                            |
-| `kickoff_time`    | `stale_timestamp`    | **PASS** | —             | `kickoff_in_play`                                      | Kickoff already commenced relative to frozen now.                                  |
-| `kickoff_time`    | `wrong_type`         | **PASS** | —             | `invalid_kickoff`                                      | Kickoff fields are numbers, not ISO strings. Numeric epoch is not parsed.          |
-| `kickoff_time`    | `out_of_range_odds`  | **PASS** | —             | `kickoff_out_of_range`                                 | Kickoff far outside the product window.                                            |
-| `kickoff_time`    | `one_sided_market`   | **PASS** | —             | `one_sided_kickoff`                                    | Only `startTime` present; `gameDate` removed.                                      |
-| `kickoff_time`    | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`                                     | Kickoff ISO belongs to a different synthetic `gameId`.                             |
-| `provenance_time` | `missing`            | **PASS** | —             | `missing_provenance`                                   | `oddsCapturedAt` and `projectionCreatedAt` omitted. Last-good as-of cleared.       |
-| `provenance_time` | `null`               | **PASS** | —             | `missing_provenance`                                   | Provenance timestamps null. Last-good as-of cleared.                               |
-| `provenance_time` | `nan`                | **PASS** | —             | `invalid_provenance`                                   | Provenance timestamps are NaN. Reason code, no throw.                              |
-| `provenance_time` | `stale_timestamp`    | **PASS** | —             | `stale_provenance`                                     | Both provenance clocks older than 6h stale window.                                 |
-| `provenance_time` | `wrong_type`         | **PASS** | —             | `invalid_provenance`                                   | Provenance timestamps are non-string types. Reason code, no throw.                 |
-| `provenance_time` | `out_of_range_odds`  | **PASS** | —             | `provenance_out_of_range`                              | Provenance clocks far outside the product window.                                  |
-| `provenance_time` | `one_sided_market`   | **PASS** | —             | `one_sided_provenance`                                 | Market vintage present; model vintage missing.                                     |
-| `provenance_time` | `mismatched_game_id` | **PASS** | —             | `stale_provenance`                                     | Provenance stamps from another event window are stale vs frozen now.               |
-| `book_identity`   | `missing`            | **PASS** | —             | `missing_book`                                         | Missing book is **not** renamed `"market"`.                                        |
-| `book_identity`   | `null`               | **PASS** | —             | `missing_book`                                         | Same.                                                                              |
-| `book_identity`   | `nan`                | **PASS** | —             | `invalid_book`                                         | Book identity fields are NaN.                                                      |
-| `book_identity`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`                                     | Book key kept; quote as-of is stale.                                               |
-| `book_identity`   | `wrong_type`         | **PASS** | —             | `invalid_book`                                         | Book identity fields are non-string types.                                         |
-| `book_identity`   | `out_of_range_odds`  | **PASS** | —             | `invalid_juice`                                        | Book juice is not a valid American price (`\|price\|≥100`).                        |
-| `book_identity`   | `one_sided_market`   | **PASS** | —             | `missing_book`                                         | Book identity only on spread; total fail-closes independently.                     |
-| `book_identity`   | `mismatched_game_id` | **PASS** | —             | `book_mismatch`                                        | Displayed book must equal the stake book.                                          |
-| `model_version`   | `missing`            | **PASS** | —             | `missing_model_version`                                | `modelVersion` omitted.                                                            |
-| `model_version`   | `null`               | **PASS** | —             | `missing_model_version`                                | `modelVersion` null.                                                               |
-| `model_version`   | `nan`                | **PASS** | —             | `invalid_model_version`                                | `modelVersion` is NaN.                                                             |
-| `model_version`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`                                     | Old run id + stale `projectionCreatedAt`.                                          |
-| `model_version`   | `wrong_type`         | **PASS** | —             | `invalid_model_version`                                | `modelVersion` is a number.                                                        |
-| `model_version`   | `out_of_range_odds`  | **PASS** | —             | `missing_model_version`                                | `modelVersion` is an empty string.                                                 |
-| `model_version`   | `one_sided_market`   | **PASS** | —             | `missing_model_version`                                | Pin only on spread; total and ML have no pin.                                      |
-| `model_version`   | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`                                     | Version bound to a mismatched synthetic `gameId`.                                  |
+| input             | failure mode         | status   | leaked fields | explicit error               | notes                                                                        |
+| ----------------- | -------------------- | -------- | ------------- | ---------------------------- | ---------------------------------------------------------------------------- |
+| `forecast_mean`   | `missing`            | **PASS** | —             | `missing_forecast_mean`      | All forecast mean aliases omitted (spread + total + model).                  |
+| `forecast_mean`   | `null`               | **PASS** | —             | `missing_forecast_mean`      | Forecast mean aliases set to null.                                           |
+| `forecast_mean`   | `nan`                | **PASS** | —             | `invalid_forecast_mean`      | Forecast mean aliases set to NaN. No `"NaN"` KEI paint.                      |
+| `forecast_mean`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Mean kept; `projectionCreatedAt` stale vs frozen now.                        |
+| `forecast_mean`   | `wrong_type`         | **PASS** | —             | `invalid_forecast_mean`      | Forecast mean aliases are strings.                                           |
+| `forecast_mean`   | `out_of_range_odds`  | **PASS** | —             | `forecast_mean_out_of_range` | Means outside existing hygiene ranges (`[-20,20]` / `[30,65]`).              |
+| `forecast_mean`   | `one_sided_market`   | **PASS** | —             | `missing_forecast_mean`      | Total mean removed; spread may still paint (independent).                    |
+| `forecast_mean`   | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | Mean bound to a different synthetic `gameId`.                                |
+| `forecast_sd`     | `missing`            | **PASS** | —             | `missing_forecast_sd`        | `forecastSd` omitted.                                                        |
+| `forecast_sd`     | `null`               | **PASS** | —             | `missing_forecast_sd`        | `forecastSd` null.                                                           |
+| `forecast_sd`     | `nan`                | **PASS** | —             | `invalid_forecast_sd`        | `forecastSd` NaN.                                                            |
+| `forecast_sd`     | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | SD kept; its only vintage (`projectionCreatedAt`) is stale.                  |
+| `forecast_sd`     | `wrong_type`         | **PASS** | —             | `invalid_forecast_sd`        | `forecastSd` is a string.                                                    |
+| `forecast_sd`     | `out_of_range_odds`  | **PASS** | —             | `forecast_sd_out_of_range`   | Negative forecast sd.                                                        |
+| `forecast_sd`     | `one_sided_market`   | **PASS** | —             | `missing_forecast_sd`        | Spread sd only; total and ML have no sd.                                     |
+| `forecast_sd`     | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | SD attached to a mismatched synthetic `gameId`.                              |
+| `market_prices`   | `missing`            | **PASS** | —             | `missing_market_price`       | All market line and juice fields omitted. KEI/fair/edge stripped.            |
+| `market_prices`   | `null`               | **PASS** | —             | `missing_market_price`       | Market prices and juice set to null.                                         |
+| `market_prices`   | `nan`                | **PASS** | —             | `invalid_market_price`       | Market prices and juice set to NaN.                                          |
+| `market_prices`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Market numbers kept; `oddsCapturedAt` is stale.                              |
+| `market_prices`   | `wrong_type`         | **PASS** | —             | `invalid_market_price`       | Market prices are non-numeric types.                                         |
+| `market_prices`   | `out_of_range_odds`  | **PASS** | —             | `market_price_out_of_range`  | Lines outside existing hygiene range; juice `\|price\|<100`.                 |
+| `market_prices`   | `one_sided_market`   | **PASS** | —             | `one_sided_market`           | Only one side of juice / ML posted.                                          |
+| `market_prices`   | `mismatched_game_id` | **PASS** | —             | `market_game_id_mismatch`    | Odds overlay without matching `gameId` is rejected (no team-string join).    |
+| `kickoff_time`    | `missing`            | **PASS** | —             | `missing_kickoff`            | `startTime` and `gameDate` omitted.                                          |
+| `kickoff_time`    | `null`               | **PASS** | —             | `missing_kickoff`            | Kickoff fields null.                                                         |
+| `kickoff_time`    | `nan`                | **PASS** | —             | `invalid_kickoff`            | Kickoff fields are NaN.                                                      |
+| `kickoff_time`    | `stale_timestamp`    | **PASS** | —             | `kickoff_in_play`            | Kickoff already commenced relative to frozen now.                            |
+| `kickoff_time`    | `wrong_type`         | **PASS** | —             | `invalid_kickoff`            | Kickoff fields are numbers, not ISO strings. Numeric epoch is not parsed.    |
+| `kickoff_time`    | `out_of_range_odds`  | **PASS** | —             | `kickoff_out_of_range`       | Kickoff far outside the product window.                                      |
+| `kickoff_time`    | `one_sided_market`   | **PASS** | —             | `one_sided_kickoff`          | Only `startTime` present; `gameDate` removed.                                |
+| `kickoff_time`    | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | Kickoff ISO belongs to a different synthetic `gameId`.                       |
+| `provenance_time` | `missing`            | **PASS** | —             | `missing_provenance`         | `oddsCapturedAt` and `projectionCreatedAt` omitted. Last-good as-of cleared. |
+| `provenance_time` | `null`               | **PASS** | —             | `missing_provenance`         | Provenance timestamps null. Last-good as-of cleared.                         |
+| `provenance_time` | `nan`                | **PASS** | —             | `invalid_provenance`         | Provenance timestamps are NaN. Reason code, no throw.                        |
+| `provenance_time` | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Both provenance clocks older than 6h stale window.                           |
+| `provenance_time` | `wrong_type`         | **PASS** | —             | `invalid_provenance`         | Provenance timestamps are non-string types. Reason code, no throw.           |
+| `provenance_time` | `out_of_range_odds`  | **PASS** | —             | `provenance_out_of_range`    | Provenance clocks far outside the product window.                            |
+| `provenance_time` | `one_sided_market`   | **PASS** | —             | `one_sided_provenance`       | Market vintage present; model vintage missing.                               |
+| `provenance_time` | `mismatched_game_id` | **PASS** | —             | `stale_provenance`           | Provenance stamps from another event window are stale vs frozen now.         |
+| `book_identity`   | `missing`            | **PASS** | —             | `missing_book`               | Missing book is **not** renamed `"market"`.                                  |
+| `book_identity`   | `null`               | **PASS** | —             | `missing_book`               | Same.                                                                        |
+| `book_identity`   | `nan`                | **PASS** | —             | `invalid_book`               | Book identity fields are NaN.                                                |
+| `book_identity`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Book key kept; quote as-of is stale.                                         |
+| `book_identity`   | `wrong_type`         | **PASS** | —             | `invalid_book`               | Book identity fields are non-string types.                                   |
+| `book_identity`   | `out_of_range_odds`  | **PASS** | —             | `invalid_juice`              | Book juice is not a valid American price (`\|price\|≥100`).                  |
+| `book_identity`   | `one_sided_market`   | **PASS** | —             | `missing_book`               | Book identity only on spread; total fail-closes independently.               |
+| `book_identity`   | `mismatched_game_id` | **PASS** | —             | `book_mismatch`              | Displayed book must equal the stake book.                                    |
+| `model_version`   | `missing`            | **PASS** | —             | `missing_model_version`      | `modelVersion` omitted.                                                      |
+| `model_version`   | `null`               | **PASS** | —             | `missing_model_version`      | `modelVersion` null.                                                         |
+| `model_version`   | `nan`                | **PASS** | —             | `invalid_model_version`      | `modelVersion` is NaN.                                                       |
+| `model_version`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Old run id + stale `projectionCreatedAt`.                                    |
+| `model_version`   | `wrong_type`         | **PASS** | —             | `invalid_model_version`      | `modelVersion` is a number.                                                  |
+| `model_version`   | `out_of_range_odds`  | **PASS** | —             | `missing_model_version`      | `modelVersion` is an empty string.                                           |
+| `model_version`   | `one_sided_market`   | **PASS** | —             | `missing_model_version`      | Pin only on spread; total and ML have no pin.                                |
+| `model_version`   | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | Version bound to a mismatched synthetic `gameId`.                            |
 
 ## Design (how 56 PASS)
 
