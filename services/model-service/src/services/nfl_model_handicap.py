@@ -462,6 +462,29 @@ def resolve_model_and_handicap(
     return model, handicap
 
 
+def fair_lines_deprecated_kei_aliases(
+    *,
+    spread_home: Any,
+    total_mean: Any,
+    home_win_prob: Any,
+    away_win_prob: Any,
+    fair_home_ml: Any,
+    fair_away_ml: Any,
+) -> Dict[str, Any]:
+    """Route serializer for deprecated top-level KEI aliases (nfl.py ~4402).
+
+    These are kei_fair_* under the old names. Never model.
+    """
+    return {
+        "home_win_prob": round(home_win_prob, 4) if home_win_prob is not None else None,
+        "away_win_prob": round(away_win_prob, 4) if away_win_prob is not None else None,
+        "spread_home": round(spread_home, 2) if spread_home is not None else None,
+        "total_mean": round(total_mean, 2) if total_mean is not None else None,
+        "fair_home_ml": fair_home_ml,
+        "fair_away_ml": fair_away_ml,
+    }
+
+
 def fair_lines_model_handicap_fields(
     *,
     model: Dict[str, Any],

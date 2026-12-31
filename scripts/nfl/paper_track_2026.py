@@ -61,6 +61,15 @@ def _f(v: Any) -> Optional[float]:
         return None
 
 
+def _first_present(*vals: Any) -> Optional[float]:
+    """First defined float. ``0.0`` survives (never ``or``-chain)."""
+    for v in vals:
+        f = _f(v)
+        if f is not None:
+            return f
+    return None
+
+
 def main() -> int:
     engine = create_engine(_db_url())
     with engine.connect() as conn:
@@ -166,16 +175,21 @@ def main() -> int:
         if not isinstance(proj_blob, dict):
             proj_blob = {}
         mm = proj_blob.get("model_markets") if isinstance(proj_blob.get("model_markets"), dict) else {}
-        model_s = _f(mm.get("spread_home")) or _f(proj_blob.get("model_spread_home")) or _f(
-            proj_blob.get("model_fair_spread_home")
+        model_s = _first_present(
+            mm.get("spread_home"),
+            proj_blob.get("model_spread_home"),
+            proj_blob.get("model_fair_spread_home"),
         )
-        model_t = _f(mm.get("total_mean")) or _f(proj_blob.get("model_total_mean")) or _f(
-            proj_blob.get("model_fair_total")
+        model_t = _first_present(
+            mm.get("total_mean"),
+            proj_blob.get("model_total_mean"),
+            proj_blob.get("model_fair_total"),
         )
         kei_s = _f(p.get("spread_home"))
         kei_t = _f(p.get("total_mean"))
-        line_s = model_s if model_s is not None else kei_s
-        line_t = model_t if model_t is not None else kei_t
+        # Model metrics only. No KEI fallback for line_s / line_t.
+        line_s = model_s
+        line_t = model_t
         if line_s is None:
             continue
         o = oc.get(gid) or {}

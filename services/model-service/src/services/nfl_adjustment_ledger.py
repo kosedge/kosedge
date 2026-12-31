@@ -29,6 +29,14 @@ LEDGER_MARKETS = ("spread", "total", "ml")
 # Stored lines are 2 decimal points; win probs 4. Fail closed outside that.
 LEDGER_TOL = 0.01
 LEDGER_TOL_ML = 1e-4
+LEDGER_STATUS_OK = "ok"
+LEDGER_STATUS_MODEL_UNAVAILABLE = "model_unavailable"
+LEDGER_STATUS_INVARIANT_FAILED = "ledger_invariant_failed"
+_STATUS_RANK = {
+    LEDGER_STATUS_OK: 0,
+    LEDGER_STATUS_MODEL_UNAVAILABLE: 1,
+    LEDGER_STATUS_INVARIANT_FAILED: 2,
+}
 
 
 class LedgerInvariantError(ValueError):
@@ -103,6 +111,13 @@ def _tol_for_market(market: Optional[str]) -> float:
     return LEDGER_TOL
 
 
+def _require_iso_timestamp(raw: Any) -> str:
+    ts = provenance_timestamp(raw)
+    if not ts:
+        raise LedgerInvariantError("fair ledger row missing ISO provenance timestamp")
+    return ts
+
+
 def assert_chain_invariant(
     entries: Sequence[Mapping[str, Any]],
     *,
@@ -111,9 +126,37 @@ def assert_chain_invariant(
     market: Optional[str] = None,
     tol: Optional[float] = None,
 ) -> None:
-    """Raise LedgerInvariantError unless sum(magnitudes) == adjusted - raw."""
+    """Raise LedgerInvariantError unless sum(magnitudes) == adjusted - raw.
+
+    Missing timestamp, before, or after is a failure — never skip.
+    """
     width = float(tol) if tol is not None else _tol_for_market(market)
-    attributed = sum(float(e.get("magnitude") or 0.0) for e in entries)
+    if raw != raw or adjusted != adjusted:
+        raise LedgerInvariantError("fair ledger raw/adjusted must be finite")
+    attributed = 0.0
+    for i, entry in enumerate(entries):
+        _require_iso_timestamp(entry.get("timestamp"))
+        before = entry.get("before")
+        after = entry.get("after")
+        mag = entry.get("magnitude")
+        if before is None or after is None or mag is None:
+            raise LedgerInvariantError(
+                f"fair ledger row {i} missing before/after/magnitude "
+                f"(before={before!r} after={after!r} magnitude={mag!r})"
+            )
+        try:
+            before_f = float(before)
+            after_f = float(after)
+            mag_f = float(mag)
+        except (TypeError, ValueError) as exc:
+            raise LedgerInvariantError(
+                f"fair ledger row {i} non-numeric before/after/magnitude"
+            ) from exc
+        attributed += mag_f
+        if abs(after_f - (before_f + mag_f)) > width:
+            raise LedgerInvariantError(
+                f"fair ledger row {i} after != before + magnitude"
+            )
     delta = float(adjusted) - float(raw)
     if abs(attributed - delta) > width:
         raise LedgerInvariantError(
@@ -132,6 +175,107 @@ def assert_chain_invariant(
             raise LedgerInvariantError(
                 f"fair ledger must end at published KEI ({adjusted!r}), not {last_after!r}"
             )
+
+
+def merge_ledger_status(current: Optional[str], incoming: str) -> str:
+    """Keep the more severe status (ok < model_unavailable < invariant_failed)."""
+    cur = current or LEDGER_STATUS_OK
+    if _STATUS_RANK.get(incoming, 0) >= _STATUS_RANK.get(cur, 0):
+        return incoming
+    return cur
+
+
+def consume_fair_ledger_fail_closed(
+    projection: Optional[MutableMapping[str, Any]] = None,
+    *,
+    kei_reprice: Optional[MutableMapping[str, Any]] = None,
+) -> dict[str, Any]:
+    """Per-row fail closed. Never raises. Does not abort a slate.
+
+    When the invariant failed: omit ``by_market``, strip T3 extras from
+    ``kei_reprice.applied_factors`` (suppress ledger/adjusted display),
+    flag ``ledger_status=ledger_invariant_failed``.
+
+    When the model is missing: ``ledger_status=model_unavailable`` — the
+    chain is not started from KEI.
+    """
+    store = projection if isinstance(projection, dict) else {}
+    ledger = store.get("fair_ledger")
+    if not isinstance(ledger, dict):
+        diag = store.get("diagnostics")
+        ledger = diag.get("fair_ledger") if isinstance(diag, dict) else None
+    ledger = ledger if isinstance(ledger, dict) else {}
+
+    status = str(
+        ledger.get("ledger_status")
+        or (
+            LEDGER_STATUS_INVARIANT_FAILED
+            if ledger.get("fair_ledger_ok") is False
+            else LEDGER_STATUS_OK
+        )
+    )
+    if kei_reprice and kei_reprice.get("fair_ledger_ok") is False:
+        status = merge_ledger_status(status, LEDGER_STATUS_INVARIANT_FAILED)
+    ok = status != LEDGER_STATUS_INVARIANT_FAILED and ledger.get("fair_ledger_ok") is not False
+    if kei_reprice and kei_reprice.get("fair_ledger_ok") is False:
+        ok = False
+        status = LEDGER_STATUS_INVARIANT_FAILED
+
+    if not ok:
+        by_market = ledger.get("by_market")
+        if isinstance(by_market, dict):
+            ledger["by_market"] = {}
+        ledger["fair_ledger_ok"] = False
+        ledger["ledger_status"] = LEDGER_STATUS_INVARIANT_FAILED
+        ledger["fair_ledger_error"] = ledger.get("fair_ledger_error") or (
+            LEDGER_STATUS_INVARIANT_FAILED
+        )
+        if isinstance(store.get("fair_ledger"), dict):
+            store["fair_ledger"] = ledger
+        diag = store.get("diagnostics")
+        if isinstance(diag, dict) and isinstance(diag.get("fair_ledger"), dict):
+            diag["fair_ledger"] = ledger
+        if isinstance(kei_reprice, dict):
+            kei_reprice["fair_ledger_ok"] = False
+            kei_reprice["ledger_status"] = LEDGER_STATUS_INVARIANT_FAILED
+            factors = kei_reprice.get("applied_factors")
+            if isinstance(factors, list):
+                stripped: list[Any] = []
+                for row in factors:
+                    if isinstance(row, dict):
+                        blob = dict(row)
+                        strip_ledger_fields(blob)
+                        stripped.append(blob)
+                    else:
+                        stripped.append(row)
+                kei_reprice["applied_factors"] = stripped
+        store["ledger_status"] = LEDGER_STATUS_INVARIANT_FAILED
+        store["fair_ledger_ok"] = False
+        return {
+            "fair_ledger_ok": False,
+            "ledger_status": LEDGER_STATUS_INVARIANT_FAILED,
+            "fair_ledger": None,
+            "reason": LEDGER_STATUS_INVARIANT_FAILED,
+        }
+
+    if status == LEDGER_STATUS_MODEL_UNAVAILABLE:
+        store["ledger_status"] = LEDGER_STATUS_MODEL_UNAVAILABLE
+        store["fair_ledger_ok"] = True
+        return {
+            "fair_ledger_ok": True,
+            "ledger_status": LEDGER_STATUS_MODEL_UNAVAILABLE,
+            "fair_ledger": dict(ledger) if ledger else None,
+            "reason": LEDGER_STATUS_MODEL_UNAVAILABLE,
+        }
+
+    store["ledger_status"] = LEDGER_STATUS_OK
+    store["fair_ledger_ok"] = True
+    return {
+        "fair_ledger_ok": True,
+        "ledger_status": LEDGER_STATUS_OK,
+        "fair_ledger": dict(ledger) if ledger else None,
+        "reason": None,
+    }
 
 
 def emit_chain_or_flag(
@@ -175,7 +319,13 @@ def stamp_contribution_ledger(
     decomposition, not the model→KEI chain).
     """
     running = 0.0
-    ts = timestamp
+    ts = provenance_timestamp(timestamp)
+    if not ts:
+        for block in contributions.values():
+            if isinstance(block, dict) and block.get("applied") is False:
+                for field in LEDGER_FIELDS:
+                    block.pop(field, None)
+        return
     for name, block in contributions.items():
         if not isinstance(block, dict):
             continue
@@ -211,7 +361,7 @@ def stamp_running_logs(
     fields. Returns the running total after the last applied log.
     """
     running = float(raw)
-    ts = timestamp
+    ts = provenance_timestamp(timestamp)
     for log in logs:
         if getattr(log, "applied", True) is False:
             for field in ("timestamp", "before", "after", "magnitude"):
@@ -376,32 +526,49 @@ def stamp_research_fair_ledger(
     if not isinstance(diagnostics, dict):
         diagnostics = {}
         projection["diagnostics"] = diagnostics
-    ledger: dict[str, Any] = {"fair_ledger_ok": True}
+    ledger: dict[str, Any] = {
+        "fair_ledger_ok": True,
+        "ledger_status": LEDGER_STATUS_OK,
+    }
     pairs = (
         ("spread", "spread_home", "spread_home"),
         ("total", "total_mean", "total_mean"),
         ("ml", "home_win_prob", "home_win_prob"),
     )
     chains: dict[str, list[dict[str, Any]]] = {}
+    saw_model = False
+    ts = provenance_timestamp(timestamp)
     for market, model_key, kei_key in pairs:
         raw = _to_float(model_markets.get(model_key))
         kei = _to_float(handicap_markets.get(kei_key))
-        if raw is None or kei is None:
+        if raw is None:
+            continue
+        saw_model = True
+        if kei is None:
             continue
         try:
+            if not ts:
+                raise LedgerInvariantError("research fair ledger missing provenance timestamp")
             chain = build_model_to_kei_chain(
                 market=market,
                 raw=raw,
                 kei=kei,
                 projection=projection,
-                timestamp=timestamp,
+                timestamp=ts,
             )
         except LedgerInvariantError as exc:
             ledger["fair_ledger_ok"] = False
+            ledger["ledger_status"] = LEDGER_STATUS_INVARIANT_FAILED
             ledger["fair_ledger_error"] = str(exc)
             continue
         if chain:
             chains[market] = chain
+    if not saw_model:
+        ledger["ledger_status"] = merge_ledger_status(
+            ledger.get("ledger_status"), LEDGER_STATUS_MODEL_UNAVAILABLE
+        )
     ledger["by_market"] = chains
     diagnostics["fair_ledger"] = ledger
     projection["fair_ledger"] = ledger
+    projection["ledger_status"] = ledger["ledger_status"]
+    projection["fair_ledger_ok"] = ledger["fair_ledger_ok"]

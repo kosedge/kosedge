@@ -122,6 +122,7 @@ from .services.nfl_handicapping_framework import (
 )
 from .services.nfl_decomposition_drift import summarize_decomposition_drift
 from .services.nfl_framework_tuning import TuningThresholds, build_tuning_candidates, evaluate_tuning_grid
+from .services.nfl_adjustment_ledger import consume_fair_ledger_fail_closed
 from .services.nfl_model_handicap import (
     annotate_projection_model_handicap,
     snapshot_markets,
@@ -5250,6 +5251,7 @@ def run_nfl_market_simulations(
                     else None
                 ),
             )
+            consume_fair_ledger_fail_closed(projection_for_storage)
             audit_block = projection_for_storage.get("audit")
             if not isinstance(audit_block, dict):
                 audit_block = {}

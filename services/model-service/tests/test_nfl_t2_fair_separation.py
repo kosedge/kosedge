@@ -151,9 +151,11 @@ def test_t2_api_json_roundtrip_preserves_both_namespaces() -> None:
 def test_t2_finding_top_level_fair_columns_are_handicap_aliases() -> None:
     """FINDING: published JSON top-level spread_home / fair_home_ml are KEI aliases."""
     route = (MS_SRC / "routes" / "nfl.py").read_text(encoding="utf-8")
-    assert '"spread_home": round(spread_home, 2)' in route
+    helper = (MS_SRC / "services" / "nfl_model_handicap.py").read_text(encoding="utf-8")
+    assert "fair_lines_deprecated_kei_aliases(" in route
+    assert '"spread_home": round(spread_home, 2)' in helper
     assert '"handicap_spread_home": round(spread_home, 2)' in route
-    assert '"fair_home_ml": _to_int(mapped.get("fair_home_ml"))' in route
+    assert "fair_home_ml=_to_int(mapped.get(\"fair_home_ml\"))" in route
     assert "handicap_fair_home_ml" in route
     assert "model_fair_home_ml" in route
 
@@ -241,6 +243,15 @@ def test_t2_consumers_do_not_label_kei_alias_as_model() -> None:
     assert "p.spread_home AS kei_spread_home" in cal
     assert 'model_s = _f(p.get("spread_home"))' not in paper
     assert 'model_t = _f(p.get("total_mean"))' not in paper
+    assert "else kei_s" not in paper
+    assert "else kei_t" not in paper
+    assert "or kei_s" not in paper
+    assert "or kei_t" not in paper
+    assert "line_s = model_s if model_s is not None else kei_s" not in paper
+    assert "line_t = model_t if model_t is not None else kei_t" not in paper
+    assert "_f(mm.get(\"spread_home\")) or" not in paper
+    assert "_f(mm.get(\"total_mean\")) or" not in paper
+    assert "_first_present(" in paper
     assert "model_spread_home=spread_home" not in route
     assert "model_spread if model_spread is not None else spread_home" not in route
     fn = adapter.split("function modelFromNflFairLine")[1]
@@ -250,26 +261,36 @@ def test_t2_consumers_do_not_label_kei_alias_as_model() -> None:
 
 
 def test_t2_alias_equals_kei_fair() -> None:
-    """Deprecated top-level aliases pin to kei_fair_*, not model_fair_*."""
+    """Deprecated top-level aliases pin to kei_fair_* via the route serializer."""
+    from src.services.nfl_model_handicap import fair_lines_deprecated_kei_aliases
+
     projection = _diverged_projection()
     annotate_projection_model_handicap(projection, line_role="model")
     fields = fair_lines_model_handicap_fields(
         model=projection["model_markets"],
         handicap=projection["handicap_markets"],
     )
-    assert fields["kei_fair_spread_home"] == projection["handicap_markets"]["spread_home"]
-    assert fields["kei_fair_total"] == projection["handicap_markets"]["total_mean"]
-    assert fields["kei_fair_home_ml"] == projection["handicap_markets"]["fair_home_ml"]
-    assert fields["kei_fair_spread_home"] != fields["model_fair_spread_home"]
-    payload = {
-        "spread_home": fields["kei_fair_spread_home"],
-        "total_mean": fields["kei_fair_total"],
-        "fair_home_ml": fields["kei_fair_home_ml"],
-        **fields,
-    }
+    aliases = fair_lines_deprecated_kei_aliases(
+        spread_home=fields["kei_fair_spread_home"],
+        total_mean=fields["kei_fair_total"],
+        home_win_prob=fields["kei_fair_home_win_prob"],
+        away_win_prob=fields["kei_fair_away_win_prob"],
+        fair_home_ml=fields["kei_fair_home_ml"],
+        fair_away_ml=fields["kei_fair_away_ml"],
+    )
+    payload = {**aliases, **fields}
     assert payload["spread_home"] == payload["kei_fair_spread_home"]
     assert payload["total_mean"] == payload["kei_fair_total"]
     assert payload["fair_home_ml"] == payload["kei_fair_home_ml"]
+    assert payload["spread_home"] != payload["model_fair_spread_home"]
+    route = (MS_SRC / "routes" / "nfl.py").read_text(encoding="utf-8")
+    assert "fair_lines_deprecated_kei_aliases(" in route
+    helper = (MS_SRC / "services" / "nfl_model_handicap.py").read_text(encoding="utf-8")
+    body = helper.split("def fair_lines_deprecated_kei_aliases")[1].split(
+        "def fair_lines_model_handicap_fields"
+    )[0]
+    assert '"spread_home": round(spread_home, 2)' in body
+    assert '"total_mean": round(total_mean, 2)' in body
 
 
 def test_t2_research_write_no_blend_overlay_does_not_stamp_post_overlay_as_model() -> None:
@@ -363,6 +384,73 @@ def test_t2_injury_cadence_missing_model_stays_null() -> None:
     if proj.get("markets"):
         assert proj["markets"]["spread_home"] == move["kei_spread_after"]
         assert proj["markets"].get("home_win_prob") == 0.58
+
+
+def test_t2_missing_model_and_market_line_forces_spread_pass() -> None:
+    """Fail closed: missing model + market line ⇒ spread PASS, no PLAY restore."""
+    from src.services.nfl_side_total_publish_policy import (
+        apply_action_label_alignment,
+        publish_tag,
+        publish_tag_from_action_label,
+    )
+
+    pub = publish_tag(
+        market="spread",
+        abs_edge=3.0,
+        product_gate_status="GREEN",
+        model_spread_home=None,
+        market_spread_home=-3.0,
+    )
+    assert pub["tag"] == "PASS"
+    assert pub["stake_eligible"] is False
+    assert pub["reason"] == "model_side_unconfirmed"
+    assert publish_tag_from_action_label("PLAY") == "PLAY"
+    locked = apply_action_label_alignment(
+        pub,
+        action_label="PLAY",
+        product_gate_status="GREEN",
+    )
+    assert locked["tag"] == "PASS"
+    assert locked["stake_eligible"] is False
+    assert locked["reason"] == "model_side_unconfirmed"
+
+    total_pub = publish_tag(
+        market="total",
+        abs_edge=2.7,
+        product_gate_status="GREEN",
+        model_total=None,
+        market_total=44.5,
+    )
+    assert total_pub["tag"] == "PASS"
+    assert total_pub["reason"] == "model_side_unconfirmed"
+    total_locked = apply_action_label_alignment(
+        total_pub,
+        action_label="PLAY",
+        product_gate_status="GREEN",
+        totals_play_sat=True,
+    )
+    assert total_locked["tag"] == "PASS"
+    assert total_locked["stake_eligible"] is False
+
+    pickem = publish_tag(
+        market="spread",
+        abs_edge=0.0,
+        product_gate_status="GREEN",
+        model_spread_home=0.0,
+        market_spread_home=-3.0,
+    )
+    assert pickem["reason"] != "model_side_unconfirmed"
+
+
+def test_t2_zero_model_spread_survives_first_present() -> None:
+    """``0.0`` is a real model spread; ``or`` chains must not drop it."""
+    paper = (REPO_ROOT / "scripts" / "nfl" / "paper_track_2026.py").read_text(
+        encoding="utf-8"
+    )
+    helper = paper.split("def _first_present")[1].split("def main")[0]
+    assert "if f is not None" in helper
+    assert "or _f(" not in helper
+    assert "if f is not None:\n            return f" in helper
 
 
 # ---------------------------------------------------------------------------

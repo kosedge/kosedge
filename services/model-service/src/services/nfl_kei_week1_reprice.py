@@ -1594,6 +1594,8 @@ def apply_week1_kei_reprice(
         extra={"confidence_delta": round(net_conf, 4)},
     )
     from src.services.nfl_adjustment_ledger import (
+        LEDGER_STATUS_INVARIANT_FAILED,
+        LEDGER_TOL,
         LedgerInvariantError,
         assert_chain_invariant,
         provenance_timestamp,
@@ -1603,43 +1605,46 @@ def apply_week1_kei_reprice(
     ts = provenance_timestamp(pack.as_of, market_as_of, start_time)
     running = stamp_running_logs(applied, raw=float(spread), timestamp=ts)
     published = float(handicap_out["spread_home"])
+    log_fail_closed = False
     if applied and abs(running - published) > 1e-12:
         residual = published - running
-        round_row = _entry(
-            factor="ledger_round",
-            applied=True,
-            reason="stored-precision rounding",
-            spread_pts=residual,
-        )
-        round_row.timestamp = ts
-        round_row.source = "ledger_round"
-        round_row.magnitude = residual
-        round_row.before = running
-        round_row.after = published
-        applied.append(round_row)
+        if abs(residual) > LEDGER_TOL:
+            log_fail_closed = True
+        elif ts:
+            round_row = _entry(
+                factor="ledger_round",
+                applied=True,
+                reason="stored-precision rounding",
+                spread_pts=residual,
+            )
+            round_row.timestamp = ts
+            round_row.source = "ledger_round"
+            round_row.magnitude = residual
+            round_row.before = running
+            round_row.after = published
+            applied.append(round_row)
+        else:
+            log_fail_closed = True
     for skipped_row in considered:
         skipped_row.timestamp = None
         skipped_row.before = None
         skipped_row.after = None
         skipped_row.magnitude = None
         skipped_row.source = None
-    log_fail_closed = False
     try:
         applied_dicts = [
             {
-                "magnitude": float(
+                "timestamp": e.timestamp,
+                "magnitude": (
                     e.magnitude if e.magnitude is not None else e.spread_pts
                 ),
-                "before": float(e.before) if e.before is not None else None,
-                "after": float(e.after) if e.after is not None else None,
+                "before": e.before,
+                "after": e.after,
             }
             for e in applied
             if e.applied
         ]
-        if applied_dicts and all(
-            row["before"] is not None and row["after"] is not None
-            for row in applied_dicts
-        ):
+        if applied_dicts:
             assert_chain_invariant(
                 applied_dicts,  # type: ignore[arg-type]
                 raw=float(spread),
@@ -1675,6 +1680,9 @@ def apply_week1_kei_reprice(
             "ref_total": REF_TOTAL_CAP,
         },
         "fair_ledger_ok": not log_fail_closed,
+        "ledger_status": (
+            LEDGER_STATUS_INVARIANT_FAILED if log_fail_closed else "ok"
+        ),
     }
     # info_overlap MVP — attach only; never alter handicap when market_ahead.
     from src.services.nfl_market_info_overlap import attach_info_overlap_to_kei_log

@@ -586,11 +586,15 @@ def apply_kei_reprice_to_projection(
         "prior_kei_total_mean": old_total,
     }
     from src.services.nfl_adjustment_ledger import (
+        LEDGER_STATUS_INVARIANT_FAILED,
+        LEDGER_STATUS_MODEL_UNAVAILABLE,
+        LEDGER_STATUS_OK,
+        LedgerInvariantError,
         append_ledger,
         assert_chain_invariant,
         ledger_entry,
+        merge_ledger_status,
         provenance_timestamp,
-        LedgerInvariantError,
     )
 
     existing_inj = diag.get("injury_kei_reprice")
@@ -600,78 +604,131 @@ def apply_kei_reprice_to_projection(
     reasons = list(home_d.reasons) + list(away_d.reasons)
     reason_text = "; ".join(str(r) for r in reasons) or "injury KEI reprice"
     audit = projection.get("audit") if isinstance(projection.get("audit"), dict) else {}
+    # snapshot_id is not a timestamp.
     ts = provenance_timestamp(
         as_of,
         audit.get("projection_created_at"),
-        diag.get("snapshot_id"),
     )
-    spread_row = ledger_entry(
-        source="injury",
-        reason=reason_text,
-        magnitude=float(net_spread),
-        before=float(old_spread),
-        after=float(new_markets["spread_home"]),
-        timestamp=ts,
-        market="spread",
-    )
-    inj["ledger"] = append_ledger(prior_ledger, spread_row)
-    if abs(float(net_total)) > 1e-12:
+    model_blob = projection.get("model_markets")
+    model_blob = model_blob if isinstance(model_blob, dict) else {}
+    model_spread = model_blob.get("spread_home")
+    model_total = model_blob.get("total_mean")
+    try:
+        model_spread_f = float(model_spread) if model_spread is not None else None
+    except (TypeError, ValueError):
+        model_spread_f = None
+    try:
+        model_total_f = float(model_total) if model_total is not None else None
+    except (TypeError, ValueError):
+        model_total_f = None
+
+    spread_row = None
+    total_row = None
+    if ts:
+        spread_row = ledger_entry(
+            source="injury",
+            reason=reason_text,
+            magnitude=float(net_spread),
+            before=float(old_spread),
+            after=float(new_markets["spread_home"]),
+            timestamp=ts,
+            market="spread",
+        )
+        inj["ledger"] = append_ledger(prior_ledger, spread_row)
+        total_row = ledger_entry(
+            source="injury",
+            reason=reason_text,
+            magnitude=float(net_total),
+            before=float(old_total),
+            after=float(new_markets["total_mean"]),
+            timestamp=ts,
+            market="total",
+        )
         prior_total = []
         if isinstance(existing_inj, dict):
             prior_total = list(existing_inj.get("ledger_total") or [])
-        inj["ledger_total"] = append_ledger(
-            prior_total,
-            ledger_entry(
-                source="injury",
-                reason=reason_text,
-                magnitude=float(net_total),
-                before=float(old_total),
-                after=float(new_markets["total_mean"]),
-                timestamp=ts,
-                market="total",
-            ),
-        )
-    try:
-        assert_chain_invariant(
-            inj["ledger"],
-            raw=float(inj["ledger"][0]["before"]),
-            adjusted=float(new_markets["spread_home"]),
-            market="spread",
-        )
-    except LedgerInvariantError:
-        inj["fair_ledger_ok"] = False
-    else:
-        inj["fair_ledger_ok"] = True
-    # Continue the projection-level model→KEI chain (append, do not overwrite).
-    fair = diag.get("fair_ledger")
-    if not isinstance(fair, dict):
-        fair = projection.get("fair_ledger")
-    if isinstance(fair, dict):
-        by_market = fair.get("by_market")
-        if not isinstance(by_market, dict):
-            by_market = {}
-            fair["by_market"] = by_market
-        spread_chain = list(by_market.get("spread") or [])
-        spread_chain.append(spread_row)
+        inj["ledger_total"] = append_ledger(prior_total, total_row)
         try:
-            model_spread = (projection.get("model_markets") or {}).get("spread_home")
-            raw_spread = (
-                float(model_spread)
-                if model_spread is not None
-                else float(spread_chain[0]["before"]) if spread_chain else float(old_spread)
-            )
             assert_chain_invariant(
-                spread_chain,
-                raw=raw_spread,
+                inj["ledger"],
+                raw=float(inj["ledger"][0]["before"]),
                 adjusted=float(new_markets["spread_home"]),
                 market="spread",
             )
-            by_market["spread"] = spread_chain
-            fair["fair_ledger_ok"] = True
+            inj["fair_ledger_ok"] = True
+        except LedgerInvariantError:
+            inj["fair_ledger_ok"] = False
+            inj["ledger_status"] = LEDGER_STATUS_INVARIANT_FAILED
+    else:
+        inj["ledger"] = list(prior_ledger)
+        inj["fair_ledger_ok"] = False
+        inj["ledger_status"] = LEDGER_STATUS_INVARIANT_FAILED
+
+    # Continue the projection-level model→KEI chain (append, do not overwrite).
+    # Never start a chain from initial KEI / old_spread when the model is missing.
+    fair = diag.get("fair_ledger")
+    if not isinstance(fair, dict):
+        fair = projection.get("fair_ledger")
+    if not isinstance(fair, dict):
+        fair = {"fair_ledger_ok": True, "ledger_status": LEDGER_STATUS_OK, "by_market": {}}
+    by_market = fair.get("by_market")
+    if not isinstance(by_market, dict):
+        by_market = {}
+        fair["by_market"] = by_market
+
+    def _append_market(
+        *,
+        market: str,
+        model_raw: Optional[float],
+        row: Optional[Mapping[str, Any]],
+        adjusted: float,
+    ) -> None:
+        if model_raw is None:
+            fair["ledger_status"] = merge_ledger_status(
+                fair.get("ledger_status"), LEDGER_STATUS_MODEL_UNAVAILABLE
+            )
+            return
+        if row is None:
+            fair["fair_ledger_ok"] = False
+            fair["ledger_status"] = merge_ledger_status(
+                fair.get("ledger_status"), LEDGER_STATUS_INVARIANT_FAILED
+            )
+            return
+        chain = list(by_market.get(market) or [])
+        chain.append(dict(row))
+        try:
+            assert_chain_invariant(
+                chain,
+                raw=float(model_raw),
+                adjusted=float(adjusted),
+                market=market,
+            )
+            by_market[market] = chain
         except LedgerInvariantError:
             fair["fair_ledger_ok"] = False
-        diag["fair_ledger"] = fair
-        projection["fair_ledger"] = fair
+            fair["ledger_status"] = merge_ledger_status(
+                fair.get("ledger_status"), LEDGER_STATUS_INVARIANT_FAILED
+            )
+
+    _append_market(
+        market="spread",
+        model_raw=model_spread_f,
+        row=spread_row,
+        adjusted=float(new_markets["spread_home"]),
+    )
+    _append_market(
+        market="total",
+        model_raw=model_total_f,
+        row=total_row,
+        adjusted=float(new_markets["total_mean"]),
+    )
+    if fair.get("fair_ledger_ok") is not False:
+        fair["fair_ledger_ok"] = True
+    fair.setdefault("ledger_status", LEDGER_STATUS_OK)
+    diag["fair_ledger"] = fair
+    projection["fair_ledger"] = fair
+    projection["fair_ledger_ok"] = fair.get("fair_ledger_ok")
+    projection["ledger_status"] = fair.get("ledger_status")
     diag["injury_kei_reprice"] = inj
     if lock_pre_kick:
         projection["pre_kick_kei_locked"] = True

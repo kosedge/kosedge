@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import inspect
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 import pytest
@@ -502,15 +503,262 @@ def test_t3_model_to_kei_chain_blend_overlay_cal_injury() -> None:
         },
         as_of="2024-12-31T18:00:00Z",
     )
-    spread_chain = (
-        (projection.get("diagnostics") or {}).get("fair_ledger") or {}
-    ).get("by_market", {}).get("spread") or []
+    fair = (projection.get("diagnostics") or {}).get("fair_ledger") or {}
+    spread_chain = (fair.get("by_market") or {}).get("spread") or []
+    total_chain = (fair.get("by_market") or {}).get("total") or []
     _assert_t3_ledger(
         spread_chain,
         raw=float(projection["model_markets"]["spread_home"]),
         adjusted=float(projection["markets"]["spread_home"]),
     )
+    _assert_t3_ledger(
+        total_chain,
+        raw=float(projection["model_markets"]["total_mean"]),
+        adjusted=float(projection["markets"]["total_mean"]),
+    )
     assert any(e.get("source") == "injury" for e in spread_chain)
+    assert any(e.get("source") == "injury" for e in total_chain)
+    assert total_chain[-1]["after"] == pytest.approx(
+        float(projection["markets"]["total_mean"])
+    )
+
+
+def test_t3_injury_missing_model_marks_chain_unavailable() -> None:
+    projection = {
+        "markets": {
+            "home_win_prob": 0.58,
+            "away_win_prob": 0.42,
+            "total_mean": 44.0,
+            "spread_home": -3.0,
+            "fair_home_ml": -140,
+            "fair_away_ml": 120,
+        },
+        "model_markets": {},
+        "game_id": "synth-missing-model",
+    }
+    apply_kei_reprice_to_projection(
+        projection,
+        home_team="KC",
+        away_team="BUF",
+        team_deltas={
+            "KC": KeiDelta(
+                team="KC",
+                spread_pts=1.0,
+                total_pts=0.5,
+                reasons=["synthetic injury no model"],
+            ),
+        },
+        as_of="2024-12-31T16:00:00Z",
+    )
+    fair = projection.get("fair_ledger") or {}
+    assert fair.get("ledger_status") == "model_unavailable"
+    by_market = fair.get("by_market") or {}
+    assert not by_market.get("spread")
+    assert not by_market.get("total")
+
+
+def test_t3_fail_closed_per_row_does_not_abort_slate() -> None:
+    from src.services.nfl_adjustment_ledger import consume_fair_ledger_fail_closed
+
+    good = {
+        "fair_ledger": {
+            "fair_ledger_ok": True,
+            "ledger_status": "ok",
+            "by_market": {"spread": []},
+        }
+    }
+    bad = {
+        "fair_ledger": {
+            "fair_ledger_ok": False,
+            "fair_ledger_error": "synthetic break",
+            "by_market": {
+                "spread": [
+                    {
+                        "timestamp": "2024-12-31T16:00:00Z",
+                        "source": "injury",
+                        "reason": "synthetic",
+                        "magnitude": 9.0,
+                        "before": 0.0,
+                        "after": 9.0,
+                    }
+                ]
+            },
+        }
+    }
+    kei_good: dict = {"applied_factors": [], "fair_ledger_ok": True}
+    kei_bad = {
+        "fair_ledger_ok": False,
+        "applied_factors": [
+            {
+                "factor": "injury",
+                "applied": True,
+                "timestamp": "2024-12-31T16:00:00Z",
+                "before": -3.0,
+                "after": -2.0,
+                "magnitude": 1.0,
+                "reason": "synthetic",
+            }
+        ],
+    }
+    results = []
+    for row, kei in ((good, kei_good), (bad, kei_bad)):
+        results.append(consume_fair_ledger_fail_closed(row, kei_reprice=kei))
+    assert len(results) == 2
+    assert results[0]["fair_ledger_ok"] is True
+    assert results[1]["fair_ledger_ok"] is False
+    assert results[1]["ledger_status"] == "ledger_invariant_failed"
+    assert results[1]["fair_ledger"] is None
+    assert "timestamp" not in kei_bad["applied_factors"][0]
+    assert kei_bad["applied_factors"][0]["factor"] == "injury"
+    tasks_src = (
+        Path(__file__).resolve().parents[1] / "src" / "tasks.py"
+    ).read_text(encoding="utf-8")
+    route_src = (
+        Path(__file__).resolve().parents[1] / "src" / "routes" / "nfl.py"
+    ).read_text(encoding="utf-8")
+    assert "consume_fair_ledger_fail_closed" in tasks_src
+    assert "consume_fair_ledger_fail_closed" in route_src
+
+
+def test_t3_production_callers_stamp_iso_without_explicit_as_of() -> None:
+    from src.services.nfl_adjustment_ledger import provenance_timestamp
+    from src.services.nfl_rest_weather_game_card import apply_rest_weather_game_card
+    from src.services.nfl_simulator import NflGameInputs, simulate_nfl_game
+
+    out = simulate_nfl_game(
+        NflGameInputs(
+            game_id="synth-kickoff",
+            home_team="KC",
+            away_team="BUF",
+            kickoff_utc="2024-12-31T16:00:00Z",
+        ),
+        simulations=300,
+        seed=1,
+    )
+    contribs = (out.get("decomposition") or {}).get("factor_contributions") or {}
+    stamped = [
+        b
+        for b in contribs.values()
+        if isinstance(b, dict) and b.get("applied") is not False and b.get("timestamp")
+    ]
+    assert stamped, contribs
+    for block in stamped:
+        datetime.fromisoformat(str(block["timestamp"]).replace("Z", "+00:00"))
+
+    # Same as_of wiring as nfl_regression_diagnose.decompose_matchup (no as_of=).
+    decomp = compute_nfl_projection_decomposition(
+        offense_index_home=1.05,
+        offense_index_away=1.00,
+        defense_index_home=0.98,
+        defense_index_away=1.02,
+        rest_days_home=7.0,
+        rest_days_away=7.0,
+        matchup_adjustments={},
+        totals_adjustments={},
+        injury_nowcast_impact_home=None,
+        injury_nowcast_impact_away=None,
+        injury_nowcast_freshness_home_hours=None,
+        injury_nowcast_freshness_away_hours=None,
+        injury_nowcast_confidence_home=None,
+        injury_nowcast_confidence_away=None,
+        injury_nowcast_offense_multiplier_home=None,
+        injury_nowcast_offense_multiplier_away=None,
+        injury_nowcast_defense_multiplier_home=None,
+        injury_nowcast_defense_multiplier_away=None,
+        as_of=provenance_timestamp(None, "2024-12-31T17:00:00Z"),
+    )
+    factors = decomp.get("factor_contributions") or {}
+    hfa = factors.get("home_field_advantage") or {}
+    datetime.fromisoformat(str(hfa["timestamp"]).replace("Z", "+00:00"))
+
+    rw = apply_rest_weather_game_card(
+        {
+            "days_rest_home": 10,
+            "days_rest_away": 4,
+            "short_week": True,
+            "timezone_shift": 3,
+            "roof": "dome",
+            "kickoff_utc": "2024-12-31T18:00:00Z",
+        }
+    )
+    assert rw.applied, rw
+    for factor in rw.applied:
+        datetime.fromisoformat(str(factor.timestamp).replace("Z", "+00:00"))
+
+    sim_src = (
+        Path(__file__).resolve().parents[1] / "src" / "services" / "nfl_simulator.py"
+    ).read_text(encoding="utf-8")
+    diag_src = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "services"
+        / "nfl_regression_diagnose.py"
+    ).read_text(encoding="utf-8")
+    feed_src = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "services"
+        / "nfl_rest_weather_feed.py"
+    ).read_text(encoding="utf-8")
+    injury_src = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "services"
+        / "nfl_injury_kei_cadence.py"
+    ).read_text(encoding="utf-8")
+    assert "as_of=_decomp_as_of" in sim_src
+    assert "as_of=provenance_timestamp(as_of, kickoff_utc)" in diag_src
+    assert "as_of=provenance_timestamp(" in feed_src
+    assert "diag.get(\"snapshot_id\")" not in injury_src.split("provenance_timestamp")[1][:400]
+
+
+def test_t3_none_before_after_and_missing_timestamp_fail_invariant() -> None:
+    from src.services.nfl_adjustment_ledger import (
+        LedgerInvariantError,
+        assert_chain_invariant,
+    )
+
+    with pytest.raises(LedgerInvariantError):
+        assert_chain_invariant(
+            [
+                {
+                    "timestamp": "2024-12-31T16:00:00Z",
+                    "magnitude": 1.0,
+                    "before": None,
+                    "after": None,
+                }
+            ],
+            raw=-3.0,
+            adjusted=-2.0,
+            market="spread",
+        )
+    with pytest.raises(LedgerInvariantError):
+        assert_chain_invariant(
+            [
+                {
+                    "timestamp": "nfl-inj-kei-not-a-timestamp",
+                    "magnitude": 1.0,
+                    "before": -3.0,
+                    "after": -2.0,
+                }
+            ],
+            raw=-3.0,
+            adjusted=-2.0,
+            market="spread",
+        )
+
+
+def test_t3_week1_ledger_round_residual_cap() -> None:
+    src = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "services"
+        / "nfl_kei_week1_reprice.py"
+    ).read_text(encoding="utf-8")
+    assert "abs(residual) > LEDGER_TOL" in src
+    from src.services.nfl_adjustment_ledger import LEDGER_TOL
+
+    assert LEDGER_TOL == pytest.approx(0.01)
 
 
 def test_t3_emit_time_invariant_raises_on_broken_chain() -> None:

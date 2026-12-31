@@ -41,7 +41,19 @@ from 0, with margin converted to spread (`magnitude = −margin`). They are not
 a second start-at-KEI chain.
 
 Timestamps come from input/provenance (`projection_created_at`, pack `as_of`,
-game `start_time`). Never wall clock. Never a fixed constant.
+game `start_time` / kickoff). Never wall clock. Never a fixed constant.
+`snapshot_id` is not a timestamp. A ledger row without an ISO timestamp
+fails the invariant.
+
+When the model is missing, `ledger_status=model_unavailable` — the chain is
+not started from KEI / `old_spread`.
+
+`fair_ledger_ok` is consumed per row (tasks write + fair-lines route). A
+broken invariant flags `ledger_status=ledger_invariant_failed`, omits that
+game's ledger display, and does **not** abort the slate.
+
+Week-1 `ledger_round` residual is capped at `|r| ≤ 0.01`; larger fails the
+invariant. Missing `before`/`after` is a failure (never skipped).
 
 `considered_not_applied` factors do **not** receive ledger fields.
 
@@ -61,7 +73,7 @@ NFL **manual** fair-override ledger: no path.
 ## Customer-visible behavior (Fair Lines / tags)
 
 - Fair Lines **Model** spread / total / ML show **—** when the research side was never stamped. Previously those cells identity-filled from KEI.
-- Decision-engine tags use **KEI only** for edge. Side-disagreement vs market uses the **true model or null** (no KEI fallback). When model is missing, that disagreement gate is silent.
+- Decision-engine tags use **KEI only** for edge. Side-disagreement vs market uses the **true model**. When the model spread (or total) is missing and a market line exists: `publish_tag_*=PASS`, `stake_eligible=False`, reason `model_side_unconfirmed`. Action-label alignment does **not** restore PLAY or LEAN.
 - Line-curve NFL adapter is **closed** when model spread/total are missing (no fallback onto `spreadHome` / handicap / `totalMean`).
 - Deprecated top-level `spread_home` / `fair_home_ml` still serialize the KEI line.
 

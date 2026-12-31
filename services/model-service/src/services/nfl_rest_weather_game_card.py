@@ -554,9 +554,20 @@ def apply_rest_weather_game_card(
     _weather_modifiers(parsed, out)
     out.spread_delta = round(out.spread_delta, 4)
     out.total_delta = round(out.total_delta, 4)
-    from src.services.nfl_adjustment_ledger import stamp_running_logs
+    from src.services.nfl_adjustment_ledger import (
+        provenance_timestamp,
+        stamp_running_logs,
+    )
 
-    stamp_running_logs(out.applied, raw=0.0, timestamp=as_of)
+    raw_map = card_raw if isinstance(card_raw, Mapping) else {}
+    ts = provenance_timestamp(
+        as_of,
+        raw_map.get("as_of"),
+        raw_map.get("kickoff_utc"),
+        raw_map.get("kickoff"),
+        raw_map.get("start_time"),
+    )
+    stamp_running_logs(out.applied, raw=0.0, timestamp=ts)
     return out
 
 

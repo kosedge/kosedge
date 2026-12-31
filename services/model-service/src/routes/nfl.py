@@ -56,8 +56,10 @@ from src.services.nfl_handicapping_framework import (
     get_nfl_handicapping_config,
 )
 from src.services.nfl_totals_calibration import fetch_nfl_totals_calibration
+from src.services.nfl_adjustment_ledger import consume_fair_ledger_fail_closed
 from src.services.nfl_model_handicap import (
     annotate_projection_model_handicap,
+    fair_lines_deprecated_kei_aliases,
     fair_lines_model_handicap_fields,
     resolve_model_and_handicap,
 )
@@ -66,9 +68,9 @@ from src.services.nfl_kei_week1_reprice import (
 )
 from src.services.nfl_moneyline_publish_policy import publish_moneyline_tag as nfl_publish_moneyline_tag
 from src.services.nfl_side_total_publish_policy import (
+    apply_action_label_alignment,
     is_market_side_disagreement,
     publish_tag as nfl_publish_tag,
-    publish_tag_from_action_label as nfl_publish_tag_from_action,
 )
 from src.services.nfl_decision_engine import (
     assess_confidence as nfl_assess_confidence,
@@ -4253,6 +4255,8 @@ def _nfl_fair_lines_impl(
             abs_edge=abs(total_edge) if total_edge is not None else None,
             product_gate_status=_gate,
             season_type=_season_type,
+            model_total=_to_float(model_markets.get("total_mean")),
+            market_total=float(compare_total) if compare_total is not None else None,
         )
         # ML PLAY only when spread PLAY + vig-aware EV ≥ 2%.
         lean_home_ml = spread_edge is not None and float(spread_edge) < 0
@@ -4345,31 +4349,35 @@ def _nfl_fair_lines_impl(
             model_fair_total=model_total,
             kei_fair_total=total_mean,
         )
+        _proj_blob = mapped.get("projection")
+        if isinstance(_proj_blob, str):
+            try:
+                _proj_blob = json.loads(_proj_blob)
+            except Exception:
+                _proj_blob = {}
+        if not isinstance(_proj_blob, dict):
+            _proj_blob = {}
+        _ledger_wire = consume_fair_ledger_fail_closed(
+            _proj_blob,
+            kei_reprice=kei_reprice_log,
+        )
         # One SoT (Ryan lock 2026-09-03): publish tags follow subscriber action labels
         # after dead-tier remap. No publish=PASS while badge says PLAY.
         # Preserve preseason info-desk PASS (season PLAY never ships on PRE).
+        # model_side_unconfirmed must not restore PLAY or LEAN.
         _action_spread = _decision.get("action_label_spread")
         _action_total = _decision.get("action_label_total")
-        _aligned_spread = nfl_publish_tag_from_action(_action_spread)
-        _aligned_total = nfl_publish_tag_from_action(_action_total)
-        if spread_pub.get("reason") != "preseason_info_desk" and _aligned_spread != spread_pub.get(
-            "tag"
-        ):
-            spread_pub = {
-                **spread_pub,
-                "tag": _aligned_spread,
-                "stake_eligible": _aligned_spread == "PLAY" and _gate != "RED",
-                "reason": "aligned_with_action_label_sot",
-            }
-        if total_pub.get("reason") != "preseason_info_desk" and _aligned_total != total_pub.get(
-            "tag"
-        ):
-            total_pub = {
-                **total_pub,
-                "tag": _aligned_total,
-                "stake_eligible": False,  # totals PLAY sat
-                "reason": "aligned_with_action_label_sot",
-            }
+        spread_pub = apply_action_label_alignment(
+            spread_pub,
+            action_label=_action_spread,
+            product_gate_status=_gate,
+        )
+        total_pub = apply_action_label_alignment(
+            total_pub,
+            action_label=_action_total,
+            product_gate_status=_gate,
+            totals_play_sat=True,
+        )
         # Recompute ML after spread publish may have aligned.
         ml_pub = nfl_publish_moneyline_tag(
             spread_tag=str(spread_pub.get("tag") or "PASS"),
@@ -4397,12 +4405,14 @@ def _nfl_fair_lines_impl(
                 "neutral_site": bool(_international),
                 "international": bool(_international),
                 # Top-level published = DEPRECATED aliases of kei_fair_* (KEI handicap).
-                "home_win_prob": round(home_win_prob, 4) if home_win_prob is not None else None,
-                "away_win_prob": round(away_win_prob, 4) if away_win_prob is not None else None,
-                "spread_home": round(spread_home, 2) if spread_home is not None else None,
-                "total_mean": round(total_mean, 2) if total_mean is not None else None,
-                "fair_home_ml": _to_int(mapped.get("fair_home_ml")),
-                "fair_away_ml": _to_int(mapped.get("fair_away_ml")),
+                **fair_lines_deprecated_kei_aliases(
+                    spread_home=spread_home,
+                    total_mean=total_mean,
+                    home_win_prob=home_win_prob,
+                    away_win_prob=away_win_prob,
+                    fair_home_ml=_to_int(mapped.get("fair_home_ml")),
+                    fair_away_ml=_to_int(mapped.get("fair_away_ml")),
+                ),
                 "handicap_spread_home": round(spread_home, 2) if spread_home is not None else None,
                 "handicap_total_mean": round(total_mean, 2) if total_mean is not None else None,
                 "handicap_home_win_prob": (
@@ -4443,6 +4453,9 @@ def _nfl_fair_lines_impl(
                 ),
                 "model_equals_kei": bool(mh.get("model_equals_kei")),
                 "kei_reprice": kei_reprice_log,
+                "fair_ledger_ok": _ledger_wire.get("fair_ledger_ok"),
+                "ledger_status": _ledger_wire.get("ledger_status"),
+                "fair_ledger": _ledger_wire.get("fair_ledger"),
                 "model_version": str(mapped.get("model_version") or effective_model_version),
                 "simulation_count": _to_int(mapped.get("simulation_count")),
                 "projection_created_at": mapped.get("projection_created_at"),
