@@ -26,3 +26,6 @@ than Riley Nash) means the article is not shown.
 
 Do not add fixture attestations here. Fixture JSON lives under tests and is
 rejected when `NODE_ENV` is not `test`.
+
+Deployed Insights routes include this directory via Next
+`outputFileTracingIncludes` (`../../content/insights/clearances/**/*`).
