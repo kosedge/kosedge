@@ -1,16 +1,16 @@
 # Paid launch incident and rollback runbook
 
 **Date:** 2026-12-31  
-**Status:** DRAFT — documentation only. **No production action taken.** Do not merge as a deploy. Do not page, refund, email customers, or promote a Vercel deployment from this PR.  
+**Status:** DRAFT — documentation only. SLOs are **CoS-approved targets, owner may revise**. **No production action taken.** Do not merge as a deploy. Do not page, refund, email customers, or promote a Vercel deployment from this PR.  
 **Base:** `deploy-vercel` @ `b0dcedfd`  
 **Vercel project:** `kosedge` (www.kosedge.com). Ignore leftover project `kosedge-vercel-push`.  
 **Railway:** deliberately **offline**. Do **not** `railway up`, restart api/worker/beat, or treat model-service `/health` as in-scope.  
 **Boards:** `NFL_EDGE_BOARD_PUBLIC_ENABLED` / `CFB_EDGE_BOARD_PUBLIC_ENABLED` stay **false**. Coming Soon **ON**. NFL **NO-GO**.
 
-SLOs (proposed): [`docs/ops/PAID_LAUNCH_SLO_20261231.md`](../ops/PAID_LAUNCH_SLO_20261231.md).  
+SLOs (**CoS-approved targets, owner may revise**): [`docs/ops/PAID_LAUNCH_SLO_20261231.md`](../ops/PAID_LAUNCH_SLO_20261231.md).  
 Vercel rollback SoT in-repo: [`docs/DEPLOYMENT.md`](../DEPLOYMENT.md) § Rollback Procedure → Vercel (**Promote to Production**).
 
-Customer templates in § RB-07 are **not sent**. Owner approves copy before any send from `support@kosedge.com`.
+Customer templates in § RB-07 are **not sent**. CoS-approved comms: **A** commander-approved send only from `support@kosedge.com`. Do not post to Slack or any other channel from this packet.
 
 ---
 
@@ -33,7 +33,7 @@ Customer templates in § RB-07 are **not sent**. Owner approves copy before any 
 | Customer comms     | Ryan / `support@kosedge.com` | Templates in RB-07; **do not send** here  |
 | CoS                | process                      | No production buttons                     |
 
-### Severity (PROPOSED — OWNER)
+### Severity — CoS-APPROVED (A) SEV1–4, owner may revise
 
 | Sev  | Meaning                                  | Example                          |
 | ---- | ---------------------------------------- | -------------------------------- |
@@ -42,7 +42,7 @@ Customer templates in § RB-07 are **not sent**. Owner approves copy before any 
 | SEV3 | Billing correctness, no outage           | Double charge, missed refund     |
 | SEV4 | Cosmetic / single user                   | One failed login                 |
 
-**OWNER — severity model:** **A.** this table (recommended) **B.** SEV1/SEV2 only **C.** defer until checkout live.
+Owner may revise to B SEV1/SEV2 only or C defer until checkout live.
 
 ---
 
@@ -75,7 +75,7 @@ Equivalent current Vercel Instant Rollback (no rebuild; routing-layer): Dashboar
 
 ### Trigger
 
-Stripe Dashboard shows failed / pending deliveries, or Vercel 5xx on `POST /api/webhooks/stripe`, or pino `billing.webhook.failed` (when that event exists). Customers paid but Pro not granted within the webhook persist SLO (proposed p95 30 s).
+Stripe Dashboard shows failed / pending deliveries, or Vercel 5xx on `POST /api/webhooks/stripe`, or pino `billing.webhook.failed` (when that event exists). Customers paid but Pro not granted within the webhook persist SLO (CoS-approved p95 30 s; dormant until billing is live).
 
 ### Detection
 
@@ -206,7 +206,7 @@ Users cannot sign in or register. `/auth/signin` 5xx, `/api/auth/*` 5xx, JSON `A
 - `GET https://www.kosedge.com/auth/signin` — HTML 200 expected.
 - Vercel logs: `/api/auth/*`, pino `apiError`, query name `pino-auth-session-error`.
 - Sentry issues with `AuthError` or Auth.js stack.
-- Rate limit: auth write **10/min/IP**, auth read **60/min** (`apps/web/lib/security/rate-limit.ts`). Many 429s from one IP ≠ outage; many IPs 429 → RB-04 still, possible attack.
+- Rate limit: auth write **10/min/IP**, auth read **60/min** (`apps/web/lib/security/rate-limit.ts`). CoS 429 policy **A**: many 429s from one IP ≠ SLO burn and ≠ outage; many IPs 429 → RB-04 still, possible attack.
 - Prisma errors in authorize() → RB-05.
 
 ### Owner
@@ -362,11 +362,7 @@ Subject: Kos Edge — issue resolved
 
 The issue starting at [UTC] is resolved as of [UTC]. Please refresh. If you paid during the window and Pro is still off, reply with the email on the receipt.
 
-**OWNER — comms**
-
-- **A.** Commander-approved send only (recommended)
-- **B.** Also post a one-line banner on `/` (needs a separate UI PR; not this one)
-- **C.** No customer email until checkout is live
+**CoS-APPROVED (A) comms:** commander-approved send only. Do **not** send from this PR. Do **not** post to Slack or any other channel. Owner may revise to B (one-line banner on `/`, separate UI PR) or C (no customer email until checkout is live).
 
 ---
 
