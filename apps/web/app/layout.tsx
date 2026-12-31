@@ -2,7 +2,6 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { Bebas_Neue, Inter } from "next/font/google";
-import { Providers } from "./providers";
 import { ErrorBoundary } from "@/components/error/ErrorBoundary";
 import { DeploymentRecovery } from "@/components/DeploymentRecovery";
 import SkipToContent from "@/components/layout/SkipToContent";
@@ -80,6 +79,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Server-only marketing shell: public pages skip the client session fetch.
+  // /pro and /auth wrap children with the auth session client.
   return (
     <html
       lang="en"
@@ -113,9 +114,7 @@ export default function RootLayout({
           </div>
         </noscript>
         <DeploymentRecovery />
-        <ErrorBoundary>
-          <Providers>{children}</Providers>
-        </ErrorBoundary>
+        <ErrorBoundary>{children}</ErrorBoundary>
       </body>
       <GoogleAnalytics gaId={GA4_MEASUREMENT_ID} />
     </html>

@@ -4,6 +4,10 @@ import {
   getDoctrineArticles,
   getSportsWithInsights,
 } from "@/lib/insights/content";
+import {
+  PUBLIC_PRO_PATH_PREFIXES,
+  isPublicProPath,
+} from "@/lib/pro-public-paths";
 import { SPORTS } from "@/lib/sports";
 
 export const SITE_ORIGIN = "https://www.kosedge.com";
@@ -15,9 +19,16 @@ export const DEFAULT_DESCRIPTION =
 export const DEFAULT_OG_IMAGE = "/brand/kosedge-logo.png";
 
 /** Paths crawlers must not index. Trailing slash matches that prefix and children. */
-export const ROBOTS_DISALLOW = ["/pro/", "/api/", "/auth/", "/dev/"] as const;
+export const ROBOTS_DISALLOW = [
+  "/pro/",
+  "/api/",
+  "/auth/",
+  "/dev/",
+  "/wall-chart/",
+] as const;
 
-export const ROBOTS_ALLOW = ["/"] as const;
+/** Public paths plus Pro docs that render without auth (longest-match beats /pro/). */
+export const ROBOTS_ALLOW = ["/", ...PUBLIC_PRO_PATH_PREFIXES] as const;
 
 /** Public marketing, legal, insights hubs, and live public boards. */
 export const STATIC_PUBLIC_PATHS = [
@@ -144,6 +155,7 @@ export function organizationJsonLd(): Record<string, unknown> {
 
 export function isDisallowedForIndex(pathname: string): boolean {
   const path = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  if (isPublicProPath(path)) return false;
   return ROBOTS_DISALLOW.some(
     (prefix) => path === prefix.slice(0, -1) || path.startsWith(prefix),
   );
@@ -203,11 +215,13 @@ export function buildPublicSitemap(): PublicSitemapEntry[] {
     });
   }
 
-  entries.push({
-    path: "/wall-chart/nfl-2026",
-    changeFrequency: "yearly",
-    priority: 0.3,
-  });
+  for (const path of PUBLIC_PRO_PATH_PREFIXES) {
+    entries.push({
+      path,
+      changeFrequency: "weekly",
+      priority: 0.45,
+    });
+  }
 
   const seen = new Set<string>();
   return entries.filter((entry) => {

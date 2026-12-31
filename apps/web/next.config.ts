@@ -265,8 +265,10 @@ const nextConfig: NextConfig = {
         source: "/pro",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+      // No blanket X-Robots-Tag on /pro/:path* — public launch-notes and
+      // model-transparency must stay indexable. Other Pro HTML uses layout noindex.
       {
-        source: "/pro/:path*",
+        source: "/wall-chart/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
       {

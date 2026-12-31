@@ -68,19 +68,19 @@ Accessibility 95 was **color-contrast** on gold CTAs + **label-content-name-mism
 
 ### SEO
 
-- `app/robots.ts` — `Allow: /`; `Disallow: /pro/`, `/api/`, `/auth/`, `/dev/`; sitemap + host `https://www.kosedge.com`.
-- `app/sitemap.ts` — 50 public URLs (home, marketing, legal, pricing, insights + doctrine/notes/sports, edge-board and odds per sport, CFB/NFL record, wall chart). **Zero `/pro`, `/api`, `/auth`, `/dev`.**
+- `app/robots.ts` — `Allow: /`, `/pro/nfl/launch-notes`, `/pro/model-transparency`; `Disallow: /pro/`, `/api/`, `/auth/`, `/dev/`, `/wall-chart/`; sitemap + host `https://www.kosedge.com`.
+- `app/sitemap.ts` — public URLs (home, marketing, legal, pricing, insights + doctrine/notes/sports, edge-board and odds per sport, CFB/NFL record, public Pro docs). **No gated `/pro`, `/api`, `/auth`, `/dev`, `/wall-chart`.**
 - `app/manifest.ts` — name, theme `#070a0f`, icons.
 - Root metadata: OG + Twitter (`summary`), apple-touch-icon, theme-color, robots index/follow. Per-route `publicPageMetadata()` adds canonical + OG on public pages.
-- `/pro`, `/auth`, `/dev` layouts export `noindex, nofollow`. `next.config` sends **`X-Robots-Tag: noindex, nofollow`** on those prefixes (and `/api`).
+- `/pro` layout exports `noindex` except allowlisted public docs; `/auth` and `/dev` stay `noindex`. `next.config` sends **`X-Robots-Tag: noindex, nofollow`** on `/pro` (exact), `/api`, `/auth`, `/dev`, `/wall-chart` — **not** blanket `/pro/:path*` so the two public Pro docs can index.
 - 404 is `noindex, nofollow, nocache`.
 - Organization + WebSite JSON-LD on every page via root layout.
 
 Live local checks:
 
 ```
-GET /robots.txt  200  Allow: / ; Disallow /pro/ /api/ /auth/ /dev/
-GET /sitemap.xml 200  50 urls, none under /pro /api /auth
+GET /robots.txt  200  Allow: / + two public Pro docs; Disallow /pro/ /api/ /auth/ /dev/ /wall-chart/
+GET /sitemap.xml 200  public urls + launch-notes + model-transparency; no wall-chart / gated /pro /api /auth
 GET /            title + canonical + og:* + twitter:* + ld+json + skip link
 GET /edge-board/cfb  title "College Football Edge Board — Coming soon"
 GET /this-page-does-not-exist  404 + noindex
@@ -126,7 +126,7 @@ Chrome headless, Lighthouse 12.6. Desktop preset unless noted. **Auth session 50
 | About desktop          | 0.3s | 0.6s | 0ms   | 0     | 0.3s |
 | Home mobile            | 1.1s | 3.0s | 150ms | 0.127 | 1.1s |
 
-Mobile LCP is the hero body copy (render delay under 4G throttle + SessionProvider hydrate). Mobile CLS is consistent with `display: swap` on Inter/Bebas — not an unsized image.
+Mobile LCP was the hero body copy (render delay under 4G throttle). SessionProvider no longer wraps public pages after the CoS layout split. Mobile CLS is consistent with `display: swap` on Inter/Bebas — not an unsized image.
 
 These are **lab** numbers on localhost, not CrUX. Production www will differ (TTFB, CDN, GA4).
 
@@ -153,16 +153,18 @@ typecheck: @kosedge/web  →  pass
 next build: pass (robots.txt + sitemap.xml emitted)
 ```
 
-## Owner decisions (exact choices)
+## Owner decisions (implemented 2026-12-31)
 
-1. **Open Graph image:** keep using `/brand/kosedge-logo.png` (current) **or** commission a 1200×630 `og-default.png` and point `DEFAULT_OG_IMAGE` at it. Logo cards are square-ish; large-card social previews will crop.
-2. **Twitter card type:** stay `summary` until a 1200×630 asset exists **or** switch to `summary_large_image` now and accept crop.
-3. **`twitter:site` handle:** omit (current) **or** set `@…` if Kos Edge has a public X account to attach.
-4. **Compare Odds default:** `/odds` still redirects to `/odds/nfl` while NFL house numbers are Coming Soon. Keep that redirect **or** retarget to `/odds/ncaam` (or another live sport).
-5. **NFL wall chart `/wall-chart/nfl-2026`:** indexed in the sitemap (printable marketing) **or** `noindex` until NFL numbers CLEAR.
-6. **`/pro` noindex is total:** includes currently “public” Pro docs (`/pro/nfl/launch-notes`, `/pro/model-transparency`). Keep blanket noindex (this PR, per spec) **or** allowlist those two paths in robots + sitemap.
-7. **SessionProvider on public marketing:** homepage still client-fetches `/api/auth/session`. Keep for Pro CTA state **or** split a server-only marketing layout to drop that request (helps mobile TBT/LCP and the local Best Practices 500).
-8. **Display font CLS:** keep Bebas Neue `display: swap` (current, brand) **or** `display: optional` to cut mobile CLS at the cost of the hero sometimes rendering Inter.
+Chief of Staff locked these; this draft PR applies them.
+
+1. **Open Graph image:** keep `/brand/kosedge-logo.png`.
+2. **Twitter card type:** keep `summary`.
+3. **`twitter:site`:** omit.
+4. **Compare Odds default:** `/odds` still redirects to `/odds/nfl`.
+5. **NFL wall chart `/wall-chart/nfl-2026`:** `noindex` until NFL is cleared (robots Disallow `/wall-chart/`, omitted from sitemap, page `index: false`, `X-Robots-Tag`).
+6. **Public Pro docs:** there is no `/pro/launch-notes` page. `/pro/nfl/launch-notes` and `/pro/model-transparency` already render without auth (`isPublicProPath`). Allowlisted in robots + sitemap + page metadata. Gated `/pro` stays noindex.
+7. **SessionProvider:** root layout is server-only. `/pro` and `/auth` wrap with `Providers`. Public pages skip `/api/auth/session`. Pro gate behavior is unchanged (`pro-layout-access` tests).
+8. **Display font:** keep Bebas Neue `display: swap`.
 
 ## Non-goals / leftover
 

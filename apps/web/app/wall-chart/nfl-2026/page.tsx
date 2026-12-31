@@ -6,6 +6,7 @@ export const metadata = publicPageMetadata({
   title: `${NFL_WALL_CHART_SEASON} NFL Wall Chart`,
   description: `Printable Kosedge ${NFL_WALL_CHART_SEASON} NFL wall chart for 24×18 laminated paper with wet-erase tracking.`,
   path: "/wall-chart/nfl-2026",
+  index: false,
 });
 
 export default function NflWallChart2026Page() {
