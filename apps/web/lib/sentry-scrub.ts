@@ -14,6 +14,24 @@ const PRISMA_EXCEPTION_TYPES = new Set([
   "PrismaEngineLog",
 ]);
 
+const CONNECTION_CODES = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "ETIMEDOUT",
+  "ECONNRESET",
+  "EPIPE",
+  "EAI_AGAIN",
+  "EHOSTUNREACH",
+  "EHOSTDOWN",
+  "ENETUNREACH",
+  "ENETDOWN",
+  "ECONNABORTED",
+  "EADDRNOTAVAIL",
+  "EAI_FAIL",
+  "EAI_NODATA",
+  "EAI_NONAME",
+]);
+
 const DROP_HEADER_NAMES = new Set([
   "authorization",
   "cookie",
@@ -33,13 +51,25 @@ const CONTEXT_ALLOWLIST = new Set([
   "cloud_resource",
 ]);
 
+/** Request bodies drop by default. No PII / payload keys. */
+const BODY_ALLOWLIST = new Set<string>();
+
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 
 const TOKEN_LIKE_SEGMENT =
   /^(?:tok_|sk_|pk_|rk_|whsec_|eyJ)[A-Za-z0-9._-]{8,}$|^[A-Fa-f0-9]{32,}$|^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
+const JWT_IN_TEXT_RE =
+  /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9._-]+\.[A-Za-z0-9_-]+\b/g;
+const PREFIX_TOKEN_IN_TEXT_RE =
+  /\b(?:tok_|sk_|pk_|rk_|whsec_)[A-Za-z0-9._-]{8,}\b/g;
+const BEARER_IN_TEXT_RE = /\bBearer\s+\S+/gi;
+const HEX_TOKEN_IN_TEXT_RE = /\b[A-Fa-f0-9]{32,}\b/g;
+
 const SENSITIVE_FRAGMENT =
   /token|secret|email|password|pass|auth|session|key|apikey/i;
+
+const METHOD_ROUTE_RE = /^([A-Z]{3,10})\s+(\/\S*)$/;
 
 export type SentryRequestLike = {
   cookies?: unknown;
@@ -80,6 +110,10 @@ export function isSensitiveQueryKey(key: string): boolean {
   return false;
 }
 
+function isSensitiveQueryValue(value: string): boolean {
+  return EMAIL_RE.test(value) || TOKEN_LIKE_SEGMENT.test(value);
+}
+
 function dropSensitiveSearch(search: string): string {
   const trimmed = search.startsWith("?") ? search.slice(1) : search;
   if (!trimmed) return "";
@@ -88,7 +122,7 @@ function dropSensitiveSearch(search: string): string {
     const kept = new URLSearchParams();
     params.forEach((value, key) => {
       if (isSensitiveQueryKey(key)) return;
-      if (EMAIL_RE.test(value) || TOKEN_LIKE_SEGMENT.test(value)) return;
+      if (isSensitiveQueryValue(value)) return;
       kept.append(key, value);
     });
     const next = kept.toString();
@@ -99,11 +133,19 @@ function dropSensitiveSearch(search: string): string {
   }
 }
 
+function decodePathSegment(seg: string): string {
+  try {
+    return decodeURIComponent(seg);
+  } catch {
+    throw new Error("malformed_percent_escape");
+  }
+}
+
 function scrubPathname(pathname: string): string {
   return pathname
     .split("/")
     .map((seg) =>
-      TOKEN_LIKE_SEGMENT.test(decodeURIComponent(seg)) ? "[redacted]" : seg,
+      TOKEN_LIKE_SEGMENT.test(decodePathSegment(seg)) ? "[redacted]" : seg,
     )
     .join("/");
 }
@@ -120,16 +162,18 @@ function scrubFragment(hash: string): string {
   return hash.startsWith("#") ? hash : `#${hash}`;
 }
 
-export function scrubUrl(url: string): string {
+function scrubUrlUnchecked(url: string): string {
   try {
     const parsed = new URL(url);
     parsed.search = dropSensitiveSearch(parsed.search).replace(/^\?/, "");
     parsed.pathname = scrubPathname(parsed.pathname);
     parsed.hash = scrubFragment(parsed.hash).replace(/^#/, "");
     return parsed.toString();
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.message === "malformed_percent_escape") {
+      throw err;
+    }
     const hashIdx = url.indexOf("#");
-    const q = url.indexOf("?");
     let base = url;
     let search = "";
     let hash = "";
@@ -138,10 +182,9 @@ export function scrubUrl(url: string): string {
       base = url.slice(0, hashIdx);
     }
     const qRel = base.indexOf("?");
-    if (qRel !== -1 || q !== -1) {
-      const cut = qRel !== -1 ? qRel : q;
-      search = dropSensitiveSearch(base.slice(cut));
-      base = base.slice(0, cut);
+    if (qRel !== -1) {
+      search = dropSensitiveSearch(base.slice(qRel));
+      base = base.slice(0, qRel);
     }
     const pathCut = base.indexOf("://");
     if (pathCut !== -1) {
@@ -149,8 +192,51 @@ export function scrubUrl(url: string): string {
       if (afterHost !== -1) {
         base = base.slice(0, afterHost) + scrubPathname(base.slice(afterHost));
       }
+    } else if (base.startsWith("/")) {
+      base = scrubPathname(base);
     }
     return `${base}${search}${scrubFragment(hash)}`;
+  }
+}
+
+/**
+ * Scrub query/path/fragment. Malformed percent-escapes fail closed: whole URL
+ * becomes `[redacted]` so beforeSend can keep the event.
+ */
+export function scrubUrl(url: string): string {
+  try {
+    return scrubUrlUnchecked(url);
+  } catch {
+    return "[redacted]";
+  }
+}
+
+function scrubHttpRoute(route: string): string {
+  const path = route.startsWith("/") ? route : `/${route}`;
+  const scrubbed = scrubUrl(`https://invalid.invalid${path}`);
+  if (scrubbed === "[redacted]") return "[redacted]";
+  try {
+    const parsed = new URL(scrubbed);
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return "[redacted]";
+  }
+}
+
+/** Transaction names are often `GET /path`, not absolute URLs. */
+export function scrubTransactionName(name: string): string {
+  try {
+    const methodRoute = name.match(METHOD_ROUTE_RE);
+    if (methodRoute) {
+      const scrubbed = scrubHttpRoute(methodRoute[2]);
+      return scrubbed === "[redacted]"
+        ? "[redacted]"
+        : `${methodRoute[1]} ${scrubbed}`;
+    }
+    if (name.startsWith("/")) return scrubHttpRoute(name);
+    return scrubUrl(name);
+  } catch {
+    return "[redacted]";
   }
 }
 
@@ -183,12 +269,18 @@ function scrubQueryString(
     return next.startsWith("?") ? next.slice(1) : next;
   }
   if (Array.isArray(query)) {
-    return query.filter(([key]) => !isSensitiveQueryKey(key));
+    return query.filter(([key, value]) => {
+      if (isSensitiveQueryKey(key)) return false;
+      if (typeof value === "string" && isSensitiveQueryValue(value)) {
+        return false;
+      }
+      return true;
+    });
   }
   const next: Record<string, string> = {};
   for (const [key, value] of Object.entries(query)) {
     if (isSensitiveQueryKey(key)) continue;
-    if (EMAIL_RE.test(value) || TOKEN_LIKE_SEGMENT.test(value)) continue;
+    if (isSensitiveQueryValue(value)) continue;
     next[key] = value;
   }
   return next;
@@ -204,15 +296,32 @@ function isPrismaException(ex: SentryExceptionLike): boolean {
   return false;
 }
 
+function connectionCodeFromValue(value: string): string | undefined {
+  for (const code of CONNECTION_CODES) {
+    if (value.includes(code)) return code;
+  }
+  const errno = value.match(/\b(E[A-Z0-9_]+)\b/);
+  if (!errno) return undefined;
+  if (/:\d+|address|EAI_/.test(value)) return errno[1];
+  return undefined;
+}
+
 function scrubException(ex: SentryExceptionLike): SentryExceptionLike {
-  if (!isPrismaException(ex)) return ex;
-  return {
-    ...ex,
-    value:
-      ex.type && PRISMA_EXCEPTION_TYPES.has(ex.type)
-        ? ex.type
-        : "PrismaOrDbError",
-  };
+  if (isPrismaException(ex)) {
+    return {
+      ...ex,
+      value:
+        ex.type && PRISMA_EXCEPTION_TYPES.has(ex.type)
+          ? ex.type
+          : "PrismaOrDbError",
+    };
+  }
+  const value = ex.value ?? "";
+  const conn = connectionCodeFromValue(value);
+  if (conn) {
+    return { ...ex, value: conn };
+  }
+  return ex;
 }
 
 const BODY_MAX_DEPTH = 4;
@@ -244,6 +353,25 @@ function scrubUnknown(value: unknown, depth: number): unknown {
   return value;
 }
 
+function scrubAllowlistedObject(
+  value: unknown,
+  allowlist: Set<string>,
+): Record<string, unknown> | undefined {
+  if (value == null || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (!allowlist.has(k)) continue;
+    out[k] = scrubUnknown(v, 0);
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function scrubRequestBody(data: unknown): unknown {
+  return scrubAllowlistedObject(data, BODY_ALLOWLIST);
+}
+
 function scrubRequest(request: SentryRequestLike): SentryRequestLike {
   const next: SentryRequestLike = { ...request };
   delete next.cookies;
@@ -252,7 +380,11 @@ function scrubRequest(request: SentryRequestLike): SentryRequestLike {
     next.query_string = scrubQueryString(next.query_string);
   }
   if (typeof next.url === "string") next.url = scrubUrl(next.url);
-  if (next.data !== undefined) next.data = scrubUnknown(next.data, 0);
+  if (next.data !== undefined) {
+    const body = scrubRequestBody(next.data);
+    if (body === undefined) delete next.data;
+    else next.data = body;
+  }
   return next;
 }
 
@@ -260,29 +392,19 @@ function scrubExtras(
   extra: Record<string, unknown> | undefined,
 ): Record<string, unknown> | undefined {
   if (!extra) return extra;
-  const next: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(extra)) {
-    if (!EXTRA_ALLOWLIST.has(key)) continue;
-    next[key] = scrubUnknown(value, 0);
-  }
-  return next;
+  return scrubAllowlistedObject(extra, EXTRA_ALLOWLIST) ?? {};
 }
 
 function scrubContexts(
   contexts: Record<string, unknown> | undefined,
 ): Record<string, unknown> | undefined {
   if (!contexts) return contexts;
-  const next: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(contexts)) {
-    if (!CONTEXT_ALLOWLIST.has(key)) continue;
-    next[key] = scrubUnknown(value, 0);
-  }
-  return next;
+  return scrubAllowlistedObject(contexts, CONTEXT_ALLOWLIST) ?? {};
 }
 
 /**
- * Drop cookies, auth headers, sensitive query/path/fragment/body, extras and
- * contexts not on the allowlist. Replace Prisma exception messages.
+ * Drop cookies, auth headers, sensitive query/path/fragment, non-allowlisted
+ * bodies/extras/contexts. Replace Prisma and connection exception messages.
  */
 export function sentryBeforeSend<T extends SentryEventLike>(event: T): T {
   const next: T = { ...event };
@@ -305,7 +427,7 @@ export function sentryBeforeSend<T extends SentryEventLike>(event: T): T {
   if (next.extra) next.extra = scrubExtras(next.extra);
   if (next.contexts) next.contexts = scrubContexts(next.contexts);
   if (typeof next.transaction === "string") {
-    next.transaction = scrubUrl(next.transaction);
+    next.transaction = scrubTransactionName(next.transaction);
   }
   return next;
 }
@@ -344,11 +466,24 @@ export function sentryBeforeBreadcrumb<T extends SentryBreadcrumbLike>(
       next.data.query_string = qs.startsWith("?") ? qs.slice(1) : qs;
     }
     if ("body" in next.data) {
-      next.data.body = scrubUnknown(next.data.body, 0);
+      const body = scrubRequestBody(next.data.body);
+      if (body === undefined) delete next.data.body;
+      else next.data.body = body;
     }
     if ("data" in next.data) {
-      next.data.data = scrubUnknown(next.data.data, 0);
+      const nested = scrubRequestBody(next.data.data);
+      if (nested === undefined) delete next.data.data;
+      else next.data.data = nested;
     }
   }
   return next;
+}
+
+/** Unlabeled JWT / bearer / prefix tokens in free-form log lines. */
+export function redactTokenLikeInText(value: string): string {
+  return value
+    .replace(JWT_IN_TEXT_RE, "[redacted]")
+    .replace(PREFIX_TOKEN_IN_TEXT_RE, "[redacted]")
+    .replace(BEARER_IN_TEXT_RE, "Bearer [redacted]")
+    .replace(HEX_TOKEN_IN_TEXT_RE, "[redacted]");
 }

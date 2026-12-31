@@ -90,11 +90,7 @@ describe("sentryBeforeSend", () => {
     expect(String(event.request?.url)).not.toContain(jwt);
     expect(String(event.request?.url)).not.toContain("access_token");
     expect(String(event.request?.query_string)).toBe("ok=1");
-    expect(event.request?.data).toEqual({
-      email: "[redacted]",
-      password: "[redacted]",
-      nested: { token: "[redacted]", note: "ok" },
-    });
+    expect(event.request).not.toHaveProperty("data");
     expect(event.extra).toEqual({ surface: "api" });
     expect(event.contexts).toEqual({ os: { name: "linux" } });
     assertNoLeak(JSON.stringify(event));
@@ -114,7 +110,7 @@ describe("sentryBeforeSendTransaction", () => {
     expect(String(txn.transaction)).not.toContain(TOKEN);
     expect(String(txn.transaction)).not.toContain(EMAIL);
     expect(String(txn.request?.url)).toContain("[redacted]");
-    expect(txn.request?.data).toEqual({ password: "[redacted]" });
+    expect(txn.request).not.toHaveProperty("data");
     expect(txn.extra).toEqual({ surface: "web" });
     assertNoLeak(JSON.stringify(txn));
   });
@@ -141,6 +137,103 @@ describe("sentryBeforeBreadcrumb", () => {
     expect(String(crumb.data?.url)).not.toContain("email=");
     expect(String(crumb.data?.query_string)).toBe("ok=1");
     assertNoLeak(JSON.stringify(crumb));
+  });
+});
+
+describe("P14 residual-3", () => {
+  it("path-scrubs non-URL transaction names such as GET /reset/<jwt>", () => {
+    const jwt =
+      "eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6InBhdEBleGFtcGxlLmNvbSJ9.signature";
+    const event = sentryBeforeSendTransaction({
+      transaction: `GET /reset/${jwt}?token=${TOKEN}`,
+    });
+    expect(event.transaction).toBe("GET /reset/[redacted]");
+    expect(String(event.transaction)).not.toContain(jwt);
+    assertNoLeak(JSON.stringify(event));
+  });
+
+  it("drops sensitive values when query_string is an array of pairs", () => {
+    const event = sentryBeforeSend({
+      request: {
+        query_string: [
+          ["ok", "1"],
+          ["token", TOKEN],
+          ["q", EMAIL],
+          ["ref", TOKEN],
+          ["apikey", API_KEY],
+          ["pass", SECRET],
+        ],
+      },
+    });
+    expect(event.request?.query_string).toEqual([["ok", "1"]]);
+    assertNoLeak(JSON.stringify(event));
+  });
+
+  it("reduces connection-error exception values to the code", () => {
+    const event = sentryBeforeSend({
+      exception: {
+        values: [
+          {
+            type: "Error",
+            value: "connect ECONNRESET 10.1.2.3:5432",
+          },
+          {
+            type: "Error",
+            value: "write EPIPE unix /tmp/postgres.sock",
+          },
+          {
+            type: "Error",
+            value: "getaddrinfo EAI_AGAIN db.internal.example",
+          },
+          {
+            type: "Error",
+            value: "connect EHOSTUNREACH 192.0.2.1:443",
+          },
+        ],
+      },
+    });
+    expect(event.exception?.values?.map((v) => v.value)).toEqual([
+      "ECONNRESET",
+      "EPIPE",
+      "EAI_AGAIN",
+      "EHOSTUNREACH",
+    ]);
+    const dumped = JSON.stringify(event);
+    expect(dumped).not.toContain("10.1.2.3");
+    expect(dumped).not.toContain("db.internal.example");
+    expect(dumped).not.toContain("192.0.2.1");
+    expect(dumped).not.toContain("/tmp/postgres.sock");
+  });
+
+  it("drops request bodies that are not on the allowlist", () => {
+    const event = sentryBeforeSend({
+      request: {
+        data: {
+          email: EMAIL,
+          password: SECRET,
+          nested: { token: TOKEN, note: "ok" },
+        },
+      },
+    });
+    expect(event.request).not.toHaveProperty("data");
+    assertNoLeak(JSON.stringify(event));
+  });
+
+  it("redacts the whole URL and keeps the event on a malformed percent-escape", () => {
+    const bad = `https://www.kosedge.com/reset/%E0%A4%A?token=${TOKEN}`;
+    expect(() =>
+      sentryBeforeSend({
+        request: { url: bad, query_string: "ok=1" },
+        extra: { surface: "api" },
+      }),
+    ).not.toThrow();
+    const event = sentryBeforeSend({
+      request: { url: bad },
+      extra: { surface: "api" },
+    });
+    expect(event.request?.url).toBe("[redacted]");
+    expect(event.extra).toEqual({ surface: "api" });
+    assertNoLeak(JSON.stringify(event));
   });
 });
 
