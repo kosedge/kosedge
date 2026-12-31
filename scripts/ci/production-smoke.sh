@@ -55,7 +55,29 @@ for i in $(seq 1 "$ATTEMPTS"); do
   check "cfb conferences" "${WEB_BASE}/pro/cfb/conferences" "conference previews"
   check "edge-board cfb" "${WEB_BASE}/edge-board/cfb" "Edge Board"
   check "railway health" "${MODEL_BASE}/health" "ok"
-  check "cfb engine status" "${MODEL_BASE}/cfb/season-engine/status?season=2026&as_of_week=1&demo=true" "engine_version"
+  # C10: /health is the public allowlist. Engine status is default-deny.
+  engine_url="${MODEL_BASE}/cfb/season-engine/status?season=2026&as_of_week=1&demo=true"
+  if [[ -n "${INTERNAL_API_SECRET:-}" ]]; then
+    code="$(curl -sS -o /tmp/kosedge-smoke-body.txt -w "%{http_code}" --max-time 30 \
+      -H "x-kosedge-secret: ${INTERNAL_API_SECRET}" "$engine_url" || echo "000")"
+    if [[ "$code" != "200" ]] || ! grep -qi -- "engine_version" /tmp/kosedge-smoke-body.txt; then
+      echo "FAIL  cfb engine status  HTTP $code  $engine_url"
+      fail=$((fail + 1))
+    else
+      echo "PASS  cfb engine status  HTTP $code"
+      pass=$((pass + 1))
+    fi
+  else
+    code="$(curl -sS -o /tmp/kosedge-smoke-body.txt -w "%{http_code}" --max-time 30 \
+      "$engine_url" || echo "000")"
+    if [[ "$code" == "401" || "$code" == "503" ]]; then
+      echo "PASS  cfb engine status (C10 fail-closed, no INTERNAL_API_SECRET)  HTTP $code"
+      pass=$((pass + 1))
+    else
+      echo "FAIL  cfb engine status expected 401/503 without secret, got HTTP $code"
+      fail=$((fail + 1))
+    fi
+  fi
 
   if [[ "$fail" -eq 0 ]]; then
     echo "All ${pass} checks passed."

@@ -16,6 +16,8 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SEASON="${SEASON:-2026}"
 WEEK="${WEEK:-}"
 MODEL_SERVICE_URL="${MODEL_SERVICE_URL:-http://127.0.0.1:8000}"
+# shellcheck source=scripts/nfl/_internal_api_auth.sh
+source "${ROOT_DIR}/scripts/nfl/_internal_api_auth.sh"
 PLAYER_MODEL_VERSION="${PLAYER_MODEL_VERSION:-nfl-player-v1}"
 PYTHON_BIN="${PYTHON_BIN:-${ROOT_DIR}/.venv/bin/python3}"
 export DATABASE_URL="${DATABASE_URL:-postgresql+psycopg://ryankos:postgres@127.0.0.1:5432/kosedge}"
@@ -64,7 +66,7 @@ post_ops() {
   fi
   log "POST ${path}"
   local body
-  if ! body="$(curl --fail --silent --show-error --request POST "${MODEL_SERVICE_URL}${path}")"; then
+  if ! body="$(curl --fail --silent --show-error --request POST "${KOSEDGE_INTERNAL_CURL_AUTH[@]}" "${MODEL_SERVICE_URL}${path}")"; then
     echo "{\"id\":\"${label}\",\"status\":\"failed\",\"path\":\"${path}\"}"
     return 1
   fi

@@ -28,7 +28,7 @@ describe("NFL page-data upstream budget (Alex fair-lines timeout)", () => {
     }
     expect(fair).toContain("pageDataPrivateJsonResponse");
     expect(edges).toContain("pageDataPrivateJsonResponse");
-    expect(assemble).toContain("pageDataJsonResponse");
+    expect(assemble).toContain("pageDataPrivateJsonResponse");
 
     // Overview / SSR board paths must keep the short board cap — do not raise
     // the shared board constant to pageData.

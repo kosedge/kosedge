@@ -126,10 +126,13 @@ describe("football public numbers kill switch", () => {
     expect(isFootballPublicNumbersDisabled("cfb")).toBe(true);
   });
 
-  it("does not touch secret today assemble or research libs", () => {
+  it("today stays secret-gated and Coming Soon fail-closed", () => {
     const today = readRel("app/api/edge-board/[sport]/today/route.ts");
-    expect(today).not.toContain("isFootballPublicNumbersDisabled");
-    expect(today).toContain("x-kosedge-secret");
+    expect(today).toContain("isFootballPublicNumbersDisabled");
+    expect(today).toContain("verifyInternalApiSecret");
+    expect(readRel("lib/auth/internal-secret.ts")).toContain(
+      "x-kosedge-secret",
+    );
     const pub = readRel("lib/cfb-edge-board-public.ts");
     expect(pub).toContain("NFL_EDGE_BOARD_PUBLIC_ENABLED = false");
     expect(pub).toContain("CFB_EDGE_BOARD_PUBLIC_ENABLED = false");

@@ -109,7 +109,7 @@ Get today's NCAAM edge board data.
 **Headers:**
 
 ```
-x-kosedge-secret: <internal-api-secret> (optional)
+x-kosedge-secret: <internal-api-secret> (required; unset secret → 503)
 x-request-id: <uuid> (optional)
 ```
 

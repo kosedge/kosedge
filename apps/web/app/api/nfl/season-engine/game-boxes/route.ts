@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
 import { fetchSeasonEngineGameBoxes } from "@/lib/nfl-season-engine";
 import {
   NFL_DEFAULT_N_GAME_BOX,
@@ -70,6 +71,8 @@ function parseBody(raw: unknown): {
 }
 
 export async function GET(req: Request) {
+  const denied = await gateEntitledOrInternalSecret(req);
+  if (denied) return denied;
   const url = new URL(req.url);
   const homeTeam = url.searchParams.get("home_team") ?? undefined;
   const awayTeam = url.searchParams.get("away_team") ?? undefined;
@@ -102,6 +105,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const denied = await gateEntitledOrInternalSecret(req);
+  if (denied) return denied;
   let raw: unknown = {};
   try {
     raw = await req.json();

@@ -208,7 +208,8 @@ def test_nba_demo_simulation() -> None:
 
 
 def test_nba_router_registered() -> None:
-    paths = set(app.openapi()["paths"])
+    # Inspect Starlette routes, not OpenAPI — C10 disables /openapi.json by default.
+    paths = {getattr(route, "path", None) for route in app.routes}
     assert "/nba/health" in paths
     assert "/nba/fair-lines" in paths
     assert "/nba/simulations/demo" in paths

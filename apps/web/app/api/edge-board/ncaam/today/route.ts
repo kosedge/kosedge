@@ -5,13 +5,19 @@ import { logError } from "@/lib/logger";
 import { EdgeBoardResponseSchema } from "@kosedge/contracts";
 import { getOddsApiKeys } from "@/lib/odds-api-keys";
 import { fetchEdgeBoard } from "@/lib/odds-api";
+import { PAGE_DATA_NO_STORE } from "@/lib/page-data-cache";
+import {
+  internalSecretErrorResponse,
+  verifyInternalApiSecret,
+} from "@/lib/auth/internal-secret";
 
 export const dynamic = "force-dynamic";
 
 /** Odds refresh at most every 6 hours to limit API usage */
 const ODDS_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+/** Gate B: today is staff-only — never public CDN. */
 const CACHE_HEADERS = {
-  "cache-control": "public, s-maxage=21600, stale-while-revalidate=3600",
+  "cache-control": PAGE_DATA_NO_STORE,
 };
 
 let ncaamCache: { rows: unknown[]; ts: number } | null = null;
@@ -101,14 +107,9 @@ async function tryOddsApiFallback(): Promise<
 export async function GET(req: Request) {
   const requestId = getRequestId(req);
 
-  const expected = env.INTERNAL_API_SECRET;
-  if (expected) {
-    const provided = req.headers.get("x-kosedge-secret");
-    if (provided !== expected) {
-      return json({ error: "Unauthorized", requestId }, 401, {
-        "x-request-id": requestId,
-      });
-    }
+  const secret = verifyInternalApiSecret(req);
+  if (!secret.ok) {
+    return internalSecretErrorResponse(secret, { requestId });
   }
 
   const now = Date.now();

@@ -158,8 +158,7 @@ describe("page-data cache headers (45s band)", () => {
     expect(cacheLib).toMatch(/PAGE_DATA_CACHE_S_MAXAGE = 45/);
 
     const assemble = readApp("app/api/edge-board/[sport]/assemble/route.ts");
-    expect(assemble).toContain("pageDataJsonResponse");
-    expect(assemble).not.toContain("pageDataPrivateJsonResponse");
+    expect(assemble).toContain("pageDataPrivateJsonResponse");
     expect(assemble).not.toContain("Date.now()");
 
     for (const rel of [
