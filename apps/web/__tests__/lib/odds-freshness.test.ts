@@ -6,10 +6,7 @@ import {
   payloadHasCarriedWithoutQuotes,
 } from "@/lib/odds-freshness";
 
-const carriedBooks = [
-  { feedStatus: "carried" },
-  { feedStatus: "carried" },
-];
+const carriedBooks = [{ feedStatus: "carried" }, { feedStatus: "carried" }];
 
 describe("odds compare freshness", () => {
   it("does not treat empty rows as live, even when books are carried", () => {

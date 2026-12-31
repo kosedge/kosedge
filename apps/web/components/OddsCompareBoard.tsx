@@ -116,8 +116,7 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
     .map((b) => b.label);
   // Stamp only when a quote is live or an explicitly stale snapshot.
   // Empty + carried books are not a live as-of.
-  const showMarketStamp =
-    freshness === "live" || freshness === "stale";
+  const showMarketStamp = freshness === "live" || freshness === "stale";
   const showBookStrip = freshness === "live" || freshness === "stale";
   const headerAsOf =
     state.status === "loading"

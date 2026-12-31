@@ -65,7 +65,9 @@ describe("winter basketball desk", () => {
     for (const desk of Object.values(WINTER_BASKETBALL_DESKS)) {
       for (const board of desk.boards) {
         expect(board.hint.toLowerCase()).not.toContain("live quote");
-        expect(board.hint.toLowerCase()).toMatch(/shell|empty|gated|unavailable/);
+        expect(board.hint.toLowerCase()).toMatch(
+          /shell|empty|gated|unavailable/,
+        );
       }
     }
   });

@@ -76,10 +76,7 @@ describe("market calculator and Insights access", () => {
   });
 
   it("fail-closes NBA and CBB Pro note bodies when the source is none", () => {
-    for (const slug of [
-      "nba-process-note-thin-slate",
-      "cbb-market-vs-power",
-    ]) {
+    for (const slug of ["nba-process-note-thin-slate", "cbb-market-vs-power"]) {
       for (const audience of ["anonymous", "free", "pro"] as const) {
         const view = evaluateInsightForReaders(slug, audience, {
           ...getDefaultPublishContext(),

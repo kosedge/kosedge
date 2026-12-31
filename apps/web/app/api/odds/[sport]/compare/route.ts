@@ -126,8 +126,7 @@ export async function GET(
       books,
       asOf: comparison.asOf,
       bookAsOf: comparison.bookAsOf,
-      quoteStatus:
-        rows.length > 0 && comparison.asOf ? "live" : "empty",
+      quoteStatus: rows.length > 0 && comparison.asOf ? "live" : "empty",
     };
     const payload = { data, ts: now };
     // Never persist empty payloads after API failures — that froze Compare Odds

@@ -42,8 +42,7 @@ function BookResult({
   if (bothEmpty) {
     return (
       <p className="text-sm text-kos-text/60" data-testid={`${title}-empty`}>
-        Enter both sides for {title} to see implied probability and vig
-        removal.
+        Enter both sides for {title} to see implied probability and vig removal.
       </p>
     );
   }
@@ -205,9 +204,7 @@ export default function EducationalMarketCalculator({
       </p>
 
       <fieldset className="mt-5">
-        <legend className="text-sm font-semibold text-kos-text">
-          Market
-        </legend>
+        <legend className="text-sm font-semibold text-kos-text">Market</legend>
         <div
           className="mt-2 grid grid-cols-3 gap-2"
           role="tablist"
@@ -216,7 +213,11 @@ export default function EducationalMarketCalculator({
           {CALCULATOR_MARKETS.map((key) => {
             const selected = market === key;
             const name =
-              key === "spread" ? "Spread" : key === "total" ? "Total" : "Moneyline";
+              key === "spread"
+                ? "Spread"
+                : key === "total"
+                  ? "Total"
+                  : "Moneyline";
             return (
               <button
                 key={key}
@@ -238,15 +239,20 @@ export default function EducationalMarketCalculator({
       </fieldset>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        {([
-          ["book-a", "Book A", bookA, setBookA],
-          ["book-b", "Book B", bookB, setBookB],
-        ] as const).map(([id, title, book, setBook]) => (
+        {(
+          [
+            ["book-a", "Book A", bookA, setBookA],
+            ["book-b", "Book B", bookB, setBookB],
+          ] as const
+        ).map(([id, title, book, setBook]) => (
           <div
             key={id}
             className="rounded-xl border border-white/12 bg-black/40 p-4"
           >
-            <label className="block text-sm font-semibold text-kos-text" htmlFor={`${id}-name`}>
+            <label
+              className="block text-sm font-semibold text-kos-text"
+              htmlFor={`${id}-name`}
+            >
               {title} name
               <input
                 id={`${id}-name`}
@@ -283,7 +289,9 @@ export default function EducationalMarketCalculator({
       </div>
 
       <div className="mt-6 rounded-xl border border-white/12 bg-black/40 p-4">
-        <h3 className="text-sm font-semibold text-kos-gold">Two-book compare</h3>
+        <h3 className="text-sm font-semibold text-kos-gold">
+          Two-book compare
+        </h3>
         {compare ? (
           <dl
             className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"
@@ -309,7 +317,10 @@ export default function EducationalMarketCalculator({
             </dd>
           </dl>
         ) : (
-          <p className="mt-2 text-sm text-kos-text/60" data-testid="two-book-compare-empty">
+          <p
+            className="mt-2 text-sm text-kos-text/60"
+            data-testid="two-book-compare-empty"
+          >
             Enter valid American odds on both books to compare. No live lines
             are filled in.
           </p>

@@ -55,7 +55,9 @@ describe("OddsCompareBoard freshness UI", () => {
       false,
       503,
     );
-    render(<OddsCompareBoard sportKey="ncaam" sportName="College Basketball" />);
+    render(
+      <OddsCompareBoard sportKey="ncaam" sportName="College Basketball" />,
+    );
     expect(await screen.findByTestId("odds-compare-error")).toHaveTextContent(
       ODDS_UNAVAILABLE_COPY,
     );
