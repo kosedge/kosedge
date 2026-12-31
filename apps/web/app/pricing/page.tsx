@@ -21,7 +21,7 @@ export const metadata = publicPageMetadata({
 export default async function PricingPage() {
   const openAccessPreview = isOpenAccessPreviewEnabled();
   if (!openAccessPreview && (await isProUser())) {
-    redirect("/pro/welcome");
+    redirect("/pro");
   }
   const plans = getPublicPlans();
   const checkoutConfigured = isBillingCheckoutConfigured();

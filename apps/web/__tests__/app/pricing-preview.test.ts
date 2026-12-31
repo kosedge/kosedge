@@ -22,10 +22,10 @@ describe("pricing page preview behavior (A6)", () => {
     vi.clearAllMocks();
   });
 
-  it("with preview false, entitled users redirect to /pro/welcome", async () => {
+  it("with preview false, entitled users redirect to /pro", async () => {
     isOpenAccessPreviewEnabled.mockReturnValue(false);
     isProUser.mockResolvedValue(true);
-    await expect(PricingPage()).rejects.toThrow("NEXT_REDIRECT /pro/welcome");
+    await expect(PricingPage()).rejects.toThrow("NEXT_REDIRECT /pro");
   });
 
   it("with preview unset/false, non-entitled users stay on pricing", async () => {

@@ -140,6 +140,7 @@ describe("trust pages render and link", () => {
   it("faq: answers plus links to pricing, contact, and responsible gaming", () => {
     const { container } = render(<FaqPage />);
     expect(screen.getByRole("heading", { name: "FAQ" })).toBeInTheDocument();
+    expect(screen.getByText("How do I cancel?")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Pricing" })[0]).toHaveAttribute(
       "href",
       "/pricing",
@@ -147,6 +148,14 @@ describe("trust pages render and link", () => {
     expect(screen.getAllByRole("link", { name: "Contact" })[0]).toHaveAttribute(
       "href",
       "/contact",
+    );
+    expect(screen.getAllByRole("link", { name: "Support" })[0]).toHaveAttribute(
+      "href",
+      "/support",
+    );
+    expect(screen.getAllByRole("link", { name: "Billing" })[0]).toHaveAttribute(
+      "href",
+      "/account/billing",
     );
     expect(
       screen.getAllByRole("link", { name: "Responsible Gaming" })[0],

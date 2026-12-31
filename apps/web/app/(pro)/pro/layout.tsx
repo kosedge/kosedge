@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Providers } from "@/app/providers";
 import { getProAccessState } from "@/lib/auth/pro";
+import { safeAuthCallbackUrl } from "@/lib/auth/safe-callback-url";
 import { isPublicProPath } from "@/lib/pro-public-paths";
 import { noIndexMetadata } from "@/lib/seo";
 
@@ -30,7 +31,10 @@ export default async function ProRootLayout({
   if (!isPublicProPath(pathname)) {
     const access = await getProAccessState();
     if (access === "unauthenticated") {
-      redirect("/auth/signin?callbackUrl=/pro");
+      const callback = encodeURIComponent(
+        safeAuthCallbackUrl(pathname, "/pro"),
+      );
+      redirect(`/auth/signin?callbackUrl=${callback}`);
     }
     if (access !== "authorized") {
       redirect("/pricing");

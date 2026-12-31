@@ -17,6 +17,11 @@ export default defineConfig({
       "__tests__/lib/auth/staff.test.ts",
       "__tests__/lib/ops-dashboard/service-availability.test.ts",
       "__tests__/api/internal/ops.test.ts",
+      "__tests__/app/customer-journey.integration.test.tsx",
+      "__tests__/lib/auth/account-unavailable.test.ts",
+      "__tests__/lib/auth/safe-callback-url.test.ts",
+      "__tests__/api/auth/nextauth-route.test.ts",
+      "__tests__/lib/logger.test.ts",
     ],
     coverage: {
       provider: "v8",

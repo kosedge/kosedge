@@ -123,14 +123,50 @@ const FAQS: Array<{ q: string; a: ReactNode }> = [
         >
           {SUPPORT_EMAIL}
         </a>{" "}
-        or use the{" "}
+        or use{" "}
+        <Link
+          href="/support"
+          className="font-semibold text-kos-gold hover:underline"
+        >
+          Support
+        </Link>{" "}
+        /{" "}
         <Link
           href="/contact"
           className="font-semibold text-kos-gold hover:underline"
         >
           Contact
-        </Link>{" "}
-        page.
+        </Link>
+        .
+      </>
+    ),
+  },
+  {
+    q: "How do I cancel?",
+    a: (
+      <>
+        Signed-in subscribers manage or cancel from{" "}
+        <Link
+          href="/account/billing"
+          className="font-semibold text-kos-gold hover:underline"
+        >
+          Billing
+        </Link>
+        . If you cannot open billing, email{" "}
+        <a
+          href={`mailto:${SUPPORT_EMAIL}`}
+          className="font-semibold text-kos-gold hover:underline"
+        >
+          {SUPPORT_EMAIL}
+        </a>{" "}
+        via{" "}
+        <Link
+          href="/support"
+          className="font-semibold text-kos-gold hover:underline"
+        >
+          Support
+        </Link>
+        . Support does not invent a refund window.
       </>
     ),
   },

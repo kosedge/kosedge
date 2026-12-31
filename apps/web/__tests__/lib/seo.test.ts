@@ -42,6 +42,7 @@ describe("public web SEO surface", () => {
       "/pro/",
       "/api/",
       "/auth/",
+      "/account/",
       "/dev/",
       "/wall-chart/",
     ]);
@@ -64,6 +65,9 @@ describe("public web SEO surface", () => {
     expect(isDisallowedForIndex("/wall-chart/nfl-2026")).toBe(true);
     expect(isDisallowedForIndex("/api/edge-board/cfb/assemble")).toBe(true);
     expect(isDisallowedForIndex("/auth/signin")).toBe(true);
+    expect(isDisallowedForIndex("/account")).toBe(true);
+    expect(isDisallowedForIndex("/account/billing")).toBe(true);
+    expect(isDisallowedForIndex("/faq")).toBe(false);
     expect(isDisallowedForIndex("/dev/edge-board-mobile-qa")).toBe(true);
   });
 

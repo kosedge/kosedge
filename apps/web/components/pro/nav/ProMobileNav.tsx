@@ -13,17 +13,25 @@ export type ProNavLink = {
 const DEFAULT_LINKS: ProNavLink[] = [
   { href: "/pro", label: "Pro home" },
   { href: "/pro/onboarding", label: "Preferences" },
+  { href: "/account", label: "Account" },
   { href: "/insights", label: "Insights" },
   { href: PRO_BILLING_HREF, label: "Billing" },
+  { href: "/support", label: "Support" },
   { href: "/methodology", label: "Methodology" },
 ];
 
 export default function ProMobileNav({
   activeSport,
   extraLinks = DEFAULT_LINKS,
+  showSports = true,
+  menuTitle = "Pro menu",
+  className = "md:hidden",
 }: {
   activeSport?: string;
-  extraLinks?: ProNavLink[];
+  extraLinks?: readonly ProNavLink[];
+  showSports?: boolean;
+  menuTitle?: string;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -77,7 +85,7 @@ export default function ProMobileNav({
   }, [open, close]);
 
   return (
-    <div className="md:hidden">
+    <div className={className}>
       <button
         ref={buttonRef}
         type="button"
@@ -113,7 +121,7 @@ export default function ProMobileNav({
           >
             <div className="flex items-center justify-between gap-3">
               <h2 id={titleId} className="text-sm font-semibold text-kos-gold">
-                Pro menu
+                {menuTitle}
               </h2>
               <button
                 type="button"
@@ -137,29 +145,33 @@ export default function ProMobileNav({
               ))}
             </nav>
 
-            <nav aria-label="Sports" className="mt-6">
-              <p className="px-3 text-[11px] uppercase tracking-[0.14em] text-white/45">
-                Sports
-              </p>
-              <ul className="mt-2 flex flex-col gap-1">
-                {SPORTS.map((s) => (
-                  <li key={s.key}>
-                    <Link
-                      href={`/pro/${s.key}/overview`}
-                      onClick={close}
-                      aria-current={activeSport === s.key ? "page" : undefined}
-                      className={
-                        activeSport === s.key
-                          ? "inline-flex min-h-11 w-full items-center rounded-md border border-kos-gold/45 bg-kos-gold/15 px-3 text-sm font-semibold text-kos-gold"
-                          : "inline-flex min-h-11 w-full items-center rounded-md px-3 text-sm text-kos-text/80 hover:bg-white/10"
-                      }
-                    >
-                      {s.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+            {showSports ? (
+              <nav aria-label="Sports" className="mt-6">
+                <p className="px-3 text-[11px] uppercase tracking-[0.14em] text-white/45">
+                  Sports
+                </p>
+                <ul className="mt-2 flex flex-col gap-1">
+                  {SPORTS.map((s) => (
+                    <li key={s.key}>
+                      <Link
+                        href={`/pro/${s.key}/overview`}
+                        onClick={close}
+                        aria-current={
+                          activeSport === s.key ? "page" : undefined
+                        }
+                        className={
+                          activeSport === s.key
+                            ? "inline-flex min-h-11 w-full items-center rounded-md border border-kos-gold/45 bg-kos-gold/15 px-3 text-sm font-semibold text-kos-gold"
+                            : "inline-flex min-h-11 w-full items-center rounded-md px-3 text-sm text-kos-text/80 hover:bg-white/10"
+                        }
+                      >
+                        {s.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
           </div>
         </div>
       ) : null}

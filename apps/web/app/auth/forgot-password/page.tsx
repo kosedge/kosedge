@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import {
+  ACCOUNT_UNAVAILABLE_COPY,
+  accountActionErrorMessage,
+} from "@/lib/auth/account-unavailable";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -28,7 +32,12 @@ export default function ForgotPasswordPage() {
         return;
       }
       if (!res.ok && res.status !== 200) {
-        setError(data.error || "Request failed. Please try again.");
+        setError(
+          accountActionErrorMessage(
+            res.status,
+            data.error || "Request failed. Please try again.",
+          ),
+        );
         setLoading(false);
         return;
       }
@@ -37,7 +46,7 @@ export default function ForgotPasswordPage() {
           "If an account exists for that email, we sent reset instructions.",
       );
     } catch {
-      setError("An error occurred. Please try again.");
+      setError(ACCOUNT_UNAVAILABLE_COPY);
     }
     setLoading(false);
   };
