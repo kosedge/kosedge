@@ -5,10 +5,18 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { REGISTER_ACCEPTED_MESSAGE } from "@/lib/auth/register-contract";
+import {
+  ACCOUNT_UNAVAILABLE_COPY,
+  accountActionErrorMessage,
+} from "@/lib/auth/account-unavailable";
+import { safeAuthCallbackUrl } from "@/lib/auth/safe-callback-url";
 
 function SignUpForm() {
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/pricing";
+  const callbackUrl = safeAuthCallbackUrl(
+    searchParams.get("callbackUrl"),
+    "/pricing",
+  );
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -40,9 +48,12 @@ function SignUpForm() {
       if (!res.ok) {
         const raw = typeof data?.error === "string" ? data.error : "";
         setError(
-          raw === "Invalid input"
-            ? raw
-            : "Registration failed. Please try again.",
+          accountActionErrorMessage(
+            res.status,
+            raw === "Invalid input"
+              ? raw
+              : "Registration failed. Please try again.",
+          ),
         );
         setLoading(false);
         return;
@@ -52,7 +63,7 @@ function SignUpForm() {
       setCheckEmail(true);
       setLoading(false);
     } catch {
-      setError("An error occurred. Please try again.");
+      setError(ACCOUNT_UNAVAILABLE_COPY);
       setLoading(false);
     }
   };

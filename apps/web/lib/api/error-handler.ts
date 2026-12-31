@@ -2,6 +2,11 @@
 import { NextResponse } from "next/server";
 import { logError } from "@/lib/logger";
 import { ZodError } from "zod";
+import {
+  ACCOUNT_UNAVAILABLE_CODE,
+  ACCOUNT_UNAVAILABLE_COPY,
+  isAccountDatabaseUnavailable,
+} from "@/lib/auth/account-unavailable";
 
 export class ApiError extends Error {
   constructor(
@@ -44,6 +49,16 @@ export function handleApiError(error: unknown): NextResponse {
         issues: error.issues,
       },
       { status: 400 },
+    );
+  }
+
+  if (isAccountDatabaseUnavailable(error)) {
+    return NextResponse.json(
+      {
+        error: ACCOUNT_UNAVAILABLE_COPY,
+        code: ACCOUNT_UNAVAILABLE_CODE,
+      },
+      { status: 503 },
     );
   }
 

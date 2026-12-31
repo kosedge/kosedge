@@ -176,8 +176,7 @@ export default function ProDashboardHome({
           Account
         </h2>
         <p className="mt-2 text-sm text-white/65">
-          Billing and plan changes stay on the pricing page until the billing
-          desk ships.
+          Billing, cancel, and data requests live on your account pages.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
@@ -187,13 +186,19 @@ export default function ProDashboardHome({
             Billing & plan
           </Link>
           <Link
+            href="/account"
+            className="inline-flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 px-4 text-sm hover:border-kos-gold/40"
+          >
+            Account settings
+          </Link>
+          <Link
             href="/pro/onboarding"
             className="inline-flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 px-4 text-sm hover:border-kos-gold/40"
           >
             Preferences
           </Link>
           <Link
-            href="/contact"
+            href="/support"
             className="inline-flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 px-4 text-sm hover:border-kos-gold/40"
           >
             Support

@@ -5,11 +5,16 @@ import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { ACCOUNT_UNAVAILABLE_COPY } from "@/lib/auth/account-unavailable";
+import { safeAuthCallbackUrl } from "@/lib/auth/safe-callback-url";
 
 function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/pro";
+  const callbackUrl = safeAuthCallbackUrl(
+    searchParams.get("callbackUrl"),
+    "/pro",
+  );
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,7 +34,11 @@ function SignInForm() {
       });
 
       if (result?.error) {
-        setError("Invalid email or password");
+        setError(
+          result.error === "CredentialsSignin"
+            ? "Invalid email or password"
+            : ACCOUNT_UNAVAILABLE_COPY,
+        );
         setLoading(false);
         return;
       }
@@ -37,7 +46,7 @@ function SignInForm() {
       router.push(callbackUrl);
       router.refresh();
     } catch {
-      setError("An error occurred. Please try again.");
+      setError(ACCOUNT_UNAVAILABLE_COPY);
       setLoading(false);
     }
   };

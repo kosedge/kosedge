@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { signIn } from "next-auth/react";
 import SignUpPage from "@/app/auth/signup/page";
 import { REGISTER_ACCEPTED_MESSAGE } from "@/lib/auth/register-contract";
+import { ACCOUNT_UNAVAILABLE_COPY } from "@/lib/auth/account-unavailable";
 
 const accepted = {
   ok: true,
@@ -80,5 +81,25 @@ describe("SignUpPage", () => {
 
     expect(await screen.findByText("Invalid input")).toBeInTheDocument();
     expect(screen.queryByText(REGISTER_ACCEPTED_MESSAGE)).toBeNull();
+  });
+
+  it("shows a friendly unavailable message on 503 without leaking internals", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 503,
+        json: async () => ({
+          error: "DATABASE_URL is required at runtime for Prisma operations.",
+        }),
+      }),
+    );
+
+    await submitSignup();
+
+    expect(
+      await screen.findByText(ACCOUNT_UNAVAILABLE_COPY),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/DATABASE_URL/)).toBeNull();
   });
 });

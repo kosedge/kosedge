@@ -3,6 +3,10 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import {
+  ACCOUNT_UNAVAILABLE_COPY,
+  accountActionErrorMessage,
+} from "@/lib/auth/account-unavailable";
 
 function VerifyEmailForm() {
   const searchParams = useSearchParams();
@@ -28,15 +32,16 @@ function VerifyEmailForm() {
         if (cancelled) return;
         if (!res.ok) {
           setError(
-            data.message ||
-              data.error ||
+            accountActionErrorMessage(
+              res.status,
               "This link is invalid or has expired.",
+            ),
           );
         } else {
           setMessage(data.message || "Your email has been verified.");
         }
       } catch {
-        if (!cancelled) setError("An error occurred. Please try again.");
+        if (!cancelled) setError(ACCOUNT_UNAVAILABLE_COPY);
       }
       if (!cancelled) setLoading(false);
     };

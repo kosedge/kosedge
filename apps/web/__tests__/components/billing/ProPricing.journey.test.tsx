@@ -145,7 +145,7 @@ describe("ProPricing checkout start (mocked, no Stripe network)", () => {
     );
 
     expect(global.fetch).not.toHaveBeenCalled();
-    expect(hrefSetter).toHaveBeenCalledWith("/pro/welcome");
+    expect(hrefSetter).toHaveBeenCalledWith("/pro");
   });
 
   it("keeps Subscribe disabled when checkout is not configured", () => {
