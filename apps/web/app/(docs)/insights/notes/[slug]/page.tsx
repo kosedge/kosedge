@@ -52,6 +52,7 @@ export default async function DeskNotePage({
           article={view.article}
           locked={view.bodyRedacted}
           archived={view.visibility === "archived"}
+          comingSoon={view.bodyWithheld}
         />
       </div>
     </main>

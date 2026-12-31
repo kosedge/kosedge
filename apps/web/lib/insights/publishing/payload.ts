@@ -1,17 +1,18 @@
 import type { InsightArticle } from "@/lib/insights/types";
 import { canReadProInsightBody } from "./audience";
-import type { InsightAudience } from "./types";
+import type { InsightAudience, InsightReaderView } from "./types";
 
 const BODY_KEYS = ["keyPoints", "sections", "whatToDo"] as const;
 
 /**
- * Strip Pro body fields so they never appear in a public / free / anonymous
- * payload. Title, teaser, and bottom line stay — those already render on the
- * locked teaser (existing UX).
+ * Strip Pro body fields so they never appear in a served payload.
+ * Title and teaser may remain. `bottomLine` is article content and
+ * is cleared here — after CLEAR / catalog hashing.
  */
 export function redactInsightBody(article: InsightArticle): InsightArticle {
   return {
     ...article,
+    bottomLine: "",
     keyPoints: [],
     sections: [],
     whatToDo: [],
@@ -20,7 +21,22 @@ export function redactInsightBody(article: InsightArticle): InsightArticle {
 
 /** Listing cards never need bodies — keeps them out of RSC payloads. */
 export function toInsightListItem(article: InsightArticle): InsightArticle {
-  return redactInsightBody(article);
+  return {
+    ...article,
+    keyPoints: [],
+    sections: [],
+    whatToDo: [],
+    bottomLine: article.tier === "pro" ? "" : article.bottomLine,
+  };
+}
+
+/**
+ * Hub / dashboard summary. Pro `bottomLine` is article content and
+ * must not appear here — teaser only for Pro rows.
+ */
+export function featuredInsightSummary(article: InsightArticle): string {
+  if (article.tier === "pro") return article.teaser ?? "";
+  return article.bottomLine;
 }
 
 export function presentInsightForAudience(
@@ -55,11 +71,9 @@ export function publicInsightDocument(
     tags: presented.tags ?? [],
     teaser: presented.teaser ?? null,
   };
-  if (presented.tier === "free" || audience === "pro") {
+  if (!bodyRedacted && (presented.tier === "free" || audience === "pro")) {
     doc.bottomLine = presented.bottomLine;
   } else {
-    // Locked Pro: teaser-level copy only. bottomLine stays on the page
-    // component as existing teaser UX but is not exported to search/sitemap.
     doc.bottomLine = null;
   }
   if (!bodyRedacted && (presented.tier === "free" || audience === "pro")) {
@@ -87,4 +101,39 @@ export function publicInsightDescription(article: InsightArticle): string {
     );
   }
   return article.bottomLine;
+}
+
+/**
+ * JSON payload a page or HTTP API may return. Callers must pass the
+ * *served* article from evaluateInsightForReaders — never the raw catalog
+ * — so Pro bodies withheld by ProBodySource cannot leak.
+ */
+export function insightApiDocument(
+  view: InsightReaderView,
+): Record<string, unknown> {
+  if (!view.ok) {
+    return { ok: false, slug: view.slug, reason: view.reason };
+  }
+  const includeBody = !view.bodyWithheld && !view.bodyRedacted;
+  const doc: Record<string, unknown> = {
+    ok: true,
+    slug: view.article.slug,
+    kind: view.article.kind,
+    title: view.article.title,
+    updatedAt: view.article.updatedAt,
+    tier: view.article.tier,
+    sports: view.article.sports ?? [],
+    tags: view.article.tags ?? [],
+    teaser: view.article.teaser ?? null,
+    visibility: view.visibility,
+    bodyRedacted: view.bodyRedacted,
+    bodyWithheld: view.bodyWithheld,
+    bottomLine: includeBody ? view.article.bottomLine : null,
+  };
+  if (includeBody) {
+    doc.keyPoints = view.article.keyPoints;
+    doc.sections = view.article.sections;
+    doc.whatToDo = view.article.whatToDo;
+  }
+  return doc;
 }

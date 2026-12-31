@@ -4,6 +4,9 @@
  */
 export const ARCHIVED_BANNER = "Archived — this note is not current desk copy.";
 
+/** Neutral copy when a Pro body is not served (`none` / private stub). */
+export const PRO_ARTICLE_COMING_SOON = "Pro article coming soon";
+
 export const ARCHIVED_METADATA_PREFIX = "Archived — ";
 
 export function prefixArchivedMetadata(text: string): string {

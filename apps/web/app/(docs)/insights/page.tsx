@@ -106,6 +106,7 @@ export default async function InsightsThisWeekPage() {
                 key={view.slug}
                 article={toInsightListItem(view.article)}
                 teaserOnly={view.bodyRedacted}
+                comingSoon={view.bodyWithheld}
               />
             ))}
           </div>
@@ -133,6 +134,7 @@ export default async function InsightsThisWeekPage() {
                 key={view.slug}
                 article={toInsightListItem(view.article)}
                 teaserOnly={view.bodyRedacted}
+                comingSoon={view.bodyWithheld}
                 archived
               />
             ))}

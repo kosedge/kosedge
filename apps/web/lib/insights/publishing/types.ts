@@ -91,6 +91,11 @@ export type InsightPublishContext = {
    * Defaults to true only when NODE_ENV==='test'. Production rejects fixtures.
    */
   honorFixtureClearances?: boolean;
+  /**
+   * Override INSIGHTS_PRO_BODY_SOURCE. Missing/unknown still fail closed
+   * to `none`. `local-dev` is rejected when NODE_ENV==='production'.
+   */
+  proBodySource?: string | null;
 };
 
 export type InsightHideReason =
@@ -122,6 +127,12 @@ export type InsightVisibleView = {
   article: InsightArticle;
   record: InsightPublishRecord;
   bodyRedacted: boolean;
+  /**
+   * True when the configured ProBodySource did not attach a Pro body
+   * (production default `none`, or the private stub). Page shows
+   * "Pro article coming soon" instead of the lock CTA or the body.
+   */
+  bodyWithheld: boolean;
 };
 
 export type InsightReaderView = InsightHiddenView | InsightVisibleView;

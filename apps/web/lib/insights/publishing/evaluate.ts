@@ -18,6 +18,10 @@ import {
 } from "./hash";
 import { presentInsightForAudience, publicInsightDescription } from "./payload";
 import {
+  INSIGHTS_PRO_BODY_SOURCE_ENV,
+  resolveProBodySource,
+} from "./pro-body-source";
+import {
   INSIGHT_PUBLISH_REGISTRY,
   isLegacyGrandfatheredSlug,
 } from "./registry";
@@ -279,7 +283,15 @@ export function evaluateInsightForReaders(
 
   const visibility: "current" | "archived" =
     stateResult.state === "expired" ? "archived" : "current";
-  const presented = presentInsightForAudience(article, audience);
+  // Hash/CLEAR already ran against the full catalog article. Strip or
+  // attach the *served* Pro body only after that binding holds.
+  const source = resolveProBodySource(
+    context.proBodySource ?? process.env[INSIGHTS_PRO_BODY_SOURCE_ENV],
+    process.env.NODE_ENV,
+  );
+  const served = source.apply(article);
+  const presented = presentInsightForAudience(served, audience);
+  const bodyWithheld = article.tier === "pro" && !source.servesProBodies();
 
   return {
     ok: true,
@@ -289,6 +301,7 @@ export function evaluateInsightForReaders(
     article: presented.article,
     record,
     bodyRedacted: presented.bodyRedacted,
+    bodyWithheld,
   };
 }
 
@@ -359,7 +372,9 @@ export function listSearchableInsightDocuments(
     }
     if (view.article.tier === "pro" && audience !== "pro") continue;
     const includeBody =
-      view.article.tier === "free" || canReadProInsightBody(audience);
+      !view.bodyWithheld &&
+      !view.bodyRedacted &&
+      (view.article.tier === "free" || canReadProInsightBody(audience));
     docs.push({
       slug: view.article.slug,
       kind: view.article.kind,

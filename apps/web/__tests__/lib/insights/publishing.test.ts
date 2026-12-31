@@ -442,9 +442,26 @@ describe("insights publishing workflow", () => {
     const pro = check("pro");
     expect(pro.ok).toBe(true);
     if (pro.ok) {
-      expect(pro.bodyRedacted).toBe(false);
-      expect(pro.article.keyPoints).toContain("Pro-only key point unique.");
-      expect(JSON.stringify(pro.article.sections)).toContain(
+      // Default source is `none` — Pro bodies are not served.
+      expect(pro.bodyWithheld).toBe(true);
+      expect(pro.article.keyPoints).toEqual([]);
+      expect(JSON.stringify(pro.article)).not.toContain(
+        "Pro-only section unique.",
+      );
+    }
+
+    const localDev = evaluateInsightForReaders(article.slug, "pro", {
+      ...context,
+      proBodySource: "local-dev",
+    });
+    expect(localDev.ok).toBe(true);
+    if (localDev.ok) {
+      expect(localDev.bodyWithheld).toBe(false);
+      expect(localDev.bodyRedacted).toBe(false);
+      expect(localDev.article.keyPoints).toContain(
+        "Pro-only key point unique.",
+      );
+      expect(JSON.stringify(localDev.article.sections)).toContain(
         "Pro-only section unique.",
       );
     }
@@ -676,7 +693,9 @@ describe("insights publishing workflow", () => {
     expect(item.sections).toEqual([]);
     expect(item.keyPoints).toEqual([]);
     expect(item.whatToDo).toEqual([]);
+    expect(item.bottomLine).toBe("");
     expect(JSON.stringify(item)).not.toContain(PRO_BODY_SNIPPET);
+    expect(JSON.stringify(item)).not.toContain(pro!.bottomLine);
   });
 
   it("noindexes Pro and archived notes and prefixes archived metadata", () => {
