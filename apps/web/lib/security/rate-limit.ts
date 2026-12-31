@@ -73,7 +73,8 @@ function isAuthWritePath(pathname: string): boolean {
     pathname === "/api/auth/register" ||
     pathname.startsWith("/api/auth/callback") ||
     pathname.startsWith("/api/auth/signin") ||
-    pathname.startsWith("/api/auth/signout")
+    pathname.startsWith("/api/auth/signout") ||
+    pathname.startsWith("/api/billing/")
   );
 }
 
@@ -143,6 +144,8 @@ export async function rateLimit(
 ): Promise<NextResponse | null> {
   const { pathname } = req.nextUrl;
   if (!pathname.startsWith("/api/")) return null;
+  // Stripe webhooks are signed and must not be IP-throttled.
+  if (pathname.startsWith("/api/webhooks/")) return null;
   // Cron / CDN warm must not burn the strict edge-board bucket.
   if (isCronOrWarmRequest(req)) return null;
 

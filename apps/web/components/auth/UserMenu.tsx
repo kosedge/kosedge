@@ -84,6 +84,13 @@ export default function UserMenu() {
                 Pro Dashboard
               </Link>
               <Link
+                href="/account/billing"
+                className="block px-3 py-2 text-sm text-gray-300 hover:bg-white/10 rounded-lg transition"
+                onClick={() => setIsOpen(false)}
+              >
+                Billing
+              </Link>
+              <Link
                 href="/pro"
                 className="block px-3 py-2 text-sm text-gray-300 hover:bg-white/10 rounded-lg transition"
                 onClick={() => setIsOpen(false)}

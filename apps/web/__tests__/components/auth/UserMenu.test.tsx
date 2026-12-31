@@ -60,6 +60,27 @@ describe("UserMenu", () => {
     expect(screen.getByText("Test User")).toBeInTheDocument();
   });
 
+  it("links Billing from the signed-in menu", async () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: {
+          id: "user-1",
+          email: "test@example.com",
+          name: "Test User",
+          role: "USER",
+        },
+      },
+      status: "authenticated",
+    } as any);
+
+    const user = userEvent.setup();
+    render(<UserMenu />);
+    const menuButton = screen.getByText("Test User").closest("button");
+    if (menuButton) await user.click(menuButton);
+    const billing = screen.getByText("Billing");
+    expect(billing.closest("a")).toHaveAttribute("href", "/account/billing");
+  });
+
   it("should show user email when name is not available", () => {
     vi.mocked(useSession).mockReturnValue({
       data: {

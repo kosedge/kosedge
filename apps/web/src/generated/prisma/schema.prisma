@@ -30,6 +30,7 @@ enum UserRole {
 
 enum SubscriptionStatus {
   ACTIVE
+  PAST_DUE
   CANCELLED
   EXPIRED
   TRIAL
@@ -44,11 +45,14 @@ model User {
   image         String?
   role          UserRole  @default(USER)
 
-  // Subscription management
-  subscriptionStatus SubscriptionStatus?
-  subscriptionPlan   String? // "weekly", "monthly", "yearly"
-  subscriptionStart  DateTime?
-  subscriptionEnd    DateTime?
+  // Subscription management (Stripe test-mode billing is source of truth for paid users)
+  subscriptionStatus     SubscriptionStatus?
+  subscriptionPlan       String? // plan key from catalog ("weekly"|"monthly"|"yearly") or Stripe price id
+  subscriptionStart      DateTime?
+  subscriptionEnd        DateTime?
+  subscriptionGraceUntil DateTime?
+  stripeCustomerId       String?             @unique
+  stripeSubscriptionId   String?             @unique
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -59,6 +63,15 @@ model User {
   @@index([email])
   @@index([role])
   @@index([subscriptionStatus])
+}
+
+/// Idempotency ledger for Stripe webhook events (Stripe event id = primary key).
+model StripeWebhookEvent {
+  id          String   @id // evt_...
+  type        String
+  processedAt DateTime @default(now())
+
+  @@index([type])
 }
 
 model Account {

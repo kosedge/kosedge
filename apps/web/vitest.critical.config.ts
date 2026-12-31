@@ -13,6 +13,10 @@ export default defineConfig({
       "__tests__/lib/security/rate-limit.test.ts",
       "__tests__/api/auth/register.test.ts",
       "__tests__/lib/edge-board-kei.test.ts",
+      "__tests__/lib/billing/entitlement.test.ts",
+      "__tests__/lib/billing/webhook.test.ts",
+      "__tests__/lib/billing/source-contracts.test.ts",
+      "__tests__/api/webhooks/stripe.test.ts",
     ],
     coverage: {
       provider: "v8",
@@ -23,6 +27,9 @@ export default defineConfig({
         "lib/api/error-handler.ts",
         "app/api/auth/register/route.ts",
         "lib/edge-board-kei.ts",
+        "lib/billing/entitlement.ts",
+        "lib/billing/webhook.ts",
+        "app/api/webhooks/stripe/route.ts",
       ],
       thresholds: {
         lines: 70,

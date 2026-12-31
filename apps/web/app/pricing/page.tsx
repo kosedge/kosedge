@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ProPricing from "@/components/ProPricing";
+import { auth } from "@/lib/auth";
 import { isOpenAccessPreviewEnabled, isProUser } from "@/lib/auth/pro";
+import { getPlanCatalog } from "@/lib/billing/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +12,8 @@ export default async function PricingPage() {
   if (!openAccessPreview && (await isProUser())) {
     redirect("/pro/welcome");
   }
+  const session = await auth();
+  const plans = getPlanCatalog();
 
   return (
     <div className="min-h-screen bg-[#070A0F] text-gray-100 font-inter relative overflow-hidden">
@@ -54,7 +58,11 @@ export default async function PricingPage() {
         </div>
 
         <div className="mt-10">
-          <ProPricing openAccessPreview={openAccessPreview} />
+          <ProPricing
+            openAccessPreview={openAccessPreview}
+            signedIn={Boolean(session?.user?.id)}
+            plans={plans}
+          />
         </div>
 
         <div className="mt-8 text-center text-xs text-gray-500">

@@ -67,8 +67,9 @@ The authentication system adds these models to your Prisma schema:
 ### Subscription Status
 
 - `ACTIVE`: Active subscription
-- `CANCELLED`: Subscription cancelled but still valid until end date
-- `EXPIRED`: Subscription has expired
+- `PAST_DUE`: Renewal payment failed; Pro remains until `subscriptionGraceUntil` (or period end)
+- `CANCELLED`: Cancelled at period end; still valid until `subscriptionEnd`
+- `EXPIRED`: Subscription has expired (including disputes)
 - `TRIAL`: Trial period
 
 ## Usage
@@ -232,7 +233,7 @@ await prisma.user.update({
 1. **Add OAuth Providers**: Uncomment and configure Google/GitHub providers in `lib/auth/config.ts`
 2. **Email Verification**: Implement email verification flow
 3. **Password Reset**: Add password reset functionality
-4. **Stripe Integration**: Connect subscription management to Stripe webhooks
+4. **Stripe live mode**: Test-mode Checkout / Customer Portal / webhooks live at `/api/billing/*` and `POST /api/webhooks/stripe`. Going live is an owner decision (live keys are refused until that work is explicitly approved).
 5. **Rate Limiting**: Add rate limiting to auth endpoints
 
 ## Troubleshooting
