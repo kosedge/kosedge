@@ -1,4 +1,4 @@
-"""2024–25 sealed holdout constants."""
+"""Protected evaluation data constants."""
 
 from __future__ import annotations
 
@@ -45,8 +45,8 @@ COVERAGE_DIR = OUT_ROOT / "coverage_26b"
 SEAL_ARCHIVE_DIR = OUT_ROOT / "seal_archive"
 
 # Declared pack basename / pre-CURRENT path only. After CURRENT promote the
-# authoritative 2024–25 pack lives under the active release — not this flat
-# model-service data path. Readers: active_release.load_canonical_pack().
+# authoritative protected evaluation pack lives under the active release — not
+# this flat model-service data path. Readers: active_release.load_canonical_pack().
 CANONICAL_PACK_PATH = (
     REPO
     / "services"

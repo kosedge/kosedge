@@ -30,23 +30,27 @@ BREAKEVEN_ATS = 0.5238
 # Edge bands (pts of |model − market|).
 # v1 (legacy): spread PLAY |edge| ≥ 2.5 (uncapped) — mean |edge| ~7, CLV diluted by flats.
 # v2 (2026-07-28 pre-registration): spread PLAY 2.5 ≤ |edge| < 7.0
-#   Caps mega-edges (calibration failures / research-only); movement CLV clears on 2024–25.
+#   Caps mega-edges (calibration failures / research-only); movement CLV
+#   clears on protected evaluation data.
 # Evidence: data/ops/nfl-play-only-holdout.json + nfl-path-to-95-report.md
-# Walk-forward (select 2023 → confirm 2024–25 once): data/ops/nfl-walkforward-play-band-study.json
+# Walk-forward (select then confirm once on protected evaluation data):
+#   data/ops/nfl-walkforward-play-band-study.json
 #   Research-only tighter bands improve confirmatory CLV+ but fail n_clv≥200 GREEN — NOT promoted.
 SPREAD_PLAY_MIN = 2.5
 SPREAD_PLAY_MAX = 7.0  # half-open upper bound; |edge| ≥ 7.0 → PASS (size-down research)
 POLICY_VERSION = "spread_play_v2_cap7"
-# Locked by 2024–25 true-close holdout (nfl-path-steam-edge-holdout.json):
+# Locked by protected evaluation data (nfl-path-steam-edge-holdout.json):
 # PLAY ATS 63.9% / +21.9% ROI vs kickoff-safe DK/FD close. Do not loosen the
 # cap, add steam, or retune blend. Prior ~72% was last-path-snap, not close.
 # Ryan Kos product lock 2026-09-03: see NFL_SPREAD_PLAY_LOCKED.md — do not hunt PLAY.
 
 # Research registrations (publish path still uses SPREAD_PLAY_* above).
-# Selected on 2023 CLV+; confirmed once on 2024–25. Do not swap product without GREEN n_clv≥200.
+# Selected on earlier CLV+; confirmed once on protected evaluation data.
+# Do not swap product without GREEN n_clv≥200.
 RESEARCH_SPREAD_PLAY_BANDS = (
     # registration_id, lo, hi — see nfl-walkforward-play-band-study.json
-    # Selected on 2023 CLV+; confirmed once on 2024–25; improve CLV+ vs v2; not product.
+    # Selected on earlier CLV+; confirmed once on protected evaluation data;
+    # improve CLV+ vs v2; not product.
     ("spread_play_research_40_80", 4.0, 8.0),  # confirm CLV+ ~0.645, n_clv~155
     ("spread_play_research_40_70", 4.0, 7.0),  # confirm CLV+ ~0.633, n_clv~120
     ("spread_play_research_50_80", 5.0, 8.0),  # 2023 CLV+ leader; confirm ~0.625
@@ -56,8 +60,9 @@ RESEARCH_SPREAD_PLAY_BANDS = (
 SPREAD_LEAN_ENABLED = False
 SPREAD_LEAN_MIN = 1.1
 
-# Totals: narrow 2.5–3.0 band cleared ATS historically, but confirmatory 2024–25
-# movement-CLV is RED (~0.35). Week-1 launch posture = sides-only product.
+# Totals: narrow 2.5–3.0 band cleared ATS historically, but confirmatory
+# protected evaluation movement-CLV is RED (~0.35). Week-1 launch posture =
+# sides-only product.
 # Keep band constants for research re-enable; do not stake totals.
 TOTAL_PLAY_MIN = 2.5
 TOTAL_PLAY_MAX = 3.0
@@ -116,7 +121,7 @@ class SegmentEvidence:
         return ats_ok
 
 
-# Locked evidence: v2 band on 2024–25 confirmatory holdout (movement CLV).
+# Locked evidence: v2 band on protected evaluation data (movement CLV).
 # Update via scripts/nfl/play_only_holdout.py + evaluate_enterprise_gates.py.
 # total:PLAY evidence intentionally fails CLV clear (confirmatory RED).
 DEFAULT_SEGMENT_EVIDENCE: Dict[str, SegmentEvidence] = {

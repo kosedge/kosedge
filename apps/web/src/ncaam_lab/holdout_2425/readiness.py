@@ -1,4 +1,4 @@
-"""Metadata-only readiness report for 2024–25 sealed holdout."""
+"""Metadata-only readiness report for protected evaluation data."""
 
 from __future__ import annotations
 
