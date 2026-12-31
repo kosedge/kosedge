@@ -7,6 +7,7 @@ import {
   SYNTHETIC_TEAMS,
   syntheticAlertEvents,
 } from "./synthetic-fixtures";
+import { scrubUncertifiedNflForecastText } from "@/lib/nfl-t8-uncertified-leak";
 import type {
   RetentionAlertRule,
   RetentionWatchlistItem,
@@ -138,7 +139,7 @@ export function generateWeeklyReport(input: WeeklyReportInput): WeeklyReport {
 </html>`;
 
   return {
-    html,
+    html: scrubUncertifiedNflForecastText(html),
     generatedAt,
     source: "synthetic",
     sent: false,

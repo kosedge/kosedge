@@ -1,3 +1,4 @@
+import { evaluateNflSubscriberForecastRelease } from "@/lib/cfb-edge-board-public";
 import type {
   AlertPreviewHit,
   GameStartEvent,
@@ -120,6 +121,12 @@ export function evaluateAlertRules(
             ? "game_start"
             : "new_insight";
       if (event.type !== expectedType) continue;
+      if (
+        event.sportKey === "nfl" &&
+        !evaluateNflSubscriberForecastRelease().allowed
+      ) {
+        continue;
+      }
       if (!ruleScopeMatches(rule, event)) continue;
       if (watchlistOnly && !eventTouchesWatchlist(event, input.watchlist)) {
         continue;

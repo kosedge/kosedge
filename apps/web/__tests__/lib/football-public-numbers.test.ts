@@ -70,6 +70,8 @@ describe("football public numbers kill switch", () => {
     const payload = footballPublicNumbersAssembleUnavailablePayload("nfl");
     expect(payload.error).toBe(NFL_EDGE_BOARD_UNAVAILABLE_CODE);
     expect(payload.message).toBe(NFL_EDGE_BOARD_UNAVAILABLE_MESSAGE);
+    expect(payload.reason).toBe("public_flag_off");
+    expect(payload.cert).toBe(0);
     expect(payload.rows).toEqual([]);
     expect(payload.games).toBe(0);
   });

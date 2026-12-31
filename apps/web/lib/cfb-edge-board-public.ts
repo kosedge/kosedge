@@ -89,6 +89,29 @@ export type NflFairLinesCertBindReason =
   | "missing_certified_at"
   | "stale";
 
+/**
+ * T8 — subscriber forecast release. A public flag alone is not a CLEAR.
+ * Paint requires the master flag AND a bound certified run, unless INTERNAL QA.
+ */
+export type NflSubscriberForecastReleaseReason =
+  | NflFairLinesCertBindReason
+  | "public_flag_off"
+  | "internal_qa_override"
+  | "uncertified_forecast";
+
+export type NflSubscriberForecastReleaseDecision = {
+  allowed: boolean;
+  reason: NflSubscriberForecastReleaseReason;
+  cert: 0 | 1;
+};
+
+export type NflSubscriberForecastReleaseInput = {
+  publicEnabled?: boolean;
+  internalOverride?: boolean;
+  observed?: NflFairLinesCertObserved;
+  expected?: NflFairLinesCertifiedBinding;
+};
+
 export type NflFairLinesCertifiedBinding = {
   runId: string | null;
   sha256: string | null;
@@ -124,6 +147,9 @@ export const NFL_EDGE_BOARD_UNAVAILABLE_MESSAGE =
 
 export const CFB_EDGE_BOARD_UNAVAILABLE_CODE = "cfb_edge_board_unavailable";
 export const NFL_EDGE_BOARD_UNAVAILABLE_CODE = "nfl_edge_board_unavailable";
+export const NFL_UNCERTIFIED_FORECAST_CODE = "nfl_uncertified_forecast";
+export const NFL_UNCERTIFIED_FORECAST_MESSAGE =
+  "NFL forecasts are withheld until a certified production stamp is bound.";
 
 const FOOTBALL_CUSTOMER_TAG_KEYS = [
   "publishTag",
@@ -173,8 +199,13 @@ export function isCfbEdgeBoardCustomerEnabled(): boolean {
   return CFB_EDGE_BOARD_PUBLIC_ENABLED || isCfbEdgeBoardInternalOverride();
 }
 
+/**
+ * Subscriber chrome + assemble + tag publish.
+ * T8: `NFL_EDGE_BOARD_PUBLIC_ENABLED` alone must not paint uncertified
+ * forecasts. INTERNAL remains QA-only (not a subscriber CLEAR).
+ */
 export function isNflEdgeBoardCustomerEnabled(): boolean {
-  return NFL_EDGE_BOARD_PUBLIC_ENABLED || isNflEdgeBoardInternalOverride();
+  return evaluateNflSubscriberForecastRelease().allowed;
 }
 
 export function isCfbSportKey(sport: string | null | undefined): boolean {
@@ -389,6 +420,8 @@ export function footballPublicNumbersUnavailableCode(
 type AssembleUnavailablePayload = {
   error: string;
   message: string;
+  reason: NflSubscriberForecastReleaseReason;
+  cert: 0;
   rows: [];
   games: 0;
   week0Count: 0;
@@ -404,9 +437,19 @@ type AssembleUnavailablePayload = {
 export function footballPublicNumbersAssembleUnavailablePayload(
   sport?: string | null,
 ): AssembleUnavailablePayload {
+  const nfl = isNflSportKey(sport);
+  const decision = nfl
+    ? evaluateNflSubscriberForecastRelease()
+    : ({
+        allowed: false,
+        reason: "public_flag_off" as const,
+        cert: 0 as const,
+      } satisfies NflSubscriberForecastReleaseDecision);
   return {
     error: footballPublicNumbersUnavailableCode(sport),
     message: footballPublicNumbersUnavailableMessage(sport),
+    reason: decision.reason,
+    cert: 0,
     rows: [],
     games: 0,
     week0Count: 0,
@@ -462,6 +505,42 @@ export function nflFairLinesCertifiedBinding(): NflFairLinesCertifiedBinding {
     certifiedAt: NFL_FAIR_LINES_CERTIFIED_AT,
     maxAgeHours: NFL_FAIR_LINES_CERT_MAX_AGE_HOURS,
   };
+}
+
+/**
+ * T8 subscriber paint gate. Flag-only enablement is a FINDING — cert stamp
+ * is required. INTERNAL QA override is not a subscriber CLEAR.
+ */
+export function evaluateNflSubscriberForecastRelease(
+  input: NflSubscriberForecastReleaseInput = {},
+): NflSubscriberForecastReleaseDecision {
+  const internal =
+    input.internalOverride ?? isNflEdgeBoardInternalOverride();
+  if (internal) {
+    return { allowed: true, reason: "internal_qa_override", cert: 0 };
+  }
+
+  const publicEnabled =
+    input.publicEnabled ?? NFL_EDGE_BOARD_PUBLIC_ENABLED;
+  if (!publicEnabled) {
+    return { allowed: false, reason: "public_flag_off", cert: 0 };
+  }
+
+  const bind = bindNflFairLinesCertifiedRun(
+    input.observed ?? {},
+    input.expected ?? nflFairLinesCertifiedBinding(),
+  );
+  if (!bind.ok) {
+    const reason: NflSubscriberForecastReleaseReason =
+      bind.reason === "ok" ? "uncertified_forecast" : bind.reason;
+    return { allowed: false, reason, cert: 0 };
+  }
+
+  return { allowed: true, reason: "ok", cert: 1 };
+}
+
+export function nflUncertifiedForecastDenyPayload(): AssembleUnavailablePayload {
+  return footballPublicNumbersAssembleUnavailablePayload("nfl");
 }
 
 export function isNflFairLinesMarketPublicEnabled(
