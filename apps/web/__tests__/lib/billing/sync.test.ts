@@ -4,6 +4,7 @@ import {
   mapStripeStatus,
   periodFromStripeObject,
   refundEntitlementAction,
+  refundTargetsCurrentSubscription,
   nextEventCreated,
   shouldApplyEvent,
   snapshotToUserPatch,
@@ -55,6 +56,13 @@ describe("stripe subscription sync", () => {
     expect(shouldApplyEvent(100, 99)).toBe(false);
     expect(shouldApplyEvent(100, 100)).toBe(true);
     expect(shouldApplyEvent(null, 1)).toBe(true);
+  });
+
+  it("same-second tie-break prefers the greater event id", () => {
+    expect(shouldApplyEvent(100, 100, "evt_aaa", "evt_zzz")).toBe(true);
+    expect(shouldApplyEvent(100, 100, "evt_zzz", "evt_aaa")).toBe(false);
+    expect(shouldApplyEvent(100, 101, "evt_zzz", "evt_aaa")).toBe(true);
+    expect(shouldApplyEvent(100, 99, "evt_aaa", "evt_zzz")).toBe(false);
   });
 
   it("never rewinds lastStripeEventCreated", () => {
@@ -126,5 +134,29 @@ describe("stripe subscription sync", () => {
 
     expect(patch.subscriptionStatus).toBe(SubscriptionStatus.PAST_DUE);
     expect(patch.graceUntil?.toISOString()).toBe("2027-01-03T00:00:00.000Z");
+  });
+
+  it("expires a refund only when the charge belongs to the current subscription", () => {
+    expect(
+      refundTargetsCurrentSubscription(
+        { invoice: { subscription: "sub_test_1" } },
+        "sub_test_1",
+      ),
+    ).toBe(true);
+    expect(
+      refundTargetsCurrentSubscription(
+        { invoice: { subscription: "sub_old_1" } },
+        "sub_test_1",
+      ),
+    ).toBe(false);
+    expect(
+      refundTargetsCurrentSubscription({ amount: 1299 }, "sub_test_1"),
+    ).toBe(false);
+    expect(
+      refundTargetsCurrentSubscription(
+        { invoice: { subscription: "sub_test_1" } },
+        null,
+      ),
+    ).toBe(false);
   });
 });

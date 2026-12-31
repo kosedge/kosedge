@@ -62,6 +62,9 @@ describe("POST /api/billing/checkout", () => {
         client_reference_id: "user_1",
         line_items: [{ price: "price_test_monthly", quantity: 1 }],
       }),
+      expect.objectContaining({
+        idempotencyKey: expect.stringMatching(/^checkout:user_1:monthly:\d+$/),
+      }),
     );
   });
 
@@ -112,6 +115,9 @@ describe("POST /api/billing/checkout", () => {
     expect(res.status).toBe(409);
     const body = await res.json();
     expect(body.code).toBe("SUBSCRIPTION_ACTIVE");
+    expect(body.error).toBe(
+      "A subscription already exists. Manage it from billing.",
+    );
     expect(sessionsCreate).not.toHaveBeenCalled();
   });
 

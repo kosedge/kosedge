@@ -196,6 +196,9 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
         metadata: { userId: "user_1", plan: "monthly" },
         line_items: [{ price: "price_test_monthly", quantity: 1 }],
       }),
+      expect.objectContaining({
+        idempotencyKey: expect.stringMatching(/^checkout:user_1:monthly:\d+$/),
+      }),
     );
 
     // checkout.session.completed attaches customer ids but does not grant Pro.
@@ -322,9 +325,9 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
     await expect(
       processStripeEvent(asEvent(subscriptionCreated)),
     ).rejects.toThrow("db down");
-    expect(
-      db.events.find((e) => e.id === subscriptionCreated.id),
-    ).toBeUndefined();
+    expect(db.events.find((e) => e.id === subscriptionCreated.id)?.status).toBe(
+      "FAILED",
+    );
   });
 
   it("OPEN_ACCESS_PREVIEW fail-closed behavior is unchanged", async () => {

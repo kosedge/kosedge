@@ -1,0 +1,22 @@
+{
+  "id": "evt_test_charge_refunded_old_sub",
+  "object": "event",
+  "api_version": "2025-08-27.basil",
+  "created": 1699990000,
+  "livemode": false,
+  "type": "charge.refunded",
+  "data": {
+    "object": {
+      "id": "ch_test_refund_old",
+      "object": "charge",
+      "amount": 1299,
+      "amount_refunded": 1299,
+      "customer": "cus_test_1",
+      "invoice": { "subscription": "sub_old_1" },
+      "disputed": false,
+      "paid": true,
+      "refunded": true,
+      "status": "succeeded"
+    }
+  }
+}

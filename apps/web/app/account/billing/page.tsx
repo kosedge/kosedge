@@ -2,7 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isSubscriptionEntitled } from "@/lib/billing/entitlement";
+import {
+  isPaidSubscriptionEntitled,
+  isSubscriptionEntitled,
+} from "@/lib/billing/entitlement";
 import BillingPortalButton from "@/components/billing/BillingPortalButton";
 import { BillingStatusPanel } from "@/components/billing/BillingStatusPanel";
 import { SubscriptionStatus } from "#prisma";
@@ -39,13 +42,15 @@ export default async function AccountBillingPage({
     redirect("/auth/signin?callbackUrl=/account/billing");
   }
 
-  const entitled = isSubscriptionEntitled({
+  const entitlementInput = {
     role: user.role,
     subscriptionStatus: user.subscriptionStatus,
     subscriptionEnd: user.subscriptionEnd,
     graceUntil: user.graceUntil,
     billingDisputeOpen: user.billingDisputeOpen,
-  });
+  };
+  const entitled = isSubscriptionEntitled(entitlementInput);
+  const paidEntitled = isPaidSubscriptionEntitled(entitlementInput);
 
   const pastDue = user.subscriptionStatus === SubscriptionStatus.PAST_DUE;
   const portalButton = user.stripeCustomerId ? (
@@ -83,6 +88,7 @@ export default async function AccountBillingPage({
           cancelAtPeriodEnd={user.cancelAtPeriodEnd}
           billingDisputeOpen={user.billingDisputeOpen}
           entitled={entitled}
+          paidEntitled={paidEntitled}
           portalAction={pastDue ? portalButton : null}
         />
 

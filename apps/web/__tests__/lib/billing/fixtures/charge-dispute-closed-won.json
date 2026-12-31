@@ -1,0 +1,20 @@
+{
+  "id": "evt_test_dispute_closed_won",
+  "object": "event",
+  "api_version": "2025-08-27.basil",
+  "created": 1700007300,
+  "livemode": false,
+  "type": "charge.dispute.closed",
+  "data": {
+    "object": {
+      "id": "dp_test_1",
+      "object": "dispute",
+      "charge": {
+        "id": "ch_test_1",
+        "customer": "cus_test_1"
+      },
+      "customer": "cus_test_1",
+      "status": "won"
+    }
+  }
+}

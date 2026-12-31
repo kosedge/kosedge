@@ -2,10 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SubscriptionStatus } from "#prisma";
 import { createMemoryBillingDb } from "./harness/memory-billing-db";
 import checkoutCompleted from "./fixtures/checkout-session-completed.json";
+import checkoutOtherSub from "./fixtures/checkout-session-completed-other-sub.json";
 import subscriptionCreated from "./fixtures/subscription-created-future-period.json";
 import subscriptionCancelAtPeriodEnd from "./fixtures/subscription-updated-cancel-at-period-end.json";
 import subscriptionDeleted from "./fixtures/subscription-deleted-after-cancel.json";
 import invoiceFailed from "./fixtures/invoice-payment-failed.json";
+import chargeRefundedOldSub from "./fixtures/charge-refunded-old-subscription.json";
+import disputeCreated from "./fixtures/charge-dispute-created.json";
+import disputeClosedWon from "./fixtures/charge-dispute-closed-won.json";
 import type { StripeEventLike } from "@/lib/billing/webhooks";
 import { logPayloadContainsEmail } from "@/lib/billing/log";
 
@@ -23,7 +27,8 @@ vi.mock("@/lib/logger", () => ({
   logError: vi.fn(),
 }));
 
-const { processStripeEvent } = await import("@/lib/billing/webhooks");
+const { processStripeEvent, WEBHOOK_PROCESSING_TIMEOUT_MS } =
+  await import("@/lib/billing/webhooks");
 
 const PII_EMAIL = "pii-should-not-log@example.com";
 
@@ -203,5 +208,209 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
     expect(logPayloadContainsEmail(logs)).toBe(false);
     expect(JSON.stringify(logs)).not.toContain(PII_EMAIL);
     expect(JSON.stringify(logs)).not.toContain("PII Name");
+  });
+
+  it("concurrent: older distinct event writing last does not regress entitlements", async () => {
+    await seedUser();
+    const newer = withCreated(
+      subscriptionCancelAtPeriodEnd,
+      2_000_000_000,
+      "evt_concurrent_newer",
+    );
+    const older = withCreated(
+      subscriptionCreated,
+      1_700_000_000,
+      "evt_concurrent_older",
+    );
+    expect(await processStripeEvent(newer)).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.CANCELLED,
+    );
+    expect(db.userById("user_1")?.lastStripeEventId).toBe(
+      "evt_concurrent_newer",
+    );
+    expect(await processStripeEvent(older)).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.CANCELLED,
+    );
+    expect(db.userById("user_1")?.lastStripeEventCreated).toBe(2_000_000_000);
+    expect(db.userById("user_1")?.lastStripeEventId).toBe(
+      "evt_concurrent_newer",
+    );
+  });
+
+  it("same-second tie-break: higher event id wins; lower id writing last is ignored", async () => {
+    await seedUser();
+    const created = 1_800_000_000;
+    const lower = withCreated(
+      subscriptionCreated,
+      created,
+      "evt_same_second_aaa",
+    );
+    const higher = withCreated(
+      subscriptionCancelAtPeriodEnd,
+      created,
+      "evt_same_second_zzz",
+    );
+    expect(await processStripeEvent(higher)).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.CANCELLED,
+    );
+    expect(await processStripeEvent(lower)).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.CANCELLED,
+    );
+    expect(db.userById("user_1")?.lastStripeEventId).toBe(
+      "evt_same_second_zzz",
+    );
+
+    db.reset();
+    await seedUser();
+    expect(await processStripeEvent(lower)).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.ACTIVE,
+    );
+    expect(await processStripeEvent(higher)).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.CANCELLED,
+    );
+    expect(db.userById("user_1")?.lastStripeEventId).toBe(
+      "evt_same_second_zzz",
+    );
+  });
+
+  it("stale refund for an old subscription does not expire current access", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.ACTIVE,
+    );
+    expect(await processStripeEvent(asEvent(chargeRefundedOldSub))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.ACTIVE,
+    );
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_test_1");
+  });
+
+  it("stale dispute won with a different dispute id leaves the open dispute", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(disputeCreated))).toBe("processed");
+    expect(db.userById("user_1")?.billingDisputeOpen).toBe(true);
+    expect(db.userById("user_1")?.billingDisputeId).toBe("dp_test_1");
+
+    const otherWon = asEvent(disputeClosedWon);
+    otherWon.id = "evt_test_dispute_closed_other";
+    otherWon.created = disputeClosedWon.created + 10;
+    otherWon.data = {
+      object: {
+        ...disputeClosedWon.data.object,
+        id: "dp_other",
+      },
+    };
+    expect(await processStripeEvent(otherWon)).toBe("processed");
+    expect(db.userById("user_1")?.billingDisputeOpen).toBe(true);
+    expect(db.userById("user_1")?.billingDisputeId).toBe("dp_test_1");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
+  });
+
+  it("stale dispute won with an older created ts leaves the open dispute", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(disputeCreated))).toBe("processed");
+    const olderWon = asEvent(disputeClosedWon);
+    olderWon.id = "evt_test_dispute_closed_older";
+    olderWon.created = disputeCreated.created - 50;
+    expect(await processStripeEvent(olderWon)).toBe("processed");
+    expect(db.userById("user_1")?.billingDisputeOpen).toBe(true);
+    expect(db.userById("user_1")?.billingDisputeId).toBe("dp_test_1");
+  });
+
+  it("matching newer dispute won clears billingDisputeOpen", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(disputeCreated))).toBe("processed");
+    expect(await processStripeEvent(asEvent(disputeClosedWon))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.billingDisputeOpen).toBe(false);
+    expect(db.userById("user_1")?.billingDisputeId).toBeNull();
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
+  });
+
+  it("stale checkout does not overwrite an existing different subscription id", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_test_1");
+    expect(await processStripeEvent(asEvent(checkoutOtherSub))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_test_1");
+    expect(db.userById("user_1")?.stripeCustomerId).toBe("cus_test_1");
+  });
+
+  it("checkout unique-constraint conflicts are handled without throwing", async () => {
+    await seedUser();
+    await db.prisma.user.create({
+      data: {
+        id: "user_other",
+        email: "other@example.com",
+        stripeCustomerId: "cus_other",
+        stripeSubscriptionId: "sub_stale_other",
+      },
+    });
+    const first = await processStripeEvent(asEvent(checkoutOtherSub));
+    expect(first).toBe("processed");
+    expect(db.userById("user_1")?.stripeSubscriptionId).not.toBe(
+      "sub_stale_other",
+    );
+  });
+
+  it("reprocesses a FAILED ledger row instead of returning duplicate", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    const row = db.events.find((e) => e.id === subscriptionCreated.id);
+    expect(row?.status).toBe("DONE");
+    row!.status = "FAILED";
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(db.events.find((e) => e.id === subscriptionCreated.id)?.status).toBe(
+      "DONE",
+    );
+  });
+
+  it("reprocesses a PROCESSING row stuck beyond the timeout", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    const row = db.events.find((e) => e.id === subscriptionCreated.id)!;
+    row.status = "PROCESSING";
+    row.processedAt = new Date(
+      Date.now() - WEBHOOK_PROCESSING_TIMEOUT_MS - 1_000,
+    );
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(row.status).toBe("DONE");
   });
 });

@@ -16,7 +16,8 @@ function json(body: unknown, status: number) {
 
 /**
  * Staff-only, read-only reconciliation of mocked Stripe subscriptions vs
- * stored entitlements. Never calls Stripe. Payload has internal ids only.
+ * stored entitlements. Never calls Stripe. The Stripe snapshot is test-filled
+ * only. Payload has internal ids only.
  */
 export async function GET() {
   const access = await getStaffAccessState();

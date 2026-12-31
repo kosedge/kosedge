@@ -55,8 +55,8 @@ export default async function BillingReconciliationPage() {
       </h1>
       <p className="mt-2 text-sm text-white/65">
         Read-only compare of an offline mocked Stripe snapshot with stored
-        entitlements. Stripe HTTP is never called. Internal user ids only — no
-        customer PII.
+        entitlements. The Stripe side is test-filled only (never live Stripe
+        HTTP). Internal user ids only — no customer PII.
       </p>
       <p className="mt-2 text-xs text-white/50">
         Source: {report.stripeSource}. Generated {report.generatedAt}.

@@ -36,6 +36,9 @@ export type UserBillingPatch = {
   graceUntil: Date | null;
   billingDisputeOpen: boolean;
   lastStripeEventCreated: number;
+  lastStripeEventId?: string | null;
+  billingDisputeId?: string | null;
+  billingDisputeEventCreated?: number | null;
 };
 
 export type PeriodFields = {
@@ -145,6 +148,9 @@ export function snapshotToUserPatch(
     graceUntil,
     billingDisputeOpen: options.disputeOpen === true,
     lastStripeEventCreated: snapshot.eventCreated,
+    lastStripeEventId: null,
+    billingDisputeId: undefined,
+    billingDisputeEventCreated: undefined,
   };
 }
 
@@ -165,15 +171,46 @@ export function expiredPatch(
     graceUntil: null,
     billingDisputeOpen: extra.billingDisputeOpen === true,
     lastStripeEventCreated: eventCreated,
+    lastStripeEventId: extra.lastStripeEventId ?? null,
+    billingDisputeId: extra.billingDisputeId,
+    billingDisputeEventCreated: extra.billingDisputeEventCreated,
   };
+}
+
+/**
+ * Atomic watermark predicate (F1/F5). Same-second ties break by event id.
+ * Incoming wins when created is greater, or created is equal and event id is
+ * greater (lexicographic). A missing stored watermark always loses.
+ */
+export function watermarkAllows(
+  lastStripeEventCreated: number | null | undefined,
+  lastStripeEventId: string | null | undefined,
+  eventCreated: number,
+  eventId: string,
+): boolean {
+  if (lastStripeEventCreated == null) return true;
+  if (eventCreated > lastStripeEventCreated) return true;
+  if (eventCreated < lastStripeEventCreated) return false;
+  if (lastStripeEventId == null || lastStripeEventId.length === 0) return true;
+  return eventId > lastStripeEventId;
 }
 
 export function shouldApplyEvent(
   lastStripeEventCreated: number | null | undefined,
   eventCreated: number,
+  lastStripeEventId?: string | null,
+  eventId?: string | null,
 ): boolean {
-  if (lastStripeEventCreated == null) return true;
-  return eventCreated >= lastStripeEventCreated;
+  if (eventId == null || eventId.length === 0) {
+    if (lastStripeEventCreated == null) return true;
+    return eventCreated >= lastStripeEventCreated;
+  }
+  return watermarkAllows(
+    lastStripeEventCreated,
+    lastStripeEventId,
+    eventCreated,
+    eventId,
+  );
 }
 
 /**
@@ -217,4 +254,50 @@ export function refundEntitlementAction(charge: {
 
   if (markedFullyRefunded || amountsSayFull) return "expire";
   return "unchanged";
+}
+
+function asStringId(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/**
+ * Subscription id on a Charge (expanded invoice, invoice.subscription,
+ * or metadata). Unexpanded invoice ids are not enough to prove ownership.
+ */
+export function subscriptionIdFromCharge(
+  charge: Record<string, unknown>,
+): string | null {
+  const direct = asStringId(charge.subscription);
+  if (direct) return direct;
+
+  const metadata = charge.metadata;
+  if (metadata && typeof metadata === "object") {
+    const fromMeta =
+      asStringId((metadata as { subscription?: unknown }).subscription) ??
+      asStringId((metadata as { subscription_id?: unknown }).subscription_id);
+    if (fromMeta) return fromMeta;
+  }
+
+  const invoice = charge.invoice;
+  if (invoice && typeof invoice === "object") {
+    const sub = (invoice as { subscription?: unknown }).subscription;
+    if (typeof sub === "string") return asStringId(sub);
+    if (sub && typeof sub === "object" && "id" in sub) {
+      return asStringId((sub as { id: unknown }).id);
+    }
+  }
+  return null;
+}
+
+/**
+ * F2 fail-closed: expire on a full refund only when the charge belongs to
+ * the user's current Stripe subscription. Unknown / missing ids do not expire.
+ */
+export function refundTargetsCurrentSubscription(
+  charge: Record<string, unknown>,
+  currentSubscriptionId: string | null | undefined,
+): boolean {
+  if (!currentSubscriptionId) return false;
+  const fromCharge = subscriptionIdFromCharge(charge);
+  return fromCharge === currentSubscriptionId;
 }

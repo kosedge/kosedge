@@ -1,9 +1,12 @@
 import { SubscriptionStatus, UserRole } from "#prisma";
+import { watermarkAllows } from "@/lib/billing/sync";
 
 /**
  * In-memory User + StripeWebhookEvent store for the paid-journey harness.
  * Local test DB only — never a networked Stripe call, never production Postgres.
  */
+
+export type MemoryWebhookStatus = "PROCESSING" | "DONE" | "FAILED";
 
 export type MemoryUser = {
   id: string;
@@ -22,6 +25,9 @@ export type MemoryUser = {
   graceUntil: Date | null;
   billingDisputeOpen: boolean;
   lastStripeEventCreated: number | null;
+  lastStripeEventId: string | null;
+  billingDisputeId: string | null;
+  billingDisputeEventCreated: number | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -30,6 +36,8 @@ export type MemoryWebhookEvent = {
   id: string;
   type: string;
   livemode: boolean;
+  status: MemoryWebhookStatus;
+  processedAt: Date;
 };
 
 type UniqueError = Error & { code: string };
@@ -63,6 +71,7 @@ export function createMemoryBillingDb() {
   const events: MemoryWebhookEvent[] = [];
   let findUniqueImpl: ((args: unknown) => Promise<unknown>) | null = null;
   let updateImpl: ((args: unknown) => Promise<unknown>) | null = null;
+  let updateManyImpl: ((args: unknown) => Promise<unknown>) | null = null;
 
   function findUser(where: Record<string, unknown>): MemoryUser | undefined {
     if (typeof where.id === "string") {
@@ -103,17 +112,46 @@ export function createMemoryBillingDb() {
         }));
     },
     stripeWebhookEvent: {
-      async create({ data }: { data: MemoryWebhookEvent }) {
+      async create({
+        data,
+      }: {
+        data: Partial<MemoryWebhookEvent> & { id: string; type: string };
+      }) {
         if (events.some((e) => e.id === data.id)) {
           throw uniqueConstraintError();
         }
-        const row = {
+        const row: MemoryWebhookEvent = {
           id: data.id,
           type: data.type,
           livemode: data.livemode === true,
+          status: data.status ?? "PROCESSING",
+          processedAt: data.processedAt ?? new Date(),
         };
         events.push(row);
-        return row;
+        return { ...row };
+      },
+      async findUnique({
+        where,
+        select,
+      }: {
+        where: { id: string };
+        select?: Record<string, boolean>;
+      }) {
+        const row = events.find((e) => e.id === where.id);
+        if (!row) return null;
+        return pick(row as unknown as Record<string, unknown>, select);
+      },
+      async update({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: Partial<MemoryWebhookEvent>;
+      }) {
+        const row = events.find((e) => e.id === where.id);
+        if (!row) throw notFoundError();
+        Object.assign(row, data);
+        return { ...row };
       },
       async delete({ where }: { where: { id: string } }) {
         const idx = events.findIndex((e) => e.id === where.id);
@@ -185,9 +223,24 @@ export function createMemoryBillingDb() {
           graceUntil: data.graceUntil ?? null,
           billingDisputeOpen: data.billingDisputeOpen ?? false,
           lastStripeEventCreated: data.lastStripeEventCreated ?? null,
+          lastStripeEventId: data.lastStripeEventId ?? null,
+          billingDisputeId: data.billingDisputeId ?? null,
+          billingDisputeEventCreated: data.billingDisputeEventCreated ?? null,
           createdAt: now,
           updatedAt: now,
         };
+        if (
+          row.stripeSubscriptionId &&
+          users.some((u) => u.stripeSubscriptionId === row.stripeSubscriptionId)
+        ) {
+          throw uniqueConstraintError();
+        }
+        if (
+          row.stripeCustomerId &&
+          users.some((u) => u.stripeCustomerId === row.stripeCustomerId)
+        ) {
+          throw uniqueConstraintError();
+        }
         users.push(row);
         return pick(row as unknown as Record<string, unknown>, select);
       },
@@ -201,8 +254,56 @@ export function createMemoryBillingDb() {
         if (updateImpl) return updateImpl({ where, data });
         const row = findUser(where);
         if (!row) throw notFoundError();
+        if (
+          typeof data.stripeSubscriptionId === "string" &&
+          users.some(
+            (u) =>
+              u.id !== row.id &&
+              u.stripeSubscriptionId === data.stripeSubscriptionId,
+          )
+        ) {
+          throw uniqueConstraintError();
+        }
         Object.assign(row, data, { updatedAt: new Date() });
         return { ...row };
+      },
+      async updateMany({
+        where,
+        data,
+      }: {
+        where: { id: string; OR?: unknown };
+        data: Partial<MemoryUser> & {
+          lastStripeEventCreated?: number;
+          lastStripeEventId?: string;
+        };
+      }) {
+        if (updateManyImpl) return updateManyImpl({ where, data });
+        const row = findUser({ id: where.id });
+        if (!row) return { count: 0 };
+        if (
+          typeof data.lastStripeEventCreated === "number" &&
+          typeof data.lastStripeEventId === "string" &&
+          !watermarkAllows(
+            row.lastStripeEventCreated,
+            row.lastStripeEventId,
+            data.lastStripeEventCreated,
+            data.lastStripeEventId,
+          )
+        ) {
+          return { count: 0 };
+        }
+        if (
+          typeof data.stripeSubscriptionId === "string" &&
+          users.some(
+            (u) =>
+              u.id !== row.id &&
+              u.stripeSubscriptionId === data.stripeSubscriptionId,
+          )
+        ) {
+          throw uniqueConstraintError();
+        }
+        Object.assign(row, data, { updatedAt: new Date() });
+        return { count: 1 };
       },
     },
   };
@@ -216,6 +317,7 @@ export function createMemoryBillingDb() {
       events.length = 0;
       findUniqueImpl = null;
       updateImpl = null;
+      updateManyImpl = null;
     },
     failFindUnique(error: Error = new Error("db down")) {
       findUniqueImpl = async () => {
@@ -226,10 +328,14 @@ export function createMemoryBillingDb() {
       updateImpl = async () => {
         throw error;
       };
+      updateManyImpl = async () => {
+        throw error;
+      };
     },
     clearOverrides() {
       findUniqueImpl = null;
       updateImpl = null;
+      updateManyImpl = null;
     },
     userById(id: string) {
       return users.find((u) => u.id === id) ?? null;

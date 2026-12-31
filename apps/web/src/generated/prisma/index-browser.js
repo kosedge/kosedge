@@ -139,6 +139,9 @@ exports.Prisma.UserScalarFieldEnum = {
   graceUntil: 'graceUntil',
   billingDisputeOpen: 'billingDisputeOpen',
   lastStripeEventCreated: 'lastStripeEventCreated',
+  lastStripeEventId: 'lastStripeEventId',
+  billingDisputeId: 'billingDisputeId',
+  billingDisputeEventCreated: 'billingDisputeEventCreated',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -147,6 +150,7 @@ exports.Prisma.StripeWebhookEventScalarFieldEnum = {
   id: 'id',
   type: 'type',
   livemode: 'livemode',
+  status: 'status',
   processedAt: 'processedAt'
 };
 
@@ -375,6 +379,12 @@ exports.SubscriptionStatus = exports.$Enums.SubscriptionStatus = {
   EXPIRED: 'EXPIRED',
   TRIAL: 'TRIAL',
   PAST_DUE: 'PAST_DUE'
+};
+
+exports.StripeWebhookEventStatus = exports.$Enums.StripeWebhookEventStatus = {
+  PROCESSING: 'PROCESSING',
+  DONE: 'DONE',
+  FAILED: 'FAILED'
 };
 
 exports.AccountTokenPurpose = exports.$Enums.AccountTokenPurpose = {

@@ -71,28 +71,33 @@ async function checkoutHandler(req: Request): Promise<NextResponse> {
   ) {
     throw new ApiError(
       409,
-      "An active subscription already exists. Manage it from billing.",
+      "A subscription already exists. Manage it from billing.",
       "SUBSCRIPTION_ACTIVE",
     );
   }
 
   const origin = getBillingOrigin();
   const stripe = getStripe();
+  const checkoutBucketMs = 60_000;
+  const idempotencyKey = `checkout:${user.id}:${plan}:${Math.floor(Date.now() / checkoutBucketMs)}`;
 
-  const checkout = await stripe.checkout.sessions.create({
-    mode: "subscription",
-    client_reference_id: user.id,
-    customer: user.stripeCustomerId ?? undefined,
-    customer_email: user.stripeCustomerId ? undefined : user.email,
-    line_items: [{ price: priceId, quantity: 1 }],
-    success_url: `${origin}/account/billing?checkout=success`,
-    cancel_url: `${origin}/pricing?checkout=canceled`,
-    metadata: { userId: user.id, plan },
-    subscription_data: {
+  const checkout = await stripe.checkout.sessions.create(
+    {
+      mode: "subscription",
+      client_reference_id: user.id,
+      customer: user.stripeCustomerId ?? undefined,
+      customer_email: user.stripeCustomerId ? undefined : user.email,
+      line_items: [{ price: priceId, quantity: 1 }],
+      success_url: `${origin}/account/billing?checkout=success`,
+      cancel_url: `${origin}/pricing?checkout=canceled`,
       metadata: { userId: user.id, plan },
+      subscription_data: {
+        metadata: { userId: user.id, plan },
+      },
+      allow_promotion_codes: true,
     },
-    allow_promotion_codes: true,
-  });
+    { idempotencyKey },
+  );
 
   if (!checkout.url) {
     throw new ApiError(502, "Checkout session missing URL", "CHECKOUT_NO_URL");

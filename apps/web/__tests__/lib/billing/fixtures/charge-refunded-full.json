@@ -12,6 +12,7 @@
       "amount": 1299,
       "amount_refunded": 1299,
       "customer": "cus_test_1",
+      "invoice": { "subscription": "sub_test_1" },
       "disputed": false,
       "paid": true,
       "refunded": true,

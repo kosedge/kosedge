@@ -1,0 +1,19 @@
+{
+  "id": "evt_test_checkout_completed_other_sub",
+  "object": "event",
+  "api_version": "2025-08-27.basil",
+  "created": 1699900000,
+  "livemode": false,
+  "type": "checkout.session.completed",
+  "data": {
+    "object": {
+      "id": "cs_test_stale_other",
+      "object": "checkout.session",
+      "mode": "subscription",
+      "client_reference_id": "user_1",
+      "customer": "cus_test_stale",
+      "subscription": "sub_stale_other",
+      "metadata": { "userId": "user_1", "plan": "monthly" }
+    }
+  }
+}

@@ -146,6 +146,15 @@ export const SubscriptionStatus: {
 export type SubscriptionStatus = (typeof SubscriptionStatus)[keyof typeof SubscriptionStatus]
 
 
+export const StripeWebhookEventStatus: {
+  PROCESSING: 'PROCESSING',
+  DONE: 'DONE',
+  FAILED: 'FAILED'
+};
+
+export type StripeWebhookEventStatus = (typeof StripeWebhookEventStatus)[keyof typeof StripeWebhookEventStatus]
+
+
 export const AccountTokenPurpose: {
   PASSWORD_RESET: 'PASSWORD_RESET',
   EMAIL_VERIFICATION: 'EMAIL_VERIFICATION'
@@ -234,6 +243,10 @@ export const UserRole: typeof $Enums.UserRole
 export type SubscriptionStatus = $Enums.SubscriptionStatus
 
 export const SubscriptionStatus: typeof $Enums.SubscriptionStatus
+
+export type StripeWebhookEventStatus = $Enums.StripeWebhookEventStatus
+
+export const StripeWebhookEventStatus: typeof $Enums.StripeWebhookEventStatus
 
 export type AccountTokenPurpose = $Enums.AccountTokenPurpose
 
@@ -2948,10 +2961,12 @@ export namespace Prisma {
 
   export type UserAvgAggregateOutputType = {
     lastStripeEventCreated: number | null
+    billingDisputeEventCreated: number | null
   }
 
   export type UserSumAggregateOutputType = {
     lastStripeEventCreated: number | null
+    billingDisputeEventCreated: number | null
   }
 
   export type UserMinAggregateOutputType = {
@@ -2973,6 +2988,9 @@ export namespace Prisma {
     graceUntil: Date | null
     billingDisputeOpen: boolean | null
     lastStripeEventCreated: number | null
+    lastStripeEventId: string | null
+    billingDisputeId: string | null
+    billingDisputeEventCreated: number | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -2996,6 +3014,9 @@ export namespace Prisma {
     graceUntil: Date | null
     billingDisputeOpen: boolean | null
     lastStripeEventCreated: number | null
+    lastStripeEventId: string | null
+    billingDisputeId: string | null
+    billingDisputeEventCreated: number | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -3019,6 +3040,9 @@ export namespace Prisma {
     graceUntil: number
     billingDisputeOpen: number
     lastStripeEventCreated: number
+    lastStripeEventId: number
+    billingDisputeId: number
+    billingDisputeEventCreated: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -3027,10 +3051,12 @@ export namespace Prisma {
 
   export type UserAvgAggregateInputType = {
     lastStripeEventCreated?: true
+    billingDisputeEventCreated?: true
   }
 
   export type UserSumAggregateInputType = {
     lastStripeEventCreated?: true
+    billingDisputeEventCreated?: true
   }
 
   export type UserMinAggregateInputType = {
@@ -3052,6 +3078,9 @@ export namespace Prisma {
     graceUntil?: true
     billingDisputeOpen?: true
     lastStripeEventCreated?: true
+    lastStripeEventId?: true
+    billingDisputeId?: true
+    billingDisputeEventCreated?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -3075,6 +3104,9 @@ export namespace Prisma {
     graceUntil?: true
     billingDisputeOpen?: true
     lastStripeEventCreated?: true
+    lastStripeEventId?: true
+    billingDisputeId?: true
+    billingDisputeEventCreated?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -3098,6 +3130,9 @@ export namespace Prisma {
     graceUntil?: true
     billingDisputeOpen?: true
     lastStripeEventCreated?: true
+    lastStripeEventId?: true
+    billingDisputeId?: true
+    billingDisputeEventCreated?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -3208,6 +3243,9 @@ export namespace Prisma {
     graceUntil: Date | null
     billingDisputeOpen: boolean
     lastStripeEventCreated: number | null
+    lastStripeEventId: string | null
+    billingDisputeId: string | null
+    billingDisputeEventCreated: number | null
     createdAt: Date
     updatedAt: Date
     _count: UserCountAggregateOutputType | null
@@ -3250,6 +3288,9 @@ export namespace Prisma {
     graceUntil?: boolean
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: boolean
+    lastStripeEventId?: boolean
+    billingDisputeId?: boolean
+    billingDisputeEventCreated?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     accounts?: boolean | User$accountsArgs<ExtArgs>
@@ -3279,6 +3320,9 @@ export namespace Prisma {
     graceUntil?: boolean
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: boolean
+    lastStripeEventId?: boolean
+    billingDisputeId?: boolean
+    billingDisputeEventCreated?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["user"]>
@@ -3302,6 +3346,9 @@ export namespace Prisma {
     graceUntil?: boolean
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: boolean
+    lastStripeEventId?: boolean
+    billingDisputeId?: boolean
+    billingDisputeEventCreated?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["user"]>
@@ -3325,11 +3372,14 @@ export namespace Prisma {
     graceUntil?: boolean
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: boolean
+    lastStripeEventId?: boolean
+    billingDisputeId?: boolean
+    billingDisputeEventCreated?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "emailVerified" | "name" | "password" | "image" | "role" | "subscriptionStatus" | "subscriptionPlan" | "subscriptionStart" | "subscriptionEnd" | "stripeCustomerId" | "stripeSubscriptionId" | "stripePriceId" | "cancelAtPeriodEnd" | "graceUntil" | "billingDisputeOpen" | "lastStripeEventCreated" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "emailVerified" | "name" | "password" | "image" | "role" | "subscriptionStatus" | "subscriptionPlan" | "subscriptionStart" | "subscriptionEnd" | "stripeCustomerId" | "stripeSubscriptionId" | "stripePriceId" | "cancelAtPeriodEnd" | "graceUntil" | "billingDisputeOpen" | "lastStripeEventCreated" | "lastStripeEventId" | "billingDisputeId" | "billingDisputeEventCreated" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     accounts?: boolean | User$accountsArgs<ExtArgs>
     sessions?: boolean | User$sessionsArgs<ExtArgs>
@@ -3369,6 +3419,9 @@ export namespace Prisma {
       graceUntil: Date | null
       billingDisputeOpen: boolean
       lastStripeEventCreated: number | null
+      lastStripeEventId: string | null
+      billingDisputeId: string | null
+      billingDisputeEventCreated: number | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["user"]>
@@ -3817,6 +3870,9 @@ export namespace Prisma {
     readonly graceUntil: FieldRef<"User", 'DateTime'>
     readonly billingDisputeOpen: FieldRef<"User", 'Boolean'>
     readonly lastStripeEventCreated: FieldRef<"User", 'Int'>
+    readonly lastStripeEventId: FieldRef<"User", 'String'>
+    readonly billingDisputeId: FieldRef<"User", 'String'>
+    readonly billingDisputeEventCreated: FieldRef<"User", 'Int'>
     readonly createdAt: FieldRef<"User", 'DateTime'>
     readonly updatedAt: FieldRef<"User", 'DateTime'>
   }
@@ -4354,6 +4410,7 @@ export namespace Prisma {
     id: string | null
     type: string | null
     livemode: boolean | null
+    status: $Enums.StripeWebhookEventStatus | null
     processedAt: Date | null
   }
 
@@ -4361,6 +4418,7 @@ export namespace Prisma {
     id: string | null
     type: string | null
     livemode: boolean | null
+    status: $Enums.StripeWebhookEventStatus | null
     processedAt: Date | null
   }
 
@@ -4368,6 +4426,7 @@ export namespace Prisma {
     id: number
     type: number
     livemode: number
+    status: number
     processedAt: number
     _all: number
   }
@@ -4377,6 +4436,7 @@ export namespace Prisma {
     id?: true
     type?: true
     livemode?: true
+    status?: true
     processedAt?: true
   }
 
@@ -4384,6 +4444,7 @@ export namespace Prisma {
     id?: true
     type?: true
     livemode?: true
+    status?: true
     processedAt?: true
   }
 
@@ -4391,6 +4452,7 @@ export namespace Prisma {
     id?: true
     type?: true
     livemode?: true
+    status?: true
     processedAt?: true
     _all?: true
   }
@@ -4471,6 +4533,7 @@ export namespace Prisma {
     id: string
     type: string
     livemode: boolean
+    status: $Enums.StripeWebhookEventStatus
     processedAt: Date
     _count: StripeWebhookEventCountAggregateOutputType | null
     _min: StripeWebhookEventMinAggregateOutputType | null
@@ -4495,6 +4558,7 @@ export namespace Prisma {
     id?: boolean
     type?: boolean
     livemode?: boolean
+    status?: boolean
     processedAt?: boolean
   }, ExtArgs["result"]["stripeWebhookEvent"]>
 
@@ -4502,6 +4566,7 @@ export namespace Prisma {
     id?: boolean
     type?: boolean
     livemode?: boolean
+    status?: boolean
     processedAt?: boolean
   }, ExtArgs["result"]["stripeWebhookEvent"]>
 
@@ -4509,6 +4574,7 @@ export namespace Prisma {
     id?: boolean
     type?: boolean
     livemode?: boolean
+    status?: boolean
     processedAt?: boolean
   }, ExtArgs["result"]["stripeWebhookEvent"]>
 
@@ -4516,10 +4582,11 @@ export namespace Prisma {
     id?: boolean
     type?: boolean
     livemode?: boolean
+    status?: boolean
     processedAt?: boolean
   }
 
-  export type StripeWebhookEventOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "type" | "livemode" | "processedAt", ExtArgs["result"]["stripeWebhookEvent"]>
+  export type StripeWebhookEventOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "type" | "livemode" | "status" | "processedAt", ExtArgs["result"]["stripeWebhookEvent"]>
 
   export type $StripeWebhookEventPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "StripeWebhookEvent"
@@ -4528,6 +4595,7 @@ export namespace Prisma {
       id: string
       type: string
       livemode: boolean
+      status: $Enums.StripeWebhookEventStatus
       processedAt: Date
     }, ExtArgs["result"]["stripeWebhookEvent"]>
     composites: {}
@@ -4955,6 +5023,7 @@ export namespace Prisma {
     readonly id: FieldRef<"StripeWebhookEvent", 'String'>
     readonly type: FieldRef<"StripeWebhookEvent", 'String'>
     readonly livemode: FieldRef<"StripeWebhookEvent", 'Boolean'>
+    readonly status: FieldRef<"StripeWebhookEvent", 'StripeWebhookEventStatus'>
     readonly processedAt: FieldRef<"StripeWebhookEvent", 'DateTime'>
   }
     
@@ -25442,6 +25511,9 @@ export namespace Prisma {
     graceUntil: 'graceUntil',
     billingDisputeOpen: 'billingDisputeOpen',
     lastStripeEventCreated: 'lastStripeEventCreated',
+    lastStripeEventId: 'lastStripeEventId',
+    billingDisputeId: 'billingDisputeId',
+    billingDisputeEventCreated: 'billingDisputeEventCreated',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -25453,6 +25525,7 @@ export namespace Prisma {
     id: 'id',
     type: 'type',
     livemode: 'livemode',
+    status: 'status',
     processedAt: 'processedAt'
   };
 
@@ -25819,6 +25892,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'StripeWebhookEventStatus'
+   */
+  export type EnumStripeWebhookEventStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StripeWebhookEventStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'StripeWebhookEventStatus[]'
+   */
+  export type ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StripeWebhookEventStatus[]'>
+    
+
+
+  /**
    * Reference to a field of type 'AccountTokenPurpose'
    */
   export type EnumAccountTokenPurposeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccountTokenPurpose'>
@@ -25983,6 +26070,9 @@ export namespace Prisma {
     graceUntil?: DateTimeNullableFilter<"User"> | Date | string | null
     billingDisputeOpen?: BoolFilter<"User"> | boolean
     lastStripeEventCreated?: IntNullableFilter<"User"> | number | null
+    lastStripeEventId?: StringNullableFilter<"User"> | string | null
+    billingDisputeId?: StringNullableFilter<"User"> | string | null
+    billingDisputeEventCreated?: IntNullableFilter<"User"> | number | null
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     accounts?: AccountListRelationFilter
@@ -26011,6 +26101,9 @@ export namespace Prisma {
     graceUntil?: SortOrderInput | SortOrder
     billingDisputeOpen?: SortOrder
     lastStripeEventCreated?: SortOrderInput | SortOrder
+    lastStripeEventId?: SortOrderInput | SortOrder
+    billingDisputeId?: SortOrderInput | SortOrder
+    billingDisputeEventCreated?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     accounts?: AccountOrderByRelationAggregateInput
@@ -26042,6 +26135,9 @@ export namespace Prisma {
     graceUntil?: DateTimeNullableFilter<"User"> | Date | string | null
     billingDisputeOpen?: BoolFilter<"User"> | boolean
     lastStripeEventCreated?: IntNullableFilter<"User"> | number | null
+    lastStripeEventId?: StringNullableFilter<"User"> | string | null
+    billingDisputeId?: StringNullableFilter<"User"> | string | null
+    billingDisputeEventCreated?: IntNullableFilter<"User"> | number | null
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     accounts?: AccountListRelationFilter
@@ -26070,6 +26166,9 @@ export namespace Prisma {
     graceUntil?: SortOrderInput | SortOrder
     billingDisputeOpen?: SortOrder
     lastStripeEventCreated?: SortOrderInput | SortOrder
+    lastStripeEventId?: SortOrderInput | SortOrder
+    billingDisputeId?: SortOrderInput | SortOrder
+    billingDisputeEventCreated?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: UserCountOrderByAggregateInput
@@ -26101,6 +26200,9 @@ export namespace Prisma {
     graceUntil?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
     billingDisputeOpen?: BoolWithAggregatesFilter<"User"> | boolean
     lastStripeEventCreated?: IntNullableWithAggregatesFilter<"User"> | number | null
+    lastStripeEventId?: StringNullableWithAggregatesFilter<"User"> | string | null
+    billingDisputeId?: StringNullableWithAggregatesFilter<"User"> | string | null
+    billingDisputeEventCreated?: IntNullableWithAggregatesFilter<"User"> | number | null
     createdAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
   }
@@ -26112,6 +26214,7 @@ export namespace Prisma {
     id?: StringFilter<"StripeWebhookEvent"> | string
     type?: StringFilter<"StripeWebhookEvent"> | string
     livemode?: BoolFilter<"StripeWebhookEvent"> | boolean
+    status?: EnumStripeWebhookEventStatusFilter<"StripeWebhookEvent"> | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeFilter<"StripeWebhookEvent"> | Date | string
   }
 
@@ -26119,6 +26222,7 @@ export namespace Prisma {
     id?: SortOrder
     type?: SortOrder
     livemode?: SortOrder
+    status?: SortOrder
     processedAt?: SortOrder
   }
 
@@ -26129,6 +26233,7 @@ export namespace Prisma {
     NOT?: StripeWebhookEventWhereInput | StripeWebhookEventWhereInput[]
     type?: StringFilter<"StripeWebhookEvent"> | string
     livemode?: BoolFilter<"StripeWebhookEvent"> | boolean
+    status?: EnumStripeWebhookEventStatusFilter<"StripeWebhookEvent"> | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeFilter<"StripeWebhookEvent"> | Date | string
   }, "id">
 
@@ -26136,6 +26241,7 @@ export namespace Prisma {
     id?: SortOrder
     type?: SortOrder
     livemode?: SortOrder
+    status?: SortOrder
     processedAt?: SortOrder
     _count?: StripeWebhookEventCountOrderByAggregateInput
     _max?: StripeWebhookEventMaxOrderByAggregateInput
@@ -26149,6 +26255,7 @@ export namespace Prisma {
     id?: StringWithAggregatesFilter<"StripeWebhookEvent"> | string
     type?: StringWithAggregatesFilter<"StripeWebhookEvent"> | string
     livemode?: BoolWithAggregatesFilter<"StripeWebhookEvent"> | boolean
+    status?: EnumStripeWebhookEventStatusWithAggregatesFilter<"StripeWebhookEvent"> | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeWithAggregatesFilter<"StripeWebhookEvent"> | Date | string
   }
 
@@ -27477,6 +27584,9 @@ export namespace Prisma {
     graceUntil?: Date | string | null
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
@@ -27505,6 +27615,9 @@ export namespace Prisma {
     graceUntil?: Date | string | null
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
@@ -27533,6 +27646,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
@@ -27561,6 +27677,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
@@ -27589,6 +27708,9 @@ export namespace Prisma {
     graceUntil?: Date | string | null
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -27612,6 +27734,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -27635,6 +27760,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -27643,6 +27771,7 @@ export namespace Prisma {
     id: string
     type: string
     livemode?: boolean
+    status?: $Enums.StripeWebhookEventStatus
     processedAt?: Date | string
   }
 
@@ -27650,6 +27779,7 @@ export namespace Prisma {
     id: string
     type: string
     livemode?: boolean
+    status?: $Enums.StripeWebhookEventStatus
     processedAt?: Date | string
   }
 
@@ -27657,6 +27787,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     type?: StringFieldUpdateOperationsInput | string
     livemode?: BoolFieldUpdateOperationsInput | boolean
+    status?: EnumStripeWebhookEventStatusFieldUpdateOperationsInput | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -27664,6 +27795,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     type?: StringFieldUpdateOperationsInput | string
     livemode?: BoolFieldUpdateOperationsInput | boolean
+    status?: EnumStripeWebhookEventStatusFieldUpdateOperationsInput | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -27671,6 +27803,7 @@ export namespace Prisma {
     id: string
     type: string
     livemode?: boolean
+    status?: $Enums.StripeWebhookEventStatus
     processedAt?: Date | string
   }
 
@@ -27678,6 +27811,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     type?: StringFieldUpdateOperationsInput | string
     livemode?: BoolFieldUpdateOperationsInput | boolean
+    status?: EnumStripeWebhookEventStatusFieldUpdateOperationsInput | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -27685,6 +27819,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     type?: StringFieldUpdateOperationsInput | string
     livemode?: BoolFieldUpdateOperationsInput | boolean
+    status?: EnumStripeWebhookEventStatusFieldUpdateOperationsInput | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -29257,12 +29392,16 @@ export namespace Prisma {
     graceUntil?: SortOrder
     billingDisputeOpen?: SortOrder
     lastStripeEventCreated?: SortOrder
+    lastStripeEventId?: SortOrder
+    billingDisputeId?: SortOrder
+    billingDisputeEventCreated?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
 
   export type UserAvgOrderByAggregateInput = {
     lastStripeEventCreated?: SortOrder
+    billingDisputeEventCreated?: SortOrder
   }
 
   export type UserMaxOrderByAggregateInput = {
@@ -29284,6 +29423,9 @@ export namespace Prisma {
     graceUntil?: SortOrder
     billingDisputeOpen?: SortOrder
     lastStripeEventCreated?: SortOrder
+    lastStripeEventId?: SortOrder
+    billingDisputeId?: SortOrder
+    billingDisputeEventCreated?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -29307,12 +29449,16 @@ export namespace Prisma {
     graceUntil?: SortOrder
     billingDisputeOpen?: SortOrder
     lastStripeEventCreated?: SortOrder
+    lastStripeEventId?: SortOrder
+    billingDisputeId?: SortOrder
+    billingDisputeEventCreated?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
 
   export type UserSumOrderByAggregateInput = {
     lastStripeEventCreated?: SortOrder
+    billingDisputeEventCreated?: SortOrder
   }
 
   export type StringWithAggregatesFilter<$PrismaModel = never> = {
@@ -29423,10 +29569,18 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
+  export type EnumStripeWebhookEventStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.StripeWebhookEventStatus | EnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel> | $Enums.StripeWebhookEventStatus
+  }
+
   export type StripeWebhookEventCountOrderByAggregateInput = {
     id?: SortOrder
     type?: SortOrder
     livemode?: SortOrder
+    status?: SortOrder
     processedAt?: SortOrder
   }
 
@@ -29434,6 +29588,7 @@ export namespace Prisma {
     id?: SortOrder
     type?: SortOrder
     livemode?: SortOrder
+    status?: SortOrder
     processedAt?: SortOrder
   }
 
@@ -29441,7 +29596,18 @@ export namespace Prisma {
     id?: SortOrder
     type?: SortOrder
     livemode?: SortOrder
+    status?: SortOrder
     processedAt?: SortOrder
+  }
+
+  export type EnumStripeWebhookEventStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.StripeWebhookEventStatus | EnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumStripeWebhookEventStatusWithAggregatesFilter<$PrismaModel> | $Enums.StripeWebhookEventStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel>
+    _max?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel>
   }
 
   export type UserScalarRelationFilter = {
@@ -30727,6 +30893,10 @@ export namespace Prisma {
     update?: XOR<XOR<UserPreferenceUpdateToOneWithWhereWithoutUserInput, UserPreferenceUpdateWithoutUserInput>, UserPreferenceUncheckedUpdateWithoutUserInput>
   }
 
+  export type EnumStripeWebhookEventStatusFieldUpdateOperationsInput = {
+    set?: $Enums.StripeWebhookEventStatus
+  }
+
   export type UserCreateNestedOneWithoutAccountsInput = {
     create?: XOR<UserCreateWithoutAccountsInput, UserUncheckedCreateWithoutAccountsInput>
     connectOrCreate?: UserCreateOrConnectWithoutAccountsInput
@@ -31606,6 +31776,23 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
+  export type NestedEnumStripeWebhookEventStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.StripeWebhookEventStatus | EnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel> | $Enums.StripeWebhookEventStatus
+  }
+
+  export type NestedEnumStripeWebhookEventStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.StripeWebhookEventStatus | EnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumStripeWebhookEventStatusWithAggregatesFilter<$PrismaModel> | $Enums.StripeWebhookEventStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel>
+    _max?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel>
+  }
+
   export type NestedEnumAccountTokenPurposeFilter<$PrismaModel = never> = {
     equals?: $Enums.AccountTokenPurpose | EnumAccountTokenPurposeFieldRefInput<$PrismaModel>
     in?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
@@ -32130,6 +32317,9 @@ export namespace Prisma {
     graceUntil?: Date | string | null
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionCreateNestedManyWithoutUserInput
@@ -32157,6 +32347,9 @@ export namespace Prisma {
     graceUntil?: Date | string | null
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
@@ -32200,6 +32393,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUpdateManyWithoutUserNestedInput
@@ -32227,6 +32423,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
@@ -32254,6 +32453,9 @@ export namespace Prisma {
     graceUntil?: Date | string | null
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
@@ -32281,6 +32483,9 @@ export namespace Prisma {
     graceUntil?: Date | string | null
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
@@ -32324,6 +32529,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
@@ -32351,6 +32559,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
@@ -32378,6 +32589,9 @@ export namespace Prisma {
     graceUntil?: Date | string | null
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
@@ -32405,6 +32619,9 @@ export namespace Prisma {
     graceUntil?: Date | string | null
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
@@ -32448,6 +32665,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
@@ -32475,6 +32695,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
@@ -32502,6 +32725,9 @@ export namespace Prisma {
     graceUntil?: Date | string | null
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
@@ -32529,6 +32755,9 @@ export namespace Prisma {
     graceUntil?: Date | string | null
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
@@ -32572,6 +32801,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
@@ -32599,6 +32831,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
@@ -32626,6 +32861,9 @@ export namespace Prisma {
     graceUntil?: Date | string | null
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
@@ -32653,6 +32891,9 @@ export namespace Prisma {
     graceUntil?: Date | string | null
     billingDisputeOpen?: boolean
     lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
@@ -32696,6 +32937,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
@@ -32723,6 +32967,9 @@ export namespace Prisma {
     graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
     lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput

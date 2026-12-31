@@ -94,4 +94,15 @@ describe("POST /api/webhooks/stripe", () => {
     expect(body.code).toBe("LIVE_MODE_LOCKED");
     expect(processStripeEvent).not.toHaveBeenCalled();
   });
+
+  it("rejects test-mode events when STRIPE_LIVE_ENABLED is true", async () => {
+    process.env.STRIPE_LIVE_ENABLED = "true";
+    const { POST } = await import("@/app/api/webhooks/stripe/route");
+    const payload = JSON.stringify(subscriptionCreated);
+    const res = await POST(signedRequest(payload));
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.code).toBe("TEST_MODE_IN_LIVE");
+    expect(processStripeEvent).not.toHaveBeenCalled();
+  });
 });

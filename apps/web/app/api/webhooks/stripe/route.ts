@@ -65,7 +65,8 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
-  if (event.livemode && !isStripeLiveEnabled()) {
+  const liveEnabled = isStripeLiveEnabled();
+  if (event.livemode === true && !liveEnabled) {
     logger.warn(
       billingLogContext({
         eventId: event.id,
@@ -76,6 +77,20 @@ export async function POST(req: Request): Promise<Response> {
     );
     return NextResponse.json(
       { error: "Live mode locked", code: "LIVE_MODE_LOCKED" },
+      { status: 400 },
+    );
+  }
+  if (event.livemode !== true && liveEnabled) {
+    logger.warn(
+      billingLogContext({
+        eventId: event.id,
+        type: event.type,
+        code: "TEST_MODE_IN_LIVE",
+      }),
+      "rejected test-mode Stripe event while STRIPE_LIVE_ENABLED is true",
+    );
+    return NextResponse.json(
+      { error: "Test mode event rejected", code: "TEST_MODE_IN_LIVE" },
       { status: 400 },
     );
   }

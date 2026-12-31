@@ -1,7 +1,7 @@
 # Billing recovery — 2026-12-31
 
 **Status:** DRAFT. Do not merge. Do not mark ready. Do not push to `deploy-vercel`.  
-**Base:** `cursor/rc-integration-20261231` @ `b89298e0` (draft PR #747).  
+**Base:** `cursor/rc-integration-20261231` @ `122fa652` (RC head; this branch is merged onto it).  
 **Scope:** billing recovery, account billing status, staff reconciliation. Other agents own the general customer journey and CBB/NBA surfaces.
 
 Preflight inspected the Stripe test-mode stack already on the RC (`apps/web/lib/billing/*`, `app/api/billing/*`, `app/api/webhooks/stripe`, `/account/billing`, `docs/product/SUBSCRIPTION_BILLING_AUDIT_20261231.md`, `PAID_JOURNEY_TEST_PLAN_20261231.md`, ops dashboard subscription panel). Prices were not invented.
@@ -34,11 +34,14 @@ Preflight inspected the Stripe test-mode stack already on the RC (`apps/web/lib/
 
 ## What this PR adds
 
-- Customer billing notices: failed payment + portal CTA, cancel-at-period-end with access until the paid date, renewal date.
-- Webhook ordering tests (duplicate, out-of-order, delayed, replay) and monotonic event watermark.
-- Checkout 409 `SUBSCRIPTION_ACTIVE` when a live paid subscription already exists.
-- Offline, read-only reconciliation report (missing / extra / expired) at `/internal/ops/billing-reconciliation` and `GET /api/internal/ops/billing-reconciliation`, gated by existing ADMIN staff auth.
+- Customer billing notices: incomplete/past-due payment + portal CTA (keep vs restore from current entitlement; the grace date is not shown — it is webhook processing time, not in the Terms), cancel-at-period-end with access until a **future stored period-end date** when still paid-entitled (that date may be a paid period end **or a trial end**, not always a paid date; past-due cancelers follow grace, which is not customer copy), and a renewal date only when that stored end is still in the future. Expired complimentary PRO/ADMIN stay entitled and do not see “Pro access has ended.”
+- Webhook ordering tests (duplicate, out-of-order, delayed, replay) and an **atomic** watermark (`UPDATE … WHERE` lastStripeEventCreated/id; 0 rows = STALE_IGNORED). Same-second tie-break by event id (F5).
+- Checkout 409 `SUBSCRIPTION_ACTIVE` (“A subscription already exists. Manage it from billing.”) when a live paid subscription already exists; Stripe idempotency key `checkout:{userId}:{plan}:{minuteBucket}`.
+- Offline, read-only reconciliation report (missing / extra / expired) at `/internal/ops/billing-reconciliation` and `GET /api/internal/ops/billing-reconciliation`, gated by existing ADMIN staff auth. **F8: the Stripe snapshot is test-filled only** (`setOfflineStripeSubscriptionsForTests`); production loads an empty list. Never live Stripe HTTP.
 - Billing log whitelist (eventId/type/result/code/livemode only).
+- **F9:** `experimental.authInterrupts: true` in `apps/web/next.config.ts` so Next.js `forbidden()` returns 403 (not a 500) on staff pages that call it.
+
+File-only SQL (never applied): `apps/web/prisma/file_only_migrations/058_billing_webhook_watermark.sql`.
 
 ## Owner / CoS decisions (not reopened)
 
@@ -58,3 +61,17 @@ If the owner later wants zero grace (fail-closed immediately on `invoice.payment
 
 - Coming Soon stays ON. `NFL_EDGE_BOARD_PUBLIC_ENABLED` and `CFB_EDGE_BOARD_PUBLIC_ENABLED` stay false.
 - Draft only. No merge, no Railway, no live Stripe, no sends, no sealed-season names.
+
+## P14 security follow-up (this revision)
+
+| Finding                    | Fix                                                                                                                                                                                                                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1 concurrent watermark    | Conditional `user.updateMany` with `lastStripeEventCreated` + `lastStripeEventId`; 0 rows = STALE_IGNORED                                                                                                                                                                   |
+| F2 refund / dispute.closed | Full refund expires only if charge invoice/subscription matches current `stripeSubscriptionId`. Dispute won/closed clears the flag only if dispute id matches `billingDisputeId` and created is newer than `billingDisputeEventCreated`. Both use the same atomic watermark |
+| F3 stale checkout ids      | Write customer/subscription ids only when null or the event wins the watermark; never overwrite a different existing subscription id from a stale event; P2002 is a handled result                                                                                          |
+| F4 livemode exact match    | Live event + live unlocked → 400 `LIVE_MODE_LOCKED`. Test event + `STRIPE_LIVE_ENABLED=true` → 400 `TEST_MODE_IN_LIVE`. Uses existing `isStripeLiveEnabled()`                                                                                                               |
+| F5 same-second tie-break   | In scope: lexicographic `lastStripeEventId < event.id`                                                                                                                                                                                                                      |
+| F6 ledger status           | `StripeWebhookEvent.status` PROCESSING/DONE/FAILED; FAILED or PROCESSING older than 5 minutes is reprocessed. Migration file only                                                                                                                                           |
+| F7 checkout race           | Stripe idempotency key from user id, plan, and 60s bucket                                                                                                                                                                                                                   |
+| F8 offline recon           | Test-filled snapshot only                                                                                                                                                                                                                                                   |
+| F9 `forbidden()`           | `experimental.authInterrupts: true`                                                                                                                                                                                                                                         |
