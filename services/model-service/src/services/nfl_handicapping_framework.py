@@ -903,6 +903,10 @@ def compute_nfl_projection_decomposition(
     total_penalty = round(sum(penalties.values()), 4)
     confidence_score = _clamp(uncertainty_cfg["base_confidence"] - total_penalty, 0.05, 0.99)
 
+    from src.services.nfl_adjustment_ledger import stamp_contribution_ledger
+
+    stamp_contribution_ledger(contributions)
+
     return {
         "framework_version": cfg["framework_version"],
         "predicted_margin": round(predicted_margin, 4),

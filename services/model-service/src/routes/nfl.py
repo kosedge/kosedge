@@ -4324,10 +4324,11 @@ def _nfl_fair_lines_impl(
         _open_total = _to_float(_open_snap.get("open_total"))
         _decision = nfl_decide_game(
             week=_week_int,
-            # Fair for tags = KEI published handicap (Model is research-only).
-            fair_spread_home=spread_home if spread_home is not None else model_spread,
+            # Fair for tags = KEI published handicap only. Missing KEI stays
+            # unavailable — never copy research model into the tag fair.
+            fair_spread_home=spread_home,
             market_spread_home=_decision_market_spread,
-            fair_total=total_mean if total_mean is not None else model_total,
+            fair_total=total_mean,
             market_total=_decision_market_total,
             home_abbr=home_abbr,
             away_abbr=away_abbr,
@@ -4339,6 +4340,10 @@ def _nfl_fair_lines_impl(
             confidence=_decision_conf,
             price_still_available_spread=_decision_market_spread is not None,
             price_still_available_total=_decision_market_total is not None,
+            model_fair_spread_home=model_spread,
+            kei_fair_spread_home=spread_home,
+            model_fair_total=model_total,
+            kei_fair_total=total_mean,
         )
         # One SoT (Ryan lock 2026-09-03): publish tags follow subscriber action labels
         # after dead-tier remap. No publish=PASS while badge says PLAY.
@@ -4391,7 +4396,7 @@ def _nfl_fair_lines_impl(
                 "location": _location,
                 "neutral_site": bool(_international),
                 "international": bool(_international),
-                # Top-level published = KEI handicap
+                # Top-level published = DEPRECATED aliases of kei_fair_* (KEI handicap).
                 "home_win_prob": round(home_win_prob, 4) if home_win_prob is not None else None,
                 "away_win_prob": round(away_win_prob, 4) if away_win_prob is not None else None,
                 "spread_home": round(spread_home, 2) if spread_home is not None else None,
@@ -4418,6 +4423,24 @@ def _nfl_fair_lines_impl(
                 ),
                 "model_fair_home_ml": _to_int(mh.get("model_fair_home_ml")),
                 "model_fair_away_ml": _to_int(mh.get("model_fair_away_ml")),
+                "model_fair_spread_home": round(model_spread, 2) if model_spread is not None else None,
+                "model_fair_total": round(model_total, 2) if model_total is not None else None,
+                "model_fair_home_win_prob": (
+                    round(model_home_wp, 4) if model_home_wp is not None else None
+                ),
+                "model_fair_away_win_prob": (
+                    round(model_away_wp, 4) if model_away_wp is not None else None
+                ),
+                "kei_fair_spread_home": round(spread_home, 2) if spread_home is not None else None,
+                "kei_fair_total": round(total_mean, 2) if total_mean is not None else None,
+                "kei_fair_home_ml": _to_int(mh.get("handicap_fair_home_ml")),
+                "kei_fair_away_ml": _to_int(mh.get("handicap_fair_away_ml")),
+                "kei_fair_home_win_prob": (
+                    round(home_win_prob, 4) if home_win_prob is not None else None
+                ),
+                "kei_fair_away_win_prob": (
+                    round(away_win_prob, 4) if away_win_prob is not None else None
+                ),
                 "model_equals_kei": bool(mh.get("model_equals_kei")),
                 "kei_reprice": kei_reprice_log,
                 "model_version": str(mapped.get("model_version") or effective_model_version),

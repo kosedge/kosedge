@@ -1,7 +1,6 @@
-"""T2 evidence — raw fair vs handicap-adjusted fair stay separate.
+"""T2 — raw fair vs KEI-adjusted fair stay separate (null, never copy).
 
 Synthetic fixtures only. Does not read data/, call Railway, or flip flags.
-Does not patch production code: FINDING tests document current merge behavior.
 """
 
 from __future__ import annotations
@@ -171,18 +170,59 @@ def test_t2_finding_sql_insert_stores_one_fair_column_set() -> None:
     ]
 
 
-def test_t2_finding_model_ml_identity_fills_from_handicap() -> None:
-    """FINDING: fair MLs have no pre-blend sibling — model ML copies handicap ML."""
+def test_t2_model_ml_stays_null_when_blend_has_no_preblend_ml() -> None:
+    """Missing model ML/win stays unavailable — never copied from KEI."""
     projection = _diverged_projection()
     annotate_projection_model_handicap(projection, line_role="model")
     fields = fair_lines_model_handicap_fields(
         model=projection["model_markets"],
         handicap=projection["handicap_markets"],
     )
-    # Spread/total diverge, but ML is identity-filled from published markets.
     assert fields["model_spread_home"] != fields["handicap_spread_home"]
-    assert fields["model_fair_home_ml"] == fields["handicap_fair_home_ml"]
-    assert fields["model_home_win_prob"] == fields["handicap_home_win_prob"]
+    assert fields["model_fair_home_ml"] is None
+    assert fields["model_home_win_prob"] is None
+    assert fields["handicap_fair_home_ml"] == -120
+    assert fields["kei_fair_home_ml"] == -120
+    assert fields["model_fair_spread_home"] == -4.2
+    assert fields["kei_fair_spread_home"] == -2.0
+
+
+def test_t2_null_not_copy_when_model_side_missing() -> None:
+    model, handicap = resolve_model_and_handicap(
+        projection=None,
+        spread_home=-3.0,
+        total_mean=44.0,
+        home_win_prob=0.55,
+        away_win_prob=0.45,
+        fair_home_ml=-130,
+        fair_away_ml=110,
+    )
+    assert handicap["spread_home"] == -3.0
+    for key in (
+        "spread_home",
+        "total_mean",
+        "home_win_prob",
+        "away_win_prob",
+        "fair_home_ml",
+        "fair_away_ml",
+    ):
+        assert key not in model or model.get(key) is None
+    fields = fair_lines_model_handicap_fields(model=model, handicap=handicap)
+    assert fields["model_spread_home"] is None
+    assert fields["model_fair_spread_home"] is None
+    assert fields["kei_fair_spread_home"] == -3.0
+    assert fields["model_equals_kei"] is False
+
+
+def test_t2_handicap_role_without_prior_model_does_not_copy_kei() -> None:
+    projection = {
+        "markets": _markets(spread=-2.5, total=47.0),
+    }
+    annotate_projection_model_handicap(projection, line_role="handicap")
+    assert projection["model_markets"] == {}
+    assert projection["model_spread_home"] is None
+    assert projection["handicap_spread_home"] == -2.5
+    assert projection["kei_fair_spread_home"] == -2.5
 
 
 def test_t2_finding_scripts_alias_published_spread_as_model() -> None:
@@ -218,5 +258,11 @@ def test_t2_api_display_contract_keys_are_dual_namespace() -> None:
         "handicap_fair_home_ml",
         "model_home_win_prob",
         "handicap_home_win_prob",
+        "model_fair_spread_home",
+        "model_fair_total",
+        "kei_fair_spread_home",
+        "kei_fair_total",
+        "kei_fair_home_ml",
+        "kei_fair_away_ml",
     }
     assert required.issubset(fields.keys())

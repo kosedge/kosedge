@@ -62,11 +62,11 @@ function keiTotal(row: NflFairLineRow): number | null {
 }
 
 function modelSpread(row: NflFairLineRow): number | null {
-  return row.modelSpreadHome ?? keiSpread(row);
+  return row.modelFairSpreadHome ?? row.modelSpreadHome;
 }
 
 function modelTotal(row: NflFairLineRow): number | null {
-  return row.modelTotal ?? keiTotal(row);
+  return row.modelFairTotal ?? row.modelTotal;
 }
 
 /**
@@ -375,6 +375,13 @@ export default function NflFairLinesClient({
                       </div>
                     </div>
                     <div>
+                      <div className="text-kos-text/50">Model ML</div>
+                      <div className="mt-0.5 text-kos-text/80">
+                        H {formatAmericanOdds(row.modelHomeMl)} / A{" "}
+                        {formatAmericanOdds(row.modelAwayMl)}
+                      </div>
+                    </div>
+                    <div>
                       <div className="text-kos-text/50">Fair ML</div>
                       <div className="mt-0.5 text-kos-text/80">
                         H {formatAmericanOdds(row.fairHomeMl)} / A{" "}
@@ -406,6 +413,7 @@ export default function NflFairLinesClient({
                     <th className="px-3 py-2 font-semibold text-kos-gold/80">
                       KEI total
                     </th>
+                    <th className="px-3 py-2 font-semibold">Model ML</th>
                     <th className="px-3 py-2 font-semibold">Fair ML</th>
                     <th className="px-3 py-2 font-semibold">Win probs</th>
                     <th className="px-3 py-2 font-semibold">Market ML</th>
@@ -469,6 +477,10 @@ function FairLineRow({ row }: { row: NflFairLineRow }) {
       </td>
       <td className="px-3 py-3 font-semibold text-kos-gold">
         {formatTotal(keiTotal(row))}
+      </td>
+      <td className="px-3 py-3 text-kos-text/80">
+        H {formatAmericanOdds(row.modelHomeMl)} / A{" "}
+        {formatAmericanOdds(row.modelAwayMl)}
       </td>
       <td className="px-3 py-3 text-kos-text/90">
         <div>

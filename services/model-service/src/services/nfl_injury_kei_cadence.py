@@ -541,8 +541,6 @@ def apply_kei_reprice_to_projection(
         raise ValueError("projection.markets required for KEI reprice")
 
     prior_model = extract_model_markets_from_projection(projection)
-    if prior_model is None:
-        prior_model = snapshot_markets(markets)
 
     home_d = team_deltas.get(home_team) or KeiDelta(team=home_team)
     away_d = team_deltas.get(away_team) or KeiDelta(team=away_team)
@@ -586,6 +584,24 @@ def apply_kei_reprice_to_projection(
         "prior_kei_spread_home": old_spread,
         "prior_kei_total_mean": old_total,
     }
+    from src.services.nfl_adjustment_ledger import append_ledger, ledger_entry, utc_now_iso
+
+    existing_inj = diag.get("injury_kei_reprice")
+    prior_ledger: list = []
+    if isinstance(existing_inj, dict):
+        prior_ledger = list(existing_inj.get("ledger") or existing_inj.get("adjustments") or [])
+    reasons = list(home_d.reasons) + list(away_d.reasons)
+    inj["ledger"] = append_ledger(
+        prior_ledger,
+        ledger_entry(
+            source="injury",
+            reason="; ".join(str(r) for r in reasons) or "injury KEI reprice",
+            magnitude=round(net_spread, 4),
+            before=float(old_spread),
+            after=float(new_markets["spread_home"]),
+            timestamp=utc_now_iso(),
+        ),
+    )
     diag["injury_kei_reprice"] = inj
     if lock_pre_kick:
         projection["pre_kick_kei_locked"] = True

@@ -603,11 +603,20 @@ export function fairLinesToEdgeBoardRows(
       : (() => {
           const local = decideGame({
             week: line.week,
-            // Fair for tags = KEI (Model is research-only).
-            fairSpreadHome: line.spreadHome ?? line.modelSpreadHome,
+            // Fair for tags = KEI only. Missing KEI stays unavailable.
+            fairSpreadHome: line.spreadHome ?? line.handicapSpreadHome,
             marketSpreadHome: compareSpread,
-            fairTotal: line.totalMean ?? line.modelTotal,
+            fairTotal: line.totalMean ?? line.handicapTotal,
             marketTotal: compareTotal,
+            modelFairSpreadHome:
+              line.modelFairSpreadHome ?? line.modelSpreadHome,
+            keiFairSpreadHome:
+              line.keiFairSpreadHome ??
+              line.handicapSpreadHome ??
+              line.spreadHome,
+            modelFairTotal: line.modelFairTotal ?? line.modelTotal,
+            keiFairTotal:
+              line.keiFairTotal ?? line.handicapTotal ?? line.totalMean,
             homeAbbr: line.homeAbbr,
             awayAbbr: line.awayAbbr,
             openingSpreadHome: line.openSpreadHome,

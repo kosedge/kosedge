@@ -43,6 +43,11 @@ export type NflKeiRepriceFactor = {
   totalPts: number;
   confidenceDelta: number;
   reason: string;
+  timestamp?: string | null;
+  source?: string | null;
+  magnitude?: number | null;
+  before?: number | null;
+  after?: number | null;
 };
 
 export type NflKeiRepriceLog = {
@@ -86,10 +91,16 @@ export type NflFairLineRow = {
   handicapHomeMl: number | null;
   handicapAwayMl: number | null;
   /**
-   * Research Model = pre-market-blend Monte Carlo fair when blend applied;
-   * otherwise identity with handicap. ML/win probs are identity today.
+   * Research Model = pre-market-blend Monte Carlo fair when blend applied.
+   * Missing model keys stay null — never copied from KEI.
    */
   modelSpreadHome: number | null;
+  /** Explicit model_fair_spread_home (same as modelSpreadHome). */
+  modelFairSpreadHome?: number | null;
+  /** Explicit kei_fair_spread_home (same as handicapSpreadHome). */
+  keiFairSpreadHome?: number | null;
+  modelFairTotal?: number | null;
+  keiFairTotal?: number | null;
   modelTotal: number | null;
   modelHomeWinProb: number | null;
   modelAwayWinProb: number | null;
@@ -271,12 +282,14 @@ function normalizeKeiRepriceFactor(raw: unknown): NflKeiRepriceFactor | null {
   const o = raw as Record<string, unknown>;
   const factor = typeof o.factor === "string" ? o.factor : "";
   if (!factor) return null;
+  const spreadPts = toNumber(o.spread_pts ?? o.spreadPts, 0);
+  const timestampRaw = o.timestamp ?? o.at;
   return {
     factor,
     applied: Boolean(o.applied),
     team: typeof o.team === "string" ? o.team : null,
     direction: typeof o.direction === "string" ? o.direction : "none",
-    spreadPts: toNumber(o.spread_pts ?? o.spreadPts, 0),
+    spreadPts,
     totalPts: toNumber(o.total_pts ?? o.totalPts, 0),
     confidenceDelta: toNumber(o.confidence_delta ?? o.confidenceDelta, 0),
     // Customer serialize: never leak pack snake_case (open_competition → Open competition).
@@ -284,6 +297,11 @@ function normalizeKeiRepriceFactor(raw: unknown): NflKeiRepriceFactor | null {
       typeof o.reason === "string"
         ? humanizeCompetitionTokensInText(o.reason)
         : "",
+    timestamp: typeof timestampRaw === "string" ? timestampRaw : null,
+    source: typeof o.source === "string" ? o.source : null,
+    magnitude: toNumberOrNull(o.magnitude) ?? spreadPts,
+    before: toNumberOrNull(o.before),
+    after: toNumberOrNull(o.after),
   };
 }
 
@@ -487,43 +505,51 @@ export function normalizeFairLine(
     fairHomeMl: toNumberOrNull(raw.fair_home_ml),
     fairAwayMl: toNumberOrNull(raw.fair_away_ml),
     handicapSpreadHome: toNumberOrNull(
-      raw.handicap_spread_home ?? raw.spread_home,
+      raw.kei_fair_spread_home ?? raw.handicap_spread_home ?? raw.spread_home,
     ),
-    handicapTotal: toNumberOrNull(raw.handicap_total_mean ?? raw.total_mean),
+    keiFairSpreadHome: toNumberOrNull(
+      raw.kei_fair_spread_home ?? raw.handicap_spread_home ?? raw.spread_home,
+    ),
+    handicapTotal: toNumberOrNull(
+      raw.kei_fair_total ?? raw.handicap_total_mean ?? raw.total_mean,
+    ),
+    keiFairTotal: toNumberOrNull(
+      raw.kei_fair_total ?? raw.handicap_total_mean ?? raw.total_mean,
+    ),
     handicapHomeWinProb: toNumberOrNull(
-      raw.handicap_home_win_prob ?? raw.home_win_prob,
-    ),
-    handicapAwayWinProb: toNumberOrNull(
-      raw.handicap_away_win_prob ?? raw.away_win_prob,
-    ),
-    handicapHomeMl: toNumberOrNull(
-      raw.handicap_fair_home_ml ?? raw.fair_home_ml,
-    ),
-    handicapAwayMl: toNumberOrNull(
-      raw.handicap_fair_away_ml ?? raw.fair_away_ml,
-    ),
-    modelSpreadHome: toNumberOrNull(
-      raw.model_spread_home ?? raw.handicap_spread_home ?? raw.spread_home,
-    ),
-    modelTotal: toNumberOrNull(
-      raw.model_total_mean ?? raw.handicap_total_mean ?? raw.total_mean,
-    ),
-    modelHomeWinProb: toNumberOrNull(
-      raw.model_home_win_prob ??
+      raw.kei_fair_home_win_prob ??
         raw.handicap_home_win_prob ??
         raw.home_win_prob,
     ),
-    modelAwayWinProb: toNumberOrNull(
-      raw.model_away_win_prob ??
+    handicapAwayWinProb: toNumberOrNull(
+      raw.kei_fair_away_win_prob ??
         raw.handicap_away_win_prob ??
         raw.away_win_prob,
     ),
-    modelHomeMl: toNumberOrNull(
-      raw.model_fair_home_ml ?? raw.handicap_fair_home_ml ?? raw.fair_home_ml,
+    handicapHomeMl: toNumberOrNull(
+      raw.kei_fair_home_ml ?? raw.handicap_fair_home_ml ?? raw.fair_home_ml,
     ),
-    modelAwayMl: toNumberOrNull(
-      raw.model_fair_away_ml ?? raw.handicap_fair_away_ml ?? raw.fair_away_ml,
+    handicapAwayMl: toNumberOrNull(
+      raw.kei_fair_away_ml ?? raw.handicap_fair_away_ml ?? raw.fair_away_ml,
     ),
+    modelSpreadHome: toNumberOrNull(
+      raw.model_fair_spread_home ?? raw.model_spread_home,
+    ),
+    modelFairSpreadHome: toNumberOrNull(
+      raw.model_fair_spread_home ?? raw.model_spread_home,
+    ),
+    modelTotal: toNumberOrNull(raw.model_fair_total ?? raw.model_total_mean),
+    modelFairTotal: toNumberOrNull(
+      raw.model_fair_total ?? raw.model_total_mean,
+    ),
+    modelHomeWinProb: toNumberOrNull(
+      raw.model_fair_home_win_prob ?? raw.model_home_win_prob,
+    ),
+    modelAwayWinProb: toNumberOrNull(
+      raw.model_fair_away_win_prob ?? raw.model_away_win_prob,
+    ),
+    modelHomeMl: toNumberOrNull(raw.model_fair_home_ml),
+    modelAwayMl: toNumberOrNull(raw.model_fair_away_ml),
     modelEqualsKei:
       typeof raw.model_equals_kei === "boolean" ? raw.model_equals_kei : null,
     keiReprice: normalizeKeiReprice(raw.kei_reprice),

@@ -106,7 +106,7 @@ describe("keiGamesFromNflFairLines Model vs KEI", () => {
     expect(game?.modelTotal).not.toBe(game?.handicapTotal);
   });
 
-  it("identity-fills model from handicap when model fields are missing", () => {
+  it("does not copy handicap onto missing model fields", () => {
     const [game] = keiGamesFromNflFairLines([
       line({
         modelSpreadHome: null,
@@ -119,7 +119,7 @@ describe("keiGamesFromNflFairLines Model vs KEI", () => {
       }),
     ]);
     expect(game?.handicapSpreadHome).toBe(-3.5);
-    expect(game?.modelSpreadHome).toBe(-3.5);
-    expect(game?.modelTotal).toBe(41.3);
+    expect(game?.modelSpreadHome ?? null).toBeNull();
+    expect(game?.modelTotal ?? null).toBeNull();
   });
 });

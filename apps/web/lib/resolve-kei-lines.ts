@@ -4,13 +4,12 @@
  * others fall back to kei_lines_{sport}.json.
  *
  * Unified shape: handicap_* = KEI product line; model_* = pure sim when available.
- * Edgeboard always merges handicap (identity fallback via applyHandicapIdentity).
+ * Edgeboard consumes handicap. Missing model stays null (no identity copy).
  *
  * Model vs KEI honesty (2026-08):
  * - MLB: real split — model_* = first daily PA sim snapshot; handicap_* = nowcast re-sim.
  * - NFL: real split when blend applied — model_* = pre-market-blend MC fair;
- *   handicap_* = published post-blend (+ totals cal). ML/win = identity (no pre-blend ML).
- *   Missing model_* → identity via applyHandicapIdentity. Never invent stub deltas.
+ *   handicap_* = published post-blend (+ totals cal). Missing model stays null.
  * - NBA / WNBA: published fair lines → handicap; model_* identity until API exposes split.
  * - NCAAM: kei_lines_ncaam.json → handicap (identity).
  * - CFB: kei_lines_cfb.json — handicap = published KEI; model_* = research fair.
@@ -51,8 +50,7 @@ export function keiGamesFromNflFairLines(
     const handicapWin = line.handicapHomeWinProb ?? line.homeWinProb;
 
     // Only pass model_* when the API explicitly provided them (typed fields).
-    // normalizeFairLine identity-fills model from handicap when API omits them;
-    // that still means Model === KEI, which applyHandicapIdentity also yields.
+    // Missing model stays null — never copy KEI into model.
     const modelSpread = line.modelSpreadHome ?? undefined;
     const modelTotal = line.modelTotal ?? undefined;
 

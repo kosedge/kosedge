@@ -124,15 +124,26 @@ class FactorLog:
     total_pts: float = 0.0
     reason: str = ""
     source: str = REST_WEATHER_VERSION
+    timestamp: Optional[str] = None
+    before: Optional[float] = None
+    after: Optional[float] = None
+    magnitude: Optional[float] = None
 
     def as_dict(self) -> Dict[str, Any]:
+        mag = round(self.spread_pts, 4)
+        before = self.before if self.before is not None else 0.0
+        after = self.after if self.after is not None else before + mag
         return {
             "factor": self.factor,
             "applied": self.applied,
-            "spread_pts": round(self.spread_pts, 4),
+            "spread_pts": mag,
             "total_pts": round(self.total_pts, 4),
             "reason": self.reason,
             "source": self.source,
+            "timestamp": self.timestamp,
+            "before": before,
+            "after": after,
+            "magnitude": mag if self.magnitude is None else self.magnitude,
         }
 
 
@@ -537,6 +548,14 @@ def apply_rest_weather_game_card(
     _weather_modifiers(parsed, out)
     out.spread_delta = round(out.spread_delta, 4)
     out.total_delta = round(out.total_delta, 4)
+    from src.services.nfl_adjustment_ledger import REMAT_LEDGER_TS, stamp_running_logs
+
+    stamp_running_logs(out.applied, raw=0.0, timestamp=REMAT_LEDGER_TS)
+    stamp_running_logs(
+        out.considered_not_applied,
+        raw=float(out.spread_delta),
+        timestamp=REMAT_LEDGER_TS,
+    )
     return out
 
 

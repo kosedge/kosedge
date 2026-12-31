@@ -117,6 +117,28 @@ class AvailabilityAdjustment:
     freed_target_share: float
     freed_rush_share: float
     realloc_notes: str = ""
+    timestamp: Optional[str] = None
+    source: str = "injury"
+    reason: str = ""
+    magnitude: Optional[float] = None
+    before: Optional[float] = None
+    after: Optional[float] = None
+
+    def __post_init__(self) -> None:
+        from src.services.nfl_adjustment_ledger import utc_now_iso
+
+        if not self.timestamp:
+            self.timestamp = utc_now_iso()
+        if not self.source:
+            self.source = "injury"
+        if not str(self.reason or "").strip():
+            self.reason = self.realloc_notes or str(self.status)
+        if self.magnitude is None:
+            self.magnitude = float(self.offense_delta)
+        if self.after is None:
+            self.after = float(self.availability)
+        if self.before is None:
+            self.before = float(self.after) - float(self.magnitude)
 
 
 def _clamp(value: float, low: float, high: float) -> float:

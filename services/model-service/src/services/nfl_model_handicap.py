@@ -1,22 +1,19 @@
 """NFL model_* (research fair) vs handicap_* (KEI product line) helpers.
 
-Architecture (NFL, 2026):
-  model_*     = pre-market-blend Monte Carlo fair (research snapshot)
-  handicap_*  = published product line (post-blend + totals calibration + overlays)
-  spread_home / total_mean columns = handicap aliases for one release
+Architecture (NFL):
+  model_* / model_fair_*  = pre-market-blend Monte Carlo fair (research snapshot)
+  kei_fair_* / handicap_* = published product line (post-blend + overlays)
+  spread_home / total_mean / fair_home_ml = DEPRECATED aliases of kei_fair_*
 
-Honesty limits:
-  - Model spread/total diverge from KEI when diagnostics.market_blend
-    recorded a pre_blend_* mean (spread_applied / total_applied), OR when
-    a handicap-role reprice ran (injury cadence or Week 1 Gate B desk factors).
-  - Win probs and fair MLs are post-blend only today → Model ML = KEI (identity).
-  - Injury report cadence may reprice KEI via line_role=handicap while freezing
-    stamped model_markets (see nfl_injury_kei_cadence). That path stays
-    library-only (not wired). Week 1 KEI read-time mix is fail-closed for
-    published fair/edge (``apply_week1_kei_reprice_for_published_fair``).
-  - Full research re-sims still stamp line_role=model.
-  - If blend was not applied and no desk factor fires, Model = KEI (identity).
-    Do not invent cosmetic deltas.
+Honesty:
+  - Missing model or KEI fields stay null. Never copy one namespace into the other.
+  - A research write (line_role=model) stamps model from the sim output (or
+    pre-blend keys when blend applied). That is not a copy of a missing side.
+  - A handicap-role reprice preserves stamped model; if model was never
+    stamped it stays empty, not filled from the current KEI line.
+  - Pre-blend recovers only keys the blend recorded (spread and/or total).
+    ML / win-prob stay unavailable on the model side when blend did not
+    record a pre-blend sibling.
 """
 
 from __future__ import annotations
@@ -35,7 +32,7 @@ _MODEL_MARKET_KEYS = (
 
 
 def snapshot_markets(markets: Dict[str, Any]) -> Dict[str, Any]:
-    """Copy the market keys used for model/handicap identity."""
+    """Copy present market keys. Does not invent missing keys."""
     out: Dict[str, Any] = {}
     for key in _MODEL_MARKET_KEYS:
         if key in markets:
@@ -67,14 +64,11 @@ def pre_blend_model_markets_from_diagnostics(
 ) -> Optional[Dict[str, Any]]:
     """Derive research Model markets from diagnostics.market_blend pre_blend_*.
 
-    Returns None when no pre-blend signal exists (caller should identity-fallback).
+    Returns None when no pre-blend signal exists. Does not copy KEI keys
+    (ML / win-prob / the other of spread|total) onto the model side.
+    ``handicap_markets`` is accepted for call-compat and is not copied.
     """
-    markets = handicap_markets
-    if not isinstance(markets, dict):
-        markets = projection.get("markets") if isinstance(projection.get("markets"), dict) else {}
-    if not isinstance(markets, dict) or not markets:
-        return None
-
+    _ = handicap_markets
     diagnostics = projection.get("diagnostics")
     blend = (
         diagnostics.get("market_blend")
@@ -84,7 +78,7 @@ def pre_blend_model_markets_from_diagnostics(
     if not isinstance(blend, dict):
         return None
 
-    model = snapshot_markets(markets)
+    model: Dict[str, Any] = {}
     diverged = False
 
     if blend.get("spread_applied"):
@@ -109,8 +103,14 @@ def resolve_model_markets(
     prior_model_markets: Optional[Dict[str, Any]] = None,
     existing_model_markets: Optional[Dict[str, Any]] = None,
     projection: Optional[Dict[str, Any]] = None,
+    identity_fill: bool = True,
 ) -> Dict[str, Any]:
-    """Prefer existing/prior stamped model; else pre-blend; else identity."""
+    """Prefer existing/prior stamped model; else pre-blend; else sim snapshot.
+
+    ``identity_fill=True`` (research write): current ``markets`` *are* the
+    model fair. ``identity_fill=False`` (handicap reprice): never copy KEI
+    into model — return empty when no stamp/pre-blend exists.
+    """
     for candidate in (existing_model_markets, prior_model_markets):
         snap = _coerce_model_markets(candidate)
         if snap is not None:
@@ -124,7 +124,9 @@ def resolve_model_markets(
         if from_blend is not None:
             return from_blend
 
-    return snapshot_markets(markets)
+    if identity_fill:
+        return snapshot_markets(markets)
+    return {}
 
 
 def annotate_projection_model_handicap(
@@ -153,13 +155,16 @@ def annotate_projection_model_handicap(
             existing_model_markets=_coerce_model_markets(existing),
             # Do not re-derive from current blend when preserving handicap role.
             projection=None,
+            identity_fill=False,
         )
     else:
-        # Fresh research write: prefer already-stamped existing, else pre-blend.
+        # Fresh research write: prefer already-stamped existing, else pre-blend,
+        # else the sim output itself (not a copy of a missing KEI side).
         model_markets = resolve_model_markets(
             markets,
             existing_model_markets=_coerce_model_markets(existing),
             projection=projection,
+            identity_fill=True,
         )
 
     handicap_markets = snapshot_markets(markets)
@@ -167,19 +172,29 @@ def annotate_projection_model_handicap(
     projection["handicap_markets"] = handicap_markets
     projection["line_role"] = line_role
 
-    # Top-level convenience aliases for fair-lines consumers.
+    # Explicit pair + deprecated KEI aliases for fair-lines consumers.
     projection["model_spread_home"] = model_markets.get("spread_home")
     projection["model_total_mean"] = model_markets.get("total_mean")
     projection["model_home_win_prob"] = model_markets.get("home_win_prob")
     projection["model_away_win_prob"] = model_markets.get("away_win_prob")
     projection["model_fair_home_ml"] = model_markets.get("fair_home_ml")
     projection["model_fair_away_ml"] = model_markets.get("fair_away_ml")
+    projection["model_fair_spread_home"] = model_markets.get("spread_home")
+    projection["model_fair_total"] = model_markets.get("total_mean")
+    projection["model_fair_home_win_prob"] = model_markets.get("home_win_prob")
+    projection["model_fair_away_win_prob"] = model_markets.get("away_win_prob")
     projection["handicap_spread_home"] = handicap_markets.get("spread_home")
     projection["handicap_total_mean"] = handicap_markets.get("total_mean")
     projection["handicap_home_win_prob"] = handicap_markets.get("home_win_prob")
     projection["handicap_away_win_prob"] = handicap_markets.get("away_win_prob")
     projection["handicap_fair_home_ml"] = handicap_markets.get("fair_home_ml")
     projection["handicap_fair_away_ml"] = handicap_markets.get("fair_away_ml")
+    projection["kei_fair_spread_home"] = handicap_markets.get("spread_home")
+    projection["kei_fair_total"] = handicap_markets.get("total_mean")
+    projection["kei_fair_home_ml"] = handicap_markets.get("fair_home_ml")
+    projection["kei_fair_away_ml"] = handicap_markets.get("fair_away_ml")
+    projection["kei_fair_home_win_prob"] = handicap_markets.get("home_win_prob")
+    projection["kei_fair_away_win_prob"] = handicap_markets.get("away_win_prob")
     return projection
 
 
@@ -263,7 +278,7 @@ def resolve_model_and_handicap(
     fair_home_ml: Any = None,
     fair_away_ml: Any = None,
 ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-    """Resolve (model, handicap) with identity fallback for fair-lines rows."""
+    """Resolve (model, handicap). Missing model stays empty — never copy KEI."""
     handicap = extract_handicap_markets_from_projection(
         projection,
         fallback_spread=spread_home,
@@ -289,12 +304,7 @@ def resolve_model_and_handicap(
 
     model = extract_model_markets_from_projection(projection)
     if model is None:
-        model = dict(handicap)
-    else:
-        # Identity-fill ML/win when Model has only spread/total divergence.
-        for key in _MODEL_MARKET_KEYS:
-            if key not in model and key in handicap:
-                model[key] = handicap[key]
+        model = {}
     return model, handicap
 
 
@@ -303,29 +313,56 @@ def fair_lines_model_handicap_fields(
     model: Dict[str, Any],
     handicap: Dict[str, Any],
 ) -> Dict[str, Any]:
-    """Extra fair-lines payload fields (model_* + handicap_* + blend meta)."""
+    """Extra fair-lines payload fields (model_* + kei_fair_* + deprecated aliases).
+
+    Missing model keys stay None. Never copy handicap into model.
+    """
     h_spread = handicap.get("spread_home")
     h_total = handicap.get("total_mean")
-    m_spread = model.get("spread_home", h_spread)
-    m_total = model.get("total_mean", h_total)
+    h_home_wp = handicap.get("home_win_prob")
+    h_away_wp = handicap.get("away_win_prob")
+    h_home_ml = handicap.get("fair_home_ml")
+    h_away_ml = handicap.get("fair_away_ml")
+    m_spread = model.get("spread_home")
+    m_total = model.get("total_mean")
+    m_home_wp = model.get("home_win_prob")
+    m_away_wp = model.get("away_win_prob")
+    m_home_ml = model.get("fair_home_ml")
+    m_away_ml = model.get("fair_away_ml")
+
+    both_spread = m_spread is not None and h_spread is not None
+    both_total = m_total is not None and h_total is not None
+    model_equals_kei = bool(
+        both_spread
+        and both_total
+        and _to_float(m_spread) == _to_float(h_spread)
+        and _to_float(m_total) == _to_float(h_total)
+    )
 
     return {
         "handicap_spread_home": h_spread,
         "handicap_total_mean": h_total,
-        "handicap_home_win_prob": handicap.get("home_win_prob"),
-        "handicap_away_win_prob": handicap.get("away_win_prob"),
-        "handicap_fair_home_ml": handicap.get("fair_home_ml"),
-        "handicap_fair_away_ml": handicap.get("fair_away_ml"),
+        "handicap_home_win_prob": h_home_wp,
+        "handicap_away_win_prob": h_away_wp,
+        "handicap_fair_home_ml": h_home_ml,
+        "handicap_fair_away_ml": h_away_ml,
         "model_spread_home": m_spread,
         "model_total_mean": m_total,
-        "model_home_win_prob": model.get("home_win_prob", handicap.get("home_win_prob")),
-        "model_away_win_prob": model.get("away_win_prob", handicap.get("away_win_prob")),
-        "model_fair_home_ml": model.get("fair_home_ml", handicap.get("fair_home_ml")),
-        "model_fair_away_ml": model.get("fair_away_ml", handicap.get("fair_away_ml")),
-        "model_equals_kei": (
-            _to_float(m_spread) == _to_float(h_spread)
-            and _to_float(m_total) == _to_float(h_total)
-        ),
+        "model_home_win_prob": m_home_wp,
+        "model_away_win_prob": m_away_wp,
+        "model_fair_home_ml": m_home_ml,
+        "model_fair_away_ml": m_away_ml,
+        "model_fair_spread_home": m_spread,
+        "model_fair_total": m_total,
+        "model_fair_home_win_prob": m_home_wp,
+        "model_fair_away_win_prob": m_away_wp,
+        "kei_fair_spread_home": h_spread,
+        "kei_fair_total": h_total,
+        "kei_fair_home_ml": h_home_ml,
+        "kei_fair_away_ml": h_away_ml,
+        "kei_fair_home_win_prob": h_home_wp,
+        "kei_fair_away_win_prob": h_away_wp,
+        "model_equals_kei": model_equals_kei,
     }
 
 

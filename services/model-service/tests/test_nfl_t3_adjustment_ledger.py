@@ -85,7 +85,7 @@ class SyntheticFairLedger:
 
 
 def test_t3_synthetic_ledger_attributed_deltas_sum_to_adjusted_minus_raw() -> None:
-    t0 = datetime(2026, 12, 31, 16, 0, tzinfo=timezone.utc)
+    t0 = datetime(2024, 12, 31, 16, 0, tzinfo=timezone.utc)
     ledger = SyntheticFairLedger(raw=-3.0)
     ledger.apply(
         source="hfa",
@@ -184,30 +184,14 @@ def _ledger_from_framework(decomp: Mapping[str, Any]) -> list[dict[str, Any]]:
     return entries
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "GAP: nfl_handicapping_framework.factor_contributions has magnitude + notes "
-        "but no timestamp, no before/after, and predicted_margin is already the "
-        "sum — there is no raw fair sibling to reconstruct adjusted − raw."
-    ),
-)
-def test_t3_gap_framework_contributions_are_not_a_ledger() -> None:
+def test_t3_framework_contributions_are_a_ledger() -> None:
     decomp = _framework_decomp_synthetic()
-    raw = 0.0  # production never stamps a pre-adjustment raw fair
+    raw = 0.0
     adjusted = float(decomp["predicted_margin"])
     _assert_t3_ledger(_ledger_from_framework(decomp), raw=raw, adjusted=adjusted)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "GAP: FactorEntry (Week 1 KEI library log) records factor/reason/magnitude "
-        "but no ISO timestamp and no before/after per factor. "
-        "apply_week1_kei_reprice_for_published_fair is fail-closed identity."
-    ),
-)
-def test_t3_gap_week1_factor_entry_is_not_a_ledger() -> None:
+def test_t3_week1_factor_entry_is_a_ledger() -> None:
     entry = FactorEntry(
         factor="injury",
         applied=True,
@@ -230,15 +214,7 @@ def test_t3_gap_week1_factor_entry_is_not_a_ledger() -> None:
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "GAP: rest/weather FactorLog has factor/reason/source/magnitude but no "
-        "timestamp and no before/after. Deltas are netted onto spread_delta / "
-        "total_delta without a reconstructable raw fair."
-    ),
-)
-def test_t3_gap_rest_weather_factor_log_is_not_a_ledger() -> None:
+def test_t3_rest_weather_factor_log_is_a_ledger() -> None:
     result = apply_rest_weather_game_card(
         {
             "days_rest_home": 10,
@@ -285,15 +261,7 @@ def _synthetic_projection() -> dict:
     return projection
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "GAP: injury KEI reprice records net prior_kei_spread_home and reasons, "
-        "but diagnostics.injury_kei_reprice is overwritten on each call — not an "
-        "append-only ledger — and has no ISO timestamp per attributed delta."
-    ),
-)
-def test_t3_gap_injury_reprice_overwrites_instead_of_appending_ledger() -> None:
+def test_t3_injury_reprice_appends_ledger() -> None:
     projection = _synthetic_projection()
     raw = float(projection["markets"]["spread_home"])
 
@@ -338,29 +306,38 @@ def test_t3_gap_injury_reprice_overwrites_instead_of_appending_ledger() -> None:
     assert len(entries) >= 2
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "GAP: AvailabilityAdjustment (season-engine injury path) has player/status/"
-        "offense_delta but no timestamp, no source enum, and no fair before/after."
-    ),
-)
-def test_t3_gap_season_engine_availability_adjustment_is_not_a_ledger() -> None:
-    fields = {
-        name: None
-        for name in inspect.signature(AvailabilityAdjustment.__init__).parameters
-        if name != "self"
-    }
+def test_t3_season_engine_availability_adjustment_is_a_ledger() -> None:
+    adj = AvailabilityAdjustment(
+        player_key="synth-qb",
+        player_name="Synthetic QB",
+        team="KC",
+        week=1,
+        status="out",
+        availability=0.0,
+        offense_delta=-0.12,
+        freed_target_share=0.08,
+        freed_rush_share=0.0,
+        realloc_notes="synthetic QB OUT",
+        timestamp="2024-12-31T16:00:00Z",
+        source="injury",
+        reason="synthetic QB OUT",
+        magnitude=-0.12,
+        before=1.0,
+        after=0.88,
+    )
     _assert_t3_entry(
         {
-            "timestamp": fields.get("timestamp"),
-            "source": fields.get("source") or "injury",
-            "reason": fields.get("realloc_notes") or "synthetic",
-            "magnitude": fields.get("offense_delta"),
-            "before": fields.get("before"),
-            "after": fields.get("after"),
+            "timestamp": adj.timestamp,
+            "source": adj.source,
+            "reason": adj.reason,
+            "magnitude": adj.magnitude,
+            "before": adj.before,
+            "after": adj.after,
         }
     )
+    params = inspect.signature(AvailabilityAdjustment.__init__).parameters
+    for key in T3_REQUIRED:
+        assert key in params
 
 
 @pytest.mark.xfail(
@@ -380,7 +357,7 @@ def test_t3_gap_nfl_manual_override_fair_ledger_missing() -> None:
         raw_spread=-3.0,
         magnitude=-0.5,
         reason="synthetic desk override",
-        timestamp="2026-12-31T18:00:00Z",
+        timestamp="2024-12-31T18:00:00Z",
         source="manual",
     )
     _assert_t3_ledger(
@@ -390,11 +367,17 @@ def test_t3_gap_nfl_manual_override_fair_ledger_missing() -> None:
     )
 
 
-def test_t3_hfa_is_baked_into_predicted_margin_without_timestamp() -> None:
-    """Document HFA path: static contribution, no ledger row."""
+def test_t3_hfa_contribution_is_a_ledger_row() -> None:
     decomp = _framework_decomp_synthetic()
     hfa = decomp["factor_contributions"]["home_field_advantage"]
     assert hfa["margin_points"] != 0
-    assert "timestamp" not in hfa
-    assert "before" not in hfa
-    assert "after" not in hfa
+    _assert_t3_entry(
+        {
+            "timestamp": hfa.get("timestamp"),
+            "source": hfa.get("source") or "home_field_advantage",
+            "reason": hfa.get("notes") or hfa.get("reason"),
+            "magnitude": hfa.get("margin_points"),
+            "before": hfa.get("before"),
+            "after": hfa.get("after"),
+        }
+    )

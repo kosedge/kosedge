@@ -265,14 +265,28 @@ class FactorEntry:
     reason: str
     confirmation: Optional[str] = None
     uncertainty: Optional[Dict[str, Any]] = None
+    timestamp: Optional[str] = None
+    source: Optional[str] = None
+    before: Optional[float] = None
+    after: Optional[float] = None
+    magnitude: Optional[float] = None
 
     def as_dict(self) -> Dict[str, Any]:
+        from src.services.nfl_adjustment_ledger import utc_now_iso
+
         d = asdict(self)
         # Keep log compact when confirmation unused.
         if not d.get("confirmation"):
             d.pop("confirmation", None)
         if not d.get("uncertainty"):
             d.pop("uncertainty", None)
+        mag = float(self.spread_pts) if self.magnitude is None else float(self.magnitude)
+        d["magnitude"] = mag
+        d["source"] = self.source or self.factor
+        d["timestamp"] = self.timestamp or utc_now_iso()
+        before = 0.0 if self.before is None else float(self.before)
+        d["before"] = before
+        d["after"] = float(self.after) if self.after is not None else before + mag
         return d
 
 
@@ -1565,6 +1579,10 @@ def apply_week1_kei_reprice(
         confirmation=surface_level,
         extra={"confidence_delta": round(net_conf, 4)},
     )
+    from src.services.nfl_adjustment_ledger import stamp_running_logs
+
+    stamp_running_logs(applied, raw=0.0)
+    stamp_running_logs(considered, raw=0.0)
     log = {
         "scope": "week1_reg_2026",
         "applied": fires,
