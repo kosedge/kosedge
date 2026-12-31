@@ -12,7 +12,9 @@ import chargeRefundedFull from "./fixtures/charge-refunded-full.json";
 import chargeRefundedNoInvoice from "./fixtures/charge-refunded-no-invoice.json";
 import chargeRefundedUnexpandedInvoice from "./fixtures/charge-refunded-unexpanded-invoice.json";
 import disputeCreated from "./fixtures/charge-dispute-created.json";
+import disputeCreatedChargeOnly from "./fixtures/charge-dispute-created-charge-only.json";
 import disputeClosedWon from "./fixtures/charge-dispute-closed-won.json";
+import disputeClosedWonChargeOnly from "./fixtures/charge-dispute-closed-won-charge-only.json";
 import invoicePaid from "./fixtures/invoice-paid.json";
 import invoicePaidOld from "./fixtures/invoice-paid-old-subscription.json";
 import invoicePaymentPaid from "./fixtures/invoice-payment-paid.json";
@@ -683,6 +685,51 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
     expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_new_2");
   });
 
+  it("B2 interleaving: checkout refund-clear loses when a concurrent earlier subscription update moves the watermark", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(chargeRefundedFull))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_test_1");
+
+    db.interceptUserUpdateMany(({ where }) => {
+      const filter = where.refundRevokedAt;
+      if (
+        filter &&
+        typeof filter === "object" &&
+        "not" in filter &&
+        (filter as { not?: unknown }).not === null
+      ) {
+        const row = db.userById("user_1")!;
+        row.lastStripeEventCreated = checkoutNewSub.created + 1;
+        row.lastStripeEventId = "evt_concurrent_earlier_sub_updated";
+        row.stripeSubscriptionId = "sub_test_1";
+      }
+    });
+
+    expect(await processStripeEvent(asEvent(checkoutNewSub))).toBe("processed");
+    const user = db.userById("user_1")!;
+    expect(user.refundRevokedAt).toBeInstanceOf(Date);
+    expect(user.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
+    expect(user.stripeSubscriptionId).toBe("sub_test_1");
+
+    const earlierSameSub = withCreated(
+      subscriptionCreated,
+      subscriptionCreated.created,
+      "evt_earlier_sub_after_checkout_clear_race",
+    );
+    expect(await processStripeEvent(earlierSameSub)).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
+    expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_test_1");
+  });
+
   it("unpaid checkout.session.completed does not clear a refund revocation", async () => {
     await seedUser();
     expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
@@ -873,6 +920,62 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
     );
   });
 
+  it("redelivered dispute.created does not reopen a recorded closed dispute", async () => {
+    await seedMappedSubscription();
+    expect(await processStripeEvent(asEvent(disputeCreated))).toBe("processed");
+    expect(await processStripeEvent(asEvent(disputeClosedWon))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.billingDisputeOpen).toBe(false);
+    expect(db.closedDisputes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ disputeId: "dp_test_1", status: "won" }),
+      ]),
+    );
+
+    const replay = asEvent(disputeCreated);
+    replay.id = "evt_test_dispute_created_redelivered";
+    expect(await processStripeEvent(replay)).toBe("processed");
+    expect(db.userById("user_1")?.billingDisputeOpen).toBe(false);
+    expect(db.userById("user_1")?.billingDisputeId).toBeNull();
+    expect(db.pendingDisputes).toHaveLength(0);
+  });
+
+  it("unresolved dispute.closed is persisted pending and applied when the join completes", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    await expect(
+      processStripeEvent(asEvent(disputeClosedWon)),
+    ).rejects.toMatchObject({ code: UNRESOLVED_DISPUTE_CODE });
+    expect(db.pendingDisputes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          disputeId: "dp_test_1",
+          closed: true,
+          status: "won",
+        }),
+      ]),
+    );
+    expect(db.closedDisputes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ disputeId: "dp_test_1", status: "won" }),
+      ]),
+    );
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.ACTIVE,
+    );
+    expect(db.userById("user_1")?.billingDisputeOpen).toBe(false);
+
+    await seedPaymentJoin();
+    expect(db.pendingDisputes).toHaveLength(0);
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.ACTIVE,
+    );
+    expect(db.userById("user_1")?.billingDisputeOpen).toBe(false);
+  });
+
   const joinEvents = [
     { name: "invoice.paid", raw: invoicePaid },
     { name: "invoice_payment.paid", raw: invoicePaymentPaid },
@@ -898,4 +1001,60 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
       expect(db.pendingDisputes).toHaveLength(0);
     });
   }
+
+  const chargeOnlyJoinEvents = [
+    { name: "invoice.paid", raw: invoicePaid },
+    { name: "invoice_payment.paid", raw: invoicePaymentPaid },
+    { name: "charge.succeeded", raw: chargeSucceeded },
+    { name: "charge.dispute.created", raw: disputeCreatedChargeOnly },
+  ] as const;
+
+  for (const order of permutations([...chargeOnlyJoinEvents])) {
+    const label = order.map((step) => step.name).join(" → ");
+    it(`charge-only arrival order ${label} completes dispute revocation`, async () => {
+      await seedUser();
+      expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+        "processed",
+      );
+      for (const step of order) {
+        const result = await processMaybeUnresolved(asEvent(step.raw));
+        expect(["processed", "unresolved"]).toContain(result);
+      }
+      const user = db.userById("user_1");
+      expect(user?.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
+      expect(user?.billingDisputeOpen).toBe(true);
+      expect(user?.billingDisputeId).toBe("dp_test_1");
+      expect(db.pendingDisputes).toHaveLength(0);
+    });
+  }
+
+  it("charge-only unresolved dispute.closed is applied when the join completes", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    await expect(
+      processStripeEvent(asEvent(disputeClosedWonChargeOnly)),
+    ).rejects.toMatchObject({ code: UNRESOLVED_DISPUTE_CODE });
+    expect(db.pendingDisputes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          disputeId: "dp_test_1",
+          closed: true,
+          status: "won",
+          chargeId: "ch_test_1",
+          paymentIntentId: null,
+        }),
+      ]),
+    );
+
+    await seedPaymentJoin();
+    expect(db.pendingDisputes).toHaveLength(0);
+    expect(db.userById("user_1")?.billingDisputeOpen).toBe(false);
+    expect(db.closedDisputes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ disputeId: "dp_test_1", status: "won" }),
+      ]),
+    );
+  });
 });

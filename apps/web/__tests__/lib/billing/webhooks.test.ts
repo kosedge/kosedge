@@ -24,8 +24,11 @@ const upsertPiMap = vi.fn();
 const findChargeMap = vi.fn();
 const upsertChargeMap = vi.fn();
 const findPendingDisputes = vi.fn();
+const findPendingDispute = vi.fn();
 const upsertPendingDispute = vi.fn();
 const deletePendingDisputes = vi.fn();
+const findClosedDispute = vi.fn();
+const upsertClosedDispute = vi.fn();
 const deletePending = vi.fn();
 
 vi.mock("@/lib/db", () => ({
@@ -56,8 +59,13 @@ vi.mock("@/lib/db", () => ({
     },
     stripePendingDispute: {
       findMany: (...args: unknown[]) => findPendingDisputes(...args),
+      findUnique: (...args: unknown[]) => findPendingDispute(...args),
       upsert: (...args: unknown[]) => upsertPendingDispute(...args),
       deleteMany: (...args: unknown[]) => deletePendingDisputes(...args),
+    },
+    stripeClosedDispute: {
+      findUnique: (...args: unknown[]) => findClosedDispute(...args),
+      upsert: (...args: unknown[]) => upsertClosedDispute(...args),
     },
     stripePendingCheckout: {
       deleteMany: (...args: unknown[]) => deletePending(...args),
@@ -117,8 +125,11 @@ describe("processStripeEvent", () => {
     upsertPiMap.mockResolvedValue({});
     upsertChargeMap.mockResolvedValue({});
     findPendingDisputes.mockResolvedValue([]);
+    findPendingDispute.mockResolvedValue(null);
     upsertPendingDispute.mockResolvedValue({});
     deletePendingDisputes.mockResolvedValue({ count: 0 });
+    findClosedDispute.mockResolvedValue(null);
+    upsertClosedDispute.mockResolvedValue({});
     deletePending.mockResolvedValue({ count: 0 });
     process.env.STRIPE_GRACE_PERIOD_DAYS = "3";
     process.env.STRIPE_PRICE_MONTHLY = "price_test_monthly";

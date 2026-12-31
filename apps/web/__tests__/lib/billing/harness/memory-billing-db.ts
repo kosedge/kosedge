@@ -55,6 +55,15 @@ export type MemoryPendingDispute = {
   chargeId: string | null;
   paymentIntentId: string | null;
   eventCreated: number;
+  status: string | null;
+  closed: boolean;
+  createdAt: Date;
+};
+
+export type MemoryClosedDispute = {
+  disputeId: string;
+  status: string;
+  eventCreated: number;
   createdAt: Date;
 };
 
@@ -214,12 +223,19 @@ function matchesUserClause(
       return false;
     }
   }
-  if (
-    "stripeSubscriptionId" in clause &&
-    clause.stripeSubscriptionId === null &&
-    row.stripeSubscriptionId !== null
-  ) {
-    return false;
+  if ("stripeSubscriptionId" in clause) {
+    const expected = clause.stripeSubscriptionId;
+    if (
+      expected &&
+      typeof expected === "object" &&
+      "not" in (expected as object)
+    ) {
+      if (row.stripeSubscriptionId === (expected as { not?: unknown }).not) {
+        return false;
+      }
+    } else if (!matchesScalar(row.stripeSubscriptionId, expected)) {
+      return false;
+    }
   }
   if (
     "stripeCustomerId" in clause &&
@@ -255,6 +271,7 @@ export function createMemoryBillingDb() {
   const paymentIntentMaps: MemoryPaymentIntentMap[] = [];
   const chargeMaps: MemoryChargeMap[] = [];
   const pendingDisputes: MemoryPendingDispute[] = [];
+  const closedDisputes: MemoryClosedDispute[] = [];
   const pendingCheckouts: MemoryPendingCheckout[] = [];
   let findUniqueImpl: ((args: unknown) => Promise<unknown>) | null = null;
   let updateImpl: ((args: unknown) => Promise<unknown>) | null = null;
@@ -621,6 +638,19 @@ export function createMemoryBillingDb() {
       },
     },
     stripePendingDispute: {
+      async findUnique({
+        where,
+        select,
+      }: {
+        where: { disputeId: string };
+        select?: Record<string, boolean>;
+      }) {
+        const row = pendingDisputes.find(
+          (m) => m.disputeId === where.disputeId,
+        );
+        if (!row) return null;
+        return pick(row as unknown as Record<string, unknown>, select);
+      },
       async findMany({
         where,
         select,
@@ -654,6 +684,8 @@ export function createMemoryBillingDb() {
         }
         const row: MemoryPendingDispute = {
           ...create,
+          status: create.status ?? null,
+          closed: create.closed === true,
           createdAt: create.createdAt ?? new Date(),
         };
         pendingDisputes.push(row);
@@ -668,6 +700,42 @@ export function createMemoryBillingDb() {
           }
         }
         return { count };
+      },
+    },
+    stripeClosedDispute: {
+      async findUnique({
+        where,
+        select,
+      }: {
+        where: { disputeId: string };
+        select?: Record<string, boolean>;
+      }) {
+        const row = closedDisputes.find((m) => m.disputeId === where.disputeId);
+        if (!row) return null;
+        return pick(row as unknown as Record<string, unknown>, select);
+      },
+      async upsert({
+        where,
+        create,
+        update,
+      }: {
+        where: { disputeId: string };
+        create: MemoryClosedDispute;
+        update: Partial<MemoryClosedDispute>;
+      }) {
+        const existing = closedDisputes.find(
+          (m) => m.disputeId === where.disputeId,
+        );
+        if (existing) {
+          Object.assign(existing, update);
+          return { ...existing };
+        }
+        const row: MemoryClosedDispute = {
+          ...create,
+          createdAt: create.createdAt ?? new Date(),
+        };
+        closedDisputes.push(row);
+        return { ...row };
       },
     },
     stripePendingCheckout: {
@@ -788,6 +856,7 @@ export function createMemoryBillingDb() {
     paymentIntentMaps,
     chargeMaps,
     pendingDisputes,
+    closedDisputes,
     pendingCheckouts,
     reset() {
       users.length = 0;
@@ -796,6 +865,7 @@ export function createMemoryBillingDb() {
       paymentIntentMaps.length = 0;
       chargeMaps.length = 0;
       pendingDisputes.length = 0;
+      closedDisputes.length = 0;
       pendingCheckouts.length = 0;
       findUniqueImpl = null;
       updateImpl = null;

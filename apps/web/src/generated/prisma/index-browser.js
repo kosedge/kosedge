@@ -185,6 +185,15 @@ exports.Prisma.StripePendingDisputeScalarFieldEnum = {
   chargeId: 'chargeId',
   paymentIntentId: 'paymentIntentId',
   eventCreated: 'eventCreated',
+  status: 'status',
+  closed: 'closed',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.StripeClosedDisputeScalarFieldEnum = {
+  disputeId: 'disputeId',
+  status: 'status',
+  eventCreated: 'eventCreated',
   createdAt: 'createdAt'
 };
 
@@ -492,6 +501,7 @@ exports.Prisma.ModelName = {
   StripePaymentIntentMap: 'StripePaymentIntentMap',
   StripeChargeMap: 'StripeChargeMap',
   StripePendingDispute: 'StripePendingDispute',
+  StripeClosedDispute: 'StripeClosedDispute',
   StripePendingCheckout: 'StripePendingCheckout',
   Account: 'Account',
   Session: 'Session',

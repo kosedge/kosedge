@@ -37,7 +37,15 @@ export type PendingDisputeRow = {
   chargeId: string | null;
   paymentIntentId: string | null;
   eventCreated: number;
+  status: string | null;
+  closed: boolean;
   createdAt: Date;
+};
+
+export type ClosedDisputeRow = {
+  disputeId: string;
+  status: string;
+  eventCreated: number;
 };
 
 export function invoiceIdFromObject(
@@ -181,12 +189,51 @@ export async function lookupPaymentJoin(input: {
   return { userId, subscriptionId: invoice.subscriptionId };
 }
 
+export async function findClosedDispute(
+  disputeId: string,
+): Promise<ClosedDisputeRow | null> {
+  return prisma.stripeClosedDispute.findUnique({
+    where: { disputeId },
+  });
+}
+
+export async function recordClosedDispute(input: {
+  disputeId: string;
+  status: string;
+  eventCreated: number;
+}): Promise<void> {
+  await prisma.stripeClosedDispute.upsert({
+    where: { disputeId: input.disputeId },
+    create: {
+      disputeId: input.disputeId,
+      status: input.status,
+      eventCreated: input.eventCreated,
+    },
+    update: {
+      status: input.status,
+      eventCreated: input.eventCreated,
+    },
+  });
+}
+
 export async function persistPendingDispute(input: {
   disputeId: string;
   chargeId: string | null;
   paymentIntentId: string | null;
   eventCreated: number;
+  status?: string | null;
+  closed?: boolean;
 }): Promise<void> {
+  if (!input.closed) {
+    const closed = await prisma.stripeClosedDispute.findUnique({
+      where: { disputeId: input.disputeId },
+    });
+    if (closed) return;
+    const existing = await prisma.stripePendingDispute.findUnique({
+      where: { disputeId: input.disputeId },
+    });
+    if (existing?.closed) return;
+  }
   await prisma.stripePendingDispute.upsert({
     where: { disputeId: input.disputeId },
     create: {
@@ -194,11 +241,15 @@ export async function persistPendingDispute(input: {
       chargeId: input.chargeId,
       paymentIntentId: input.paymentIntentId,
       eventCreated: input.eventCreated,
+      status: input.status ?? null,
+      closed: input.closed === true,
     },
     update: {
       chargeId: input.chargeId ?? undefined,
       paymentIntentId: input.paymentIntentId ?? undefined,
       eventCreated: input.eventCreated,
+      status: input.status ?? undefined,
+      closed: input.closed === true ? true : undefined,
     },
   });
 }

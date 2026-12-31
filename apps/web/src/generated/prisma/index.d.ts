@@ -41,9 +41,14 @@ export type StripePaymentIntentMap = $Result.DefaultSelection<Prisma.$StripePaym
 export type StripeChargeMap = $Result.DefaultSelection<Prisma.$StripeChargeMapPayload>
 /**
  * Model StripePendingDispute
- * Unresolved charge.dispute.created until the join completes.
+ * Unresolved charge.dispute.created / dispute.closed until the join completes.
  */
 export type StripePendingDispute = $Result.DefaultSelection<Prisma.$StripePendingDisputePayload>
+/**
+ * Model StripeClosedDispute
+ * Terminal charge.dispute.closed ledger. dispute.created must not reopen these.
+ */
+export type StripeClosedDispute = $Result.DefaultSelection<Prisma.$StripeClosedDisputePayload>
 /**
  * Model StripePendingCheckout
  * Open Checkout Session for Stripe idempotency (30-minute lease).
@@ -486,6 +491,16 @@ export class PrismaClient<
     * ```
     */
   get stripePendingDispute(): Prisma.StripePendingDisputeDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stripeClosedDispute`: Exposes CRUD operations for the **StripeClosedDispute** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StripeClosedDisputes
+    * const stripeClosedDisputes = await prisma.stripeClosedDispute.findMany()
+    * ```
+    */
+  get stripeClosedDispute(): Prisma.StripeClosedDisputeDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.stripePendingCheckout`: Exposes CRUD operations for the **StripePendingCheckout** model.
@@ -1116,6 +1131,7 @@ export namespace Prisma {
     StripePaymentIntentMap: 'StripePaymentIntentMap',
     StripeChargeMap: 'StripeChargeMap',
     StripePendingDispute: 'StripePendingDispute',
+    StripeClosedDispute: 'StripeClosedDispute',
     StripePendingCheckout: 'StripePendingCheckout',
     Account: 'Account',
     Session: 'Session',
@@ -1150,7 +1166,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "stripeWebhookEvent" | "stripeInvoiceMap" | "stripePaymentIntentMap" | "stripeChargeMap" | "stripePendingDispute" | "stripePendingCheckout" | "account" | "session" | "verificationToken" | "accountLifecycleToken" | "accountDataRequest" | "userPreference" | "sport" | "team" | "game" | "marketSnapshot" | "bookLine" | "modelProjection" | "writeup" | "injury" | "teamProfileWeekly" | "retentionWatchlistItem" | "retentionAlertRule" | "userRetentionPrefs"
+      modelProps: "user" | "stripeWebhookEvent" | "stripeInvoiceMap" | "stripePaymentIntentMap" | "stripeChargeMap" | "stripePendingDispute" | "stripeClosedDispute" | "stripePendingCheckout" | "account" | "session" | "verificationToken" | "accountLifecycleToken" | "accountDataRequest" | "userPreference" | "sport" | "team" | "game" | "marketSnapshot" | "bookLine" | "modelProjection" | "writeup" | "injury" | "teamProfileWeekly" | "retentionWatchlistItem" | "retentionAlertRule" | "userRetentionPrefs"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1595,6 +1611,80 @@ export namespace Prisma {
           count: {
             args: Prisma.StripePendingDisputeCountArgs<ExtArgs>
             result: $Utils.Optional<StripePendingDisputeCountAggregateOutputType> | number
+          }
+        }
+      }
+      StripeClosedDispute: {
+        payload: Prisma.$StripeClosedDisputePayload<ExtArgs>
+        fields: Prisma.StripeClosedDisputeFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StripeClosedDisputeFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StripeClosedDisputeFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>
+          }
+          findFirst: {
+            args: Prisma.StripeClosedDisputeFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StripeClosedDisputeFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>
+          }
+          findMany: {
+            args: Prisma.StripeClosedDisputeFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>[]
+          }
+          create: {
+            args: Prisma.StripeClosedDisputeCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>
+          }
+          createMany: {
+            args: Prisma.StripeClosedDisputeCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StripeClosedDisputeCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>[]
+          }
+          delete: {
+            args: Prisma.StripeClosedDisputeDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>
+          }
+          update: {
+            args: Prisma.StripeClosedDisputeUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>
+          }
+          deleteMany: {
+            args: Prisma.StripeClosedDisputeDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StripeClosedDisputeUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StripeClosedDisputeUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>[]
+          }
+          upsert: {
+            args: Prisma.StripeClosedDisputeUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>
+          }
+          aggregate: {
+            args: Prisma.StripeClosedDisputeAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStripeClosedDispute>
+          }
+          groupBy: {
+            args: Prisma.StripeClosedDisputeGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StripeClosedDisputeGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StripeClosedDisputeCountArgs<ExtArgs>
+            result: $Utils.Optional<StripeClosedDisputeCountAggregateOutputType> | number
           }
         }
       }
@@ -3118,6 +3208,7 @@ export namespace Prisma {
     stripePaymentIntentMap?: StripePaymentIntentMapOmit
     stripeChargeMap?: StripeChargeMapOmit
     stripePendingDispute?: StripePendingDisputeOmit
+    stripeClosedDispute?: StripeClosedDisputeOmit
     stripePendingCheckout?: StripePendingCheckoutOmit
     account?: AccountOmit
     session?: SessionOmit
@@ -9042,6 +9133,8 @@ export namespace Prisma {
     chargeId: string | null
     paymentIntentId: string | null
     eventCreated: number | null
+    status: string | null
+    closed: boolean | null
     createdAt: Date | null
   }
 
@@ -9050,6 +9143,8 @@ export namespace Prisma {
     chargeId: string | null
     paymentIntentId: string | null
     eventCreated: number | null
+    status: string | null
+    closed: boolean | null
     createdAt: Date | null
   }
 
@@ -9058,6 +9153,8 @@ export namespace Prisma {
     chargeId: number
     paymentIntentId: number
     eventCreated: number
+    status: number
+    closed: number
     createdAt: number
     _all: number
   }
@@ -9076,6 +9173,8 @@ export namespace Prisma {
     chargeId?: true
     paymentIntentId?: true
     eventCreated?: true
+    status?: true
+    closed?: true
     createdAt?: true
   }
 
@@ -9084,6 +9183,8 @@ export namespace Prisma {
     chargeId?: true
     paymentIntentId?: true
     eventCreated?: true
+    status?: true
+    closed?: true
     createdAt?: true
   }
 
@@ -9092,6 +9193,8 @@ export namespace Prisma {
     chargeId?: true
     paymentIntentId?: true
     eventCreated?: true
+    status?: true
+    closed?: true
     createdAt?: true
     _all?: true
   }
@@ -9187,6 +9290,8 @@ export namespace Prisma {
     chargeId: string | null
     paymentIntentId: string | null
     eventCreated: number
+    status: string | null
+    closed: boolean
     createdAt: Date
     _count: StripePendingDisputeCountAggregateOutputType | null
     _avg: StripePendingDisputeAvgAggregateOutputType | null
@@ -9214,6 +9319,8 @@ export namespace Prisma {
     chargeId?: boolean
     paymentIntentId?: boolean
     eventCreated?: boolean
+    status?: boolean
+    closed?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["stripePendingDispute"]>
 
@@ -9222,6 +9329,8 @@ export namespace Prisma {
     chargeId?: boolean
     paymentIntentId?: boolean
     eventCreated?: boolean
+    status?: boolean
+    closed?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["stripePendingDispute"]>
 
@@ -9230,6 +9339,8 @@ export namespace Prisma {
     chargeId?: boolean
     paymentIntentId?: boolean
     eventCreated?: boolean
+    status?: boolean
+    closed?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["stripePendingDispute"]>
 
@@ -9238,10 +9349,12 @@ export namespace Prisma {
     chargeId?: boolean
     paymentIntentId?: boolean
     eventCreated?: boolean
+    status?: boolean
+    closed?: boolean
     createdAt?: boolean
   }
 
-  export type StripePendingDisputeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"disputeId" | "chargeId" | "paymentIntentId" | "eventCreated" | "createdAt", ExtArgs["result"]["stripePendingDispute"]>
+  export type StripePendingDisputeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"disputeId" | "chargeId" | "paymentIntentId" | "eventCreated" | "status" | "closed" | "createdAt", ExtArgs["result"]["stripePendingDispute"]>
 
   export type $StripePendingDisputePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "StripePendingDispute"
@@ -9251,6 +9364,14 @@ export namespace Prisma {
       chargeId: string | null
       paymentIntentId: string | null
       eventCreated: number
+      /**
+       * Stripe Dispute.status when known (needs_response, won, lost, …).
+       */
+      status: string | null
+      /**
+       * True when this row is a pending dispute.closed (won/lost), not created.
+       */
+      closed: boolean
       createdAt: Date
     }, ExtArgs["result"]["stripePendingDispute"]>
     composites: {}
@@ -9679,6 +9800,8 @@ export namespace Prisma {
     readonly chargeId: FieldRef<"StripePendingDispute", 'String'>
     readonly paymentIntentId: FieldRef<"StripePendingDispute", 'String'>
     readonly eventCreated: FieldRef<"StripePendingDispute", 'Int'>
+    readonly status: FieldRef<"StripePendingDispute", 'String'>
+    readonly closed: FieldRef<"StripePendingDispute", 'Boolean'>
     readonly createdAt: FieldRef<"StripePendingDispute", 'DateTime'>
   }
     
@@ -10043,6 +10166,1022 @@ export namespace Prisma {
      * Omit specific fields from the StripePendingDispute
      */
     omit?: StripePendingDisputeOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StripeClosedDispute
+   */
+
+  export type AggregateStripeClosedDispute = {
+    _count: StripeClosedDisputeCountAggregateOutputType | null
+    _avg: StripeClosedDisputeAvgAggregateOutputType | null
+    _sum: StripeClosedDisputeSumAggregateOutputType | null
+    _min: StripeClosedDisputeMinAggregateOutputType | null
+    _max: StripeClosedDisputeMaxAggregateOutputType | null
+  }
+
+  export type StripeClosedDisputeAvgAggregateOutputType = {
+    eventCreated: number | null
+  }
+
+  export type StripeClosedDisputeSumAggregateOutputType = {
+    eventCreated: number | null
+  }
+
+  export type StripeClosedDisputeMinAggregateOutputType = {
+    disputeId: string | null
+    status: string | null
+    eventCreated: number | null
+    createdAt: Date | null
+  }
+
+  export type StripeClosedDisputeMaxAggregateOutputType = {
+    disputeId: string | null
+    status: string | null
+    eventCreated: number | null
+    createdAt: Date | null
+  }
+
+  export type StripeClosedDisputeCountAggregateOutputType = {
+    disputeId: number
+    status: number
+    eventCreated: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type StripeClosedDisputeAvgAggregateInputType = {
+    eventCreated?: true
+  }
+
+  export type StripeClosedDisputeSumAggregateInputType = {
+    eventCreated?: true
+  }
+
+  export type StripeClosedDisputeMinAggregateInputType = {
+    disputeId?: true
+    status?: true
+    eventCreated?: true
+    createdAt?: true
+  }
+
+  export type StripeClosedDisputeMaxAggregateInputType = {
+    disputeId?: true
+    status?: true
+    eventCreated?: true
+    createdAt?: true
+  }
+
+  export type StripeClosedDisputeCountAggregateInputType = {
+    disputeId?: true
+    status?: true
+    eventCreated?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type StripeClosedDisputeAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeClosedDispute to aggregate.
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeClosedDisputes to fetch.
+     */
+    orderBy?: StripeClosedDisputeOrderByWithRelationInput | StripeClosedDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StripeClosedDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeClosedDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeClosedDisputes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StripeClosedDisputes
+    **/
+    _count?: true | StripeClosedDisputeCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: StripeClosedDisputeAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: StripeClosedDisputeSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StripeClosedDisputeMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StripeClosedDisputeMaxAggregateInputType
+  }
+
+  export type GetStripeClosedDisputeAggregateType<T extends StripeClosedDisputeAggregateArgs> = {
+        [P in keyof T & keyof AggregateStripeClosedDispute]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStripeClosedDispute[P]>
+      : GetScalarType<T[P], AggregateStripeClosedDispute[P]>
+  }
+
+
+
+
+  export type StripeClosedDisputeGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripeClosedDisputeWhereInput
+    orderBy?: StripeClosedDisputeOrderByWithAggregationInput | StripeClosedDisputeOrderByWithAggregationInput[]
+    by: StripeClosedDisputeScalarFieldEnum[] | StripeClosedDisputeScalarFieldEnum
+    having?: StripeClosedDisputeScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StripeClosedDisputeCountAggregateInputType | true
+    _avg?: StripeClosedDisputeAvgAggregateInputType
+    _sum?: StripeClosedDisputeSumAggregateInputType
+    _min?: StripeClosedDisputeMinAggregateInputType
+    _max?: StripeClosedDisputeMaxAggregateInputType
+  }
+
+  export type StripeClosedDisputeGroupByOutputType = {
+    disputeId: string
+    status: string
+    eventCreated: number
+    createdAt: Date
+    _count: StripeClosedDisputeCountAggregateOutputType | null
+    _avg: StripeClosedDisputeAvgAggregateOutputType | null
+    _sum: StripeClosedDisputeSumAggregateOutputType | null
+    _min: StripeClosedDisputeMinAggregateOutputType | null
+    _max: StripeClosedDisputeMaxAggregateOutputType | null
+  }
+
+  type GetStripeClosedDisputeGroupByPayload<T extends StripeClosedDisputeGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StripeClosedDisputeGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StripeClosedDisputeGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StripeClosedDisputeGroupByOutputType[P]>
+            : GetScalarType<T[P], StripeClosedDisputeGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StripeClosedDisputeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    disputeId?: boolean
+    status?: boolean
+    eventCreated?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["stripeClosedDispute"]>
+
+  export type StripeClosedDisputeSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    disputeId?: boolean
+    status?: boolean
+    eventCreated?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["stripeClosedDispute"]>
+
+  export type StripeClosedDisputeSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    disputeId?: boolean
+    status?: boolean
+    eventCreated?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["stripeClosedDispute"]>
+
+  export type StripeClosedDisputeSelectScalar = {
+    disputeId?: boolean
+    status?: boolean
+    eventCreated?: boolean
+    createdAt?: boolean
+  }
+
+  export type StripeClosedDisputeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"disputeId" | "status" | "eventCreated" | "createdAt", ExtArgs["result"]["stripeClosedDispute"]>
+
+  export type $StripeClosedDisputePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StripeClosedDispute"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      disputeId: string
+      status: string
+      eventCreated: number
+      createdAt: Date
+    }, ExtArgs["result"]["stripeClosedDispute"]>
+    composites: {}
+  }
+
+  type StripeClosedDisputeGetPayload<S extends boolean | null | undefined | StripeClosedDisputeDefaultArgs> = $Result.GetResult<Prisma.$StripeClosedDisputePayload, S>
+
+  type StripeClosedDisputeCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StripeClosedDisputeFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StripeClosedDisputeCountAggregateInputType | true
+    }
+
+  export interface StripeClosedDisputeDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StripeClosedDispute'], meta: { name: 'StripeClosedDispute' } }
+    /**
+     * Find zero or one StripeClosedDispute that matches the filter.
+     * @param {StripeClosedDisputeFindUniqueArgs} args - Arguments to find a StripeClosedDispute
+     * @example
+     * // Get one StripeClosedDispute
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StripeClosedDisputeFindUniqueArgs>(args: SelectSubset<T, StripeClosedDisputeFindUniqueArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StripeClosedDispute that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StripeClosedDisputeFindUniqueOrThrowArgs} args - Arguments to find a StripeClosedDispute
+     * @example
+     * // Get one StripeClosedDispute
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StripeClosedDisputeFindUniqueOrThrowArgs>(args: SelectSubset<T, StripeClosedDisputeFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeClosedDispute that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeFindFirstArgs} args - Arguments to find a StripeClosedDispute
+     * @example
+     * // Get one StripeClosedDispute
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StripeClosedDisputeFindFirstArgs>(args?: SelectSubset<T, StripeClosedDisputeFindFirstArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeClosedDispute that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeFindFirstOrThrowArgs} args - Arguments to find a StripeClosedDispute
+     * @example
+     * // Get one StripeClosedDispute
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StripeClosedDisputeFindFirstOrThrowArgs>(args?: SelectSubset<T, StripeClosedDisputeFindFirstOrThrowArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StripeClosedDisputes that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StripeClosedDisputes
+     * const stripeClosedDisputes = await prisma.stripeClosedDispute.findMany()
+     * 
+     * // Get first 10 StripeClosedDisputes
+     * const stripeClosedDisputes = await prisma.stripeClosedDispute.findMany({ take: 10 })
+     * 
+     * // Only select the `disputeId`
+     * const stripeClosedDisputeWithDisputeIdOnly = await prisma.stripeClosedDispute.findMany({ select: { disputeId: true } })
+     * 
+     */
+    findMany<T extends StripeClosedDisputeFindManyArgs>(args?: SelectSubset<T, StripeClosedDisputeFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StripeClosedDispute.
+     * @param {StripeClosedDisputeCreateArgs} args - Arguments to create a StripeClosedDispute.
+     * @example
+     * // Create one StripeClosedDispute
+     * const StripeClosedDispute = await prisma.stripeClosedDispute.create({
+     *   data: {
+     *     // ... data to create a StripeClosedDispute
+     *   }
+     * })
+     * 
+     */
+    create<T extends StripeClosedDisputeCreateArgs>(args: SelectSubset<T, StripeClosedDisputeCreateArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StripeClosedDisputes.
+     * @param {StripeClosedDisputeCreateManyArgs} args - Arguments to create many StripeClosedDisputes.
+     * @example
+     * // Create many StripeClosedDisputes
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StripeClosedDisputeCreateManyArgs>(args?: SelectSubset<T, StripeClosedDisputeCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StripeClosedDisputes and returns the data saved in the database.
+     * @param {StripeClosedDisputeCreateManyAndReturnArgs} args - Arguments to create many StripeClosedDisputes.
+     * @example
+     * // Create many StripeClosedDisputes
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StripeClosedDisputes and only return the `disputeId`
+     * const stripeClosedDisputeWithDisputeIdOnly = await prisma.stripeClosedDispute.createManyAndReturn({
+     *   select: { disputeId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StripeClosedDisputeCreateManyAndReturnArgs>(args?: SelectSubset<T, StripeClosedDisputeCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StripeClosedDispute.
+     * @param {StripeClosedDisputeDeleteArgs} args - Arguments to delete one StripeClosedDispute.
+     * @example
+     * // Delete one StripeClosedDispute
+     * const StripeClosedDispute = await prisma.stripeClosedDispute.delete({
+     *   where: {
+     *     // ... filter to delete one StripeClosedDispute
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StripeClosedDisputeDeleteArgs>(args: SelectSubset<T, StripeClosedDisputeDeleteArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StripeClosedDispute.
+     * @param {StripeClosedDisputeUpdateArgs} args - Arguments to update one StripeClosedDispute.
+     * @example
+     * // Update one StripeClosedDispute
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StripeClosedDisputeUpdateArgs>(args: SelectSubset<T, StripeClosedDisputeUpdateArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StripeClosedDisputes.
+     * @param {StripeClosedDisputeDeleteManyArgs} args - Arguments to filter StripeClosedDisputes to delete.
+     * @example
+     * // Delete a few StripeClosedDisputes
+     * const { count } = await prisma.stripeClosedDispute.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StripeClosedDisputeDeleteManyArgs>(args?: SelectSubset<T, StripeClosedDisputeDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeClosedDisputes.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StripeClosedDisputes
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StripeClosedDisputeUpdateManyArgs>(args: SelectSubset<T, StripeClosedDisputeUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeClosedDisputes and returns the data updated in the database.
+     * @param {StripeClosedDisputeUpdateManyAndReturnArgs} args - Arguments to update many StripeClosedDisputes.
+     * @example
+     * // Update many StripeClosedDisputes
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StripeClosedDisputes and only return the `disputeId`
+     * const stripeClosedDisputeWithDisputeIdOnly = await prisma.stripeClosedDispute.updateManyAndReturn({
+     *   select: { disputeId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StripeClosedDisputeUpdateManyAndReturnArgs>(args: SelectSubset<T, StripeClosedDisputeUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StripeClosedDispute.
+     * @param {StripeClosedDisputeUpsertArgs} args - Arguments to update or create a StripeClosedDispute.
+     * @example
+     * // Update or create a StripeClosedDispute
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.upsert({
+     *   create: {
+     *     // ... data to create a StripeClosedDispute
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StripeClosedDispute we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StripeClosedDisputeUpsertArgs>(args: SelectSubset<T, StripeClosedDisputeUpsertArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StripeClosedDisputes.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeCountArgs} args - Arguments to filter StripeClosedDisputes to count.
+     * @example
+     * // Count the number of StripeClosedDisputes
+     * const count = await prisma.stripeClosedDispute.count({
+     *   where: {
+     *     // ... the filter for the StripeClosedDisputes we want to count
+     *   }
+     * })
+    **/
+    count<T extends StripeClosedDisputeCountArgs>(
+      args?: Subset<T, StripeClosedDisputeCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StripeClosedDisputeCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StripeClosedDispute.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StripeClosedDisputeAggregateArgs>(args: Subset<T, StripeClosedDisputeAggregateArgs>): Prisma.PrismaPromise<GetStripeClosedDisputeAggregateType<T>>
+
+    /**
+     * Group by StripeClosedDispute.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StripeClosedDisputeGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StripeClosedDisputeGroupByArgs['orderBy'] }
+        : { orderBy?: StripeClosedDisputeGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StripeClosedDisputeGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStripeClosedDisputeGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StripeClosedDispute model
+   */
+  readonly fields: StripeClosedDisputeFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StripeClosedDispute.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StripeClosedDisputeClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StripeClosedDispute model
+   */
+  interface StripeClosedDisputeFieldRefs {
+    readonly disputeId: FieldRef<"StripeClosedDispute", 'String'>
+    readonly status: FieldRef<"StripeClosedDispute", 'String'>
+    readonly eventCreated: FieldRef<"StripeClosedDispute", 'Int'>
+    readonly createdAt: FieldRef<"StripeClosedDispute", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StripeClosedDispute findUnique
+   */
+  export type StripeClosedDisputeFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeClosedDispute to fetch.
+     */
+    where: StripeClosedDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripeClosedDispute findUniqueOrThrow
+   */
+  export type StripeClosedDisputeFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeClosedDispute to fetch.
+     */
+    where: StripeClosedDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripeClosedDispute findFirst
+   */
+  export type StripeClosedDisputeFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeClosedDispute to fetch.
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeClosedDisputes to fetch.
+     */
+    orderBy?: StripeClosedDisputeOrderByWithRelationInput | StripeClosedDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeClosedDisputes.
+     */
+    cursor?: StripeClosedDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeClosedDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeClosedDisputes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeClosedDisputes.
+     */
+    distinct?: StripeClosedDisputeScalarFieldEnum | StripeClosedDisputeScalarFieldEnum[]
+  }
+
+  /**
+   * StripeClosedDispute findFirstOrThrow
+   */
+  export type StripeClosedDisputeFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeClosedDispute to fetch.
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeClosedDisputes to fetch.
+     */
+    orderBy?: StripeClosedDisputeOrderByWithRelationInput | StripeClosedDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeClosedDisputes.
+     */
+    cursor?: StripeClosedDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeClosedDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeClosedDisputes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeClosedDisputes.
+     */
+    distinct?: StripeClosedDisputeScalarFieldEnum | StripeClosedDisputeScalarFieldEnum[]
+  }
+
+  /**
+   * StripeClosedDispute findMany
+   */
+  export type StripeClosedDisputeFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeClosedDisputes to fetch.
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeClosedDisputes to fetch.
+     */
+    orderBy?: StripeClosedDisputeOrderByWithRelationInput | StripeClosedDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StripeClosedDisputes.
+     */
+    cursor?: StripeClosedDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeClosedDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeClosedDisputes.
+     */
+    skip?: number
+    distinct?: StripeClosedDisputeScalarFieldEnum | StripeClosedDisputeScalarFieldEnum[]
+  }
+
+  /**
+   * StripeClosedDispute create
+   */
+  export type StripeClosedDisputeCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * The data needed to create a StripeClosedDispute.
+     */
+    data: XOR<StripeClosedDisputeCreateInput, StripeClosedDisputeUncheckedCreateInput>
+  }
+
+  /**
+   * StripeClosedDispute createMany
+   */
+  export type StripeClosedDisputeCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StripeClosedDisputes.
+     */
+    data: StripeClosedDisputeCreateManyInput | StripeClosedDisputeCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripeClosedDispute createManyAndReturn
+   */
+  export type StripeClosedDisputeCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * The data used to create many StripeClosedDisputes.
+     */
+    data: StripeClosedDisputeCreateManyInput | StripeClosedDisputeCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripeClosedDispute update
+   */
+  export type StripeClosedDisputeUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * The data needed to update a StripeClosedDispute.
+     */
+    data: XOR<StripeClosedDisputeUpdateInput, StripeClosedDisputeUncheckedUpdateInput>
+    /**
+     * Choose, which StripeClosedDispute to update.
+     */
+    where: StripeClosedDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripeClosedDispute updateMany
+   */
+  export type StripeClosedDisputeUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StripeClosedDisputes.
+     */
+    data: XOR<StripeClosedDisputeUpdateManyMutationInput, StripeClosedDisputeUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeClosedDisputes to update
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * Limit how many StripeClosedDisputes to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeClosedDispute updateManyAndReturn
+   */
+  export type StripeClosedDisputeUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * The data used to update StripeClosedDisputes.
+     */
+    data: XOR<StripeClosedDisputeUpdateManyMutationInput, StripeClosedDisputeUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeClosedDisputes to update
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * Limit how many StripeClosedDisputes to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeClosedDispute upsert
+   */
+  export type StripeClosedDisputeUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * The filter to search for the StripeClosedDispute to update in case it exists.
+     */
+    where: StripeClosedDisputeWhereUniqueInput
+    /**
+     * In case the StripeClosedDispute found by the `where` argument doesn't exist, create a new StripeClosedDispute with this data.
+     */
+    create: XOR<StripeClosedDisputeCreateInput, StripeClosedDisputeUncheckedCreateInput>
+    /**
+     * In case the StripeClosedDispute was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StripeClosedDisputeUpdateInput, StripeClosedDisputeUncheckedUpdateInput>
+  }
+
+  /**
+   * StripeClosedDispute delete
+   */
+  export type StripeClosedDisputeDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * Filter which StripeClosedDispute to delete.
+     */
+    where: StripeClosedDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripeClosedDispute deleteMany
+   */
+  export type StripeClosedDisputeDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeClosedDisputes to delete
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * Limit how many StripeClosedDisputes to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeClosedDispute without action
+   */
+  export type StripeClosedDisputeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
   }
 
 
@@ -31327,10 +32466,22 @@ export namespace Prisma {
     chargeId: 'chargeId',
     paymentIntentId: 'paymentIntentId',
     eventCreated: 'eventCreated',
+    status: 'status',
+    closed: 'closed',
     createdAt: 'createdAt'
   };
 
   export type StripePendingDisputeScalarFieldEnum = (typeof StripePendingDisputeScalarFieldEnum)[keyof typeof StripePendingDisputeScalarFieldEnum]
+
+
+  export const StripeClosedDisputeScalarFieldEnum: {
+    disputeId: 'disputeId',
+    status: 'status',
+    eventCreated: 'eventCreated',
+    createdAt: 'createdAt'
+  };
+
+  export type StripeClosedDisputeScalarFieldEnum = (typeof StripeClosedDisputeScalarFieldEnum)[keyof typeof StripeClosedDisputeScalarFieldEnum]
 
 
   export const StripePendingCheckoutScalarFieldEnum: {
@@ -32257,6 +33408,8 @@ export namespace Prisma {
     chargeId?: StringNullableFilter<"StripePendingDispute"> | string | null
     paymentIntentId?: StringNullableFilter<"StripePendingDispute"> | string | null
     eventCreated?: IntFilter<"StripePendingDispute"> | number
+    status?: StringNullableFilter<"StripePendingDispute"> | string | null
+    closed?: BoolFilter<"StripePendingDispute"> | boolean
     createdAt?: DateTimeFilter<"StripePendingDispute"> | Date | string
   }
 
@@ -32265,6 +33418,8 @@ export namespace Prisma {
     chargeId?: SortOrderInput | SortOrder
     paymentIntentId?: SortOrderInput | SortOrder
     eventCreated?: SortOrder
+    status?: SortOrderInput | SortOrder
+    closed?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -32276,6 +33431,8 @@ export namespace Prisma {
     chargeId?: StringNullableFilter<"StripePendingDispute"> | string | null
     paymentIntentId?: StringNullableFilter<"StripePendingDispute"> | string | null
     eventCreated?: IntFilter<"StripePendingDispute"> | number
+    status?: StringNullableFilter<"StripePendingDispute"> | string | null
+    closed?: BoolFilter<"StripePendingDispute"> | boolean
     createdAt?: DateTimeFilter<"StripePendingDispute"> | Date | string
   }, "disputeId">
 
@@ -32284,6 +33441,8 @@ export namespace Prisma {
     chargeId?: SortOrderInput | SortOrder
     paymentIntentId?: SortOrderInput | SortOrder
     eventCreated?: SortOrder
+    status?: SortOrderInput | SortOrder
+    closed?: SortOrder
     createdAt?: SortOrder
     _count?: StripePendingDisputeCountOrderByAggregateInput
     _avg?: StripePendingDisputeAvgOrderByAggregateInput
@@ -32300,7 +33459,58 @@ export namespace Prisma {
     chargeId?: StringNullableWithAggregatesFilter<"StripePendingDispute"> | string | null
     paymentIntentId?: StringNullableWithAggregatesFilter<"StripePendingDispute"> | string | null
     eventCreated?: IntWithAggregatesFilter<"StripePendingDispute"> | number
+    status?: StringNullableWithAggregatesFilter<"StripePendingDispute"> | string | null
+    closed?: BoolWithAggregatesFilter<"StripePendingDispute"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"StripePendingDispute"> | Date | string
+  }
+
+  export type StripeClosedDisputeWhereInput = {
+    AND?: StripeClosedDisputeWhereInput | StripeClosedDisputeWhereInput[]
+    OR?: StripeClosedDisputeWhereInput[]
+    NOT?: StripeClosedDisputeWhereInput | StripeClosedDisputeWhereInput[]
+    disputeId?: StringFilter<"StripeClosedDispute"> | string
+    status?: StringFilter<"StripeClosedDispute"> | string
+    eventCreated?: IntFilter<"StripeClosedDispute"> | number
+    createdAt?: DateTimeFilter<"StripeClosedDispute"> | Date | string
+  }
+
+  export type StripeClosedDisputeOrderByWithRelationInput = {
+    disputeId?: SortOrder
+    status?: SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripeClosedDisputeWhereUniqueInput = Prisma.AtLeast<{
+    disputeId?: string
+    AND?: StripeClosedDisputeWhereInput | StripeClosedDisputeWhereInput[]
+    OR?: StripeClosedDisputeWhereInput[]
+    NOT?: StripeClosedDisputeWhereInput | StripeClosedDisputeWhereInput[]
+    status?: StringFilter<"StripeClosedDispute"> | string
+    eventCreated?: IntFilter<"StripeClosedDispute"> | number
+    createdAt?: DateTimeFilter<"StripeClosedDispute"> | Date | string
+  }, "disputeId">
+
+  export type StripeClosedDisputeOrderByWithAggregationInput = {
+    disputeId?: SortOrder
+    status?: SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+    _count?: StripeClosedDisputeCountOrderByAggregateInput
+    _avg?: StripeClosedDisputeAvgOrderByAggregateInput
+    _max?: StripeClosedDisputeMaxOrderByAggregateInput
+    _min?: StripeClosedDisputeMinOrderByAggregateInput
+    _sum?: StripeClosedDisputeSumOrderByAggregateInput
+  }
+
+  export type StripeClosedDisputeScalarWhereWithAggregatesInput = {
+    AND?: StripeClosedDisputeScalarWhereWithAggregatesInput | StripeClosedDisputeScalarWhereWithAggregatesInput[]
+    OR?: StripeClosedDisputeScalarWhereWithAggregatesInput[]
+    NOT?: StripeClosedDisputeScalarWhereWithAggregatesInput | StripeClosedDisputeScalarWhereWithAggregatesInput[]
+    disputeId?: StringWithAggregatesFilter<"StripeClosedDispute"> | string
+    status?: StringWithAggregatesFilter<"StripeClosedDispute"> | string
+    eventCreated?: IntWithAggregatesFilter<"StripeClosedDispute"> | number
+    createdAt?: DateTimeWithAggregatesFilter<"StripeClosedDispute"> | Date | string
   }
 
   export type StripePendingCheckoutWhereInput = {
@@ -34132,6 +35342,8 @@ export namespace Prisma {
     chargeId?: string | null
     paymentIntentId?: string | null
     eventCreated: number
+    status?: string | null
+    closed?: boolean
     createdAt?: Date | string
   }
 
@@ -34140,6 +35352,8 @@ export namespace Prisma {
     chargeId?: string | null
     paymentIntentId?: string | null
     eventCreated: number
+    status?: string | null
+    closed?: boolean
     createdAt?: Date | string
   }
 
@@ -34148,6 +35362,8 @@ export namespace Prisma {
     chargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     eventCreated?: IntFieldUpdateOperationsInput | number
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    closed?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -34156,6 +35372,8 @@ export namespace Prisma {
     chargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     eventCreated?: IntFieldUpdateOperationsInput | number
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    closed?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -34164,6 +35382,8 @@ export namespace Prisma {
     chargeId?: string | null
     paymentIntentId?: string | null
     eventCreated: number
+    status?: string | null
+    closed?: boolean
     createdAt?: Date | string
   }
 
@@ -34172,6 +35392,8 @@ export namespace Prisma {
     chargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
     eventCreated?: IntFieldUpdateOperationsInput | number
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    closed?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -34179,6 +35401,57 @@ export namespace Prisma {
     disputeId?: StringFieldUpdateOperationsInput | string
     chargeId?: NullableStringFieldUpdateOperationsInput | string | null
     paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    closed?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeClosedDisputeCreateInput = {
+    disputeId: string
+    status: string
+    eventCreated: number
+    createdAt?: Date | string
+  }
+
+  export type StripeClosedDisputeUncheckedCreateInput = {
+    disputeId: string
+    status: string
+    eventCreated: number
+    createdAt?: Date | string
+  }
+
+  export type StripeClosedDisputeUpdateInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeClosedDisputeUncheckedUpdateInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeClosedDisputeCreateManyInput = {
+    disputeId: string
+    status: string
+    eventCreated: number
+    createdAt?: Date | string
+  }
+
+  export type StripeClosedDisputeUpdateManyMutationInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeClosedDisputeUncheckedUpdateManyInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
     eventCreated?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -36165,6 +37438,8 @@ export namespace Prisma {
     chargeId?: SortOrder
     paymentIntentId?: SortOrder
     eventCreated?: SortOrder
+    status?: SortOrder
+    closed?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -36177,6 +37452,8 @@ export namespace Prisma {
     chargeId?: SortOrder
     paymentIntentId?: SortOrder
     eventCreated?: SortOrder
+    status?: SortOrder
+    closed?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -36185,6 +37462,8 @@ export namespace Prisma {
     chargeId?: SortOrder
     paymentIntentId?: SortOrder
     eventCreated?: SortOrder
+    status?: SortOrder
+    closed?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -36206,6 +37485,35 @@ export namespace Prisma {
     _sum?: NestedIntFilter<$PrismaModel>
     _min?: NestedIntFilter<$PrismaModel>
     _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type StripeClosedDisputeCountOrderByAggregateInput = {
+    disputeId?: SortOrder
+    status?: SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripeClosedDisputeAvgOrderByAggregateInput = {
+    eventCreated?: SortOrder
+  }
+
+  export type StripeClosedDisputeMaxOrderByAggregateInput = {
+    disputeId?: SortOrder
+    status?: SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripeClosedDisputeMinOrderByAggregateInput = {
+    disputeId?: SortOrder
+    status?: SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripeClosedDisputeSumOrderByAggregateInput = {
+    eventCreated?: SortOrder
   }
 
   export type UserScalarRelationFilter = {

@@ -137,17 +137,29 @@ model StripeChargeMap {
   @@index([paymentIntentId])
 }
 
-/// Unresolved charge.dispute.created until the join completes.
+/// Unresolved charge.dispute.created / dispute.closed until the join completes.
 model StripePendingDispute {
   disputeId       String   @id
   chargeId        String?
   paymentIntentId String?
   eventCreated    Int
+  /// Stripe Dispute.status when known (needs_response, won, lost, …).
+  status          String?
+  /// True when this row is a pending dispute.closed (won/lost), not created.
+  closed          Boolean  @default(false)
   createdAt       DateTime @default(now())
 
   @@index([chargeId])
   @@index([paymentIntentId])
   @@index([createdAt])
+}
+
+/// Terminal charge.dispute.closed ledger. dispute.created must not reopen these.
+model StripeClosedDispute {
+  disputeId    String   @id
+  status       String
+  eventCreated Int
+  createdAt    DateTime @default(now())
 }
 
 /// Open Checkout Session for Stripe idempotency (30-minute lease).

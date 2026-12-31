@@ -19,12 +19,14 @@ import {
 import {
   customerIdFromInvoice,
   deletePendingDispute,
+  findClosedDispute,
   idsFromCharge,
   invoiceIdFromObject,
   listPendingDisputes,
   lookupPaymentJoin,
   paymentIntentFromInvoicePayment,
   persistPendingDispute,
+  recordClosedDispute,
   subscriptionFromInvoiceObject,
   upsertChargeMap,
   upsertInvoiceMap,
@@ -583,14 +585,26 @@ async function handleCheckoutCompleted(
       paidLike &&
       canClearRefundViaCheckout(user, subscriptionId, winsWatermark)
     ) {
-      await prisma.user.updateMany({
+      const cleared = await prisma.user.updateMany({
         where: {
-          id: user.id,
+          ...watermarkPrismaWhere(user.id, event),
           billingDisputeOpen: false,
           refundRevokedAt: { not: null },
+          stripeSubscriptionId: user.stripeSubscriptionId,
         },
         data: { refundRevokedAt: null },
       });
+      if (cleared.count === 0) {
+        logger.info(
+          billingLogContext({
+            eventId: event.id,
+            type: event.type,
+            result: "STALE_IGNORED",
+          }),
+          "checkout.session.completed refund-clear lost the conditional write",
+        );
+        return;
+      }
       await fillNullCheckoutIds(user.id, customerId, subscriptionId, event.id);
       await clearPendingCheckoutsForUser(user.id);
       return;
@@ -726,9 +740,66 @@ async function handleInvoicePaymentFailed(
   await applyPatch(user.id, patch, event);
 }
 
+async function applyPendingClosedDispute(row: {
+  disputeId: string;
+  chargeId: string | null;
+  paymentIntentId: string | null;
+  eventCreated: number;
+  status: string | null;
+}): Promise<boolean> {
+  const mapping = await lookupPaymentJoin({
+    chargeId: row.chargeId,
+    paymentIntentId: row.paymentIntentId,
+  });
+  if (!mapping) return false;
+  const user = await findUserForEvent({ userId: mapping.userId });
+  if (!user) return false;
+  await recordClosedDispute({
+    disputeId: row.disputeId,
+    status: row.status ?? "closed",
+    eventCreated: row.eventCreated,
+  });
+  if (row.status === "won") {
+    await prisma.user.updateMany({
+      where: {
+        id: user.id,
+        billingDisputeId: row.disputeId,
+        billingDisputeOpen: true,
+      },
+      data: {
+        billingDisputeOpen: false,
+        billingDisputeId: null,
+      },
+    });
+    await deletePendingDispute(row.disputeId);
+    return true;
+  }
+  if (!mappingTargetsCurrentSubscription(mapping, user)) {
+    await deletePendingDispute(row.disputeId);
+    return true;
+  }
+  await applyRevocation(
+    user.id,
+    expiredPatch(user.stripeCustomerId ?? "", row.eventCreated, {
+      stripeSubscriptionId: user.stripeSubscriptionId,
+      billingDisputeOpen: true,
+      billingDisputeId: row.disputeId,
+      billingDisputeEventCreated: row.eventCreated,
+    }),
+    { id: `pending:${row.disputeId}`, created: row.eventCreated },
+    { advanceWatermark: false },
+  );
+  await deletePendingDispute(row.disputeId);
+  return true;
+}
+
 async function applyPendingDisputeRevocations(): Promise<void> {
   const pending = await listPendingDisputes();
   for (const row of pending) {
+    if (row.closed) {
+      await applyPendingClosedDispute(row);
+      continue;
+    }
     const mapping = await lookupPaymentJoin({
       chargeId: row.chargeId,
       paymentIntentId: row.paymentIntentId,
@@ -737,6 +808,11 @@ async function applyPendingDisputeRevocations(): Promise<void> {
     const user = await findUserForEvent({ userId: mapping.userId });
     if (!user) continue;
     if (!mappingTargetsCurrentSubscription(mapping, user)) {
+      await deletePendingDispute(row.disputeId);
+      continue;
+    }
+    const closed = await findClosedDispute(row.disputeId);
+    if (closed) {
       await deletePendingDispute(row.disputeId);
       continue;
     }
@@ -833,6 +909,21 @@ async function handleDisputeCreated(
   const chargeId = customerIdFrom(obj.charge);
   const paymentIntentId = customerIdFrom(obj.payment_intent);
   const disputeId = asString(obj.id);
+  const status = asString(obj.status);
+  if (disputeId) {
+    const closed = await findClosedDispute(disputeId);
+    if (closed) {
+      logger.info(
+        billingLogContext({
+          eventId: event.id,
+          type: event.type,
+          result: "ignored_entitlement",
+        }),
+        "charge.dispute.created ignored; dispute id is already closed",
+      );
+      return;
+    }
+  }
   const resolved = await resolveMappedUser({ chargeId, paymentIntentId });
   if (!resolved) {
     if (disputeId) {
@@ -841,6 +932,8 @@ async function handleDisputeCreated(
         chargeId,
         paymentIntentId,
         eventCreated: event.created,
+        status,
+        closed: false,
       });
     }
     return await failUnresolvedDispute(event);
@@ -974,14 +1067,31 @@ async function handleDisputeClosed(
 ): Promise<void> {
   const chargeId = customerIdFrom(obj.charge);
   const paymentIntentId = customerIdFrom(obj.payment_intent);
+  const disputeId = asString(obj.id);
+  const status = asString(obj.status);
+  if (disputeId) {
+    await recordClosedDispute({
+      disputeId,
+      status: status ?? "closed",
+      eventCreated: event.created,
+    });
+  }
   const resolved = await resolveMappedUser({ chargeId, paymentIntentId });
   if (!resolved) {
+    if (disputeId) {
+      await persistPendingDispute({
+        disputeId,
+        chargeId,
+        paymentIntentId,
+        eventCreated: event.created,
+        status,
+        closed: true,
+      });
+    }
     return await failUnresolvedDispute(event);
   }
   const { user } = resolved;
-
-  const disputeId = asString(obj.id);
-  const status = asString(obj.status);
+  if (disputeId) await deletePendingDispute(disputeId);
   const won = status === "won";
   const matchesOpen =
     Boolean(user.billingDisputeId) &&
