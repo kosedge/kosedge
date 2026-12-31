@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { isSameOriginBrowserRequest } from "@/lib/auth/same-origin";
 
-function req(headers: Record<string, string>, url = "http://localhost/api/account/data-request") {
+function req(
+  headers: Record<string, string>,
+  url = "http://localhost/api/account/data-request",
+) {
   return new Request(url, { method: "POST", headers });
 }
 
@@ -16,9 +19,7 @@ describe("isSameOriginBrowserRequest", () => {
 
   it("accepts matching Referer when Origin is omitted", () => {
     expect(
-      isSameOriginBrowserRequest(
-        req({ Referer: "http://localhost/account" }),
-      ),
+      isSameOriginBrowserRequest(req({ Referer: "http://localhost/account" })),
     ).toBe(true);
   });
 

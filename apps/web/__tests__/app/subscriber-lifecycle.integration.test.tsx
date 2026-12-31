@@ -74,9 +74,7 @@ describe("visitor age notice then cookie notice", () => {
     );
     expect(await screen.findByTestId("age-gate")).toBeInTheDocument();
     expect(screen.queryByTestId("cookie-notice")).not.toBeInTheDocument();
-    await user.click(
-      screen.getByRole("button", { name: /i am 21 or older/i }),
-    );
+    await user.click(screen.getByRole("button", { name: /i am 21 or older/i }));
     await waitFor(() => {
       expect(screen.queryByTestId("age-gate")).not.toBeInTheDocument();
     });

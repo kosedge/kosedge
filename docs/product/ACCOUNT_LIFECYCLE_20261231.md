@@ -77,14 +77,14 @@ Before apply (not in this PR):
 
 ## Draft API
 
-| Method   | Path                            | Auth       | Behavior                                                     |
-| -------- | ------------------------------- | ---------- | ------------------------------------------------------------ |
-| POST     | `/api/auth/forgot-password`     | no         | Generic 200; hashed token + noop mail only if user exists    |
-| POST     | `/api/auth/reset-password`      | no (token) | Generic 400 if invalid/expired/reused; updates password hash |
-| POST     | `/api/auth/resend-verification` | no         | Generic 200                                                  |
-| GET/POST | `/api/auth/verify-email`        | no (token) | Sets `emailVerified`; generic 400 otherwise                  |
+| Method   | Path                            | Auth                  | Behavior                                                                                     |
+| -------- | ------------------------------- | --------------------- | -------------------------------------------------------------------------------------------- |
+| POST     | `/api/auth/forgot-password`     | no                    | Generic 200; hashed token + noop mail only if user exists                                    |
+| POST     | `/api/auth/reset-password`      | no (token)            | Generic 400 if invalid/expired/reused; updates password hash                                 |
+| POST     | `/api/auth/resend-verification` | no                    | Generic 200                                                                                  |
+| GET/POST | `/api/auth/verify-email`        | no (token)            | Sets `emailVerified`; generic 400 otherwise                                                  |
 | POST     | `/api/account/data-request`     | session + same-origin | `{ type: "export" \| "delete" }` → 201 `received` stub. Delete also sends `confirmPassword`. |
-| GET      | `/api/account/data-request`     | session + same-origin | Lists the caller’s request rows                              |
+| GET      | `/api/account/data-request`     | session + same-origin | Lists the caller’s request rows                                                              |
 
 UI: `/auth/forgot-password`, `/auth/reset-password?token=`, `/auth/verify-email?token=`. Sign-in gained a forgot-password link.
 

@@ -89,9 +89,7 @@ describe("POST/GET /api/account/data-request", () => {
 
   it("rejects POST when Origin and Referer are missing", async () => {
     authMock.mockResolvedValue({ user: { id: "user-1" } });
-    const res = await POST(
-      req("POST", { type: "export" }, { origin: null }),
-    );
+    const res = await POST(req("POST", { type: "export" }, { origin: null }));
     expect(res.status).toBe(403);
   });
 
