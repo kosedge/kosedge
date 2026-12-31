@@ -4,10 +4,25 @@ import { auth } from "@/lib/auth";
 import { withErrorHandler, ApiError } from "@/lib/api/error-handler";
 import { getAccountLifecycle } from "@/lib/auth/account-lifecycle";
 import { readJsonObject } from "@/lib/auth/request-ip";
+import {
+  CSRF_REJECT_CODE,
+  isSameOriginBrowserRequest,
+} from "@/lib/auth/same-origin";
+import { comparePasswordOrDummy } from "@/lib/auth/password";
+import { prisma } from "@/lib/db";
+
+const GENERIC_ACTION_ERROR = "Request failed. Please try again.";
 
 const postSchema = z.object({
   type: z.enum(["export", "delete"]),
+  confirmPassword: z.string().max(200).optional(),
 });
+
+function requireSameOrigin(req: Request): void {
+  if (!isSameOriginBrowserRequest(req)) {
+    throw new ApiError(403, GENERIC_ACTION_ERROR, CSRF_REJECT_CODE);
+  }
+}
 
 async function requireUserId(): Promise<string> {
   const session = await auth();
@@ -18,7 +33,25 @@ async function requireUserId(): Promise<string> {
   return userId;
 }
 
+async function requireDeleteReauth(
+  userId: string,
+  confirmPassword: string | undefined,
+): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { password: true },
+  });
+  const ok = await comparePasswordOrDummy(
+    confirmPassword ?? "",
+    user?.password,
+  );
+  if (!ok) {
+    throw new ApiError(401, GENERIC_ACTION_ERROR, "REAUTH_REQUIRED");
+  }
+}
+
 async function postHandler(req: Request): Promise<NextResponse> {
+  requireSameOrigin(req);
   const userId = await requireUserId();
   const parsed = postSchema.safeParse(await readJsonObject(req));
   if (!parsed.success) {
@@ -28,6 +61,10 @@ async function postHandler(req: Request): Promise<NextResponse> {
       "VALIDATION_ERROR",
       parsed.error.issues,
     );
+  }
+
+  if (parsed.data.type === "delete") {
+    await requireDeleteReauth(userId, parsed.data.confirmPassword);
   }
 
   const type = parsed.data.type === "export" ? "EXPORT" : "DELETE";
@@ -50,7 +87,8 @@ async function postHandler(req: Request): Promise<NextResponse> {
   );
 }
 
-async function getHandler(): Promise<NextResponse> {
+async function getHandler(req: Request): Promise<NextResponse> {
+  requireSameOrigin(req);
   const userId = await requireUserId();
   const records = await getAccountLifecycle().listDataRequests(userId);
   return NextResponse.json({

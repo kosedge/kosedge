@@ -176,7 +176,7 @@ describe("UserMenu", () => {
       await user.click(menuButton);
     }
 
-    const signOutButton = screen.getByText("Sign Out");
+    const signOutButton = screen.getByRole("menuitem", { name: "Sign Out" });
     await user.click(signOutButton);
 
     expect(mockSignOut).toHaveBeenCalledWith({ callbackUrl: "/" });

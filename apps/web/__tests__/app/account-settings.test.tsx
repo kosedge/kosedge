@@ -103,23 +103,61 @@ describe("account settings", () => {
 
   it("records export without listing other accounts", async () => {
     const user = userEvent.setup();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        status: 201,
-        json: async () => ({
-          message:
-            "Export request received. Fulfillment is not implemented in this draft.",
-        }),
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        message:
+          "Export request received. Fulfillment is not implemented in this draft.",
       }),
-    );
+    });
+    vi.stubGlobal("fetch", fetchMock);
     render(<AccountSettingsClient />);
     await user.click(screen.getByRole("button", { name: /Request export/i }));
     expect(
       await screen.findByText(/Export request received/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/@example.com/)).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/account/data-request",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "same-origin",
+        body: JSON.stringify({ type: "export" }),
+      }),
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it("sends the password only on delete and still uses existing labels", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        message:
+          "Delete request received. Fulfillment is not implemented in this draft.",
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<AccountSettingsClient />);
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Password"), "password123");
+    await user.click(screen.getByRole("button", { name: /Request delete/i }));
+    expect(
+      await screen.findByText(/Delete request received/i),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/account/data-request",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "same-origin",
+        body: JSON.stringify({
+          type: "delete",
+          confirmPassword: "password123",
+        }),
+      }),
+    );
     vi.unstubAllGlobals();
   });
 

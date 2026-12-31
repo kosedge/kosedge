@@ -8,6 +8,28 @@ export const authConfig = {
   session: {
     strategy: "jwt" as const,
   },
+  // Explicit SameSite=Lax (Auth.js default). Do not set credentials here.
+  cookies: {
+    sessionToken: {
+      options: {
+        httpOnly: true,
+        sameSite: "lax" as const,
+        path: "/",
+      },
+    },
+    callbackUrl: {
+      options: {
+        sameSite: "lax" as const,
+        path: "/",
+      },
+    },
+    csrfToken: {
+      options: {
+        sameSite: "lax" as const,
+        path: "/",
+      },
+    },
+  },
   pages: {
     signIn: "/auth/signin",
     error: "/auth/error",
