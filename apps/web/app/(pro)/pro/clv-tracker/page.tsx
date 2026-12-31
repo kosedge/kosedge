@@ -61,7 +61,8 @@ export default function CLVTrackerPage() {
           <>
             <section>
               <h2 className="text-lg font-semibold text-kos-gold">
-                NFL — 2024–2025 seasons (real open-to-close line movement)
+                NFL — restricted internal data (real open-to-close line
+                movement)
               </h2>
               <p className="mt-1 text-sm text-kos-text/60">
                 Only games where the model showed genuine edge vs. the opening

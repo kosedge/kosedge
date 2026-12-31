@@ -1,5 +1,6 @@
 import Link from "next/link";
 import UpgradeCta from "@/components/subscription/UpgradeCta";
+import { ARCHIVED_BANNER } from "@/lib/insights/publishing/copy";
 import type { InsightArticle, InsightBlock } from "@/lib/insights/types";
 import { formatInsightDate, sportLabel } from "@/lib/insights/format";
 
@@ -33,7 +34,7 @@ export default function InsightArticleView({
   article: InsightArticle;
   /** Pro-gated: show bottom line / teaser only. */
   locked?: boolean;
-  /** Past review-by / expiry — must not look like current desk copy. */
+  /** Archived (expiry or manual) — must not look like current desk copy. */
   archived?: boolean;
 }) {
   return (
@@ -66,8 +67,7 @@ export default function InsightArticleView({
         </h1>
         {archived && (
           <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-100/90">
-            Archived — this note is past its review date and is not current desk
-            copy.
+            {ARCHIVED_BANNER}
           </p>
         )}
       </header>

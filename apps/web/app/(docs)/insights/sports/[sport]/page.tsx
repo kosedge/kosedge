@@ -52,12 +52,14 @@ export default async function InsightsSportPage({
 
   const currentNotes = tagged(visibleOf(notes.current));
   const archivedNotes = tagged(visibleOf(notes.archived));
-  const doctrineTagged = tagged([
-    ...visibleOf(doctrine.current),
-    ...visibleOf(doctrine.archived),
-  ]);
+  const currentDoctrine = tagged(visibleOf(doctrine.current));
+  const archivedDoctrine = tagged(visibleOf(doctrine.archived));
   const hasContent =
-    currentNotes.length + archivedNotes.length + doctrineTagged.length > 0;
+    currentNotes.length +
+      archivedNotes.length +
+      currentDoctrine.length +
+      archivedDoctrine.length >
+    0;
 
   return (
     <main
@@ -124,30 +126,54 @@ export default async function InsightsSportPage({
       {archivedNotes.length > 0 && (
         <section className="mt-10">
           <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
-            Archived — needs review
+            Archived
           </h3>
+          <p className="mt-2 text-sm text-kos-text/60">
+            Not current desk copy.
+          </p>
           <div className="mt-4 grid gap-4">
             {archivedNotes.map((v) => (
               <InsightCard
                 key={v.slug}
                 article={toInsightListItem(v.article)}
                 teaserOnly={v.bodyRedacted}
+                archived
               />
             ))}
           </div>
         </section>
       )}
 
-      {doctrineTagged.length > 0 && (
+      {currentDoctrine.length > 0 && (
         <section className="mt-12">
           <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
             Related doctrine
           </h3>
           <div className="mt-4 grid gap-4">
-            {doctrineTagged.map((v) => (
+            {currentDoctrine.map((v) => (
               <InsightCard
                 key={v.slug}
                 article={toInsightListItem(v.article)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {archivedDoctrine.length > 0 && (
+        <section className="mt-12">
+          <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
+            Archived doctrine
+          </h3>
+          <p className="mt-2 text-sm text-kos-text/60">
+            Not current desk copy.
+          </p>
+          <div className="mt-4 grid gap-4">
+            {archivedDoctrine.map((v) => (
+              <InsightCard
+                key={v.slug}
+                article={toInsightListItem(v.article)}
+                archived
               />
             ))}
           </div>

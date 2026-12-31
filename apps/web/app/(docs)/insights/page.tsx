@@ -5,6 +5,7 @@ import UpgradeCta from "@/components/subscription/UpgradeCta";
 import { FunnelPageView } from "@/lib/analytics/FunnelPageView";
 import { getEntitledProAccessState } from "@/lib/auth/pro";
 import { insightAudienceFromProState } from "@/lib/insights/publishing/audience";
+import { insightsThisWeekEmptyCopy } from "@/lib/insights/publishing/copy";
 import { listReadableInsights } from "@/lib/insights/publishing/evaluate";
 import { toInsightListItem } from "@/lib/insights/publishing/payload";
 import { publicPageMetadata } from "@/lib/seo";
@@ -37,6 +38,11 @@ export default async function InsightsThisWeekPage() {
   const proCurrent = currentVisible.filter((v) => v.article.tier === "pro");
   const archivedOpen = archivedVisible.filter((v) => v.article.tier === "free");
   const archivedPro = archivedVisible.filter((v) => v.article.tier === "pro");
+  const emptyCopy = insightsThisWeekEmptyCopy({
+    openFreeCount: openNotes.length,
+    currentProCount: proCurrent.length,
+    archivedCount: archivedVisible.length,
+  });
 
   return (
     <main
@@ -78,13 +84,7 @@ export default async function InsightsThisWeekPage() {
               article={toInsightListItem(view.article)}
             />
           ))}
-          {openNotes.length === 0 && (
-            <p className="text-kos-text/60">
-              No current desk notes on the shelf. Doctrine still applies.
-              Archived notes below need review before they can look current
-              again.
-            </p>
-          )}
+          {emptyCopy && <p className="text-kos-text/60">{emptyCopy}</p>}
         </div>
       </section>
 
@@ -115,16 +115,17 @@ export default async function InsightsThisWeekPage() {
       {archivedVisible.length > 0 && (
         <section className="mt-12">
           <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
-            Archived — needs review
+            Archived
           </h2>
           <p className="mt-2 text-sm text-kos-text/60">
-            Past the review-by date. Kept for the URL, not as current desk copy.
+            Not current desk copy. Kept for the URL.
           </p>
           <div className="mt-4 grid gap-4">
             {archivedOpen.map((view) => (
               <InsightCard
                 key={view.slug}
                 article={toInsightListItem(view.article)}
+                archived
               />
             ))}
             {archivedPro.map((view) => (
@@ -132,6 +133,7 @@ export default async function InsightsThisWeekPage() {
                 key={view.slug}
                 article={toInsightListItem(view.article)}
                 teaserOnly={view.bodyRedacted}
+                archived
               />
             ))}
           </div>

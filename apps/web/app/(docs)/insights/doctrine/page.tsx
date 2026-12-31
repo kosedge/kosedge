@@ -13,7 +13,11 @@ export const metadata = publicPageMetadata({
 
 export default function DoctrineLibraryPage() {
   const { current, archived } = listReadableInsights("anonymous", "doctrine");
-  const articles = [...current, ...archived]
+  const currentArticles = current
+    .filter((v) => v.ok)
+    .map((v) => (v.ok ? v.article : null))
+    .filter((a): a is NonNullable<typeof a> => a != null);
+  const archivedArticles = archived
     .filter((v) => v.ok)
     .map((v) => (v.ok ? v.article : null))
     .filter((a): a is NonNullable<typeof a> => a != null);
@@ -26,18 +30,37 @@ export default function DoctrineLibraryPage() {
       <InsightsHeader active="doctrine" />
 
       <p className="mt-8 text-sm text-kos-text/60">
-        {articles.length} pillars · updated for the live desk · no public module
-        numbers
+        How the Kos Edge desk thinks about price and discipline.
       </p>
 
       <div className="mt-6 grid gap-4">
-        {articles.map((article) => (
+        {currentArticles.map((article) => (
           <InsightCard
             key={article.slug}
             article={toInsightListItem(article)}
           />
         ))}
       </div>
+
+      {archivedArticles.length > 0 && (
+        <section className="mt-12">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
+            Archived
+          </h2>
+          <p className="mt-2 text-sm text-kos-text/60">
+            Not current desk copy.
+          </p>
+          <div className="mt-4 grid gap-4">
+            {archivedArticles.map((article) => (
+              <InsightCard
+                key={article.slug}
+                article={toInsightListItem(article)}
+                archived
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

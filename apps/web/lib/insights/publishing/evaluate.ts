@@ -2,12 +2,23 @@ import { DOCTRINE } from "@/lib/insights/content/doctrine";
 import { DESK_NOTES } from "@/lib/insights/content/desk-notes";
 import type { InsightArticle } from "@/lib/insights/types";
 import { canReadProInsightBody } from "./audience";
-import { hashInsightContent, isInsightContentHash } from "./hash";
+import {
+  defaultReadSourceBytes,
+  hashClearBinding,
+  hashUtf8Bytes,
+  isAllowedInsightSourcePath,
+  isInsightContentHash,
+} from "./hash";
 import { presentInsightForAudience, publicInsightDescription } from "./payload";
-import { INSIGHT_PUBLISH_REGISTRY } from "./registry";
+import {
+  INSIGHT_PUBLISH_REGISTRY,
+  isLegacyGrandfatheredSlug,
+} from "./registry";
 import {
   INSIGHT_PUBLISH_STATES,
   INSIGHTS_PUBLISH_TZ,
+  LEGACY_GRANDFATHER_STATUS,
+  RILEY_NASH_EDITOR,
   type InsightAudience,
   type InsightHideReason,
   type InsightPublishContext,
@@ -113,20 +124,58 @@ function hide(slug: string, reason: InsightHideReason): InsightReaderView {
   return { ok: false, slug, reason };
 }
 
+function readSource(
+  path: string,
+  ctx: InsightPublishContext | undefined,
+): Buffer | null {
+  const reader = ctx?.readSourceBytes ?? defaultReadSourceBytes;
+  return reader(path);
+}
+
 function clearanceOk(
   article: InsightArticle,
   record: InsightPublishRecord,
+  ctx: InsightPublishContext | undefined,
 ): InsightHideReason | null {
+  if (record.slug !== article.slug) return "invalid_clearance";
+  if (record.legacy?.status === LEGACY_GRANDFATHER_STATUS) {
+    if (record.factGate != null) return "invalid_clearance";
+    if (!isLegacyGrandfatheredSlug(record.slug)) return "invalid_clearance";
+    return null;
+  }
+
   const gate = record.factGate;
   if (!gate) return "missing_clearance";
   if (gate.verdict !== "CLEAR") return "invalid_clearance";
-  if (!gate.editor || typeof gate.editor !== "string") {
+  if (gate.editor !== RILEY_NASH_EDITOR) return "invalid_clearance";
+  const sources = gate.sources;
+  if (!sources) return "invalid_clearance";
+  if (!isAllowedInsightSourcePath(sources.sourceMdPath)) {
     return "invalid_clearance";
   }
-  if (!isInsightContentHash(gate.contentHash)) return "invalid_clearance";
+  if (!isAllowedInsightSourcePath(sources.gateNotePath)) {
+    return "invalid_clearance";
+  }
+  if (
+    !isInsightContentHash(sources.sourceMdSha256) ||
+    !isInsightContentHash(sources.gateNoteSha256) ||
+    !isInsightContentHash(gate.contentHash)
+  ) {
+    return "invalid_clearance";
+  }
   const clearedAt = timestampOrInvalid(gate.clearedAt, "start");
   if (!clearedAt.ok || !clearedAt.at) return "invalid_clearance";
-  if (hashInsightContent(article) !== gate.contentHash) {
+
+  const sourceBytes = readSource(sources.sourceMdPath, ctx);
+  const noteBytes = readSource(sources.gateNotePath, ctx);
+  if (!sourceBytes || !noteBytes) return "clearance_hash_mismatch";
+  if (hashUtf8Bytes(sourceBytes) !== sources.sourceMdSha256) {
+    return "clearance_hash_mismatch";
+  }
+  if (hashUtf8Bytes(noteBytes) !== sources.gateNoteSha256) {
+    return "clearance_hash_mismatch";
+  }
+  if (hashClearBinding(sources) !== gate.contentHash) {
     return "clearance_hash_mismatch";
   }
   return null;
@@ -163,7 +212,8 @@ function effectiveState(args: {
     case "withdrawn":
       return { ok: false, reason: "withdrawn" };
     case "expired":
-      return { ok: true, state: "expired", needsReview: true };
+      // Manual archive (no review-by / expiry) is archived, not "needs review".
+      return { ok: true, state: "expired", needsReview: pastExpiry };
     case "scheduled": {
       if (!publishAt.at) return { ok: false, reason: "invalid_timestamp" };
       if (now.getTime() < publishAt.at.getTime()) {
@@ -201,7 +251,7 @@ export function evaluateInsightForReaders(
   const stateResult = effectiveState({ record, now });
   if (!stateResult.ok) return hide(slug, stateResult.reason);
 
-  const clearance = clearanceOk(article, record);
+  const clearance = clearanceOk(article, record, context);
   if (clearance) return hide(slug, clearance);
 
   const visibility: "current" | "archived" =

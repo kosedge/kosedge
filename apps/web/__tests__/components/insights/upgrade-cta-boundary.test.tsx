@@ -32,10 +32,10 @@ describe("Insights free/Pro boundary CTAs", () => {
     expect(cta).toHaveAttribute("href", UPGRADE_LEARN_HREF);
   });
 
-  it("archived notes show a needs-review banner", () => {
+  it("archived notes show a not-current banner", () => {
     render(<InsightArticleView article={article} archived />);
     expect(
-      screen.getByText(/past its review date and is not current desk copy/i),
+      screen.getByText("Archived — this note is not current desk copy."),
     ).toBeTruthy();
   });
 });
