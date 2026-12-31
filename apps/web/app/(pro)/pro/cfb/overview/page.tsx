@@ -18,12 +18,14 @@ import {
   buildSportOverviewContent,
 } from "@/lib/pro-sport-ia";
 import OverviewSportShell from "@/components/pro/OverviewSportShell";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import { loadOverviewSlateGames } from "@/lib/overview-slate-games";
 import {
   isFootballPublicNumbersDisabled,
   withoutCfbEdgeBoardHrefs,
 } from "@/lib/cfb-edge-board-public";
 import FootballNumbersUnavailable from "@/components/FootballNumbersUnavailable";
+import { evaluateCfbSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +69,11 @@ const START_HERE = [
 ] as const;
 
 export default async function CfbOverviewPage() {
+  if (!(await evaluateCfbSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="cfb" title="CFB Overview" />
+    );
+  }
   const desk = getSportDeskConfig("cfb");
   const content = buildSportOverviewContent("cfb", "CFB");
   const slate = await loadOverviewSlateGames("cfb");

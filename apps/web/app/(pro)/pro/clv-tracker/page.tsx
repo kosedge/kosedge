@@ -1,6 +1,10 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import NflProShell from "@/components/pro/nfl/NflProShell";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { loadNflClvBenchmarkReport } from "@/lib/nfl-clv-benchmark";
+
+export const dynamic = "force-dynamic";
 
 function ClvCard({
   label,
@@ -40,7 +44,12 @@ function ClvCard({
   );
 }
 
-export default function CLVTrackerPage() {
+export default async function CLVTrackerPage() {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="CLV Tracker" />
+    );
+  }
   const report = loadNflClvBenchmarkReport();
 
   return (

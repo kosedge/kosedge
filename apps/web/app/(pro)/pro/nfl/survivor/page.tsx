@@ -1,6 +1,8 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import SportHubShell from "@/components/pro/SportHubShell";
 import SeasonEngineSurvivorShell from "@/components/pro/nfl/SeasonEngineSurvivorShell";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { fetchSeasonEngineStatus } from "@/lib/nfl-season-engine";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +26,11 @@ async function withTimeout<T>(
 }
 
 export default async function NflSurvivorPage() {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="Survivor" />
+    );
+  }
   const status = await withTimeout(fetchSeasonEngineStatus(), 4000, {
     engine_version: "",
     error: "Planner unavailable — retry.",

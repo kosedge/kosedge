@@ -53,7 +53,22 @@ const watchlist: RetentionWatchlistItem[] = [
 ];
 
 describe("evaluateAlertRules", () => {
-  it("fires line-move when absolute move meets threshold", () => {
+  it("skips uncertified CFB and NFL events", () => {
+    const hits = evaluateAlertRules({
+      rules: [
+        rule({ kind: "LINE_MOVE", threshold: 1.5 }),
+        rule({ kind: "GAME_START", leadMinutes: 60, id: "ar_GAME_START" }),
+        rule({ kind: "NEW_INSIGHT", id: "ar_NEW_INSIGHT" }),
+      ],
+      events: syntheticAlertEvents(),
+      prefs,
+      watchlist,
+      now: SYNTHETIC_NOW_ISO,
+    });
+    expect(hits).toEqual([]);
+  });
+
+  it("does not fire CFB line-move while cert is unbound", () => {
     const hits = evaluateAlertRules({
       rules: [rule({ kind: "LINE_MOVE", threshold: 1.5 })],
       events: syntheticAlertEvents(),
@@ -61,10 +76,7 @@ describe("evaluateAlertRules", () => {
       watchlist,
       now: SYNTHETIC_NOW_ISO,
     });
-    const spread = hits.filter((h) => h.eventId.includes("spread"));
-    expect(spread.length).toBeGreaterThan(0);
-    expect(spread[0]?.reason).toMatch(/2\.5 pts/);
-    expect(hits.every((h) => h.delivery === "noop")).toBe(true);
+    expect(hits).toEqual([]);
   });
 
   it("does not fire line-move below threshold", () => {
@@ -78,29 +90,23 @@ describe("evaluateAlertRules", () => {
     expect(hits).toEqual([]);
   });
 
-  it("fires game-start inside the lead window and skips later games", () => {
-    const hits = evaluateAlertRules({
+  it("does not fire CFB game-start or insights while cert is unbound", () => {
+    const startHits = evaluateAlertRules({
       rules: [rule({ kind: "GAME_START", leadMinutes: 60 })],
       events: syntheticAlertEvents(),
       prefs,
       watchlist,
       now: SYNTHETIC_NOW_ISO,
     });
-    expect(hits).toHaveLength(1);
-    expect(hits[0]?.eventId).toBe("evt_start_game_osu_mich");
-    expect(hits[0]?.reason).toMatch(/45 min/);
-  });
-
-  it("fires new Insight inside 48h lookback and skips stale notes", () => {
-    const hits = evaluateAlertRules({
+    expect(startHits).toEqual([]);
+    const insightHits = evaluateAlertRules({
       rules: [rule({ kind: "NEW_INSIGHT" })],
       events: syntheticAlertEvents(),
       prefs,
       watchlist,
       now: SYNTHETIC_NOW_ISO,
     });
-    expect(hits).toHaveLength(1);
-    expect(hits[0]?.eventId).toBe("evt_insight_insight_osu_line");
+    expect(insightHits).toEqual([]);
   });
 
   it("respects disabled rules and preference kind switches", () => {

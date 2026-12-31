@@ -1,6 +1,7 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import NflProShell from "@/components/pro/nfl/NflProShell";
-import FootballNumbersUnavailable from "@/components/FootballNumbersUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import {
   fetchNflFairLines,
   formatAmericanOdds,
@@ -45,17 +46,19 @@ export default async function PredictionMarketPage({
 }: {
   searchParams?: Promise<Record<string, SearchValue>>;
 }) {
-  if (isFootballPublicNumbersDisabled("nfl")) {
+  // T6 fail-closed + T8 Option B: cert-aware evaluator cannot bind a
+  // served payload, so this page stays closed even under a valid cert.
+  if (
+    isFootballPublicNumbersDisabled("nfl") ||
+    !(await evaluateNflSubscriberForecastReleaseForRequest()).allowed
+  ) {
     return (
-      <NflProShell pageTitle="Prediction Markets" pageSubtitle="Coming soon">
-        <FootballNumbersUnavailable
-          sport="nfl"
-          title="NFL Prediction Markets"
-        />
-      </NflProShell>
+      <FootballSubscriberForecastUnavailable
+        sport="nfl"
+        title="Prediction Market"
+      />
     );
   }
-
   const sp = searchParams ? await searchParams : {};
   const mode: MarketMode = firstValue(sp.market) === "total" ? "total" : "ml";
   const weekRaw = Number(firstValue(sp.week));

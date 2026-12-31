@@ -464,6 +464,17 @@ describe("Auth Pro Utilities", () => {
       expect(await isEntitledProUser()).toBe(false);
     });
 
+    it("fails closed to forbidden when the database is unavailable", async () => {
+      process.env.OPEN_ACCESS_PREVIEW = "false";
+      authMock.mockResolvedValue({
+        user: { id: "user-1", email: "pro@example.com", role: UserRole.PRO },
+      } as any);
+      findUniqueMock.mockRejectedValue(new Error("ECONNREFUSED postgres"));
+      expect(await getProAccessState()).toBe("forbidden");
+      expect(await getEntitledProAccessState()).toBe("forbidden");
+      expect(await isProUser()).toBe(false);
+    });
+
     it("returns true for entitled PRO role even when preview is off", async () => {
       process.env.OPEN_ACCESS_PREVIEW = "false";
       authMock.mockResolvedValue({

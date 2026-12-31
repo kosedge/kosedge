@@ -59,10 +59,12 @@ describe("generateWeeklyReport", () => {
     expect(report.html).toContain("In-app only");
     expect(report.html).toContain("never emailed");
     expect(report.html).toContain("DEV/synthetic");
-    expect(report.html).toContain("spread moved");
-    expect(report.html).toContain("Ohio State spread steam");
+    expect(report.html).not.toContain("What would have fired");
+    expect(report.html).not.toContain("Insights on your teams");
+    expect(report.html).not.toContain("spread moved");
+    expect(report.html).not.toContain("Ohio State spread steam");
     expect(report.html).not.toContain("Week-old Oregon tempo note");
-    expect(report.previewHitCount).toBeGreaterThan(0);
+    expect(report.previewHitCount).toBe(0);
   });
 
   it("escapes untrusted labels in the HTML", () => {

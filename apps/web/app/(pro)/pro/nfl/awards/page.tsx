@@ -1,4 +1,6 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import ModelTransparencyLink from "@/components/pro/ModelTransparencyLink";
 import { HonestStatusBanner } from "@/components/pro/HonestStatusBanner";
 import {
@@ -84,6 +86,11 @@ function shortNote(row: NflAwardProjectionRow): string {
 }
 
 export default async function NflAwardsPage() {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="MVP / Awards" />
+    );
+  }
   const season = DEFAULT_SEASON;
 
   const [boards, oddsBundle] = await Promise.all([

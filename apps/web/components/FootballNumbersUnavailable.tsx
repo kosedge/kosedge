@@ -1,6 +1,8 @@
 import Link from "next/link";
 import {
   FOOTBALL_PUBLIC_NUMBERS_HEADING,
+  evaluateCfbSubscriberForecastRelease,
+  evaluateNflSubscriberForecastRelease,
   footballPublicNumbersUnavailableMessage,
   publicEdgeBoardSports,
 } from "@/lib/cfb-edge-board-public";
@@ -29,6 +31,12 @@ export default function FootballNumbersUnavailable({
     .toLowerCase();
   const sportLabel = key === "nfl" ? "NFL" : key === "cfb" ? "CFB" : "Football";
   const message = footballPublicNumbersUnavailableMessage(key);
+  const paintDecision =
+    key === "nfl"
+      ? evaluateNflSubscriberForecastRelease()
+      : key === "cfb"
+        ? evaluateCfbSubscriberForecastRelease()
+        : null;
   const testId =
     key === "nfl" ? "nfl-edge-board-unavailable" : "cfb-edge-board-unavailable";
   const messageTestId =
@@ -40,6 +48,8 @@ export default function FootballNumbersUnavailable({
     <div
       data-testid={testId}
       data-football-numbers-unavailable={key || "football"}
+      data-reason={paintDecision?.reason ?? "public_flag_off"}
+      data-cert={paintDecision ? String(paintDecision.cert) : "0"}
     >
       {showSelector ? (
         <nav aria-label="Sports" className="flex flex-wrap gap-2">

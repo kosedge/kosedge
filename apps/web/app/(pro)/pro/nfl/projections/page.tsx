@@ -5,6 +5,8 @@ import {
   PlayerFutureColumnHeaders,
   PlayerFutureTripleCell,
 } from "@/components/pro/nfl/PlayerFutureTripleColumns";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import {
   loadLatestNflPreseasonBundle2026,
   loadNflWebLaunchPointer,
@@ -159,11 +161,21 @@ function playerRaceMeta(key: string): {
   };
 }
 
+export const dynamic = "force-dynamic";
+
 export default async function NflProjectionsPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, SearchValue>>;
 }) {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable
+        sport="nfl"
+        title="NFL Projections"
+      />
+    );
+  }
   const search = await searchParams;
   const bundle = loadLatestNflPreseasonBundle2026();
   const pointer = loadNflWebLaunchPointer();

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getProAccessState } from "@/lib/auth/pro";
+import { footballUncertifiedForecastHttpResponse } from "@/lib/football-internal-qa";
 import {
   fairLinesNotConnectedMessage,
   honestEmptyFairLinesBoard,
@@ -25,6 +26,9 @@ export async function GET() {
       { status: 401, headers: pageDataCacheHeaders({ cacheable: false }) },
     );
   }
+
+  const uncertified = await footballUncertifiedForecastHttpResponse("cfb");
+  if (uncertified) return uncertified;
 
   return pageDataPrivateJsonResponse(
     honestEmptyFairLinesBoard({
