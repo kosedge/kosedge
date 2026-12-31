@@ -1,6 +1,10 @@
 // apps/web/lib/db.ts
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "#prisma";
+import {
+  PRISMA_PRODUCTION_LOG,
+  attachPrismaEngineLog,
+} from "@/lib/prisma-engine-log";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -24,15 +28,23 @@ function createMissingDatabaseProxy(): PrismaClient {
   ) as PrismaClient;
 }
 
-const prismaClient = hasDatabaseUrl
-  ? (globalForPrisma.prisma ??
-    new PrismaClient({
+function createPrismaClient(): PrismaClient {
+  if (process.env.NODE_ENV === "development") {
+    return new PrismaClient({
       adapter: new PrismaPg({ connectionString: connectionString as string }),
-      log:
-        process.env.NODE_ENV === "development"
-          ? ["query", "error", "warn"]
-          : ["error"],
-    }))
+      log: ["query", "error", "warn"],
+    });
+  }
+  const client = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: connectionString as string }),
+    log: [...PRISMA_PRODUCTION_LOG],
+  });
+  attachPrismaEngineLog(client);
+  return client;
+}
+
+const prismaClient = hasDatabaseUrl
+  ? (globalForPrisma.prisma ?? createPrismaClient())
   : createMissingDatabaseProxy();
 
 export const prisma = prismaClient;
