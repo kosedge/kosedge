@@ -70,6 +70,8 @@ describe("football public numbers kill switch", () => {
     const payload = footballPublicNumbersAssembleUnavailablePayload("nfl");
     expect(payload.error).toBe(NFL_EDGE_BOARD_UNAVAILABLE_CODE);
     expect(payload.message).toBe(NFL_EDGE_BOARD_UNAVAILABLE_MESSAGE);
+    expect(payload.reason).toBe("public_flag_off");
+    expect(payload.cert).toBe(0);
     expect(payload.rows).toEqual([]);
     expect(payload.games).toBe(0);
   });
@@ -102,6 +104,7 @@ describe("football public numbers kill switch", () => {
       "app/(pro)/pro/power-ratings/[sport]/page.tsx",
       "app/(pro)/pro/nfl/slate/[date]/page.tsx",
       "app/(pro)/pro/cfb/teams/page.tsx",
+      "components/FootballSubscriberForecastUnavailable.tsx",
       "app/(pro)/pro/[sport]/edges/page.tsx",
       "app/(pro)/pro/[sport]/fair-lines/page.tsx",
       "components/FootballNumbersUnavailable.tsx",
@@ -111,19 +114,26 @@ describe("football public numbers kill switch", () => {
     expect(unavailable).toContain("Coming soon");
 
     for (const rel of surfaces) {
-      expect(readRel(rel), rel).toContain("FootballNumbersUnavailable");
+      const src = readRel(rel);
+      expect(
+        src.includes("FootballNumbersUnavailable") ||
+          src.includes("FootballSubscriberForecastUnavailable"),
+        rel,
+      ).toBe(true);
     }
   });
 
-  it("internal env override re-enables NFL without flipping the constant", () => {
+  it("INTERNAL env alone does not re-enable NFL subscriber paint", () => {
     expect(NFL_EDGE_BOARD_PUBLIC_ENABLED).toBe(false);
     process.env.NFL_EDGE_BOARD_INTERNAL = "1";
-    expect(isNflEdgeBoardCustomerEnabled()).toBe(true);
-    expect(isNflEdgeBoardCustomerDisabled("nfl")).toBe(false);
-    expect(isFootballPublicNumbersDisabled("nfl")).toBe(false);
-    expect(publicEdgeBoardHref("nfl")).toBe("/edge-board/nfl");
-    expect(publicEdgeBoardSports(SPORTS).map((s) => s.key)).toContain("nfl");
-    expect(isFootballPublicNumbersDisabled("cfb")).toBe(true);
+    process.env.NEXT_PUBLIC_NFL_EDGE_BOARD_INTERNAL = "1";
+    expect(isNflEdgeBoardCustomerEnabled()).toBe(false);
+    expect(isNflEdgeBoardCustomerDisabled("nfl")).toBe(true);
+    expect(isFootballPublicNumbersDisabled("nfl")).toBe(true);
+    expect(publicEdgeBoardHref("nfl")).toBeNull();
+    expect(publicEdgeBoardSports(SPORTS).map((s) => s.key)).not.toContain(
+      "nfl",
+    );
   });
 
   it("today stays secret-gated and Coming Soon fail-closed", () => {

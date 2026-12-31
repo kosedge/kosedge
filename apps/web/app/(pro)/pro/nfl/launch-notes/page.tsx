@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { MODEL_TRANSPARENCY_HREF } from "@/lib/model-transparency-hub";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "How to read the NFL desk",
   description:
     "Model, KEI, and product surfaces live on Model Transparency. Research estimates, not a tip service.",
-};
+  path: "/pro/nfl/launch-notes",
+});
 
 export default function NflLaunchNotesPage() {
   return (

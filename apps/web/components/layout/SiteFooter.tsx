@@ -1,11 +1,10 @@
 import Link from "next/link";
-
-const LEGAL_LINKS = [
-  { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
-  { href: "/contact", label: "Contact" },
-  { href: "/disclaimer", label: "Disclaimer" },
-] as const;
+import {
+  ENTERTAINMENT_NOTICE,
+  HELP_PHONE_LABEL,
+  HELP_PHONE_TEL,
+  TRUST_FOOTER_LINKS,
+} from "@/lib/legal/trust-ui";
 
 export default function SiteFooter({
   tagline = "Built on Data. Driven by Edge.",
@@ -17,9 +16,9 @@ export default function SiteFooter({
       <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6">
         <nav
           aria-label="Legal"
-          className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-white/65"
+          className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-white/75"
         >
-          {LEGAL_LINKS.map((link) => (
+          {TRUST_FOOTER_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -32,7 +31,16 @@ export default function SiteFooter({
         <p className="mt-4 text-center text-sm font-medium text-kos-gold">
           {tagline}
         </p>
-        <p className="mt-2 text-center text-xs text-white/45">
+        <p className="mt-2 text-center text-xs text-white/50">
+          21+ only. {ENTERTAINMENT_NOTICE} Help:{" "}
+          <a
+            href={HELP_PHONE_TEL}
+            className="font-semibold text-kos-gold/80 hover:underline"
+          >
+            {HELP_PHONE_LABEL}
+          </a>
+        </p>
+        <p className="mt-2 text-center text-xs text-white/70">
           © {new Date().getFullYear()} KosEdge Analytics
         </p>
       </div>

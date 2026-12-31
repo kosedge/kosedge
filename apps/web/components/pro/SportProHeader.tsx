@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import ProMobileNav from "@/components/pro/nav/ProMobileNav";
 import { SPORTS } from "@/lib/sports";
 import {
   SPORT_TAGLINE,
@@ -36,46 +37,50 @@ export default function SportProHeader({
           >
             <Image
               src="/brand/kosedge-logo.png"
-              alt="Kos Edge Analytics"
+              alt=""
               width={176}
               height={52}
               priority
+              sizes="(max-width: 640px) 160px, 176px"
               className="h-11 w-auto sm:h-12"
             />
             <div className="leading-tight">
               <div className="text-lg font-extrabold tracking-wide text-kos-text sm:text-xl">
                 KosEdge Analytics
               </div>
-              <div className="text-[10px] tracking-[0.14em] uppercase text-kos-text/60 sm:text-[11px]">
+              <div className="text-[10px] tracking-[0.14em] uppercase text-kos-text/70 sm:text-[11px]">
                 {tagline}
               </div>
             </div>
           </Link>
 
-          {showSportsNav ? (
-            <nav
-              className="-mx-1 flex min-w-0 flex-1 items-center justify-end gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:gap-1.5 sm:overflow-visible"
-              aria-label="Sport hubs"
-            >
-              {SPORTS.map((s) => {
-                const active = activeSport === s.key;
-                return (
-                  <Link
-                    key={s.key}
-                    href={sportHubHref(s.key)}
-                    aria-current={active ? "page" : undefined}
-                    className={
-                      active
-                        ? "inline-flex min-h-11 shrink-0 items-center rounded-md border border-kos-gold/45 bg-kos-gold/15 px-2.5 text-sm font-semibold text-kos-gold sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-sm"
-                        : "inline-flex min-h-11 shrink-0 items-center rounded-md border border-transparent px-2.5 text-sm text-kos-text/75 hover:border-kos-border hover:bg-kos-surface/40 hover:text-kos-text sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-sm"
-                    }
-                  >
-                    {s.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          ) : null}
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+            <ProMobileNav activeSport={activeSport} />
+            {showSportsNav ? (
+              <nav
+                className="-mx-1 hidden min-w-0 flex-1 items-center justify-end gap-1 overflow-x-auto [scrollbar-width:none] md:flex [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:gap-1.5 sm:overflow-visible"
+                aria-label="Sport hubs"
+              >
+                {SPORTS.map((s) => {
+                  const active = activeSport === s.key;
+                  return (
+                    <Link
+                      key={s.key}
+                      href={sportHubHref(s.key)}
+                      aria-current={active ? "page" : undefined}
+                      className={
+                        active
+                          ? "inline-flex min-h-11 shrink-0 items-center rounded-md border border-kos-gold/45 bg-kos-gold/15 px-2.5 text-sm font-semibold text-kos-gold sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-sm"
+                          : "inline-flex min-h-11 shrink-0 items-center rounded-md border border-transparent px-2.5 text-sm text-kos-text/75 hover:border-kos-border hover:bg-kos-surface/40 hover:text-kos-text sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-sm"
+                      }
+                    >
+                      {s.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            ) : null}
+          </div>
         </div>
 
         <nav

@@ -1,6 +1,8 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import SportHubShell from "@/components/pro/SportHubShell";
 import CfbProjectGameClient from "@/components/pro/cfb/CfbProjectGameClient";
+import { evaluateCfbSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { fetchCfbSeasonEngineStatus } from "@/lib/cfb-season-engine";
 import {
   normalizeTeamCode,
@@ -33,6 +35,11 @@ export default async function CfbProjectGamePage({
     | Promise<Record<string, SearchValue>>
     | Record<string, SearchValue>;
 }) {
+  if (!(await evaluateCfbSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="cfb" title="Project Game" />
+    );
+  }
   const sp =
     searchParams &&
     typeof (searchParams as Promise<unknown>).then === "function"

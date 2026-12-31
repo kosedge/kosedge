@@ -19,10 +19,11 @@ export default function InsightsNav({ active }: { active: InsightsTab }) {
           <Link
             key={tab.id}
             href={tab.href}
+            aria-current={isActive ? "page" : undefined}
             className={
               isActive
                 ? "shrink-0 border-b-2 border-kos-gold px-4 py-2.5 text-sm font-semibold text-kos-gold"
-                : "shrink-0 border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-kos-text/60 hover:text-kos-text"
+                : "shrink-0 border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-kos-text/75 hover:text-kos-text"
             }
           >
             {tab.label}

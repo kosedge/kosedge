@@ -1,6 +1,8 @@
 import Link from "next/link";
 import CfbOfficialSlatePanel from "@/components/pro/cfb/CfbOfficialSlatePanel";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import SportHubShell from "@/components/pro/SportHubShell";
+import { evaluateCfbSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { parseOfficialSlateWeek } from "@/lib/cfb-official-slate";
 import {
   fetchCfbPerformance,
@@ -62,6 +64,11 @@ export default async function CfbSeasonModelHubPage({
     | Promise<Record<string, SearchValue>>
     | Record<string, SearchValue>;
 }) {
+  if (!(await evaluateCfbSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="cfb" title="Season Model" />
+    );
+  }
   const sp =
     searchParams &&
     typeof (searchParams as Promise<unknown>).then === "function"

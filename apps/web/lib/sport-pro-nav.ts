@@ -259,7 +259,8 @@ export function getKeiLinesBoardHref(sportKey: string): string {
     key === "mlb" ||
     key === "nba" ||
     key === "nhl" ||
-    key === "wnba"
+    key === "wnba" ||
+    key === "ncaam"
   ) {
     return `/pro/${key}/fair-lines`;
   }

@@ -25,6 +25,30 @@ import {
 export const MATCHUP_OVERVIEW_FLIPS_HEADING = "What flips";
 
 /**
+ * N-C: converter fail-closed internals that must not leave assemble JSON.
+ * Display keeps formatted `kei` / `book` / `bestJuice` strings.
+ */
+export const NFL_FAIL_CLOSED_CUSTOMER_INTERNAL_KEYS = [
+  "modelVersion",
+  "projectionCreatedAt",
+  "oddsCapturedAt",
+  "stakeSpreadBook",
+  "stakeTotalBook",
+  "stakeSpreadHome",
+  "stakeTotal",
+  "bestSpreadBook",
+  "bestTotalBook",
+  "bestSpreadAwayJuice",
+  "bestSpreadHomeJuice",
+  "bestTotalOverJuice",
+  "bestTotalUnderJuice",
+  "fairHomeMl",
+  "fairAwayMl",
+  "marketHomeMl",
+  "marketAwayMl",
+] as const;
+
+/**
  * Rename residual "Watch" overview headings to customer-safe "What flips".
  * Preserves the flip-line body; does not invent tags.
  */
@@ -66,6 +90,10 @@ export function scrubEdgeBoardAssembleCustomerRow(
   }
   if (out.decision != null) {
     out.decision = scrubNestedDecision(out.decision);
+  }
+
+  for (const key of NFL_FAIL_CLOSED_CUSTOMER_INTERNAL_KEYS) {
+    delete out[key];
   }
 
   return out as EdgeBoardRow;

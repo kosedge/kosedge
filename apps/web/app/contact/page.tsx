@@ -1,11 +1,20 @@
+import Link from "next/link";
 import SiteHeader from "@/components/layout/SiteHeader";
 import SiteFooter from "@/components/layout/SiteFooter";
+import {
+  HELP_NCPG_URL,
+  HELP_PHONE_LABEL,
+  HELP_PHONE_TEL,
+  SUPPORT_EMAIL,
+} from "@/lib/legal/trust-ui";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = publicPageMetadata({
   title: "Contact",
   description:
     "Contact KosEdge Analytics for product support, privacy requests, and partnerships.",
-};
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (
@@ -13,16 +22,20 @@ export default function ContactPage() {
       <SiteHeader />
       <article className="mx-auto max-w-3xl px-5 pt-10 pb-16 sm:px-6">
         <h1 className="text-4xl font-extrabold tracking-tight">Contact</h1>
+        <p className="mt-4 text-base leading-7 text-white/80">
+          We read everything. Response times vary; we&apos;re a focused desk,
+          not a call center.
+        </p>
 
         <h2 className="mt-8 text-2xl font-bold text-kos-gold">
           Product / support
         </h2>
         <p className="mt-3 text-base leading-7 text-white/80">
           <a
-            href="mailto:support@kosedge.com"
+            href={`mailto:${SUPPORT_EMAIL}`}
             className="font-semibold text-kos-gold hover:underline"
           >
-            support@kosedge.com
+            {SUPPORT_EMAIL}
           </a>
         </p>
 
@@ -31,11 +44,7 @@ export default function ContactPage() {
         </h2>
         <p className="mt-3 text-base leading-7 text-white/75">
           Same inbox is fine for now — include &quot;Business&quot; in the
-          subject line.
-        </p>
-        <p className="mt-3 text-base leading-7 text-white/75">
-          We read everything. Response times vary; we&apos;re a focused desk,
-          not a call center.
+          subject line. We do not name sportsbooks as partners on this site.
         </p>
 
         <hr className="my-10 border-white/15" />
@@ -45,6 +54,15 @@ export default function ContactPage() {
           <li>Account / billing issues → include the email on the account</li>
           <li>Data / privacy requests → say so clearly in the subject</li>
           <li>Product feedback → welcomed; specific beats vague</li>
+          <li>
+            Common questions → see the{" "}
+            <Link
+              href="/faq"
+              className="font-semibold text-kos-gold hover:underline"
+            >
+              FAQ
+            </Link>
+          </li>
         </ul>
 
         <hr className="my-10 border-white/15" />
@@ -55,20 +73,27 @@ export default function ContactPage() {
         <p className="mt-3 text-base leading-7 text-white/75">
           If you need help with gambling behavior:{" "}
           <a
-            href="tel:18004262537"
+            href={HELP_PHONE_TEL}
             className="font-semibold text-kos-gold hover:underline"
           >
-            1-800-GAMBLER
+            {HELP_PHONE_LABEL}
           </a>{" "}
           ·{" "}
           <a
-            href="https://www.ncpgambling.org"
+            href={HELP_NCPG_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="font-semibold text-kos-gold hover:underline"
           >
             ncpgambling.org
-          </a>
+          </a>{" "}
+          ·{" "}
+          <Link
+            href="/responsible-gaming"
+            className="font-semibold text-kos-gold hover:underline"
+          >
+            Responsible Gaming
+          </Link>
         </p>
 
         <p className="mt-12 text-base font-medium text-kos-gold">

@@ -22,11 +22,10 @@
  *
  * Internal QA / research:
  *   - `/api/edge-board/{sport}/today` stays secret-gated
- *   - set `CFB_EDGE_BOARD_INTERNAL=1` or `NFL_EDGE_BOARD_INTERNAL=1`
- *     (server) to serve the public board for QA without flipping the
- *     public constant
- *   - `NEXT_PUBLIC_CFB_EDGE_BOARD_INTERNAL=1` /
- *     `NEXT_PUBLIC_NFL_EDGE_BOARD_INTERNAL=1` also restores chrome
+ *   - `CFB_EDGE_BOARD_INTERNAL=1` / `NFL_EDGE_BOARD_INTERNAL=1` (server)
+ *     is not enough: paint also requires an authenticated ADMIN session
+ *   - `NEXT_PUBLIC_*_INTERNAL` never opens subscriber chrome
+ *   - Subscriber sessions never receive the QA override
  */
 
 export const CFB_EDGE_BOARD_PUBLIC_ENABLED = false;
@@ -42,16 +41,26 @@ export const NFL_FAIR_LINES_PLAY_ENABLED = false;
 export const NFL_FAIR_LINES_KELLY_ENABLED = false;
 
 /**
- * Certified public Fair Lines run. Unbound until CoS / Ryan stamp a real
- * `run_id` + sha256. Do not invent a production hash here.
- * Do **not** bind this slot to `pe_drive_poss_v1` (rejected practice SHA)
- * or `pe_drive_poss_v2` (diagnostic STOP). Bind only when a new clock/play
- * artifact freezes with a checksum.
+ * Repo constants are **not** the source of truth. They stay null so a
+ * builder cannot mint a pass. Production SoT is a signed cert manifest
+ * verified against `NFL_CERT_SIGNER_PUBKEY` (server env, never NEXT_PUBLIC).
+ * Certification authority: IMV or Ryan. Key holder: Ryan.
  */
 export const NFL_FAIR_LINES_CERTIFIED_RUN_ID: string | null = null;
 export const NFL_FAIR_LINES_CERTIFIED_SHA256: string | null = null;
 export const NFL_FAIR_LINES_CERTIFIED_AT: string | null = null;
 export const NFL_FAIR_LINES_CERT_MAX_AGE_HOURS = 168;
+/** Allow at most five minutes of clock skew on certifiedAt (future stamps fail). */
+export const NFL_FAIR_LINES_CERT_CLOCK_SKEW_MS = 5 * 60 * 1000;
+
+/**
+ * CFB certified public run. Unbound — there is no CFB cert slot yet.
+ * Flag-alone must not paint. Do not invent a production hash here.
+ */
+export const CFB_FAIR_LINES_CERTIFIED_RUN_ID: string | null = null;
+export const CFB_FAIR_LINES_CERTIFIED_SHA256: string | null = null;
+export const CFB_FAIR_LINES_CERTIFIED_AT: string | null = null;
+export const CFB_FAIR_LINES_CERT_MAX_AGE_HOURS = 168;
 
 /**
  * War-room practice artifact (Alex 2026-09-17). All five gates FAIL.
@@ -87,7 +96,47 @@ export type NflFairLinesCertBindReason =
   | "rejected_practice_sha"
   | "diagnostic_stop"
   | "missing_certified_at"
-  | "stale";
+  | "stale"
+  | "future_certified_at"
+  | "max_age_hours_exceeded";
+
+/**
+ * T8 — subscriber forecast release. A public flag alone is not a CLEAR.
+ * Paint requires the master flag AND a bound certified run, unless INTERNAL QA.
+ */
+export type NflSubscriberForecastReleaseReason =
+  | NflFairLinesCertBindReason
+  | "public_flag_off"
+  | "internal_qa_override"
+  | "uncertified_forecast"
+  | "missing_signer_key"
+  | "missing_manifest"
+  | "missing_signature"
+  | "invalid_signature"
+  | "invalid_manifest"
+  | "invalid_signer"
+  | "sport_mismatch"
+  | "observed_binding_unavailable";
+
+export type NflSubscriberForecastReleaseDecision = {
+  allowed: boolean;
+  reason: NflSubscriberForecastReleaseReason;
+  cert: 0 | 1;
+};
+
+export type NflSubscriberForecastReleaseInput = {
+  publicEnabled?: boolean;
+  /**
+   * QA override. Callers must pass `true` only after an authenticated
+   * ADMIN session AND the server INTERNAL env. Never default this from env.
+   */
+  internalOverride?: boolean;
+  observed?: NflFairLinesCertObserved;
+  expected?: NflFairLinesCertifiedBinding;
+};
+
+export type CfbSubscriberForecastReleaseInput =
+  NflSubscriberForecastReleaseInput;
 
 export type NflFairLinesCertifiedBinding = {
   runId: string | null;
@@ -113,6 +162,36 @@ export type NflFairLinesCertBindResult = {
 
 const SHA256_HEX = /^[a-f0-9]{64}$/;
 
+const EMPTY_OBSERVED: NflFairLinesCertObserved = {
+  runId: null,
+  sha256: null,
+  at: null,
+};
+
+type FootballCertExpectedLoader = (
+  sport: "nfl" | "cfb",
+) => NflFairLinesCertifiedBinding;
+
+let footballCertExpectedLoader: FootballCertExpectedLoader | null = null;
+
+/** Server-only registrar. Client bundles leave loaders null (fail closed). */
+export function registerFootballCertExpectedLoader(
+  loader: FootballCertExpectedLoader,
+): void {
+  footballCertExpectedLoader = loader;
+}
+
+function resolvedExpectedBinding(
+  sport: "nfl" | "cfb",
+  input?: NflFairLinesCertifiedBinding,
+): NflFairLinesCertifiedBinding {
+  if (input) return input;
+  if (footballCertExpectedLoader) return footballCertExpectedLoader(sport);
+  return sport === "cfb"
+    ? cfbFairLinesCertifiedBinding()
+    : nflFairLinesCertifiedBinding();
+}
+
 /** Customer heading on parked NFL/CFB number surfaces. */
 export const FOOTBALL_PUBLIC_NUMBERS_HEADING = "Coming soon";
 
@@ -124,6 +203,9 @@ export const NFL_EDGE_BOARD_UNAVAILABLE_MESSAGE =
 
 export const CFB_EDGE_BOARD_UNAVAILABLE_CODE = "cfb_edge_board_unavailable";
 export const NFL_EDGE_BOARD_UNAVAILABLE_CODE = "nfl_edge_board_unavailable";
+export const NFL_UNCERTIFIED_FORECAST_CODE = "nfl_uncertified_forecast";
+export const NFL_UNCERTIFIED_FORECAST_MESSAGE =
+  "NFL forecasts are withheld until a certified production stamp is bound.";
 
 const FOOTBALL_CUSTOMER_TAG_KEYS = [
   "publishTag",
@@ -153,28 +235,48 @@ function sportKey(sport: string | null | undefined): string {
     .toLowerCase();
 }
 
-/** Server/QA override — never on in production unless explicitly set. */
+/**
+ * Server INTERNAL env is armed. Not a subscriber CLEAR. NEXT_PUBLIC_ is
+ * ignored — it would apply to every browser session.
+ */
+export function isCfbEdgeBoardInternalEnvArmed(): boolean {
+  return envFlagTrue("CFB_EDGE_BOARD_INTERNAL");
+}
+
+export function isNflEdgeBoardInternalEnvArmed(): boolean {
+  return envFlagTrue("NFL_EDGE_BOARD_INTERNAL");
+}
+
+/** @deprecated Env-only; does not grant subscriber paint. */
 export function isCfbEdgeBoardInternalOverride(): boolean {
-  return (
-    envFlagTrue("CFB_EDGE_BOARD_INTERNAL") ||
-    envFlagTrue("NEXT_PUBLIC_CFB_EDGE_BOARD_INTERNAL")
-  );
+  return isCfbEdgeBoardInternalEnvArmed();
 }
 
+/** @deprecated Env-only; does not grant subscriber paint. */
 export function isNflEdgeBoardInternalOverride(): boolean {
-  return (
-    envFlagTrue("NFL_EDGE_BOARD_INTERNAL") ||
-    envFlagTrue("NEXT_PUBLIC_NFL_EDGE_BOARD_INTERNAL")
-  );
+  return isNflEdgeBoardInternalEnvArmed();
 }
 
-/** Customer chrome + assemble + tag publish. */
+/**
+ * Customer chrome + assemble + tag publish.
+ * T8 Option B: this helper cannot bind a served payload, so it stays
+ * CLOSED with `observed_binding_unavailable` even under a valid signed
+ * cert. Opening it needs its own PR and IMV review — never treat cert
+ * alone as a CLEAR.
+ */
 export function isCfbEdgeBoardCustomerEnabled(): boolean {
-  return CFB_EDGE_BOARD_PUBLIC_ENABLED || isCfbEdgeBoardInternalOverride();
+  return evaluateCfbSubscriberForecastRelease().allowed;
 }
 
+/**
+ * Subscriber chrome + assemble + tag publish.
+ * T8 Option B: this helper cannot bind a served payload, so it stays
+ * CLOSED with `observed_binding_unavailable` even under a valid signed
+ * cert. `NFL_EDGE_BOARD_PUBLIC_ENABLED` alone must not paint. Env
+ * INTERNAL is not a subscriber CLEAR.
+ */
 export function isNflEdgeBoardCustomerEnabled(): boolean {
-  return NFL_EDGE_BOARD_PUBLIC_ENABLED || isNflEdgeBoardInternalOverride();
+  return evaluateNflSubscriberForecastRelease().allowed;
 }
 
 export function isCfbSportKey(sport: string | null | undefined): boolean {
@@ -389,6 +491,8 @@ export function footballPublicNumbersUnavailableCode(
 type AssembleUnavailablePayload = {
   error: string;
   message: string;
+  reason: NflSubscriberForecastReleaseReason;
+  cert: 0;
   rows: [];
   games: 0;
   week0Count: 0;
@@ -404,9 +508,18 @@ type AssembleUnavailablePayload = {
 export function footballPublicNumbersAssembleUnavailablePayload(
   sport?: string | null,
 ): AssembleUnavailablePayload {
+  const nfl = isNflSportKey(sport);
+  // Option B: helper has no served payload to hash. Reason is
+  // observed_binding_unavailable (never missing_run_id) when the flag
+  // is on. Stay closed until a dedicated bind PR.
+  const decision = nfl
+    ? evaluateNflSubscriberForecastRelease()
+    : evaluateCfbSubscriberForecastRelease();
   return {
     error: footballPublicNumbersUnavailableCode(sport),
     message: footballPublicNumbersUnavailableMessage(sport),
+    reason: decision.reason,
+    cert: 0,
     rows: [],
     games: 0,
     week0Count: 0,
@@ -464,6 +577,83 @@ export function nflFairLinesCertifiedBinding(): NflFairLinesCertifiedBinding {
   };
 }
 
+export function cfbFairLinesCertifiedBinding(): NflFairLinesCertifiedBinding {
+  return {
+    runId: CFB_FAIR_LINES_CERTIFIED_RUN_ID,
+    sha256: CFB_FAIR_LINES_CERTIFIED_SHA256,
+    certifiedAt: CFB_FAIR_LINES_CERTIFIED_AT,
+    maxAgeHours: CFB_FAIR_LINES_CERT_MAX_AGE_HOURS,
+  };
+}
+
+function evaluateFootballSubscriberForecastRelease(
+  sport: "nfl" | "cfb",
+  input: NflSubscriberForecastReleaseInput,
+  publicEnabledDefault: boolean,
+): NflSubscriberForecastReleaseDecision {
+  if (input.internalOverride === true) {
+    return { allowed: true, reason: "internal_qa_override", cert: 0 };
+  }
+
+  const publicEnabled = input.publicEnabled ?? publicEnabledDefault;
+  if (!publicEnabled) {
+    return { allowed: false, reason: "public_flag_off", cert: 0 };
+  }
+
+  if (input.observed == null) {
+    return {
+      allowed: false,
+      reason: "observed_binding_unavailable",
+      cert: 0,
+    };
+  }
+
+  const expected = resolvedExpectedBinding(sport, input.expected);
+  const bind = bindNflFairLinesCertifiedRun(input.observed, expected);
+  if (!bind.ok) {
+    const reason: NflSubscriberForecastReleaseReason =
+      bind.reason === "ok" ? "uncertified_forecast" : bind.reason;
+    return { allowed: false, reason, cert: 0 };
+  }
+
+  return { allowed: true, reason: "ok", cert: 1 };
+}
+
+/**
+ * T8 subscriber paint gate. Flag-only enablement is a FINDING — cert stamp
+ * is required. Env INTERNAL is not a subscriber CLEAR; pass
+ * `internalOverride: true` only after ADMIN session + server env.
+ * Observed is the served forecast (runId + sha of the payload artifact),
+ * never `{}`.
+ */
+export function evaluateNflSubscriberForecastRelease(
+  input: NflSubscriberForecastReleaseInput = {},
+): NflSubscriberForecastReleaseDecision {
+  return evaluateFootballSubscriberForecastRelease(
+    "nfl",
+    input,
+    NFL_EDGE_BOARD_PUBLIC_ENABLED,
+  );
+}
+
+/**
+ * T8 CFB subscriber paint gate. Flag AND a bound CFB cert stamp.
+ * The slot is unbound, so CFB stays closed even if the flag flips.
+ */
+export function evaluateCfbSubscriberForecastRelease(
+  input: CfbSubscriberForecastReleaseInput = {},
+): NflSubscriberForecastReleaseDecision {
+  return evaluateFootballSubscriberForecastRelease(
+    "cfb",
+    input,
+    CFB_EDGE_BOARD_PUBLIC_ENABLED,
+  );
+}
+
+export function nflUncertifiedForecastDenyPayload(): AssembleUnavailablePayload {
+  return footballPublicNumbersAssembleUnavailablePayload("nfl");
+}
+
 export function isNflFairLinesMarketPublicEnabled(
   market: NflFairLinesMarket,
 ): boolean {
@@ -507,17 +697,25 @@ function certBindResult(
 
 /**
  * Bind an observed Fair Lines run to the certified `run_id` + sha256.
- * Fail-closed on unbound / missing / mismatched / stale. Does not invent
- * a certified hash and does not rematerialize numbers.
+ * Fail-closed on unbound / missing / mismatched / stale / future-dated.
+ * `observed` must be runId + sha of the actual payload artifact (never `{}`).
+ * Does not invent a certified hash and does not rematerialize numbers.
  */
 export function bindNflFairLinesCertifiedRun(
-  observed: NflFairLinesCertObserved = {},
+  observed: NflFairLinesCertObserved = EMPTY_OBSERVED,
   expected: NflFairLinesCertifiedBinding = nflFairLinesCertifiedBinding(),
 ): NflFairLinesCertBindResult {
   const expectedRunId = normalizeCertToken(expected.runId);
   const expectedSha256 = normalizeSha256Hex(expected.sha256);
   if (!expectedRunId || !expectedSha256) {
     return certBindResult("unbound_certified_slot", expected, observed);
+  }
+  if (
+    !Number.isFinite(expected.maxAgeHours) ||
+    expected.maxAgeHours <= 0 ||
+    expected.maxAgeHours > NFL_FAIR_LINES_CERT_MAX_AGE_HOURS
+  ) {
+    return certBindResult("max_age_hours_exceeded", expected, observed);
   }
   if (!SHA256_HEX.test(expectedSha256)) {
     return certBindResult("invalid_sha256", expected, observed);
@@ -560,12 +758,17 @@ export function bindNflFairLinesCertifiedRun(
     return certBindResult("missing_certified_at", expected, observed);
   }
 
+  const nowMs = Date.now();
+  if (certifiedAtMs - nowMs > NFL_FAIR_LINES_CERT_CLOCK_SKEW_MS) {
+    return certBindResult("future_certified_at", expected, observed);
+  }
+
   const atMs =
     observed.at instanceof Date
       ? observed.at.getTime()
       : observed.at
         ? Date.parse(String(observed.at))
-        : Date.now();
+        : nowMs;
   if (!Number.isFinite(atMs)) {
     return certBindResult("stale", expected, observed);
   }
@@ -586,7 +789,7 @@ export function bindNflFairLinesCertifiedRun(
  * independent market gate, and a valid cert bind. INTERNAL is not a CLEAR.
  */
 export function isNflFairLinesCertifiedPublicPaintAllowed(
-  observed: NflFairLinesCertObserved = {},
+  observed: NflFairLinesCertObserved = EMPTY_OBSERVED,
   market?: NflFairLinesMarket,
 ): boolean {
   if (!NFL_EDGE_BOARD_PUBLIC_ENABLED) return false;
@@ -604,9 +807,8 @@ export function isNflFairLinesCertifiedPublicPaintAllowed(
  * A later public flip still fail-closes without market gates + cert bind.
  */
 export function isNflFairLinesCustomerSurfaceClosed(
-  observed: NflFairLinesCertObserved = {},
+  observed: NflFairLinesCertObserved = EMPTY_OBSERVED,
 ): boolean {
   if (isFootballPublicNumbersDisabled("nfl")) return true;
-  if (isNflEdgeBoardInternalOverride()) return false;
   return !isNflFairLinesCertifiedPublicPaintAllowed(observed);
 }

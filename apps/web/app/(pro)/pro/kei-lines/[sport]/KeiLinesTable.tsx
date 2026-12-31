@@ -18,11 +18,14 @@ export function KeiLinesTable({
 }) {
   if (games.length === 0) {
     return (
-      <div className="rounded-2xl border border-kos-border bg-kos-surface/30 p-8 text-center">
+      <div
+        className="rounded-2xl border border-kos-border bg-kos-surface/30 p-8 text-center"
+        data-testid="kei-lines-empty"
+      >
         <p className="text-kos-text/60">
           {marketsOnly
             ? `No KEI handicap for ${sportName} yet. Edge Board stays markets-only — we do not invent fair lines.`
-            : `No KEI lines for ${sportName} yet. Run the pipeline export to generate data/processed/kei_lines_*.json.`}
+            : `No KEI lines for ${sportName} yet. Lines appear when the board is published. We do not invent numbers.`}
         </p>
       </div>
     );

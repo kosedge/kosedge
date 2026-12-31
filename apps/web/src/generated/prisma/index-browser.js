@@ -132,8 +132,22 @@ exports.Prisma.UserScalarFieldEnum = {
   subscriptionPlan: 'subscriptionPlan',
   subscriptionStart: 'subscriptionStart',
   subscriptionEnd: 'subscriptionEnd',
+  stripeCustomerId: 'stripeCustomerId',
+  stripeSubscriptionId: 'stripeSubscriptionId',
+  stripePriceId: 'stripePriceId',
+  cancelAtPeriodEnd: 'cancelAtPeriodEnd',
+  graceUntil: 'graceUntil',
+  billingDisputeOpen: 'billingDisputeOpen',
+  lastStripeEventCreated: 'lastStripeEventCreated',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
+};
+
+exports.Prisma.StripeWebhookEventScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  livemode: 'livemode',
+  processedAt: 'processedAt'
 };
 
 exports.Prisma.AccountScalarFieldEnum = {
@@ -162,6 +176,38 @@ exports.Prisma.VerificationTokenScalarFieldEnum = {
   identifier: 'identifier',
   token: 'token',
   expires: 'expires'
+};
+
+exports.Prisma.AccountLifecycleTokenScalarFieldEnum = {
+  id: 'id',
+  purpose: 'purpose',
+  email: 'email',
+  userId: 'userId',
+  tokenHash: 'tokenHash',
+  expiresAt: 'expiresAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.AccountDataRequestScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  type: 'type',
+  status: 'status',
+  notes: 'notes',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.UserPreferenceScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  sports: 'sports',
+  oddsFormat: 'oddsFormat',
+  timezone: 'timezone',
+  onboardingCompletedAt: 'onboardingCompletedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.SportScalarFieldEnum = {
@@ -265,6 +311,44 @@ exports.Prisma.TeamProfileWeeklyScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.RetentionWatchlistItemScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  kind: 'kind',
+  sportKey: 'sportKey',
+  targetId: 'targetId',
+  label: 'label',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.RetentionAlertRuleScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  kind: 'kind',
+  enabled: 'enabled',
+  sportKey: 'sportKey',
+  targetId: 'targetId',
+  threshold: 'threshold',
+  leadMinutes: 'leadMinutes',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.UserRetentionPrefsScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  timezone: 'timezone',
+  weeklyDigestDay: 'weeklyDigestDay',
+  weeklyDigestHour: 'weeklyDigestHour',
+  alertLineMoves: 'alertLineMoves',
+  alertGameStarts: 'alertGameStarts',
+  alertNewInsights: 'alertNewInsights',
+  defaultSportKey: 'defaultSportKey',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -289,7 +373,31 @@ exports.SubscriptionStatus = exports.$Enums.SubscriptionStatus = {
   ACTIVE: 'ACTIVE',
   CANCELLED: 'CANCELLED',
   EXPIRED: 'EXPIRED',
-  TRIAL: 'TRIAL'
+  TRIAL: 'TRIAL',
+  PAST_DUE: 'PAST_DUE'
+};
+
+exports.AccountTokenPurpose = exports.$Enums.AccountTokenPurpose = {
+  PASSWORD_RESET: 'PASSWORD_RESET',
+  EMAIL_VERIFICATION: 'EMAIL_VERIFICATION'
+};
+
+exports.AccountDataRequestType = exports.$Enums.AccountDataRequestType = {
+  EXPORT: 'EXPORT',
+  DELETE: 'DELETE'
+};
+
+exports.AccountDataRequestStatus = exports.$Enums.AccountDataRequestStatus = {
+  RECEIVED: 'RECEIVED',
+  PROCESSING: 'PROCESSING',
+  COMPLETED: 'COMPLETED',
+  REJECTED: 'REJECTED'
+};
+
+exports.OddsFormat = exports.$Enums.OddsFormat = {
+  AMERICAN: 'AMERICAN',
+  DECIMAL: 'DECIMAL',
+  FRACTIONAL: 'FRACTIONAL'
 };
 
 exports.EditorStatus = exports.$Enums.EditorStatus = {
@@ -311,11 +419,26 @@ exports.InjuryImpact = exports.$Enums.InjuryImpact = {
   MINOR: 'MINOR'
 };
 
+exports.RetentionWatchlistKind = exports.$Enums.RetentionWatchlistKind = {
+  TEAM: 'TEAM',
+  GAME: 'GAME'
+};
+
+exports.RetentionAlertKind = exports.$Enums.RetentionAlertKind = {
+  LINE_MOVE: 'LINE_MOVE',
+  GAME_START: 'GAME_START',
+  NEW_INSIGHT: 'NEW_INSIGHT'
+};
+
 exports.Prisma.ModelName = {
   User: 'User',
+  StripeWebhookEvent: 'StripeWebhookEvent',
   Account: 'Account',
   Session: 'Session',
   VerificationToken: 'VerificationToken',
+  AccountLifecycleToken: 'AccountLifecycleToken',
+  AccountDataRequest: 'AccountDataRequest',
+  UserPreference: 'UserPreference',
   Sport: 'Sport',
   Team: 'Team',
   Game: 'Game',
@@ -324,7 +447,10 @@ exports.Prisma.ModelName = {
   ModelProjection: 'ModelProjection',
   Writeup: 'Writeup',
   Injury: 'Injury',
-  TeamProfileWeekly: 'TeamProfileWeekly'
+  TeamProfileWeekly: 'TeamProfileWeekly',
+  RetentionWatchlistItem: 'RetentionWatchlistItem',
+  RetentionAlertRule: 'RetentionAlertRule',
+  UserRetentionPrefs: 'UserRetentionPrefs'
 };
 
 /**

@@ -545,7 +545,7 @@ function majorUncertainty(conf: ConfidenceAssessment): boolean {
 }
 
 /**
- * Locked spread PLAY holdout (`spread_play_v2_cap7`): never emit PLAY / BEST VALUE
+ * Locked spread PLAY band (`spread_play_v2_cap7`): never emit PLAY / BEST VALUE
  * outside 2.5 ≤ |edge| < 7.0 — covers early playMin, key-cross, and cover-prob paths.
  * See `NFL_SPREAD_PLAY_LOCKED.md`.
  */
@@ -582,7 +582,7 @@ function applySpreadPlayHoldoutBand(
   };
 }
 
-/** Totals PLAY sat until a new unused holdout greens (Ryan lock 2026-09-03). */
+/** Totals PLAY sat until unused protected evaluation data greens (Ryan lock 2026-09-03). */
 function applyTotalsPlaySat(
   label: ActionLabel,
   reason: string,

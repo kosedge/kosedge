@@ -1,3 +1,5 @@
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { FantasyDraftDeskClient } from "@/components/pro/nfl/fantasy/FantasyDraftDeskClient";
 import { loadFantasyDraftDesk } from "@/lib/fantasy/load-desk";
 import type { FantasyScoringProfile } from "@/lib/fantasy/types";
@@ -25,6 +27,14 @@ export default async function NflFantasyDraftDeskPage({
 }: {
   searchParams: Promise<Record<string, SearchValue>>;
 }) {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable
+        sport="nfl"
+        title="Fantasy Draft"
+      />
+    );
+  }
   const search = await searchParams;
   const positionRaw = (firstValue(search.position) ?? "ALL").toUpperCase();
   const position = (POSITION_TABS as readonly string[]).includes(positionRaw)

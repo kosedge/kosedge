@@ -1,3 +1,5 @@
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { HonestStatusBanner } from "@/components/pro/HonestStatusBanner";
 import {
   NflDfsBoardTable,
@@ -42,6 +44,11 @@ export default async function NflDfsPage({
 }: {
   searchParams: Promise<Record<string, SearchValue>>;
 }) {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="NFL DFS" />
+    );
+  }
   const search = await searchParams;
   const site = canonicalDfsSite(firstValue(search.site)) ?? "DK";
   const seasonRaw = Number(firstValue(search.season));

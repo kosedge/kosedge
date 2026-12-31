@@ -1,0 +1,240 @@
+import { SubscriptionStatus, UserRole } from "#prisma";
+
+/**
+ * In-memory User + StripeWebhookEvent store for the paid-journey harness.
+ * Local test DB only — never a networked Stripe call, never production Postgres.
+ */
+
+export type MemoryUser = {
+  id: string;
+  email: string;
+  name: string | null;
+  password: string | null;
+  role: UserRole;
+  subscriptionStatus: SubscriptionStatus | null;
+  subscriptionPlan: string | null;
+  subscriptionStart: Date | null;
+  subscriptionEnd: Date | null;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  stripePriceId: string | null;
+  cancelAtPeriodEnd: boolean;
+  graceUntil: Date | null;
+  billingDisputeOpen: boolean;
+  lastStripeEventCreated: number | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type MemoryWebhookEvent = {
+  id: string;
+  type: string;
+  livemode: boolean;
+};
+
+type UniqueError = Error & { code: string };
+
+function uniqueConstraintError(): UniqueError {
+  const err = new Error("Unique constraint failed") as UniqueError;
+  err.code = "P2002";
+  return err;
+}
+
+function notFoundError(): UniqueError {
+  const err = new Error("Record to update not found") as UniqueError;
+  err.code = "P2025";
+  return err;
+}
+
+function pick(
+  row: Record<string, unknown>,
+  select?: Record<string, boolean>,
+): Record<string, unknown> {
+  if (!select) return { ...row };
+  const out: Record<string, unknown> = {};
+  for (const [key, on] of Object.entries(select)) {
+    if (on) out[key] = row[key];
+  }
+  return out;
+}
+
+export function createMemoryBillingDb() {
+  const users: MemoryUser[] = [];
+  const events: MemoryWebhookEvent[] = [];
+  let findUniqueImpl: ((args: unknown) => Promise<unknown>) | null = null;
+  let updateImpl: ((args: unknown) => Promise<unknown>) | null = null;
+
+  function findUser(where: Record<string, unknown>): MemoryUser | undefined {
+    if (typeof where.id === "string") {
+      return users.find((u) => u.id === where.id);
+    }
+    if (typeof where.email === "string") {
+      return users.find((u) => u.email === where.email);
+    }
+    if (typeof where.stripeCustomerId === "string") {
+      return users.find((u) => u.stripeCustomerId === where.stripeCustomerId);
+    }
+    if (typeof where.stripeSubscriptionId === "string") {
+      return users.find(
+        (u) => u.stripeSubscriptionId === where.stripeSubscriptionId,
+      );
+    }
+    return undefined;
+  }
+
+  const prisma = {
+    async $queryRaw(strings: TemplateStringsArray, ...values: unknown[]) {
+      const sql = Array.from(strings).join("");
+      if (!sql.includes("lower(") || !sql.includes("=") || sql.match(/like/i)) {
+        return [];
+      }
+      const email = String(values[0] ?? "");
+      const needle = email.toLowerCase();
+      return users
+        .filter((u) => u.email.toLowerCase() === needle)
+        .map((u) => ({
+          id: u.id,
+          email: u.email,
+          password: u.password,
+          name: u.name,
+          image: null,
+          role: u.role,
+          emailVerified: null,
+        }));
+    },
+    stripeWebhookEvent: {
+      async create({ data }: { data: MemoryWebhookEvent }) {
+        if (events.some((e) => e.id === data.id)) {
+          throw uniqueConstraintError();
+        }
+        const row = {
+          id: data.id,
+          type: data.type,
+          livemode: data.livemode === true,
+        };
+        events.push(row);
+        return row;
+      },
+      async delete({ where }: { where: { id: string } }) {
+        const idx = events.findIndex((e) => e.id === where.id);
+        if (idx >= 0) events.splice(idx, 1);
+        return {};
+      },
+    },
+    user: {
+      async findUnique(args: {
+        where: Record<string, unknown>;
+        select?: Record<string, boolean>;
+      }) {
+        if (findUniqueImpl) return findUniqueImpl(args);
+        const row = findUser(args.where);
+        if (!row) return null;
+        return pick(row as unknown as Record<string, unknown>, args.select);
+      },
+      async findFirst(args: {
+        where: Record<string, unknown>;
+        select?: Record<string, boolean>;
+      }) {
+        const emailFilter = args.where.email;
+        if (
+          emailFilter &&
+          typeof emailFilter === "object" &&
+          emailFilter !== null &&
+          "equals" in emailFilter
+        ) {
+          const equals = String(
+            (emailFilter as { equals: unknown }).equals ?? "",
+          );
+          const mode = (emailFilter as { mode?: string }).mode;
+          const row = users.find((u) =>
+            mode === "insensitive"
+              ? u.email.toLowerCase() === equals.toLowerCase()
+              : u.email === equals,
+          );
+          if (!row) return null;
+          return pick(row as unknown as Record<string, unknown>, args.select);
+        }
+        const row = findUser(args.where);
+        if (!row) return null;
+        return pick(row as unknown as Record<string, unknown>, args.select);
+      },
+      async create({
+        data,
+        select,
+      }: {
+        data: Partial<MemoryUser> & { email: string };
+        select?: Record<string, boolean>;
+      }) {
+        const now = new Date();
+        const row: MemoryUser = {
+          id:
+            data.id ??
+            (users.length === 0 ? "user_1" : `user_${users.length + 1}`),
+          email: data.email,
+          name: data.name ?? null,
+          password: data.password ?? null,
+          role: data.role ?? UserRole.USER,
+          subscriptionStatus: data.subscriptionStatus ?? null,
+          subscriptionPlan: data.subscriptionPlan ?? null,
+          subscriptionStart: data.subscriptionStart ?? null,
+          subscriptionEnd: data.subscriptionEnd ?? null,
+          stripeCustomerId: data.stripeCustomerId ?? null,
+          stripeSubscriptionId: data.stripeSubscriptionId ?? null,
+          stripePriceId: data.stripePriceId ?? null,
+          cancelAtPeriodEnd: data.cancelAtPeriodEnd ?? false,
+          graceUntil: data.graceUntil ?? null,
+          billingDisputeOpen: data.billingDisputeOpen ?? false,
+          lastStripeEventCreated: data.lastStripeEventCreated ?? null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        users.push(row);
+        return pick(row as unknown as Record<string, unknown>, select);
+      },
+      async update({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: Partial<MemoryUser>;
+      }) {
+        if (updateImpl) return updateImpl({ where, data });
+        const row = findUser(where);
+        if (!row) throw notFoundError();
+        Object.assign(row, data, { updatedAt: new Date() });
+        return { ...row };
+      },
+    },
+  };
+
+  return {
+    prisma,
+    users,
+    events,
+    reset() {
+      users.length = 0;
+      events.length = 0;
+      findUniqueImpl = null;
+      updateImpl = null;
+    },
+    failFindUnique(error: Error = new Error("db down")) {
+      findUniqueImpl = async () => {
+        throw error;
+      };
+    },
+    failUpdate(error: Error = new Error("db down")) {
+      updateImpl = async () => {
+        throw error;
+      };
+    },
+    clearOverrides() {
+      findUniqueImpl = null;
+      updateImpl = null;
+    },
+    userById(id: string) {
+      return users.find((u) => u.id === id) ?? null;
+    },
+  };
+}
+
+export type MemoryBillingDb = ReturnType<typeof createMemoryBillingDb>;

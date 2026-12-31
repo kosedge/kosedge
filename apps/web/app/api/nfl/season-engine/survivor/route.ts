@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
+import {
+  footballForecastJsonResponse,
+  footballUncertifiedForecastHttpResponse,
+} from "@/lib/football-internal-qa";
 import { fetchSeasonEngineSurvivor } from "@/lib/nfl-season-engine";
 import type { InjuryPathInput } from "@/lib/nfl-season-engine-format";
 import { fetchNflFairLines } from "@/lib/nfl-fair-lines";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
 import { overlaySurvivorHelperPicksWithKei } from "@/lib/nfl-survivor-kei";
+import { footballPublicNumbersAssembleUnavailablePayload } from "@/lib/cfb-edge-board-public";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 180;
@@ -11,6 +17,8 @@ export const maxDuration = 180;
 export async function POST(req: Request) {
   const denied = await gateEntitledOrInternalSecret(req);
   if (denied) return denied;
+  const uncertified = await footballUncertifiedForecastHttpResponse("nfl");
+  if (uncertified) return uncertified;
   let raw: Record<string, unknown> = {};
   try {
     raw = (await req.json()) as Record<string, unknown>;
@@ -74,7 +82,7 @@ export async function POST(req: Request) {
   });
 
   if (result.error) {
-    return NextResponse.json(result, { status: 502 });
+    return footballForecastJsonResponse("nfl", result, 502);
   }
 
   try {
@@ -83,23 +91,33 @@ export async function POST(req: Request) {
       daysAhead: 120,
       includePastDays: 2,
     });
-    if (
-      !board.error &&
-      board.lines.length &&
-      Array.isArray(result.ranked_picks)
-    ) {
-      return NextResponse.json({
-        ...result,
-        ranked_picks: overlaySurvivorHelperPicksWithKei(
-          result.ranked_picks,
-          week,
-          board.lines,
-        ),
-      });
+    if (board.error || !board.lines.length) {
+      return NextResponse.json(
+        footballPublicNumbersAssembleUnavailablePayload("nfl"),
+        { status: 503 },
+      );
     }
+    if (!Array.isArray(result.ranked_picks)) {
+      // N-E: never return a raw engine body when ranked_picks is missing.
+      return NextResponse.json(
+        footballPublicNumbersAssembleUnavailablePayload("nfl"),
+        { status: 503 },
+      );
+    }
+    return footballForecastJsonResponse("nfl", {
+      ...result,
+      ranked_picks: overlaySurvivorHelperPicksWithKei(
+        result.ranked_picks,
+        week,
+        presentNflFailClosedFairLinesBoard(board.lines, {
+          expectedModelVersion: board.modelVersion,
+        }),
+      ),
+    });
   } catch {
-    // Keep engine payload when fair-lines miss.
+    return NextResponse.json(
+      footballPublicNumbersAssembleUnavailablePayload("nfl"),
+      { status: 503 },
+    );
   }
-
-  return NextResponse.json(result);
 }

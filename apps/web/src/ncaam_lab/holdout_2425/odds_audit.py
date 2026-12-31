@@ -1,4 +1,4 @@
-"""Path-A odds / B1 honesty audit for 2024–25 (no API calls)."""
+"""Path-A odds / B1 honesty audit for protected evaluation data (no API calls)."""
 
 from __future__ import annotations
 

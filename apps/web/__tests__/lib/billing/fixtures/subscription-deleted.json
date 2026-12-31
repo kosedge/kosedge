@@ -1,0 +1,20 @@
+{
+  "id": "evt_test_subscription_deleted",
+  "object": "event",
+  "api_version": "2025-08-27.basil",
+  "created": 1700010000,
+  "livemode": false,
+  "type": "customer.subscription.deleted",
+  "data": {
+    "object": {
+      "id": "sub_test_1",
+      "object": "subscription",
+      "customer": "cus_test_1",
+      "status": "canceled",
+      "cancel_at_period_end": true,
+      "ended_at": 1700010000,
+      "current_period_end": 1700010000,
+      "metadata": { "userId": "user_1" }
+    }
+  }
+}

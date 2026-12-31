@@ -24,6 +24,9 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/",
   useSearchParams: () => new URLSearchParams(),
   redirect: vi.fn(),
+  forbidden: vi.fn(),
+  unauthorized: vi.fn(),
+  notFound: vi.fn(),
 }));
 
 // Mock next-auth/react

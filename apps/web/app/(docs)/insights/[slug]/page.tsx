@@ -1,9 +1,11 @@
 import { notFound, redirect } from "next/navigation";
-import { getDoctrineBySlug, getDeskNoteBySlug } from "@/lib/insights/content";
+import { evaluateInsightForReaders } from "@/lib/insights/publishing/evaluate";
+import { insightHref } from "@/lib/insights/publishing/evaluate";
 
 /**
  * Legacy /insights/[slug] permalinks.
  * Canonical routes are /insights/doctrine/[slug] and /insights/notes/[slug].
+ * Unpublished / uncleared slugs fail closed (404), they do not redirect.
  */
 export default async function LegacyInsightSlugPage({
   params,
@@ -22,11 +24,7 @@ export default async function LegacyInsightSlugPage({
     redirect(`/insights/${slug}`);
   }
 
-  const doctrine = getDoctrineBySlug(slug);
-  if (doctrine) redirect(`/insights/doctrine/${slug}`);
-
-  const note = getDeskNoteBySlug(slug);
-  if (note) redirect(`/insights/notes/${slug}`);
-
-  return notFound();
+  const view = evaluateInsightForReaders(slug, "anonymous");
+  if (!view.ok) return notFound();
+  redirect(insightHref(view.article));
 }

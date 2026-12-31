@@ -3,6 +3,8 @@ import { authorizeCron } from "@/lib/auth/cron-secret";
 import { PAGE_DATA_NO_STORE } from "@/lib/page-data-cache";
 
 export const dynamic = "force-dynamic";
+
+/** T8 exempt: cron secret only; warms assemble which already fail-closes. */
 /** Cron warm budget ≤40s — fetch existing assemble SoT only; never invent board rows. */
 export const maxDuration = 40;
 

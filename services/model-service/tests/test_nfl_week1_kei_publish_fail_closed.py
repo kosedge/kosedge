@@ -13,6 +13,8 @@ import os
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+import pytest
+
 os.environ.setdefault("DATABASE_URL", "postgresql://test:test@localhost:5432/test")
 
 from fastapi.testclient import TestClient
@@ -180,13 +182,23 @@ def test_fair_lines_week1_published_columns_ignore_kei_mix(monkeypatch) -> None:
     assert response.status_code == 200
     payload = response.json()
     line = payload["lines"][0]
-    # Stamped fixture values — live KEI travel would have painted -4.47 / 40.79.
-    assert line["spread_home"] == -3.47
-    assert line["handicap_spread_home"] == -3.47
-    assert line["total_mean"] == 41.29
-    assert line["handicap_total_mean"] == 41.29
-    assert line["home_win_prob"] == 0.6189
-    assert line["handicap_home_win_prob"] == 0.6189
+    # Fixture Independent Fair seed: spread_home=-3.47 → margin_mu=+3.47, total_mu=41.29.
+    # Live KEI travel would have painted -4.47 / 40.79. Fail-closed publish must not.
+    # Locked R1 joint (KE-T4-JOINT-R1): fair spread is −lower-median(M) = −4,
+    # separately labeled expected margin is the mean E[M] = +3.47.
+    assert line["spread_home"] == -4.0
+    assert line["handicap_spread_home"] == -4.0
+    assert line["spread_home"] != -4.47
+    assert line["expected_margin_mean"] == pytest.approx(3.47, abs=1e-6)
+    assert line["fair_spread_definition"] == "negative_lower_median_margin"
+    assert line["total_mean"] == pytest.approx(41.29, abs=5e-3)
+    assert line["handicap_total_mean"] == line["total_mean"]
+    contract = line.get("display_contract") or {}
+    assert contract.get("joint_distribution_version") == "KE-T4-JOINT-R1"
+    assert contract.get("fair_home_spread") == -4.0
+    assert contract.get("expected_margin_mean") == pytest.approx(3.47, abs=1e-6)
+    assert line["home_win_prob"] == contract["moneyline_probs"]["home_win"]
+    assert line["handicap_home_win_prob"] == line["home_win_prob"]
     assert line["spread_edge"] is None
     assert line["total_edge"] is None
     assert line["ml_edge_prob"] is None

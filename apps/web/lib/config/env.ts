@@ -48,6 +48,18 @@ const EnvSchema = z.object({
   // Redis (optional)
   REDIS_URL: optionalUrl,
   SITE_URL: optionalUrl,
+
+  // Stripe billing (test-mode). Values are never logged; names only.
+  STRIPE_SECRET_KEY: optionalString,
+  STRIPE_WEBHOOK_SECRET: optionalString,
+  STRIPE_PRICE_WEEKLY: optionalString,
+  STRIPE_PRICE_MONTHLY: optionalString,
+  STRIPE_PRICE_YEARLY: optionalString,
+  STRIPE_GRACE_PERIOD_DAYS: optionalString,
+  STRIPE_LIVE_ENABLED: optionalString,
+  KOS_PRO_DISPLAY_PRICE_WEEKLY: optionalString,
+  KOS_PRO_DISPLAY_PRICE_MONTHLY: optionalString,
+  KOS_PRO_DISPLAY_PRICE_YEARLY: optionalString,
 });
 
 export const env = EnvSchema.parse(process.env);

@@ -27,6 +27,12 @@ import { keiGamesFromNbaFairLines } from "@/lib/nba-kei-from-fair-lines";
 import { fetchNhlFairLines } from "@/lib/nhl-fair-lines";
 import { keiGamesFromNhlFairLines } from "@/lib/nhl-kei-from-fair-lines";
 import { fetchNflFairLines, type NflFairLineRow } from "@/lib/nfl-fair-lines";
+import {
+  evaluateCfbSubscriberForecastReleaseForRequest,
+  evaluateNflSubscriberForecastReleaseForRequest,
+} from "@/lib/football-internal-qa";
+import { observeForecastArtifact } from "@/lib/football-cert-manifest";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
 import { fetchWnbaFairLines } from "@/lib/wnba-fair-lines";
 import { keiGamesFromWnbaFairLines } from "@/lib/wnba-kei-from-fair-lines";
 
@@ -89,18 +95,42 @@ export async function resolveKeiGames(
   const sport = sportKey.toLowerCase();
 
   if (sport === "nfl") {
+    // Option B: this lib consumer cannot bind a served payload yet.
+    // evaluate-without-observed stays CLOSED (observed_binding_unavailable)
+    // even under a valid signed cert. Opening needs its own PR + IMV.
+    const stamp = await evaluateNflSubscriberForecastReleaseForRequest();
+    if (!stamp.allowed) return [];
     try {
       const board = await fetchNflFairLines({
         season: NFL_KEI_SEASON,
         daysAhead: 120,
         includePastDays: 7,
       });
-      if (board.lines.length > 0) {
-        return keiGamesFromNflFairLines(board.lines);
+      if (board.error || board.lines.length === 0) {
+        return [];
       }
+      const observed = observeForecastArtifact(
+        board.modelVersion || null,
+        board.lines,
+      );
+      const bound =
+        await evaluateNflSubscriberForecastReleaseForRequest(observed);
+      if (!bound.allowed) return [];
+      return keiGamesFromNflFairLines(
+        presentNflFailClosedFairLinesBoard(board.lines, {
+          expectedModelVersion: board.modelVersion,
+        }),
+      );
     } catch {
-      // fall through to file export
+      // NFL: never fall through to the file-KEI export.
+      return [];
     }
+  }
+
+  if (sport === "cfb" || sport === "ncaaf") {
+    // Option B: closed until bound (observed_binding_unavailable).
+    const stamp = await evaluateCfbSubscriberForecastReleaseForRequest();
+    if (!stamp.allowed) return [];
   }
 
   if (sport === "mlb") {

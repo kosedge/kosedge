@@ -13,7 +13,7 @@
  *
  * Re-enable later:
  * - Prop PLAY: set model-service `PLAY_STAKE_ELIGIBLE = True` after a cleared
- *   holdout, then mirror `NFL_PROPS_PLAY_STAKE_ELIGIBLE` below.
+ *   protected evaluation, then mirror `NFL_PROPS_PLAY_STAKE_ELIGIBLE` below.
  * - BEST VALUE / HIGH: raise `CONFIDENCE_TIER_BASE` ≥ HIGH cut (0.75) or lower
  *   the HIGH / BEST-BET cut so the tier is actually earnable early season.
  */
@@ -165,7 +165,7 @@ export function scrubCustomerDecisionReason(reason: string): string {
  *
  * Subscriber surfaces use publishTag / actionLabel only. Internal ladder fields
  * (`point_grade` / `cover_grade`) can fork from the publish tag (e.g. PLAY
- * ladder vs PASS holdout) — strip them from customer payloads.
+ * ladder vs PASS protected evaluation) — strip them from customer payloads.
  * Strip isBestBet / is_best_bet keys entirely (no Best Bet productization).
  * Scrub mild_edge_watch_list* reason vocabulary (OD-1).
  */

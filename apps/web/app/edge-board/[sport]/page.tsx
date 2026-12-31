@@ -1,5 +1,5 @@
+import nextDynamic from "next/dynamic";
 import SportProHeader from "@/components/pro/SportProHeader";
-import EdgeBoardSportClient from "@/components/EdgeBoardSportClient";
 import FootballNumbersUnavailable from "@/components/FootballNumbersUnavailable";
 import { normalizeNflEdgeBoardSlate } from "@/lib/build-edge-board-rows";
 import {
@@ -8,9 +8,44 @@ import {
 } from "@/lib/edge-board-assemble-href";
 import { parseCfbAssembleWeek } from "@/lib/cfb-edge-board-week";
 import { isFootballPublicNumbersDisabled } from "@/lib/cfb-edge-board-public";
+import { publicPageMetadata } from "@/lib/seo";
 import { resolveSportKey, sportDisplayLabel } from "@/lib/sports";
 
 export const dynamic = "force-dynamic";
+
+const EdgeBoardSportClient = nextDynamic(
+  () => import("@/components/EdgeBoardSportClient"),
+  {
+    loading: () => (
+      <p className="mt-6 text-sm text-gray-300" role="status">
+        Loading Edge Board…
+      </p>
+    ),
+  },
+);
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ sport?: string }> | { sport?: string };
+}) {
+  const resolved =
+    params && typeof (params as Promise<unknown>).then === "function"
+      ? await (params as Promise<{ sport?: string }>)
+      : ((params as { sport?: string }) ?? {});
+  const sportKey = resolveSportKey(resolved?.sport, "ncaam");
+  const sportName = sportDisplayLabel(sportKey);
+  const comingSoon = isFootballPublicNumbersDisabled(sportKey);
+  return publicPageMetadata({
+    title: comingSoon
+      ? `${sportName} Edge Board — Coming soon`
+      : `${sportName} Edge Board`,
+    description: comingSoon
+      ? `${sportName} house numbers are coming soon on Kos Edge. Shop other sports on the public Edge Board.`
+      : `${sportName} Edge Board: Kos Edge fair versus the market, best available lines, and published tags.`,
+    path: `/edge-board/${sportKey}`,
+  });
+}
 
 /**
  * Edge Board — SSR shell only.
@@ -72,7 +107,10 @@ export default async function EdgeBoardSportPage({
         </>
       ) : null}
       <SportProHeader activeSport={sportKey} />
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+        aria-hidden="true"
+      >
         <div className="absolute -top-44 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-edge-green/12 blur-3xl animate-pulse-slow" />
         <div className="absolute top-24 -left-40 h-[520px] w-[520px] rounded-full bg-edge-green/10 blur-3xl animate-pulse-slow" />
         <div className="absolute -bottom-56 -right-56 h-[640px] w-[640px] rounded-full bg-kos-gold/8 blur-3xl animate-pulse-slow" />
@@ -87,7 +125,10 @@ export default async function EdgeBoardSportPage({
         <div className="absolute inset-0 bg-linear-to-b from-black/60 via-transparent to-black/70" />
       </div>
 
-      <main className="relative z-10 w-full px-5 sm:px-6 pt-6 pb-16 sm:pt-8">
+      <main
+        id="main-content"
+        className="relative z-10 w-full px-5 sm:px-6 pt-6 pb-16 sm:pt-8"
+      >
         {footballPublicDisabled ? (
           <FootballNumbersUnavailable
             sport={sportKey}

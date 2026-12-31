@@ -1,3 +1,8 @@
+/**
+ * T8 exempt: official schedule identity only (matchup, kickoff, scores,
+ * venue). No KEI / fair / power / E[wins]. Project Game CTA is gated at
+ * /pro/cfb/project-game.
+ */
 import CfbOfficialSlatePanel from "@/components/pro/cfb/CfbOfficialSlatePanel";
 import SportHubShell from "@/components/pro/SportHubShell";
 import {

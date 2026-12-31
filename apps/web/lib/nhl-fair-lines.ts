@@ -165,7 +165,7 @@ export async function fetchNhlFairLines(params?: {
       count: 0,
       lines: [],
       slateStatus: "upstream_error",
-      error: err instanceof Error ? err.message : "fetch failed",
+      error: "Unable to reach model service.",
     };
   }
 }

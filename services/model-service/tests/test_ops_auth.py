@@ -11,7 +11,11 @@ import pytest
 from fastapi import HTTPException
 
 from src import ops_auth
-from src.ops_auth import require_kosedge_internal, secrets_equal
+from src.ops_auth import (
+    outbound_kosedge_secret_headers,
+    require_kosedge_internal,
+    secrets_equal,
+)
 
 
 SYNTHETIC = "test-synthetic-secret-not-real"  # pragma: allowlist secret
@@ -83,6 +87,22 @@ def test_require_wrong_secret_is_401(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_require_matching_secret_ok(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("INTERNAL_API_SECRET", SYNTHETIC)
     assert require_kosedge_internal(_req(SYNTHETIC)) == "internal"
+
+
+def test_outbound_headers_fail_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("INTERNAL_API_SECRET", raising=False)
+    with pytest.raises(RuntimeError, match="not configured"):
+        outbound_kosedge_secret_headers()
+    monkeypatch.setenv("INTERNAL_API_SECRET", "   ")
+    with pytest.raises(RuntimeError, match="not configured"):
+        outbound_kosedge_secret_headers()
+
+
+def test_outbound_headers_never_empty(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INTERNAL_API_SECRET", SYNTHETIC)
+    headers = outbound_kosedge_secret_headers()
+    assert headers == {"x-kosedge-secret": SYNTHETIC}
+    assert headers["x-kosedge-secret"].strip() != ""
 
 
 def test_compare_digest_called_for_match(monkeypatch: pytest.MonkeyPatch) -> None:
