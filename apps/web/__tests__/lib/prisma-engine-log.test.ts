@@ -50,7 +50,8 @@ describe("logPrismaEngineEvent", () => {
     logPrismaEngineEvent("error", event);
     logPrismaEngineEvent("warn", event);
 
-    const dumped = JSON.stringify(errorSpy.mock.calls) + JSON.stringify(warnSpy.mock.calls);
+    const dumped =
+      JSON.stringify(errorSpy.mock.calls) + JSON.stringify(warnSpy.mock.calls);
     expect(dumped).toContain(PRISMA_OR_DB_LOG_CLASS);
     expect(dumped).toContain("PrismaEngineLog");
     expect(dumped).toContain("quaint");

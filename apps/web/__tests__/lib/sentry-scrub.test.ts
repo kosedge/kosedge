@@ -1,10 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  sentryBeforeBreadcrumb,
-  sentryBeforeSend,
-} from "@/lib/sentry-scrub";
+import { sentryBeforeBreadcrumb, sentryBeforeSend } from "@/lib/sentry-scrub";
 
 const EMAIL = "pat@example.com";
 const TOKEN = "tok_live_leaky";
@@ -96,7 +93,7 @@ describe("Sentry config wiring", () => {
     const src = readFileSync(path.join(process.cwd(), file), "utf8");
     expect(src).toContain("sentryBeforeSend");
     expect(src).toContain("sentryBeforeBreadcrumb");
-    expect(src).toContain("from \"./lib/sentry-scrub\"");
+    expect(src).toContain('from "./lib/sentry-scrub"');
     expect(src).toContain("dsn: process.env.NEXT_PUBLIC_SENTRY_DSN");
     expect(src).not.toMatch(/dsn:\s*["'`]/);
   });

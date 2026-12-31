@@ -21,8 +21,7 @@ const DROP_HEADER_NAMES = new Set([
   "x-api-key",
 ]);
 
-const SENSITIVE_QUERY_KEY =
-  /token|secret|email|(?:^|[_-])key(?:[_-]|$)|^key$/i;
+const SENSITIVE_QUERY_KEY = /token|secret|email|(?:^|[_-])key(?:[_-]|$)|^key$/i;
 
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 
@@ -143,9 +142,10 @@ function scrubException(ex: SentryExceptionLike): SentryExceptionLike {
   if (!isPrismaException(ex)) return ex;
   return {
     ...ex,
-    value: ex.type && PRISMA_EXCEPTION_TYPES.has(ex.type)
-      ? ex.type
-      : "PrismaOrDbError",
+    value:
+      ex.type && PRISMA_EXCEPTION_TYPES.has(ex.type)
+        ? ex.type
+        : "PrismaOrDbError",
   };
 }
 
@@ -164,9 +164,7 @@ function scrubRequest(request: SentryRequestLike): SentryRequestLike {
  * Drop request cookies, auth headers, and query params whose names contain
  * token/key/secret/email. Replace Prisma exception messages with class names.
  */
-export function sentryBeforeSend<T extends SentryEventLike>(
-  event: T,
-): T {
+export function sentryBeforeSend<T extends SentryEventLike>(event: T): T {
   const next: T = { ...event };
   if (next.request) next.request = scrubRequest(next.request);
   if (next.exception?.values) {
@@ -178,7 +176,10 @@ export function sentryBeforeSend<T extends SentryEventLike>(
   if (next.breadcrumbs) {
     next.breadcrumbs = next.breadcrumbs.map(sentryBeforeBreadcrumb);
   }
-  if (next.logentry?.message && /PrismaClient|Invalid prisma\./i.test(next.logentry.message)) {
+  if (
+    next.logentry?.message &&
+    /PrismaClient|Invalid prisma\./i.test(next.logentry.message)
+  ) {
     next.logentry = { ...next.logentry, message: "PrismaOrDbError" };
   }
   return next;
@@ -187,8 +188,14 @@ export function sentryBeforeSend<T extends SentryEventLike>(
 export function sentryBeforeBreadcrumb<T extends SentryBreadcrumbLike>(
   breadcrumb: T,
 ): T {
-  const next: T = { ...breadcrumb, data: breadcrumb.data ? { ...breadcrumb.data } : breadcrumb.data };
-  if (typeof next.message === "string" && /PrismaClient|Invalid prisma\./i.test(next.message)) {
+  const next: T = {
+    ...breadcrumb,
+    data: breadcrumb.data ? { ...breadcrumb.data } : breadcrumb.data,
+  };
+  if (
+    typeof next.message === "string" &&
+    /PrismaClient|Invalid prisma\./i.test(next.message)
+  ) {
     next.message = "PrismaOrDbError";
   }
   if (next.data) {

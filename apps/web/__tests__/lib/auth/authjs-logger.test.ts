@@ -7,10 +7,7 @@ import {
   PRISMA_OR_DB_LOG_CLASS,
   logger,
 } from "@/lib/logger";
-import {
-  authJsLogger,
-  fieldsForAuthJsLog,
-} from "@/lib/auth/authjs-logger";
+import { authJsLogger, fieldsForAuthJsLog } from "@/lib/auth/authjs-logger";
 
 const EMAIL = "pat@example.com";
 const BODY = `{"email":"${EMAIL}","password":"hunter2"}`;
@@ -75,7 +72,9 @@ describe("authJsLogger", () => {
 
   it("redacts a nested connection error to code only", () => {
     const nested = Object.assign(
-      new Error("connect ECONNREFUSED db.internal.example:5432 postgres://kos:s3cret@db.internal.example:5432/kosedge"),
+      new Error(
+        "connect ECONNREFUSED db.internal.example:5432 postgres://kos:s3cret@db.internal.example:5432/kosedge",
+      ),
       { code: "ECONNREFUSED" },
     );
     const wrapper = new Error(`Auth.js ${EMAIL}`);

@@ -274,29 +274,28 @@ describe("connection error log redaction", () => {
     expect(dumped).not.toContain("127.0.0.1");
   }
 
-  it.each([
-    "ECONNREFUSED",
-    "ENOTFOUND",
-    "ETIMEDOUT",
-  ] as const)("keeps only the code for %s (never host, port, or URL)", (code) => {
-    const err = connectionError(code);
-    const fields = errorFieldsForLog(err);
-    expect(fields.class).toBe(CONNECTION_LOG_CLASS);
-    expect(fields.code).toBe(code);
-    expect(fields).not.toHaveProperty("message");
-    expect(fields).not.toHaveProperty("stack");
-    expect(fields).not.toHaveProperty("address");
-    expect(fields).not.toHaveProperty("port");
-    assertNoConnLeak(JSON.stringify(fields));
+  it.each(["ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT"] as const)(
+    "keeps only the code for %s (never host, port, or URL)",
+    (code) => {
+      const err = connectionError(code);
+      const fields = errorFieldsForLog(err);
+      expect(fields.class).toBe(CONNECTION_LOG_CLASS);
+      expect(fields.code).toBe(code);
+      expect(fields).not.toHaveProperty("message");
+      expect(fields).not.toHaveProperty("stack");
+      expect(fields).not.toHaveProperty("address");
+      expect(fields).not.toHaveProperty("port");
+      assertNoConnLeak(JSON.stringify(fields));
 
-    const spy = vi.spyOn(logger, "error");
-    logError(err);
-    const dumped = JSON.stringify(spy.mock.calls);
-    expect(dumped).toContain(code);
-    expect(dumped).not.toContain("connect ");
-    assertNoConnLeak(dumped);
-    spy.mockRestore();
-  });
+      const spy = vi.spyOn(logger, "error");
+      logError(err);
+      const dumped = JSON.stringify(spy.mock.calls);
+      expect(dumped).toContain(code);
+      expect(dumped).not.toContain("connect ");
+      assertNoConnLeak(dumped);
+      spy.mockRestore();
+    },
+  );
 
   it("redacts a connection error nested as cause", () => {
     const nested = connectionError("ECONNREFUSED");
