@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ProPricing from "@/components/ProPricing";
+import SiteFooter from "@/components/layout/SiteFooter";
 import { isOpenAccessPreviewEnabled, isProUser } from "@/lib/auth/pro";
 
 export const dynamic = "force-dynamic";
@@ -61,6 +62,7 @@ export default async function PricingPage() {
           Taxes may apply. Cancel anytime. Upgrade/downgrade anytime.
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }

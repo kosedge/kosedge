@@ -1,78 +1,24 @@
 "use client";
 
 import Link from "next/link";
+import {
+  FREE_PLAN,
+  FREE_PLAN_FEATURES,
+  formatPlanPrice,
+  MONTHLY_PLAN,
+  PRO_PLAN_FEATURES,
+  WEEKLY_PLAN,
+  YEARLY_PLAN,
+  type PricingPlan,
+} from "@/lib/config/pricing";
 
-type Plan = {
-  title: string;
-  price: string;
-  cadence: string;
-  sub?: string;
-  highlight?: boolean;
-  badge?: string;
-  cta: string;
-};
-
-const free: Plan = {
-  title: "Free",
-  price: "$0",
-  cadence: "",
-  sub: "Public Edge Board, odds comparison, free Insights Doctrine, and limited weekly notes. No card required.",
-  badge: "Start Here",
-  cta: "Go to Hub",
-};
-
-const weekly: Plan = {
-  title: "Weekly",
-  price: "$5.99",
-  cadence: "per week",
-  sub: "Full Pro desk for a short look. Cancel anytime.",
-  badge: "Check Us Out",
-  cta: "Explore Pro",
-};
-
-const monthly: Plan = {
-  title: "Monthly",
-  price: "$12.99",
-  cadence: "per month",
-  sub: "Most popular for the ongoing season desk.",
-  highlight: true,
-  badge: "Most Popular",
-  cta: "Explore Pro",
-};
-
-const yearly: Plan = {
-  title: "Yearly",
-  price: "$116.91",
-  cadence: "per year",
-  sub: "Best long-term rate for a full season process.",
-  badge: "Best Value",
-  cta: "Explore Pro",
-};
-
-const FREE_FEATURES = [
-  "Multi-sport Edge Board (public slate)",
-  "Odds comparison",
-  "Insights Doctrine (house rules)",
-  "Limited weekly Insights teasers",
-  "About / Methodology / public hub access",
-];
-
-const PRO_FEATURES = [
-  "Multi-sport Edge Boards with KEI / Edge / tags",
-  "Model vs KEI where live",
-  "NFL season engine, game boxes, and survivor tools",
-  "Fantasy draft desk + mocks",
-  "CFB project-game / model views",
-  "Full Insights — weekly desk notes + archive",
-  "Sport hubs, power ratings, and deeper Pro tools",
-];
-
-function goToUpgradeFlow(planTitle: string, openAccessPreview: boolean) {
-  if (openAccessPreview || planTitle === "Free") {
+function goToUpgradeFlow(plan: PricingPlan, openAccessPreview: boolean) {
+  if (openAccessPreview || plan.id === "free") {
     window.location.href = "/pro/welcome";
     return;
   }
-  // Until checkout is fully launched, route paid-plan users through signup/pricing.
+  // Until checkout is fully launched, route paid-plan users through signup.
+  // Do not call a payment provider from this page.
   window.location.href = "/auth/signup?callbackUrl=/pricing";
 }
 
@@ -81,11 +27,11 @@ export default function ProPricing({
 }: {
   openAccessPreview?: boolean;
 }) {
-  const labelForPlan = (plan: Plan): string => {
+  const labelForPlan = (plan: PricingPlan): string => {
     if (!openAccessPreview) {
-      return plan.title === "Free" ? "Go to Hub" : plan.cta;
+      return plan.id === "free" ? "Go to Hub" : plan.cta;
     }
-    return plan.title === "Free" ? "Go to Hub" : "Explore Pro";
+    return plan.id === "free" ? "Go to Hub" : "Explore Pro";
   };
 
   return (
@@ -114,7 +60,7 @@ export default function ProPricing({
             upgrade.
           </p>
           <ul className="mt-4 space-y-2 text-sm text-gray-200/85">
-            {FREE_FEATURES.map((item) => (
+            {FREE_PLAN_FEATURES.map((item) => (
               <li key={item} className="flex gap-2">
                 <span className="text-kos-gold shrink-0">•</span>
                 <span>{item}</span>
@@ -130,7 +76,7 @@ export default function ProPricing({
             match how KosEdge actually works.
           </p>
           <ul className="mt-4 space-y-2 text-sm text-gray-100/90">
-            {PRO_FEATURES.map((item) => (
+            {PRO_PLAN_FEATURES.map((item) => (
               <li key={item} className="flex gap-2">
                 <span className="text-kos-gold shrink-0">•</span>
                 <span>{item}</span>
@@ -141,9 +87,9 @@ export default function ProPricing({
       </div>
 
       <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-5">
-        {[free, weekly, monthly].map((p) => (
+        {[FREE_PLAN, WEEKLY_PLAN, MONTHLY_PLAN].map((p) => (
           <div
-            key={p.title}
+            key={p.id}
             className={[
               "relative rounded-3xl border backdrop-blur-xl p-6 sm:p-7 transition",
               p.highlight
@@ -151,7 +97,7 @@ export default function ProPricing({
                 : "bg-black/30 border-white/12",
             ].join(" ")}
           >
-            {p.badge && (
+            {p.badge ? (
               <div
                 className={[
                   "absolute -top-3 left-6 rounded-full px-3 py-1 text-xs font-bold shadow-lg",
@@ -162,24 +108,25 @@ export default function ProPricing({
               >
                 {p.badge}
               </div>
-            )}
+            ) : null}
 
             <div className="text-sm text-gray-400">{p.title}</div>
 
             <div className="mt-2 flex items-end gap-2">
-              <div className="text-5xl font-bebas tracking-tight text-gray-100">
-                {p.price}
+              <div
+                className="text-5xl font-bebas tracking-tight text-gray-100"
+                data-testid={`plan-price-${p.id}`}
+              >
+                {formatPlanPrice(p)}
               </div>
-              {p.cadence && (
+              {p.cadence ? (
                 <div className="pb-2 text-sm text-gray-400">{p.cadence}</div>
-              )}
+              ) : null}
             </div>
 
-            {p.sub && (
-              <div className="mt-2 text-sm text-gray-300/80 leading-6">
-                {p.sub}
-              </div>
-            )}
+            <div className="mt-2 text-sm text-gray-300/80 leading-6">
+              {p.blurb}
+            </div>
 
             <button
               type="button"
@@ -189,18 +136,18 @@ export default function ProPricing({
                   ? "bg-kos-gold text-black hover:brightness-110 shadow-lg shadow-kos-gold/25"
                   : "bg-white/5 border border-white/12 hover:border-kos-gold/35 hover:bg-white/10",
               ].join(" ")}
-              onClick={() => goToUpgradeFlow(p.title, openAccessPreview)}
+              onClick={() => goToUpgradeFlow(p, openAccessPreview)}
             >
               {labelForPlan(p)}
             </button>
-            {p.title === "Free" && (
+            {p.id === "free" ? (
               <p className="mt-2 text-xs text-gray-500">
                 Explore the public desk before you upgrade.
               </p>
-            )}
+            ) : null}
 
             <div className="mt-3 text-xs text-gray-500">
-              {p.title === "Free"
+              {p.id === "free"
                 ? "No card required"
                 : "Cancel anytime • Instant access"}
             </div>
@@ -211,32 +158,39 @@ export default function ProPricing({
       <div className="mt-6">
         <div className="relative rounded-3xl border bg-black/50 border-kos-gold/50 backdrop-blur-xl p-7 shadow-xl shadow-kos-gold/25">
           <div className="absolute -top-3 left-6 rounded-full bg-kos-gold text-black px-3 py-1 text-xs font-bold shadow-lg shadow-kos-gold/30">
-            {yearly.badge}
+            {YEARLY_PLAN.badge}
           </div>
 
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div>
-              <div className="text-sm text-gray-300/90">{yearly.title}</div>
+              <div className="text-sm text-gray-300/90">
+                {YEARLY_PLAN.title}
+              </div>
 
               <div className="mt-2 flex items-end gap-3">
-                <div className="text-6xl font-bebas tracking-tight text-kos-gold">
-                  {yearly.price}
+                <div
+                  className="text-6xl font-bebas tracking-tight text-kos-gold"
+                  data-testid={`plan-price-${YEARLY_PLAN.id}`}
+                >
+                  {formatPlanPrice(YEARLY_PLAN)}
                 </div>
                 <div className="pb-2 text-sm text-gray-400">
-                  {yearly.cadence}
+                  {YEARLY_PLAN.cadence}
                 </div>
               </div>
 
-              <div className="mt-2 text-sm text-gray-200/80">{yearly.sub}</div>
+              <div className="mt-2 text-sm text-gray-200/80">
+                {YEARLY_PLAN.blurb}
+              </div>
             </div>
 
             <div className="w-full md:w-[320px]">
               <button
                 type="button"
                 className="w-full px-4 py-3 rounded-2xl font-semibold bg-kos-gold text-black hover:brightness-110 transition shadow-lg shadow-kos-gold/30"
-                onClick={() => goToUpgradeFlow(yearly.title, openAccessPreview)}
+                onClick={() => goToUpgradeFlow(YEARLY_PLAN, openAccessPreview)}
               >
-                {labelForPlan(yearly)}
+                {labelForPlan(YEARLY_PLAN)}
               </button>
 
               <div className="mt-3 text-xs text-gray-500 text-center">
