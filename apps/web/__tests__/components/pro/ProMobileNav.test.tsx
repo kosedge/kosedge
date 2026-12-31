@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import ProMobileNav from "@/components/pro/nav/ProMobileNav";
+import { PRO_BILLING_HREF } from "@/lib/pro/billing-href";
+
+describe("ProMobileNav", () => {
+  it("opens an accessible drawer with sports and account links", async () => {
+    const user = userEvent.setup();
+    render(<ProMobileNav activeSport="nba" />);
+
+    const openBtn = screen.getByRole("button", { name: "Open menu" });
+    expect(openBtn).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByRole("dialog", { name: "Pro menu" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(openBtn);
+    expect(screen.getByRole("button", { name: "Close menu" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    const dialog = screen.getByRole("dialog", { name: "Pro menu" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(screen.getByRole("link", { name: "Pro home" })).toHaveAttribute(
+      "href",
+      "/pro",
+    );
+    expect(screen.getByRole("link", { name: "Billing" })).toHaveAttribute(
+      "href",
+      PRO_BILLING_HREF,
+    );
+    expect(screen.getByRole("link", { name: "NBA" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("closes on Escape and restores focus to the menu button", async () => {
+    const user = userEvent.setup();
+    render(<ProMobileNav />);
+    const openBtn = screen.getByRole("button", { name: "Open menu" });
+    await user.click(openBtn);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(openBtn).toHaveFocus();
+    });
+  });
+});

@@ -158,7 +158,7 @@ const nextConfig: NextConfig = {
       {
         // Sport-first alias never had a page — permanent hop to the live fair-lines desk.
         // CoS Gap Matrix: /pro/{sport}/kei-lines 404'd all six with no redirect.
-        source: "/pro/:sport(nfl|cfb|mlb|nba|nhl|wnba)/kei-lines",
+        source: "/pro/:sport(nfl|cfb|mlb|nba|nhl|wnba|ncaam)/kei-lines",
         destination: "/pro/:sport/fair-lines",
         permanent: true,
       },

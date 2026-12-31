@@ -77,7 +77,7 @@ export default function UserMenu() {
             </div>
             <div className="p-1">
               <Link
-                href="/pro/welcome"
+                href="/pro"
                 className="block px-3 py-2 text-sm text-gray-300 hover:bg-white/10 rounded-lg transition"
                 onClick={() => setIsOpen(false)}
               >
