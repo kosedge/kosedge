@@ -1,6 +1,10 @@
 # Desk OS item D — CFB N=10000 soak (not merge-blocking).
-# Scheduled + workflow_dispatch only. Failure → ticket, not deploy-vercel red.
+# Scheduled + workflow_dispatch + PRs into deploy-vercel (prove the grain).
+# Failure → ticket, not deploy-vercel red.
 # See scripts/ci/cfb-projections-n10000-soak.sh
+#
+# Does not hit Railway. Grain lives in the Vercel-packaged artifact.
+# No C10 containment skip — a miss is a real page/artifact failure.
 
 name: CFB Projections Soak
 
@@ -8,10 +12,12 @@ on:
   schedule:
     # Nightly 06:15 UTC
     - cron: "15 6 * * *"
+  pull_request:
+    branches: [deploy-vercel]
   workflow_dispatch:
 
 concurrency:
-  group: cfb-projections-soak
+  group: cfb-projections-soak-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,5 +31,5 @@ jobs:
       - name: Soak CFB projections N=10000
         run: bash scripts/ci/cfb-projections-n10000-soak.sh
         env:
-          ATTEMPTS: "10"
-          SLEEP_SECS: "20"
+          ATTEMPTS: ${{ github.event_name == 'schedule' && '10' || '3' }}
+          SLEEP_SECS: ${{ github.event_name == 'schedule' && '20' || '5' }}

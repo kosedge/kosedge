@@ -4,6 +4,10 @@
 # on that push while C10 holds (see deploy-railway.yml).
 # Retries while Vercel finishes building so a slow deploy is not a false red.
 #
+# C10 containment: RAILWAY_EXPECTED_OFFLINE defaults true. A Railway 404
+# "Application not found" is CONTAINED. Set the repo variable (or dispatch
+# input) to false after Railway is restored to re-enable strict /health.
+#
 # Desk OS item D: does NOT assert CFB N=10000 (that lives in cfb-projections-soak.yml).
 
 name: Production Smoke
@@ -11,7 +15,17 @@ name: Production Smoke
 on:
   push:
     branches: [deploy-vercel]
+  pull_request:
+    branches: [deploy-vercel]
   workflow_dispatch:
+    inputs:
+      railway_expected_offline:
+        description: >
+          true while C10 holds (Railway 404 Application not found = CONTAINED).
+          false after Railway restore (strict /health + engine status).
+        required: false
+        type: string
+        default: "true"
 
 concurrency:
   group: production-smoke-${{ github.ref }}
@@ -26,10 +40,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Wait for Vercel Git deploy to start
+        if: github.event_name == 'push'
         run: sleep 45
 
       - name: Smoke production URLs
         run: bash scripts/ci/production-smoke.sh
         env:
-          ATTEMPTS: "15"
-          SLEEP_SECS: "20"
+          ATTEMPTS: ${{ github.event_name == 'push' && '15' || '3' }}
+          SLEEP_SECS: ${{ github.event_name == 'push' && '20' || '5' }}
+          RAILWAY_EXPECTED_OFFLINE: ${{ (github.event.inputs.railway_expected_offline != '' && github.event.inputs.railway_expected_offline) || (vars.RAILWAY_EXPECTED_OFFLINE != '' && vars.RAILWAY_EXPECTED_OFFLINE) || 'true' }}
