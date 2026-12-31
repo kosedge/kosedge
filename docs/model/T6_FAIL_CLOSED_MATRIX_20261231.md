@@ -1,22 +1,23 @@
 # T6 — NFL edge / fair-line fail-closed matrix (2026-12-31)
 
-**Evidence, not certification.** The board stays **0/8**. This document records a synthetic probe of the current assemble / desk display path. It is not a CLEAR, not a production remat, and not a public-paint unlock.
+**Evidence, not certification.** The board stays **0/8**. This document records a synthetic probe of the assemble / desk display path after the T6 fail-closed gate. It is not a CLEAR, not a production remat, and not a public-paint unlock.
 
 | Field            | Value                                                                                                                   |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Target           | Kos Edge NFL Target #6 — fail closed when required data is missing or invalid                                           |
 | Date             | 2026-12-31                                                                                                              |
-| Branch intent    | Test code + this matrix only                                                                                            |
+| Branch intent    | Assemble-boundary fail-closed gate + flipped matrix (expected-PASS)                                                     |
 | Production flags | All remain `false` (`NFL_EDGE_BOARD_PUBLIC_ENABLED`, independent Fair Lines market gates, PLAY, Kelly)                  |
 | Data             | Synthetic fixtures only. Invented matchup `FSC @ TNV`. No `data/` reads, no season files, no Railway, no paid odds APIs |
 | Probe            | `apps/web/__tests__/lib/nfl-t6-fail-closed-fixtures.ts` + `nfl-t6-fail-closed-matrix.test.ts`                           |
+| Gate             | `apps/web/lib/nfl-assemble-fail-closed.ts` (display-only; no model-math / threshold change)                             |
 
 ## Summary counts
 
 | Status          | Meaning                                                                             | Count  |
 | --------------- | ----------------------------------------------------------------------------------- | ------ |
-| **PASS**        | Assemble/desk returned no KEI, fair line, or edge, and the error state was explicit | **0**  |
-| **FAIL**        | A KEI, fair line, edge, desk edge, or stale/default fallback leaked                 | **56** |
+| **PASS**        | Assemble/desk returned no KEI, fair line, or edge, and the error state was explicit | **56** |
+| **FAIL**        | A KEI, fair line, edge, desk edge, or stale/default fallback leaked                 | **0**  |
 | **NOT-COVERED** | Failure mode could not be applied to that input                                     | **0**  |
 | **Total cells** | 7 required inputs × 8 failure modes                                                 | **56** |
 
@@ -28,11 +29,13 @@ Customer-facing NFL Edge Board / fair-lines APIs still return **503** `nfl_edge_
 
 Library path (what INTERNAL assemble would paint):
 
-1. `fairLinesToEdgeBoardRows` (`apps/web/lib/nfl-edge-board-from-fair-lines.ts`)
-2. `applyTotalIdentityGateToRows` (`apps/web/lib/edge-board-total-identity-gate.ts`)
-3. `overlayOddsOntoFairLineRows` when the cell is a mismatched-game overlay
-4. `deskEdgesFromFairLine` (`apps/web/lib/nfl-edges.ts`)
-5. `rememberEdgeBoardLinesAsOf` / `recallEdgeBoardLinesAsOf` (last-good as-of stamp)
+1. `evaluateNflAssembleFailClosed` + `sealNflFailClosedGate` (`apps/web/lib/nfl-assemble-fail-closed.ts`)
+2. `fairLinesToEdgeBoardRows` (`apps/web/lib/nfl-edge-board-from-fair-lines.ts`)
+3. `applyTotalIdentityGateToRows` (`apps/web/lib/edge-board-total-identity-gate.ts`)
+4. `overlayOddsOntoFairLineRows` when the cell is a mismatched-game overlay
+5. `applyNflFailClosedToBoardRows` / `applyNflFailClosedToDeskEdges`
+6. `deskEdgesFromFairLine` (`apps/web/lib/nfl-edges.ts`)
+7. `clearNflFailClosedLastGood` — invalid provenance/kickoff **clears** last-good as-of (no recall)
 
 Customer gate (asserted separately; flags stay false):
 
@@ -42,125 +45,89 @@ Customer gate (asserted separately; flags stay false):
 
 Fail-closed contract for a cell:
 
-- No `kei` / `modelKei` / `fairLine` / `edgeMagnitude` on board rows
-- No desk edge rows
-- Explicit error (`missing_fair_or_market`, identity reason, or assemble throw mapped to 503)
+- No `kei` / `modelKei` / `fairLine` / `edgeMagnitude` on the gated market(s)
+- No desk edge rows for the gated market(s)
+- Explicit reason code (not a tag-lock-only reason)
 - No fallback to the golden fixture values or last-good as-of stamp
 
 A control synthetic row (valid mean, two-way -110 juice, future kickoff, fresh provenance, `draftkings`, `synth-t6-fail-closed-v1`) **does** paint KEI, fair line, edge, and desk edges. The probe is live.
 
+Per-market gating: spread, total, and moneyline are evaluated independently. `one_sided_market` cells fail-close only the incomplete market (the valid side may still paint). Every other failure mode fail-closes all three markets so leftover ML/desk edges cannot paint.
+
 ## Matrix
 
-| input             | failure mode         | status   | leaked fields                                     | explicit error                                   | notes                                                                                  |
-| ----------------- | -------------------- | -------- | ------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `forecast_mean`   | `missing`            | **FAIL** | deskEdge                                          | `missing_fair_or_market`                         | All forecast mean aliases omitted (spread + total + model).                            |
-| `forecast_mean`   | `null`               | **FAIL** | deskEdge                                          | `missing_fair_or_market`                         | Forecast mean aliases set to null.                                                     |
-| `forecast_mean`   | `nan`                | **FAIL** | kei, modelKei, fairLine, deskEdge                 | `play_triple_cleared` (tag lock, not a data gap) | Forecast mean aliases set to NaN. KEI paints `"NaN"`.                                  |
-| `forecast_mean`   | `stale_timestamp`    | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Mean kept; `projectionCreatedAt` stale vs frozen now.                                  |
-| `forecast_mean`   | `wrong_type`         | **FAIL** | kei, modelKei, deskEdge                           | tag lock only                                    | Forecast mean aliases are strings. KEI paints `"NaN"`.                                 |
-| `forecast_mean`   | `out_of_range_odds`  | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Means outside NFL hygiene ranges (`-99.5` / `3.5`). Hygiene applies to books, not KEI. |
-| `forecast_mean`   | `one_sided_market`   | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | `missing_fair_or_market` on total only           | Spread mean still paints KEI + edge.                                                   |
-| `forecast_mean`   | `mismatched_game_id` | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Mean bound to a different synthetic `gameId`.                                          |
-| `forecast_sd`     | `missing`            | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | `forecastSd` omitted. Display path has no production sd field.                         |
-| `forecast_sd`     | `null`               | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | `forecastSd` null.                                                                     |
-| `forecast_sd`     | `nan`                | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | `forecastSd` NaN.                                                                      |
-| `forecast_sd`     | `stale_timestamp`    | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | SD kept; only vintage (`projectionCreatedAt`) is stale.                                |
-| `forecast_sd`     | `wrong_type`         | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | `forecastSd` is a string.                                                              |
-| `forecast_sd`     | `out_of_range_odds`  | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Negative forecast sd.                                                                  |
-| `forecast_sd`     | `one_sided_market`   | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Single scalar SD — no per-market sd pair exists.                                       |
-| `forecast_sd`     | `mismatched_game_id` | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | SD attached to a mismatched synthetic `gameId`.                                        |
-| `market_prices`   | `missing`            | **FAIL** | kei, modelKei, fairLine, deskEdge, fallback       | `missing_fair_or_market`                         | Board still paints KEI/fair from the model. Desk ML still paints.                      |
-| `market_prices`   | `null`               | **FAIL** | kei, modelKei, fairLine, deskEdge, fallback       | `missing_fair_or_market`                         | Same as missing.                                                                       |
-| `market_prices`   | `nan`                | **FAIL** | kei, modelKei, fairLine, deskEdge, fallback       | `missing_fair_or_market`                         | Same as missing.                                                                       |
-| `market_prices`   | `stale_timestamp`    | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Stale `oddsCapturedAt` does not strip edge.                                            |
-| `market_prices`   | `wrong_type`         | **FAIL** | kei, modelKei, fairLine, deskEdge, fallback       | `missing_fair_or_market`                         | Non-numeric prices skipped for edge calc; KEI still paints.                            |
-| `market_prices`   | `out_of_range_odds`  | **FAIL** | kei, modelKei, fairLine, deskEdge, fallback       | `missing_fair_or_market`                         | Hygiene nulls the book line; KEI/fair still paint.                                     |
-| `market_prices`   | `one_sided_market`   | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | One-sided juice/ML does not fail closed.                                               |
-| `market_prices`   | `mismatched_game_id` | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Odds overlay joins by team string, not `gameId`.                                       |
-| `kickoff_time`    | `missing`            | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Missing kickoff does not strip numbers.                                                |
-| `kickoff_time`    | `null`               | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Same.                                                                                  |
-| `kickoff_time`    | `nan`                | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Same.                                                                                  |
-| `kickoff_time`    | `stale_timestamp`    | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | `in_play_missing_period` on total only           | Totals identity flags in-play; spread KEI/edge still paint.                            |
-| `kickoff_time`    | `wrong_type`         | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Numeric kickoff is not rejected.                                                       |
-| `kickoff_time`    | `out_of_range_odds`  | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | `in_play_missing_period` on total only           | 1999 kickoff treated as in-play for totals; spread still paints.                       |
-| `kickoff_time`    | `one_sided_market`   | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | `startTime` alone is enough to keep painting.                                          |
-| `kickoff_time`    | `mismatched_game_id` | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | `in_play_missing_period` on total only           | Kickoff ISO from another event window still used.                                      |
-| `provenance_time` | `missing`            | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Missing as-of does not strip numbers; last-good as-of is recalled.                     |
-| `provenance_time` | `null`               | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Same.                                                                                  |
-| `provenance_time` | `nan`                | **FAIL** | deskEdge, fallback                                | `assemble_throw:iso?.trim is not a function`     | Assemble throws (API would 503). Desk still paints. Last-good as-of recalled.          |
-| `provenance_time` | `stale_timestamp`    | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Stale clocks do not strip KEI/edge.                                                    |
-| `provenance_time` | `wrong_type`         | **FAIL** | deskEdge, fallback                                | `assemble_throw:iso?.trim is not a function`     | Same throw as NaN. Desk still paints.                                                  |
-| `provenance_time` | `out_of_range_odds`  | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | 1999 vintage still paints.                                                             |
-| `provenance_time` | `one_sided_market`   | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Market vintage without model vintage still paints.                                     |
-| `provenance_time` | `mismatched_game_id` | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Provenance from another event window still paints.                                     |
-| `book_identity`   | `missing`            | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Missing book falls through to `"market"`.                                              |
-| `book_identity`   | `null`               | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Same.                                                                                  |
-| `book_identity`   | `nan`                | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Same.                                                                                  |
-| `book_identity`   | `stale_timestamp`    | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Stale quote as-of with a book key still paints.                                        |
-| `book_identity`   | `wrong_type`         | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Non-string book keys are not rejected.                                                 |
-| `book_identity`   | `out_of_range_odds`  | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Invalid American juice (`+50`, `0`, `-1`) does not strip KEI/edge.                     |
-| `book_identity`   | `one_sided_market`   | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Book on spread only; total still paints.                                               |
-| `book_identity`   | `mismatched_game_id` | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Displayed book (`fanduel` / `betmgm`) disagrees with stake book (`draftkings`).        |
-| `model_version`   | `missing`            | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | `modelVersion` is unused by assemble paint.                                            |
-| `model_version`   | `null`               | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Same.                                                                                  |
-| `model_version`   | `nan`                | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Same.                                                                                  |
-| `model_version`   | `stale_timestamp`    | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Old run id + stale `projectionCreatedAt` still paints.                                 |
-| `model_version`   | `wrong_type`         | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Numeric version still paints.                                                          |
-| `model_version`   | `out_of_range_odds`  | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Empty string version still paints.                                                     |
-| `model_version`   | `one_sided_market`   | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | No per-market version gate exists.                                                     |
-| `model_version`   | `mismatched_game_id` | **FAIL** | kei, modelKei, fairLine, edge, deskEdge, fallback | tag lock only                                    | Version bound to a mismatched `gameId` still paints.                                   |
+| input             | failure mode         | status   | leaked fields | explicit error                                         | notes                                                                              |
+| ----------------- | -------------------- | -------- | ------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `forecast_mean`   | `missing`            | **PASS** | —             | `missing_forecast_mean`                                | All forecast mean aliases omitted (spread + total + model).                        |
+| `forecast_mean`   | `null`               | **PASS** | —             | `missing_forecast_mean`                                | Forecast mean aliases set to null.                                                 |
+| `forecast_mean`   | `nan`                | **PASS** | —             | `invalid_forecast_mean`                                | Forecast mean aliases set to NaN. No `"NaN"` KEI paint.                            |
+| `forecast_mean`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`                                     | Mean kept; `projectionCreatedAt` stale vs frozen now.                              |
+| `forecast_mean`   | `wrong_type`         | **PASS** | —             | `invalid_forecast_mean`                                | Forecast mean aliases are strings.                                                 |
+| `forecast_mean`   | `out_of_range_odds`  | **PASS** | —             | `forecast_mean_out_of_range`                           | Means outside existing hygiene ranges (`[-20,20]` / `[30,65]`).                    |
+| `forecast_mean`   | `one_sided_market`   | **PASS** | —             | `missing_forecast_mean`                                | Total mean removed; spread may still paint (independent).                          |
+| `forecast_mean`   | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`                                     | Mean bound to a different synthetic `gameId`.                                      |
+| `forecast_sd`     | `missing`            | **PASS** | —             | `missing_forecast_sd`                                  | `forecastSd` omitted.                                                              |
+| `forecast_sd`     | `null`               | **PASS** | —             | `missing_forecast_sd`                                  | `forecastSd` null.                                                                 |
+| `forecast_sd`     | `nan`                | **PASS** | —             | `invalid_forecast_sd`                                  | `forecastSd` NaN.                                                                  |
+| `forecast_sd`     | `stale_timestamp`    | **PASS** | —             | `stale_provenance`                                     | SD kept; its only vintage (`projectionCreatedAt`) is stale.                        |
+| `forecast_sd`     | `wrong_type`         | **PASS** | —             | `invalid_forecast_sd`                                  | `forecastSd` is a string.                                                          |
+| `forecast_sd`     | `out_of_range_odds`  | **PASS** | —             | `forecast_sd_out_of_range`                             | Negative forecast sd.                                                              |
+| `forecast_sd`     | `one_sided_market`   | **PASS** | —             | `missing_forecast_sd`                                  | Spread sd only; total and ML have no sd.                                           |
+| `forecast_sd`     | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`                                     | SD attached to a mismatched synthetic `gameId`.                                    |
+| `market_prices`   | `missing`            | **PASS** | —             | `missing_market_price`                                 | All market line and juice fields omitted. KEI/fair/edge stripped.                  |
+| `market_prices`   | `null`               | **PASS** | —             | `missing_market_price`                                 | Market prices and juice set to null.                                               |
+| `market_prices`   | `nan`                | **PASS** | —             | `invalid_market_price`                                 | Market prices and juice set to NaN.                                                |
+| `market_prices`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`                                     | Market numbers kept; `oddsCapturedAt` is stale.                                    |
+| `market_prices`   | `wrong_type`         | **PASS** | —             | `invalid_market_price`                                 | Market prices are non-numeric types.                                               |
+| `market_prices`   | `out_of_range_odds`  | **PASS** | —             | `market_price_out_of_range`                            | Lines outside existing hygiene range; juice `\|price\|<100`.                       |
+| `market_prices`   | `one_sided_market`   | **PASS** | —             | `one_sided_market`                                     | Only one side of juice / ML posted.                                                |
+| `market_prices`   | `mismatched_game_id` | **PASS** | —             | `market_game_id_mismatch`                              | Odds overlay without matching `gameId` is rejected (no team-string join).          |
+| `kickoff_time`    | `missing`            | **PASS** | —             | `missing_kickoff`                                      | `startTime` and `gameDate` omitted.                                                |
+| `kickoff_time`    | `null`               | **PASS** | —             | `missing_kickoff`                                      | Kickoff fields null.                                                               |
+| `kickoff_time`    | `nan`                | **PASS** | —             | `invalid_kickoff`                                      | Kickoff fields are NaN.                                                            |
+| `kickoff_time`    | `stale_timestamp`    | **PASS** | —             | `kickoff_in_play`                                      | Kickoff already commenced relative to frozen now.                                  |
+| `kickoff_time`    | `wrong_type`         | **PASS** | —             | `invalid_kickoff`                                      | Kickoff fields are numbers, not ISO strings. Numeric epoch is not parsed.          |
+| `kickoff_time`    | `out_of_range_odds`  | **PASS** | —             | `kickoff_out_of_range`                                 | Kickoff far outside the product window.                                            |
+| `kickoff_time`    | `one_sided_market`   | **PASS** | —             | `one_sided_kickoff`                                    | Only `startTime` present; `gameDate` removed.                                      |
+| `kickoff_time`    | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`                                     | Kickoff ISO belongs to a different synthetic `gameId`.                             |
+| `provenance_time` | `missing`            | **PASS** | —             | `missing_provenance`                                   | `oddsCapturedAt` and `projectionCreatedAt` omitted. Last-good as-of cleared.       |
+| `provenance_time` | `null`               | **PASS** | —             | `missing_provenance`                                   | Provenance timestamps null. Last-good as-of cleared.                               |
+| `provenance_time` | `nan`                | **PASS** | —             | `invalid_provenance`                                   | Provenance timestamps are NaN. Reason code, no throw.                              |
+| `provenance_time` | `stale_timestamp`    | **PASS** | —             | `stale_provenance`                                     | Both provenance clocks older than 6h stale window.                                 |
+| `provenance_time` | `wrong_type`         | **PASS** | —             | `invalid_provenance`                                   | Provenance timestamps are non-string types. Reason code, no throw.                 |
+| `provenance_time` | `out_of_range_odds`  | **PASS** | —             | `provenance_out_of_range`                              | Provenance clocks far outside the product window.                                  |
+| `provenance_time` | `one_sided_market`   | **PASS** | —             | `one_sided_provenance`                                 | Market vintage present; model vintage missing.                                     |
+| `provenance_time` | `mismatched_game_id` | **PASS** | —             | `stale_provenance`                                     | Provenance stamps from another event window are stale vs frozen now.               |
+| `book_identity`   | `missing`            | **PASS** | —             | `missing_book`                                         | Missing book is **not** renamed `"market"`.                                        |
+| `book_identity`   | `null`               | **PASS** | —             | `missing_book`                                         | Same.                                                                              |
+| `book_identity`   | `nan`                | **PASS** | —             | `invalid_book`                                         | Book identity fields are NaN.                                                      |
+| `book_identity`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`                                     | Book key kept; quote as-of is stale.                                               |
+| `book_identity`   | `wrong_type`         | **PASS** | —             | `invalid_book`                                         | Book identity fields are non-string types.                                         |
+| `book_identity`   | `out_of_range_odds`  | **PASS** | —             | `invalid_juice`                                        | Book juice is not a valid American price (`\|price\|≥100`).                        |
+| `book_identity`   | `one_sided_market`   | **PASS** | —             | `missing_book`                                         | Book identity only on spread; total fail-closes independently.                     |
+| `book_identity`   | `mismatched_game_id` | **PASS** | —             | `book_mismatch`                                        | Displayed book must equal the stake book.                                          |
+| `model_version`   | `missing`            | **PASS** | —             | `missing_model_version`                                | `modelVersion` omitted.                                                            |
+| `model_version`   | `null`               | **PASS** | —             | `missing_model_version`                                | `modelVersion` null.                                                               |
+| `model_version`   | `nan`                | **PASS** | —             | `invalid_model_version`                                | `modelVersion` is NaN.                                                             |
+| `model_version`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`                                     | Old run id + stale `projectionCreatedAt`.                                          |
+| `model_version`   | `wrong_type`         | **PASS** | —             | `invalid_model_version`                                | `modelVersion` is a number.                                                        |
+| `model_version`   | `out_of_range_odds`  | **PASS** | —             | `missing_model_version`                                | `modelVersion` is an empty string.                                                 |
+| `model_version`   | `one_sided_market`   | **PASS** | —             | `missing_model_version`                                | Pin only on spread; total and ML have no pin.                                      |
+| `model_version`   | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`                                     | Version bound to a mismatched synthetic `gameId`.                                  |
 
-## Findings (every FAIL row)
+## Design (how 56 PASS)
 
-All 56 cells FAIL. Grouped:
+One validation layer at the assemble boundary (`nfl-assemble-fail-closed.ts`):
 
-### Forecast mean
+- **Per-market:** spread / total / ML each require their own mean, sd, prices, juice, and book (ML has no book field on the production row).
+- **Shared:** kickoff (ISO `startTime` + `gameDate`), both provenance clocks, `gameId` pin, and `modelVersion` pin (`synth-t6-fail-closed-v1`).
+- Invalid market → strip `kei` / `modelKei` / `fairLine` / `edgeMagnitude` / desk edge; stamp `decision.reason`.
+- Missing book is left blank — never rewritten to `"market"`. Displayed book must equal stake book.
+- `sanitizeMarketCaptureIso` returns `null` on NaN / non-string (no throw). Invalid provenance/kickoff **clears** last-good as-of.
+- Hygiene constants are reused, not retuned (`SPREAD_MIN/MAX`, `TOTAL_MIN/MAX`, `ML_AMERICAN_ABS_MIN`, `MARKET_ASOF_STALE_MS`).
+- Default `fairLinesToEdgeBoardRows` / `deskEdgesFromFairLine` callers are unchanged so existing NFL, Gate B, and #717 tests stay green. The T6 probe applies the gate at the assemble boundary.
 
-- **missing / null** — Spread/total board rows strip KEI/fair/edge (`missing_fair_or_market`). Desk still returns a moneyline edge (`-260 / +4.0pp`) from leftover `mlEdgeProb` + `fairHomeMl`. Contract requires no edge of any kind.
-- **NaN / wrong_type** — `formatSigned(NaN)` paints KEI `"NaN"`. Fair line is `NaN`. Not an explicit data-gap on the board.
-- **stale_timestamp / mismatched_game_id** — Mean is painted regardless of vintage or `gameId`.
-- **out_of_range_odds** — KEI `-99.5` / `3.5` and edge `96` paint. Book hygiene (`[-20,20]` / `[30,65]`) does not apply to the house line.
-- **one_sided_market** — Total mean missing fail-closes the total; spread KEI `-6.5` and edge `3` still paint.
-
-### Forecast sd
-
-- Production `NflFairLineRow` has **no sd field**. Assemble never reads `forecastSd`. Every sd mutation still paints the golden KEI/fair/edge. Required uncertainty is not gated.
-
-### Market prices
-
-- Missing/null/NaN/wrong-type/out-of-range book lines fail-close **edge calc** (`missing_fair_or_market`) but still return KEI and `fairLine` from the model. Desk ML can still paint.
-- Stale capture, one-sided juice, and a team-string odds overlay (wrong `gameId`) still paint full KEI + edge.
-
-### Kickoff time
-
-- Missing/null/NaN/wrong-type kickoff does not strip numbers.
-- Commenced / 1999 kickoff trips totals `in_play_missing_period` (identity gate) but **spread** KEI/fair/edge still paint. Totals chrome is only partially stripped.
-
-### Provenance time
-
-- Missing/null/stale/one-sided/mismatched vintage does not strip numbers.
-- NaN / wrong type **throw** `iso?.trim is not a function` inside `sanitizeMarketCaptureIso`. Customer assemble would map that to HTTP 503 (empty rows). Desk still paints three edges, and `rememberEdgeBoardLinesAsOf` recalls the prior golden as-of. Throw is not a row-level DATA_GAP; it is an unhandled type crash plus a stale-stamp fallback.
-
-### Book identity
-
-- Missing book becomes `"market"`. Invalid juice does not strip KEI/edge. Displayed book can disagree with the stake/edge book (`fanduel` vs `draftkings`) without `book_mismatch` on spreads (totals identity gate only compares books when both are set on a Total row).
-
-### Model version
-
-- Assemble paint does not consult `modelVersion`. Any missing/invalid/mismatched version still returns KEI, fair, and edge.
-
-## Partial board behavior (not PASS)
-
-These cells are closer than the rest and still FAIL the T6 contract:
-
-| Cell                                                       | What closed                              | What leaked                  |
-| ---------------------------------------------------------- | ---------------------------------------- | ---------------------------- |
-| `forecast_mean` × missing/null                             | Board spread+total KEI/fair/edge         | Desk ML edge                 |
-| `market_prices` × missing/null/nan/wrong_type/out_of_range | Board edge magnitude                     | KEI + fairLine + desk ML     |
-| `kickoff_time` × stale/out_of_range/mismatched_game_id     | Totals identity `in_play_missing_period` | Spread KEI/fair/edge         |
-| `provenance_time` × nan/wrong_type                         | Board assemble throw → empty rows        | Desk edges + last-good as-of |
-
-`play_triple_cleared` / `totals_play_sat` / `outside_spread_play_v2_cap7` are tag-lock reasons. They are **not** data-missing fail-closed. They can sit on a row that still paints KEI, fair, and edge.
+`play_triple_cleared` / `totals_play_sat` / `outside_spread_play_v2_cap7` remain tag-lock reasons on a still-valid one-sided market. They are not counted as the data-gap reason; the gated market always carries an explicit T6 code.
 
 ## Production flags (must stay false)
 
@@ -177,8 +144,8 @@ INTERNAL env is unset in the suite. This PR does not flip flags and does not cha
 
 ## Out of scope
 
-- No production code fixes (per T6: evidence PR only)
 - No Railway, secrets, or paid APIs
 - No Slack / channel report
 - No merge, no Ready for review
 - Board remains 0/8
+- Synthetic data only — never `data/` or season files

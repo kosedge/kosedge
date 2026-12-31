@@ -118,34 +118,9 @@ describe("T6 NFL fail-closed matrix (synthetic)", () => {
       const result = t6RunCell(input, mode);
       expect(result.input).toBe(input);
       expect(result.mode).toBe(mode);
-      expect(["PASS", "FAIL", "NOT-COVERED"]).toContain(result.status);
+      expect(result.status).toBe("PASS");
       expect(result.notes.length).toBeGreaterThan(0);
-
-      if (result.status === "PASS") {
-        assertFailClosed(result);
-      }
-      if (result.status === "FAIL") {
-        expect(
-          result.leaks.length > 0 || !result.explicitError,
-          `${input}/${mode} marked FAIL but produced neither a leak nor a missing error`,
-        ).toBe(true);
-        // A FAIL cell must not be silent: report the leaked field names.
-        if (result.leaks.length) {
-          const fields = new Set(result.leaks.map((l) => l.field));
-          expect(
-            [
-              "kei",
-              "fairLine",
-              "edge",
-              "modelKei",
-              "deskEdge",
-              "fallback",
-            ].some((f) =>
-              fields.has(f as (typeof result.leaks)[number]["field"]),
-            ),
-          ).toBe(true);
-        }
-      }
+      assertFailClosed(result);
     },
   );
 
@@ -153,19 +128,16 @@ describe("T6 NFL fail-closed matrix (synthetic)", () => {
     const matrix = t6RunMatrix();
     const counts = t6MatrixCounts(matrix);
     expect(counts).toEqual({
-      pass: 0,
-      fail: 56,
+      pass: 56,
+      fail: 0,
       notCovered: 0,
       total: 56,
     });
 
     const fails = matrix.filter((r) => r.status === "FAIL");
-    expect(fails).toHaveLength(56);
-    for (const row of fails) {
-      expect(
-        row.leaks.length > 0 || !row.explicitError,
-        `${row.input}/${row.mode} FAIL without leak or missing explicit error`,
-      ).toBe(true);
+    expect(fails).toHaveLength(0);
+    for (const row of matrix) {
+      assertFailClosed(row);
     }
 
     const doc = readRepo("docs/model/T6_FAIL_CLOSED_MATRIX_20261231.md");
