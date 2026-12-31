@@ -30,46 +30,46 @@ Status is **FIXED** / **DOCUMENTED** / **OPEN**.
 
 ### Model-service HTTP callers (in-repo)
 
-| Caller | Path | Status |
-| --- | --- | --- |
-| C10 guard | `services/model-service/src/service_guard.py` | FIXED (#718) |
-| Ops auth helper | `services/model-service/src/ops_auth.py` (`configured_internal_api_secret`, `outbound_kosedge_secret_headers`) | FIXED (#718 + this PR outbound helper) |
-| NFL job scripts | `scripts/nfl/*.sh` sourcing `scripts/nfl/_internal_api_auth.sh` | FIXED (#718) |
-| Production smoke | `scripts/ci/production-smoke.sh` — `/health` unauth; engine status sends header when env is set, treats 401/503 as pass when unset | FIXED (#718) |
-| DepthSot deploy smoke | `scripts/ci/railway-depth-sot-deploy-smoke.sh` | FIXED (#718; names only) |
-| Web BFF model-service fetches (fair-lines, edges, season-engine, props, …) | `apps/web/lib/*` send `x-kosedge-secret` **when** `env.INTERNAL_API_SECRET` is set (optional; request still goes) | DOCUMENTED (#718; not fail-closed outbound) |
-| `fetchNflProductionReadiness` | `apps/web/lib/nfl-production-readiness.ts` → `GET /health/nfl-production-readiness` | **FIXED** (this PR; fail closed) |
-| `fetchNflDataFreshness` | `apps/web/lib/nfl-data-freshness.ts` → `GET /health/nfl-data-freshness` | **FIXED** (this PR; fail closed) |
-| KEI NFL export | `apps/web/scripts/export_kei_lines_nfl.py` → `GET /nfl/fair-lines` | **FIXED** (this PR; fail closed) |
-| Camp Desk HTTP remat fallback | `nfl_camp_sot_queue.py` `http_props_layer_remat` → `POST /nfl/ops/rebuild-props-layers` | **FIXED** (this PR; fail closed) |
-| Weekly operate health probe | `scripts/nfl/run_weekly_operate.py` → exact `/health` | DOCUMENTED (public allowlist) |
+| Caller                                                                     | Path                                                                                                                               | Status                                      |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| C10 guard                                                                  | `services/model-service/src/service_guard.py`                                                                                      | FIXED (#718)                                |
+| Ops auth helper                                                            | `services/model-service/src/ops_auth.py` (`configured_internal_api_secret`, `outbound_kosedge_secret_headers`)                     | FIXED (#718 + this PR outbound helper)      |
+| NFL job scripts                                                            | `scripts/nfl/*.sh` sourcing `scripts/nfl/_internal_api_auth.sh`                                                                    | FIXED (#718)                                |
+| Production smoke                                                           | `scripts/ci/production-smoke.sh` — `/health` unauth; engine status sends header when env is set, treats 401/503 as pass when unset | FIXED (#718)                                |
+| DepthSot deploy smoke                                                      | `scripts/ci/railway-depth-sot-deploy-smoke.sh`                                                                                     | FIXED (#718; names only)                    |
+| Web BFF model-service fetches (fair-lines, edges, season-engine, props, …) | `apps/web/lib/*` send `x-kosedge-secret` **when** `env.INTERNAL_API_SECRET` is set (optional; request still goes)                  | DOCUMENTED (#718; not fail-closed outbound) |
+| `fetchNflProductionReadiness`                                              | `apps/web/lib/nfl-production-readiness.ts` → `GET /health/nfl-production-readiness`                                                | **FIXED** (this PR; fail closed)            |
+| `fetchNflDataFreshness`                                                    | `apps/web/lib/nfl-data-freshness.ts` → `GET /health/nfl-data-freshness`                                                            | **FIXED** (this PR; fail closed)            |
+| KEI NFL export                                                             | `apps/web/scripts/export_kei_lines_nfl.py` → `GET /nfl/fair-lines`                                                                 | **FIXED** (this PR; fail closed)            |
+| Camp Desk HTTP remat fallback                                              | `nfl_camp_sot_queue.py` `http_props_layer_remat` → `POST /nfl/ops/rebuild-props-layers`                                            | **FIXED** (this PR; fail closed)            |
+| Weekly operate health probe                                                | `scripts/nfl/run_weekly_operate.py` → exact `/health`                                                                              | DOCUMENTED (public allowlist)               |
 
 ### Web BFF / Gate B (in-repo)
 
-| Caller | Path | Status |
-| --- | --- | --- |
-| `/today` (staff) | `app/api/edge-board/[sport]/today/route.ts`, `ncaam/today` | FIXED (#718; secret-only) |
-| Assemble + season-engine APIs | Pro session **or** internal secret | FIXED (#718) |
-| NFL season-engine final smoke | `scripts/nfl/final_smoke_season_engine.py` → `/api/nfl/season-engine/*` | **FIXED** (this PR: send header when env present; report 401/503 clearly when absent; never empty header) |
-| Fair-lines / edges-desk / line-curve | Pro session only — see §3 | DOCUMENTED (gating pinned by tests; **access unchanged**) |
+| Caller                               | Path                                                                    | Status                                                                                                    |
+| ------------------------------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `/today` (staff)                     | `app/api/edge-board/[sport]/today/route.ts`, `ncaam/today`              | FIXED (#718; secret-only)                                                                                 |
+| Assemble + season-engine APIs        | Pro session **or** internal secret                                      | FIXED (#718)                                                                                              |
+| NFL season-engine final smoke        | `scripts/nfl/final_smoke_season_engine.py` → `/api/nfl/season-engine/*` | **FIXED** (this PR: send header when env present; report 401/503 clearly when absent; never empty header) |
+| Fair-lines / edges-desk / line-curve | Pro session only — see §3                                               | DOCUMENTED (gating pinned by tests; **access unchanged**)                                                 |
 
 ### Device / out of process
 
-| Caller | Path | Status |
-| --- | --- | --- |
-| Android CBB widget | `apps/android-odds-widget/.../OddsWorker.kt` → `GET /api/edge-board/ncaam/today` | **DOCUMENTED** (no secret in APK; TODO comment; design below) |
-| Mac launchd / cron hitting model-service or `/today` | not in repo | **OPEN** — `UNVERIFIED_EXTERNAL` |
-| Ad-hoc curls / operator laptops / Cursor agents | not in repo | **OPEN** — `UNVERIFIED_EXTERNAL` |
-| Uptime monitors (www, `/health`, engine status) | not in repo | **OPEN** — `UNVERIFIED_EXTERNAL` |
+| Caller                                               | Path                                                                             | Status                                                        |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Android CBB widget                                   | `apps/android-odds-widget/.../OddsWorker.kt` → `GET /api/edge-board/ncaam/today` | **DOCUMENTED** (no secret in APK; TODO comment; design below) |
+| Mac launchd / cron hitting model-service or `/today` | not in repo                                                                      | **OPEN** — `UNVERIFIED_EXTERNAL`                              |
+| Ad-hoc curls / operator laptops / Cursor agents      | not in repo                                                                      | **OPEN** — `UNVERIFIED_EXTERNAL`                              |
+| Uptime monitors (www, `/health`, engine status)      | not in repo                                                                      | **OPEN** — `UNVERIFIED_EXTERNAL`                              |
 
 ### G5 value parity
 
-| Check | Status |
-| --- | --- |
-| Env **NAME** `INTERNAL_API_SECRET` consistent on web + model-service source | FIXED (source scan; this PR) |
-| Header **NAME** `x-kosedge-secret` consistent | FIXED (source scan; this PR) |
-| No `NEXT_PUBLIC_INTERNAL_API_SECRET` | FIXED (already #718; re-pinned) |
-| Value identical on Vercel + Railway api/worker | **OPEN** — owner's prelaunch security review. This pass does **not** read Railway, Vercel, `.env`, or key files. |
+| Check                                                                       | Status                                                                                                           |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Env **NAME** `INTERNAL_API_SECRET` consistent on web + model-service source | FIXED (source scan; this PR)                                                                                     |
+| Header **NAME** `x-kosedge-secret` consistent                               | FIXED (source scan; this PR)                                                                                     |
+| No `NEXT_PUBLIC_INTERNAL_API_SECRET`                                        | FIXED (already #718; re-pinned)                                                                                  |
+| Value identical on Vercel + Railway api/worker                              | **OPEN** — owner's prelaunch security review. This pass does **not** read Railway, Vercel, `.env`, or key files. |
 
 ---
 
@@ -204,7 +204,7 @@ Mint a **separate** secret, e.g. env **NAME** `NCAAM_WIDGET_READ_TOKEN`
 - Rate-limit + `private,no-store`.
 - Rotate independently of C10. Revoke = rotate that one env on Vercel;
   APK update can follow a staged dual-read if needed.
-- Device still holds *a* token, but blast radius is one read-only feed.
+- Device still holds _a_ token, but blast radius is one read-only feed.
 
 ### Option W2 — Read-only public-ish endpoint
 
