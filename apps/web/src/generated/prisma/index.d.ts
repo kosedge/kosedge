@@ -34,6 +34,16 @@ export type Session = $Result.DefaultSelection<Prisma.$SessionPayload>
  */
 export type VerificationToken = $Result.DefaultSelection<Prisma.$VerificationTokenPayload>
 /**
+ * Model AccountLifecycleToken
+ * 
+ */
+export type AccountLifecycleToken = $Result.DefaultSelection<Prisma.$AccountLifecycleTokenPayload>
+/**
+ * Model AccountDataRequest
+ * 
+ */
+export type AccountDataRequest = $Result.DefaultSelection<Prisma.$AccountDataRequestPayload>
+/**
  * Model Sport
  * 
  */
@@ -102,6 +112,32 @@ export const SubscriptionStatus: {
 export type SubscriptionStatus = (typeof SubscriptionStatus)[keyof typeof SubscriptionStatus]
 
 
+export const AccountTokenPurpose: {
+  PASSWORD_RESET: 'PASSWORD_RESET',
+  EMAIL_VERIFICATION: 'EMAIL_VERIFICATION'
+};
+
+export type AccountTokenPurpose = (typeof AccountTokenPurpose)[keyof typeof AccountTokenPurpose]
+
+
+export const AccountDataRequestType: {
+  EXPORT: 'EXPORT',
+  DELETE: 'DELETE'
+};
+
+export type AccountDataRequestType = (typeof AccountDataRequestType)[keyof typeof AccountDataRequestType]
+
+
+export const AccountDataRequestStatus: {
+  RECEIVED: 'RECEIVED',
+  PROCESSING: 'PROCESSING',
+  COMPLETED: 'COMPLETED',
+  REJECTED: 'REJECTED'
+};
+
+export type AccountDataRequestStatus = (typeof AccountDataRequestStatus)[keyof typeof AccountDataRequestStatus]
+
+
 export const EditorStatus: {
   DRAFT: 'DRAFT',
   REVIEWED: 'REVIEWED',
@@ -138,6 +174,18 @@ export const UserRole: typeof $Enums.UserRole
 export type SubscriptionStatus = $Enums.SubscriptionStatus
 
 export const SubscriptionStatus: typeof $Enums.SubscriptionStatus
+
+export type AccountTokenPurpose = $Enums.AccountTokenPurpose
+
+export const AccountTokenPurpose: typeof $Enums.AccountTokenPurpose
+
+export type AccountDataRequestType = $Enums.AccountDataRequestType
+
+export const AccountDataRequestType: typeof $Enums.AccountDataRequestType
+
+export type AccountDataRequestStatus = $Enums.AccountDataRequestStatus
+
+export const AccountDataRequestStatus: typeof $Enums.AccountDataRequestStatus
 
 export type EditorStatus = $Enums.EditorStatus
 
@@ -307,6 +355,26 @@ export class PrismaClient<
     * ```
     */
   get verificationToken(): Prisma.VerificationTokenDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.accountLifecycleToken`: Exposes CRUD operations for the **AccountLifecycleToken** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more AccountLifecycleTokens
+    * const accountLifecycleTokens = await prisma.accountLifecycleToken.findMany()
+    * ```
+    */
+  get accountLifecycleToken(): Prisma.AccountLifecycleTokenDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.accountDataRequest`: Exposes CRUD operations for the **AccountDataRequest** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more AccountDataRequests
+    * const accountDataRequests = await prisma.accountDataRequest.findMany()
+    * ```
+    */
+  get accountDataRequest(): Prisma.AccountDataRequestDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.sport`: Exposes CRUD operations for the **Sport** model.
@@ -835,6 +903,8 @@ export namespace Prisma {
     Account: 'Account',
     Session: 'Session',
     VerificationToken: 'VerificationToken',
+    AccountLifecycleToken: 'AccountLifecycleToken',
+    AccountDataRequest: 'AccountDataRequest',
     Sport: 'Sport',
     Team: 'Team',
     Game: 'Game',
@@ -859,7 +929,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "account" | "session" | "verificationToken" | "sport" | "team" | "game" | "marketSnapshot" | "bookLine" | "modelProjection" | "writeup" | "injury" | "teamProfileWeekly"
+      modelProps: "user" | "account" | "session" | "verificationToken" | "accountLifecycleToken" | "accountDataRequest" | "sport" | "team" | "game" | "marketSnapshot" | "bookLine" | "modelProjection" | "writeup" | "injury" | "teamProfileWeekly"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1156,6 +1226,154 @@ export namespace Prisma {
           count: {
             args: Prisma.VerificationTokenCountArgs<ExtArgs>
             result: $Utils.Optional<VerificationTokenCountAggregateOutputType> | number
+          }
+        }
+      }
+      AccountLifecycleToken: {
+        payload: Prisma.$AccountLifecycleTokenPayload<ExtArgs>
+        fields: Prisma.AccountLifecycleTokenFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.AccountLifecycleTokenFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.AccountLifecycleTokenFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>
+          }
+          findFirst: {
+            args: Prisma.AccountLifecycleTokenFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.AccountLifecycleTokenFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>
+          }
+          findMany: {
+            args: Prisma.AccountLifecycleTokenFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>[]
+          }
+          create: {
+            args: Prisma.AccountLifecycleTokenCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>
+          }
+          createMany: {
+            args: Prisma.AccountLifecycleTokenCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.AccountLifecycleTokenCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>[]
+          }
+          delete: {
+            args: Prisma.AccountLifecycleTokenDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>
+          }
+          update: {
+            args: Prisma.AccountLifecycleTokenUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>
+          }
+          deleteMany: {
+            args: Prisma.AccountLifecycleTokenDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.AccountLifecycleTokenUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.AccountLifecycleTokenUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>[]
+          }
+          upsert: {
+            args: Prisma.AccountLifecycleTokenUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>
+          }
+          aggregate: {
+            args: Prisma.AccountLifecycleTokenAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateAccountLifecycleToken>
+          }
+          groupBy: {
+            args: Prisma.AccountLifecycleTokenGroupByArgs<ExtArgs>
+            result: $Utils.Optional<AccountLifecycleTokenGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.AccountLifecycleTokenCountArgs<ExtArgs>
+            result: $Utils.Optional<AccountLifecycleTokenCountAggregateOutputType> | number
+          }
+        }
+      }
+      AccountDataRequest: {
+        payload: Prisma.$AccountDataRequestPayload<ExtArgs>
+        fields: Prisma.AccountDataRequestFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.AccountDataRequestFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.AccountDataRequestFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>
+          }
+          findFirst: {
+            args: Prisma.AccountDataRequestFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.AccountDataRequestFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>
+          }
+          findMany: {
+            args: Prisma.AccountDataRequestFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>[]
+          }
+          create: {
+            args: Prisma.AccountDataRequestCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>
+          }
+          createMany: {
+            args: Prisma.AccountDataRequestCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.AccountDataRequestCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>[]
+          }
+          delete: {
+            args: Prisma.AccountDataRequestDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>
+          }
+          update: {
+            args: Prisma.AccountDataRequestUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>
+          }
+          deleteMany: {
+            args: Prisma.AccountDataRequestDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.AccountDataRequestUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.AccountDataRequestUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>[]
+          }
+          upsert: {
+            args: Prisma.AccountDataRequestUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>
+          }
+          aggregate: {
+            args: Prisma.AccountDataRequestAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateAccountDataRequest>
+          }
+          groupBy: {
+            args: Prisma.AccountDataRequestGroupByArgs<ExtArgs>
+            result: $Utils.Optional<AccountDataRequestGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.AccountDataRequestCountArgs<ExtArgs>
+            result: $Utils.Optional<AccountDataRequestCountAggregateOutputType> | number
           }
         }
       }
@@ -1937,6 +2155,8 @@ export namespace Prisma {
     account?: AccountOmit
     session?: SessionOmit
     verificationToken?: VerificationTokenOmit
+    accountLifecycleToken?: AccountLifecycleTokenOmit
+    accountDataRequest?: AccountDataRequestOmit
     sport?: SportOmit
     team?: TeamOmit
     game?: GameOmit
@@ -2028,11 +2248,15 @@ export namespace Prisma {
   export type UserCountOutputType = {
     accounts: number
     sessions: number
+    lifecycleTokens: number
+    dataRequests: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     accounts?: boolean | UserCountOutputTypeCountAccountsArgs
     sessions?: boolean | UserCountOutputTypeCountSessionsArgs
+    lifecycleTokens?: boolean | UserCountOutputTypeCountLifecycleTokensArgs
+    dataRequests?: boolean | UserCountOutputTypeCountDataRequestsArgs
   }
 
   // Custom InputTypes
@@ -2058,6 +2282,20 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: SessionWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountLifecycleTokensArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AccountLifecycleTokenWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountDataRequestsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AccountDataRequestWhereInput
   }
 
 
@@ -2424,6 +2662,8 @@ export namespace Prisma {
     updatedAt?: boolean
     accounts?: boolean | User$accountsArgs<ExtArgs>
     sessions?: boolean | User$sessionsArgs<ExtArgs>
+    lifecycleTokens?: boolean | User$lifecycleTokensArgs<ExtArgs>
+    dataRequests?: boolean | User$dataRequestsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -2479,6 +2719,8 @@ export namespace Prisma {
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     accounts?: boolean | User$accountsArgs<ExtArgs>
     sessions?: boolean | User$sessionsArgs<ExtArgs>
+    lifecycleTokens?: boolean | User$lifecycleTokensArgs<ExtArgs>
+    dataRequests?: boolean | User$dataRequestsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -2489,6 +2731,8 @@ export namespace Prisma {
     objects: {
       accounts: Prisma.$AccountPayload<ExtArgs>[]
       sessions: Prisma.$SessionPayload<ExtArgs>[]
+      lifecycleTokens: Prisma.$AccountLifecycleTokenPayload<ExtArgs>[]
+      dataRequests: Prisma.$AccountDataRequestPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -2900,6 +3144,8 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     accounts<T extends User$accountsArgs<ExtArgs> = {}>(args?: Subset<T, User$accountsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     sessions<T extends User$sessionsArgs<ExtArgs> = {}>(args?: Subset<T, User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    lifecycleTokens<T extends User$lifecycleTokensArgs<ExtArgs> = {}>(args?: Subset<T, User$lifecycleTokensArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    dataRequests<T extends User$dataRequestsArgs<ExtArgs> = {}>(args?: Subset<T, User$dataRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3375,6 +3621,54 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: SessionScalarFieldEnum | SessionScalarFieldEnum[]
+  }
+
+  /**
+   * User.lifecycleTokens
+   */
+  export type User$lifecycleTokensArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    where?: AccountLifecycleTokenWhereInput
+    orderBy?: AccountLifecycleTokenOrderByWithRelationInput | AccountLifecycleTokenOrderByWithRelationInput[]
+    cursor?: AccountLifecycleTokenWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: AccountLifecycleTokenScalarFieldEnum | AccountLifecycleTokenScalarFieldEnum[]
+  }
+
+  /**
+   * User.dataRequests
+   */
+  export type User$dataRequestsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    where?: AccountDataRequestWhereInput
+    orderBy?: AccountDataRequestOrderByWithRelationInput | AccountDataRequestOrderByWithRelationInput[]
+    cursor?: AccountDataRequestWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: AccountDataRequestScalarFieldEnum | AccountDataRequestScalarFieldEnum[]
   }
 
   /**
@@ -6590,6 +6884,2206 @@ export namespace Prisma {
      * Omit specific fields from the VerificationToken
      */
     omit?: VerificationTokenOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model AccountLifecycleToken
+   */
+
+  export type AggregateAccountLifecycleToken = {
+    _count: AccountLifecycleTokenCountAggregateOutputType | null
+    _min: AccountLifecycleTokenMinAggregateOutputType | null
+    _max: AccountLifecycleTokenMaxAggregateOutputType | null
+  }
+
+  export type AccountLifecycleTokenMinAggregateOutputType = {
+    id: string | null
+    purpose: $Enums.AccountTokenPurpose | null
+    email: string | null
+    userId: string | null
+    tokenHash: string | null
+    expiresAt: Date | null
+    usedAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type AccountLifecycleTokenMaxAggregateOutputType = {
+    id: string | null
+    purpose: $Enums.AccountTokenPurpose | null
+    email: string | null
+    userId: string | null
+    tokenHash: string | null
+    expiresAt: Date | null
+    usedAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type AccountLifecycleTokenCountAggregateOutputType = {
+    id: number
+    purpose: number
+    email: number
+    userId: number
+    tokenHash: number
+    expiresAt: number
+    usedAt: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type AccountLifecycleTokenMinAggregateInputType = {
+    id?: true
+    purpose?: true
+    email?: true
+    userId?: true
+    tokenHash?: true
+    expiresAt?: true
+    usedAt?: true
+    createdAt?: true
+  }
+
+  export type AccountLifecycleTokenMaxAggregateInputType = {
+    id?: true
+    purpose?: true
+    email?: true
+    userId?: true
+    tokenHash?: true
+    expiresAt?: true
+    usedAt?: true
+    createdAt?: true
+  }
+
+  export type AccountLifecycleTokenCountAggregateInputType = {
+    id?: true
+    purpose?: true
+    email?: true
+    userId?: true
+    tokenHash?: true
+    expiresAt?: true
+    usedAt?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type AccountLifecycleTokenAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AccountLifecycleToken to aggregate.
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountLifecycleTokens to fetch.
+     */
+    orderBy?: AccountLifecycleTokenOrderByWithRelationInput | AccountLifecycleTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: AccountLifecycleTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountLifecycleTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountLifecycleTokens.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned AccountLifecycleTokens
+    **/
+    _count?: true | AccountLifecycleTokenCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: AccountLifecycleTokenMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: AccountLifecycleTokenMaxAggregateInputType
+  }
+
+  export type GetAccountLifecycleTokenAggregateType<T extends AccountLifecycleTokenAggregateArgs> = {
+        [P in keyof T & keyof AggregateAccountLifecycleToken]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateAccountLifecycleToken[P]>
+      : GetScalarType<T[P], AggregateAccountLifecycleToken[P]>
+  }
+
+
+
+
+  export type AccountLifecycleTokenGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AccountLifecycleTokenWhereInput
+    orderBy?: AccountLifecycleTokenOrderByWithAggregationInput | AccountLifecycleTokenOrderByWithAggregationInput[]
+    by: AccountLifecycleTokenScalarFieldEnum[] | AccountLifecycleTokenScalarFieldEnum
+    having?: AccountLifecycleTokenScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: AccountLifecycleTokenCountAggregateInputType | true
+    _min?: AccountLifecycleTokenMinAggregateInputType
+    _max?: AccountLifecycleTokenMaxAggregateInputType
+  }
+
+  export type AccountLifecycleTokenGroupByOutputType = {
+    id: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    userId: string | null
+    tokenHash: string
+    expiresAt: Date
+    usedAt: Date | null
+    createdAt: Date
+    _count: AccountLifecycleTokenCountAggregateOutputType | null
+    _min: AccountLifecycleTokenMinAggregateOutputType | null
+    _max: AccountLifecycleTokenMaxAggregateOutputType | null
+  }
+
+  type GetAccountLifecycleTokenGroupByPayload<T extends AccountLifecycleTokenGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<AccountLifecycleTokenGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof AccountLifecycleTokenGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], AccountLifecycleTokenGroupByOutputType[P]>
+            : GetScalarType<T[P], AccountLifecycleTokenGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type AccountLifecycleTokenSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    purpose?: boolean
+    email?: boolean
+    userId?: boolean
+    tokenHash?: boolean
+    expiresAt?: boolean
+    usedAt?: boolean
+    createdAt?: boolean
+    user?: boolean | AccountLifecycleToken$userArgs<ExtArgs>
+  }, ExtArgs["result"]["accountLifecycleToken"]>
+
+  export type AccountLifecycleTokenSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    purpose?: boolean
+    email?: boolean
+    userId?: boolean
+    tokenHash?: boolean
+    expiresAt?: boolean
+    usedAt?: boolean
+    createdAt?: boolean
+    user?: boolean | AccountLifecycleToken$userArgs<ExtArgs>
+  }, ExtArgs["result"]["accountLifecycleToken"]>
+
+  export type AccountLifecycleTokenSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    purpose?: boolean
+    email?: boolean
+    userId?: boolean
+    tokenHash?: boolean
+    expiresAt?: boolean
+    usedAt?: boolean
+    createdAt?: boolean
+    user?: boolean | AccountLifecycleToken$userArgs<ExtArgs>
+  }, ExtArgs["result"]["accountLifecycleToken"]>
+
+  export type AccountLifecycleTokenSelectScalar = {
+    id?: boolean
+    purpose?: boolean
+    email?: boolean
+    userId?: boolean
+    tokenHash?: boolean
+    expiresAt?: boolean
+    usedAt?: boolean
+    createdAt?: boolean
+  }
+
+  export type AccountLifecycleTokenOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "purpose" | "email" | "userId" | "tokenHash" | "expiresAt" | "usedAt" | "createdAt", ExtArgs["result"]["accountLifecycleToken"]>
+  export type AccountLifecycleTokenInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | AccountLifecycleToken$userArgs<ExtArgs>
+  }
+  export type AccountLifecycleTokenIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | AccountLifecycleToken$userArgs<ExtArgs>
+  }
+  export type AccountLifecycleTokenIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | AccountLifecycleToken$userArgs<ExtArgs>
+  }
+
+  export type $AccountLifecycleTokenPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "AccountLifecycleToken"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      purpose: $Enums.AccountTokenPurpose
+      email: string
+      userId: string | null
+      tokenHash: string
+      expiresAt: Date
+      usedAt: Date | null
+      createdAt: Date
+    }, ExtArgs["result"]["accountLifecycleToken"]>
+    composites: {}
+  }
+
+  type AccountLifecycleTokenGetPayload<S extends boolean | null | undefined | AccountLifecycleTokenDefaultArgs> = $Result.GetResult<Prisma.$AccountLifecycleTokenPayload, S>
+
+  type AccountLifecycleTokenCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<AccountLifecycleTokenFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: AccountLifecycleTokenCountAggregateInputType | true
+    }
+
+  export interface AccountLifecycleTokenDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['AccountLifecycleToken'], meta: { name: 'AccountLifecycleToken' } }
+    /**
+     * Find zero or one AccountLifecycleToken that matches the filter.
+     * @param {AccountLifecycleTokenFindUniqueArgs} args - Arguments to find a AccountLifecycleToken
+     * @example
+     * // Get one AccountLifecycleToken
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends AccountLifecycleTokenFindUniqueArgs>(args: SelectSubset<T, AccountLifecycleTokenFindUniqueArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one AccountLifecycleToken that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {AccountLifecycleTokenFindUniqueOrThrowArgs} args - Arguments to find a AccountLifecycleToken
+     * @example
+     * // Get one AccountLifecycleToken
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends AccountLifecycleTokenFindUniqueOrThrowArgs>(args: SelectSubset<T, AccountLifecycleTokenFindUniqueOrThrowArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AccountLifecycleToken that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenFindFirstArgs} args - Arguments to find a AccountLifecycleToken
+     * @example
+     * // Get one AccountLifecycleToken
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends AccountLifecycleTokenFindFirstArgs>(args?: SelectSubset<T, AccountLifecycleTokenFindFirstArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AccountLifecycleToken that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenFindFirstOrThrowArgs} args - Arguments to find a AccountLifecycleToken
+     * @example
+     * // Get one AccountLifecycleToken
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends AccountLifecycleTokenFindFirstOrThrowArgs>(args?: SelectSubset<T, AccountLifecycleTokenFindFirstOrThrowArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more AccountLifecycleTokens that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all AccountLifecycleTokens
+     * const accountLifecycleTokens = await prisma.accountLifecycleToken.findMany()
+     * 
+     * // Get first 10 AccountLifecycleTokens
+     * const accountLifecycleTokens = await prisma.accountLifecycleToken.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const accountLifecycleTokenWithIdOnly = await prisma.accountLifecycleToken.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends AccountLifecycleTokenFindManyArgs>(args?: SelectSubset<T, AccountLifecycleTokenFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a AccountLifecycleToken.
+     * @param {AccountLifecycleTokenCreateArgs} args - Arguments to create a AccountLifecycleToken.
+     * @example
+     * // Create one AccountLifecycleToken
+     * const AccountLifecycleToken = await prisma.accountLifecycleToken.create({
+     *   data: {
+     *     // ... data to create a AccountLifecycleToken
+     *   }
+     * })
+     * 
+     */
+    create<T extends AccountLifecycleTokenCreateArgs>(args: SelectSubset<T, AccountLifecycleTokenCreateArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many AccountLifecycleTokens.
+     * @param {AccountLifecycleTokenCreateManyArgs} args - Arguments to create many AccountLifecycleTokens.
+     * @example
+     * // Create many AccountLifecycleTokens
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends AccountLifecycleTokenCreateManyArgs>(args?: SelectSubset<T, AccountLifecycleTokenCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many AccountLifecycleTokens and returns the data saved in the database.
+     * @param {AccountLifecycleTokenCreateManyAndReturnArgs} args - Arguments to create many AccountLifecycleTokens.
+     * @example
+     * // Create many AccountLifecycleTokens
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many AccountLifecycleTokens and only return the `id`
+     * const accountLifecycleTokenWithIdOnly = await prisma.accountLifecycleToken.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends AccountLifecycleTokenCreateManyAndReturnArgs>(args?: SelectSubset<T, AccountLifecycleTokenCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a AccountLifecycleToken.
+     * @param {AccountLifecycleTokenDeleteArgs} args - Arguments to delete one AccountLifecycleToken.
+     * @example
+     * // Delete one AccountLifecycleToken
+     * const AccountLifecycleToken = await prisma.accountLifecycleToken.delete({
+     *   where: {
+     *     // ... filter to delete one AccountLifecycleToken
+     *   }
+     * })
+     * 
+     */
+    delete<T extends AccountLifecycleTokenDeleteArgs>(args: SelectSubset<T, AccountLifecycleTokenDeleteArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one AccountLifecycleToken.
+     * @param {AccountLifecycleTokenUpdateArgs} args - Arguments to update one AccountLifecycleToken.
+     * @example
+     * // Update one AccountLifecycleToken
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends AccountLifecycleTokenUpdateArgs>(args: SelectSubset<T, AccountLifecycleTokenUpdateArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more AccountLifecycleTokens.
+     * @param {AccountLifecycleTokenDeleteManyArgs} args - Arguments to filter AccountLifecycleTokens to delete.
+     * @example
+     * // Delete a few AccountLifecycleTokens
+     * const { count } = await prisma.accountLifecycleToken.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends AccountLifecycleTokenDeleteManyArgs>(args?: SelectSubset<T, AccountLifecycleTokenDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AccountLifecycleTokens.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many AccountLifecycleTokens
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends AccountLifecycleTokenUpdateManyArgs>(args: SelectSubset<T, AccountLifecycleTokenUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AccountLifecycleTokens and returns the data updated in the database.
+     * @param {AccountLifecycleTokenUpdateManyAndReturnArgs} args - Arguments to update many AccountLifecycleTokens.
+     * @example
+     * // Update many AccountLifecycleTokens
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more AccountLifecycleTokens and only return the `id`
+     * const accountLifecycleTokenWithIdOnly = await prisma.accountLifecycleToken.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends AccountLifecycleTokenUpdateManyAndReturnArgs>(args: SelectSubset<T, AccountLifecycleTokenUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one AccountLifecycleToken.
+     * @param {AccountLifecycleTokenUpsertArgs} args - Arguments to update or create a AccountLifecycleToken.
+     * @example
+     * // Update or create a AccountLifecycleToken
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.upsert({
+     *   create: {
+     *     // ... data to create a AccountLifecycleToken
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the AccountLifecycleToken we want to update
+     *   }
+     * })
+     */
+    upsert<T extends AccountLifecycleTokenUpsertArgs>(args: SelectSubset<T, AccountLifecycleTokenUpsertArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of AccountLifecycleTokens.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenCountArgs} args - Arguments to filter AccountLifecycleTokens to count.
+     * @example
+     * // Count the number of AccountLifecycleTokens
+     * const count = await prisma.accountLifecycleToken.count({
+     *   where: {
+     *     // ... the filter for the AccountLifecycleTokens we want to count
+     *   }
+     * })
+    **/
+    count<T extends AccountLifecycleTokenCountArgs>(
+      args?: Subset<T, AccountLifecycleTokenCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], AccountLifecycleTokenCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a AccountLifecycleToken.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends AccountLifecycleTokenAggregateArgs>(args: Subset<T, AccountLifecycleTokenAggregateArgs>): Prisma.PrismaPromise<GetAccountLifecycleTokenAggregateType<T>>
+
+    /**
+     * Group by AccountLifecycleToken.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends AccountLifecycleTokenGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: AccountLifecycleTokenGroupByArgs['orderBy'] }
+        : { orderBy?: AccountLifecycleTokenGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, AccountLifecycleTokenGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetAccountLifecycleTokenGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the AccountLifecycleToken model
+   */
+  readonly fields: AccountLifecycleTokenFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for AccountLifecycleToken.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__AccountLifecycleTokenClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends AccountLifecycleToken$userArgs<ExtArgs> = {}>(args?: Subset<T, AccountLifecycleToken$userArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the AccountLifecycleToken model
+   */
+  interface AccountLifecycleTokenFieldRefs {
+    readonly id: FieldRef<"AccountLifecycleToken", 'String'>
+    readonly purpose: FieldRef<"AccountLifecycleToken", 'AccountTokenPurpose'>
+    readonly email: FieldRef<"AccountLifecycleToken", 'String'>
+    readonly userId: FieldRef<"AccountLifecycleToken", 'String'>
+    readonly tokenHash: FieldRef<"AccountLifecycleToken", 'String'>
+    readonly expiresAt: FieldRef<"AccountLifecycleToken", 'DateTime'>
+    readonly usedAt: FieldRef<"AccountLifecycleToken", 'DateTime'>
+    readonly createdAt: FieldRef<"AccountLifecycleToken", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * AccountLifecycleToken findUnique
+   */
+  export type AccountLifecycleTokenFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountLifecycleToken to fetch.
+     */
+    where: AccountLifecycleTokenWhereUniqueInput
+  }
+
+  /**
+   * AccountLifecycleToken findUniqueOrThrow
+   */
+  export type AccountLifecycleTokenFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountLifecycleToken to fetch.
+     */
+    where: AccountLifecycleTokenWhereUniqueInput
+  }
+
+  /**
+   * AccountLifecycleToken findFirst
+   */
+  export type AccountLifecycleTokenFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountLifecycleToken to fetch.
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountLifecycleTokens to fetch.
+     */
+    orderBy?: AccountLifecycleTokenOrderByWithRelationInput | AccountLifecycleTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AccountLifecycleTokens.
+     */
+    cursor?: AccountLifecycleTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountLifecycleTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountLifecycleTokens.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AccountLifecycleTokens.
+     */
+    distinct?: AccountLifecycleTokenScalarFieldEnum | AccountLifecycleTokenScalarFieldEnum[]
+  }
+
+  /**
+   * AccountLifecycleToken findFirstOrThrow
+   */
+  export type AccountLifecycleTokenFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountLifecycleToken to fetch.
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountLifecycleTokens to fetch.
+     */
+    orderBy?: AccountLifecycleTokenOrderByWithRelationInput | AccountLifecycleTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AccountLifecycleTokens.
+     */
+    cursor?: AccountLifecycleTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountLifecycleTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountLifecycleTokens.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AccountLifecycleTokens.
+     */
+    distinct?: AccountLifecycleTokenScalarFieldEnum | AccountLifecycleTokenScalarFieldEnum[]
+  }
+
+  /**
+   * AccountLifecycleToken findMany
+   */
+  export type AccountLifecycleTokenFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountLifecycleTokens to fetch.
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountLifecycleTokens to fetch.
+     */
+    orderBy?: AccountLifecycleTokenOrderByWithRelationInput | AccountLifecycleTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing AccountLifecycleTokens.
+     */
+    cursor?: AccountLifecycleTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountLifecycleTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountLifecycleTokens.
+     */
+    skip?: number
+    distinct?: AccountLifecycleTokenScalarFieldEnum | AccountLifecycleTokenScalarFieldEnum[]
+  }
+
+  /**
+   * AccountLifecycleToken create
+   */
+  export type AccountLifecycleTokenCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * The data needed to create a AccountLifecycleToken.
+     */
+    data: XOR<AccountLifecycleTokenCreateInput, AccountLifecycleTokenUncheckedCreateInput>
+  }
+
+  /**
+   * AccountLifecycleToken createMany
+   */
+  export type AccountLifecycleTokenCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many AccountLifecycleTokens.
+     */
+    data: AccountLifecycleTokenCreateManyInput | AccountLifecycleTokenCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * AccountLifecycleToken createManyAndReturn
+   */
+  export type AccountLifecycleTokenCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * The data used to create many AccountLifecycleTokens.
+     */
+    data: AccountLifecycleTokenCreateManyInput | AccountLifecycleTokenCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * AccountLifecycleToken update
+   */
+  export type AccountLifecycleTokenUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * The data needed to update a AccountLifecycleToken.
+     */
+    data: XOR<AccountLifecycleTokenUpdateInput, AccountLifecycleTokenUncheckedUpdateInput>
+    /**
+     * Choose, which AccountLifecycleToken to update.
+     */
+    where: AccountLifecycleTokenWhereUniqueInput
+  }
+
+  /**
+   * AccountLifecycleToken updateMany
+   */
+  export type AccountLifecycleTokenUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update AccountLifecycleTokens.
+     */
+    data: XOR<AccountLifecycleTokenUpdateManyMutationInput, AccountLifecycleTokenUncheckedUpdateManyInput>
+    /**
+     * Filter which AccountLifecycleTokens to update
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * Limit how many AccountLifecycleTokens to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AccountLifecycleToken updateManyAndReturn
+   */
+  export type AccountLifecycleTokenUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * The data used to update AccountLifecycleTokens.
+     */
+    data: XOR<AccountLifecycleTokenUpdateManyMutationInput, AccountLifecycleTokenUncheckedUpdateManyInput>
+    /**
+     * Filter which AccountLifecycleTokens to update
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * Limit how many AccountLifecycleTokens to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * AccountLifecycleToken upsert
+   */
+  export type AccountLifecycleTokenUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * The filter to search for the AccountLifecycleToken to update in case it exists.
+     */
+    where: AccountLifecycleTokenWhereUniqueInput
+    /**
+     * In case the AccountLifecycleToken found by the `where` argument doesn't exist, create a new AccountLifecycleToken with this data.
+     */
+    create: XOR<AccountLifecycleTokenCreateInput, AccountLifecycleTokenUncheckedCreateInput>
+    /**
+     * In case the AccountLifecycleToken was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<AccountLifecycleTokenUpdateInput, AccountLifecycleTokenUncheckedUpdateInput>
+  }
+
+  /**
+   * AccountLifecycleToken delete
+   */
+  export type AccountLifecycleTokenDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * Filter which AccountLifecycleToken to delete.
+     */
+    where: AccountLifecycleTokenWhereUniqueInput
+  }
+
+  /**
+   * AccountLifecycleToken deleteMany
+   */
+  export type AccountLifecycleTokenDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AccountLifecycleTokens to delete
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * Limit how many AccountLifecycleTokens to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * AccountLifecycleToken.user
+   */
+  export type AccountLifecycleToken$userArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+  }
+
+  /**
+   * AccountLifecycleToken without action
+   */
+  export type AccountLifecycleTokenDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model AccountDataRequest
+   */
+
+  export type AggregateAccountDataRequest = {
+    _count: AccountDataRequestCountAggregateOutputType | null
+    _min: AccountDataRequestMinAggregateOutputType | null
+    _max: AccountDataRequestMaxAggregateOutputType | null
+  }
+
+  export type AccountDataRequestMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    type: $Enums.AccountDataRequestType | null
+    status: $Enums.AccountDataRequestStatus | null
+    notes: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type AccountDataRequestMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    type: $Enums.AccountDataRequestType | null
+    status: $Enums.AccountDataRequestStatus | null
+    notes: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type AccountDataRequestCountAggregateOutputType = {
+    id: number
+    userId: number
+    type: number
+    status: number
+    notes: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type AccountDataRequestMinAggregateInputType = {
+    id?: true
+    userId?: true
+    type?: true
+    status?: true
+    notes?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type AccountDataRequestMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    type?: true
+    status?: true
+    notes?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type AccountDataRequestCountAggregateInputType = {
+    id?: true
+    userId?: true
+    type?: true
+    status?: true
+    notes?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type AccountDataRequestAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AccountDataRequest to aggregate.
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountDataRequests to fetch.
+     */
+    orderBy?: AccountDataRequestOrderByWithRelationInput | AccountDataRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: AccountDataRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountDataRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountDataRequests.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned AccountDataRequests
+    **/
+    _count?: true | AccountDataRequestCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: AccountDataRequestMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: AccountDataRequestMaxAggregateInputType
+  }
+
+  export type GetAccountDataRequestAggregateType<T extends AccountDataRequestAggregateArgs> = {
+        [P in keyof T & keyof AggregateAccountDataRequest]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateAccountDataRequest[P]>
+      : GetScalarType<T[P], AggregateAccountDataRequest[P]>
+  }
+
+
+
+
+  export type AccountDataRequestGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AccountDataRequestWhereInput
+    orderBy?: AccountDataRequestOrderByWithAggregationInput | AccountDataRequestOrderByWithAggregationInput[]
+    by: AccountDataRequestScalarFieldEnum[] | AccountDataRequestScalarFieldEnum
+    having?: AccountDataRequestScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: AccountDataRequestCountAggregateInputType | true
+    _min?: AccountDataRequestMinAggregateInputType
+    _max?: AccountDataRequestMaxAggregateInputType
+  }
+
+  export type AccountDataRequestGroupByOutputType = {
+    id: string
+    userId: string
+    type: $Enums.AccountDataRequestType
+    status: $Enums.AccountDataRequestStatus
+    notes: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: AccountDataRequestCountAggregateOutputType | null
+    _min: AccountDataRequestMinAggregateOutputType | null
+    _max: AccountDataRequestMaxAggregateOutputType | null
+  }
+
+  type GetAccountDataRequestGroupByPayload<T extends AccountDataRequestGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<AccountDataRequestGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof AccountDataRequestGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], AccountDataRequestGroupByOutputType[P]>
+            : GetScalarType<T[P], AccountDataRequestGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type AccountDataRequestSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    type?: boolean
+    status?: boolean
+    notes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["accountDataRequest"]>
+
+  export type AccountDataRequestSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    type?: boolean
+    status?: boolean
+    notes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["accountDataRequest"]>
+
+  export type AccountDataRequestSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    type?: boolean
+    status?: boolean
+    notes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["accountDataRequest"]>
+
+  export type AccountDataRequestSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    type?: boolean
+    status?: boolean
+    notes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type AccountDataRequestOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "type" | "status" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["accountDataRequest"]>
+  export type AccountDataRequestInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type AccountDataRequestIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type AccountDataRequestIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $AccountDataRequestPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "AccountDataRequest"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      type: $Enums.AccountDataRequestType
+      status: $Enums.AccountDataRequestStatus
+      notes: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["accountDataRequest"]>
+    composites: {}
+  }
+
+  type AccountDataRequestGetPayload<S extends boolean | null | undefined | AccountDataRequestDefaultArgs> = $Result.GetResult<Prisma.$AccountDataRequestPayload, S>
+
+  type AccountDataRequestCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<AccountDataRequestFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: AccountDataRequestCountAggregateInputType | true
+    }
+
+  export interface AccountDataRequestDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['AccountDataRequest'], meta: { name: 'AccountDataRequest' } }
+    /**
+     * Find zero or one AccountDataRequest that matches the filter.
+     * @param {AccountDataRequestFindUniqueArgs} args - Arguments to find a AccountDataRequest
+     * @example
+     * // Get one AccountDataRequest
+     * const accountDataRequest = await prisma.accountDataRequest.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends AccountDataRequestFindUniqueArgs>(args: SelectSubset<T, AccountDataRequestFindUniqueArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one AccountDataRequest that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {AccountDataRequestFindUniqueOrThrowArgs} args - Arguments to find a AccountDataRequest
+     * @example
+     * // Get one AccountDataRequest
+     * const accountDataRequest = await prisma.accountDataRequest.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends AccountDataRequestFindUniqueOrThrowArgs>(args: SelectSubset<T, AccountDataRequestFindUniqueOrThrowArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AccountDataRequest that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestFindFirstArgs} args - Arguments to find a AccountDataRequest
+     * @example
+     * // Get one AccountDataRequest
+     * const accountDataRequest = await prisma.accountDataRequest.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends AccountDataRequestFindFirstArgs>(args?: SelectSubset<T, AccountDataRequestFindFirstArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AccountDataRequest that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestFindFirstOrThrowArgs} args - Arguments to find a AccountDataRequest
+     * @example
+     * // Get one AccountDataRequest
+     * const accountDataRequest = await prisma.accountDataRequest.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends AccountDataRequestFindFirstOrThrowArgs>(args?: SelectSubset<T, AccountDataRequestFindFirstOrThrowArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more AccountDataRequests that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all AccountDataRequests
+     * const accountDataRequests = await prisma.accountDataRequest.findMany()
+     * 
+     * // Get first 10 AccountDataRequests
+     * const accountDataRequests = await prisma.accountDataRequest.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const accountDataRequestWithIdOnly = await prisma.accountDataRequest.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends AccountDataRequestFindManyArgs>(args?: SelectSubset<T, AccountDataRequestFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a AccountDataRequest.
+     * @param {AccountDataRequestCreateArgs} args - Arguments to create a AccountDataRequest.
+     * @example
+     * // Create one AccountDataRequest
+     * const AccountDataRequest = await prisma.accountDataRequest.create({
+     *   data: {
+     *     // ... data to create a AccountDataRequest
+     *   }
+     * })
+     * 
+     */
+    create<T extends AccountDataRequestCreateArgs>(args: SelectSubset<T, AccountDataRequestCreateArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many AccountDataRequests.
+     * @param {AccountDataRequestCreateManyArgs} args - Arguments to create many AccountDataRequests.
+     * @example
+     * // Create many AccountDataRequests
+     * const accountDataRequest = await prisma.accountDataRequest.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends AccountDataRequestCreateManyArgs>(args?: SelectSubset<T, AccountDataRequestCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many AccountDataRequests and returns the data saved in the database.
+     * @param {AccountDataRequestCreateManyAndReturnArgs} args - Arguments to create many AccountDataRequests.
+     * @example
+     * // Create many AccountDataRequests
+     * const accountDataRequest = await prisma.accountDataRequest.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many AccountDataRequests and only return the `id`
+     * const accountDataRequestWithIdOnly = await prisma.accountDataRequest.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends AccountDataRequestCreateManyAndReturnArgs>(args?: SelectSubset<T, AccountDataRequestCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a AccountDataRequest.
+     * @param {AccountDataRequestDeleteArgs} args - Arguments to delete one AccountDataRequest.
+     * @example
+     * // Delete one AccountDataRequest
+     * const AccountDataRequest = await prisma.accountDataRequest.delete({
+     *   where: {
+     *     // ... filter to delete one AccountDataRequest
+     *   }
+     * })
+     * 
+     */
+    delete<T extends AccountDataRequestDeleteArgs>(args: SelectSubset<T, AccountDataRequestDeleteArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one AccountDataRequest.
+     * @param {AccountDataRequestUpdateArgs} args - Arguments to update one AccountDataRequest.
+     * @example
+     * // Update one AccountDataRequest
+     * const accountDataRequest = await prisma.accountDataRequest.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends AccountDataRequestUpdateArgs>(args: SelectSubset<T, AccountDataRequestUpdateArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more AccountDataRequests.
+     * @param {AccountDataRequestDeleteManyArgs} args - Arguments to filter AccountDataRequests to delete.
+     * @example
+     * // Delete a few AccountDataRequests
+     * const { count } = await prisma.accountDataRequest.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends AccountDataRequestDeleteManyArgs>(args?: SelectSubset<T, AccountDataRequestDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AccountDataRequests.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many AccountDataRequests
+     * const accountDataRequest = await prisma.accountDataRequest.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends AccountDataRequestUpdateManyArgs>(args: SelectSubset<T, AccountDataRequestUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AccountDataRequests and returns the data updated in the database.
+     * @param {AccountDataRequestUpdateManyAndReturnArgs} args - Arguments to update many AccountDataRequests.
+     * @example
+     * // Update many AccountDataRequests
+     * const accountDataRequest = await prisma.accountDataRequest.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more AccountDataRequests and only return the `id`
+     * const accountDataRequestWithIdOnly = await prisma.accountDataRequest.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends AccountDataRequestUpdateManyAndReturnArgs>(args: SelectSubset<T, AccountDataRequestUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one AccountDataRequest.
+     * @param {AccountDataRequestUpsertArgs} args - Arguments to update or create a AccountDataRequest.
+     * @example
+     * // Update or create a AccountDataRequest
+     * const accountDataRequest = await prisma.accountDataRequest.upsert({
+     *   create: {
+     *     // ... data to create a AccountDataRequest
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the AccountDataRequest we want to update
+     *   }
+     * })
+     */
+    upsert<T extends AccountDataRequestUpsertArgs>(args: SelectSubset<T, AccountDataRequestUpsertArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of AccountDataRequests.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestCountArgs} args - Arguments to filter AccountDataRequests to count.
+     * @example
+     * // Count the number of AccountDataRequests
+     * const count = await prisma.accountDataRequest.count({
+     *   where: {
+     *     // ... the filter for the AccountDataRequests we want to count
+     *   }
+     * })
+    **/
+    count<T extends AccountDataRequestCountArgs>(
+      args?: Subset<T, AccountDataRequestCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], AccountDataRequestCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a AccountDataRequest.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends AccountDataRequestAggregateArgs>(args: Subset<T, AccountDataRequestAggregateArgs>): Prisma.PrismaPromise<GetAccountDataRequestAggregateType<T>>
+
+    /**
+     * Group by AccountDataRequest.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends AccountDataRequestGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: AccountDataRequestGroupByArgs['orderBy'] }
+        : { orderBy?: AccountDataRequestGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, AccountDataRequestGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetAccountDataRequestGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the AccountDataRequest model
+   */
+  readonly fields: AccountDataRequestFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for AccountDataRequest.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__AccountDataRequestClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the AccountDataRequest model
+   */
+  interface AccountDataRequestFieldRefs {
+    readonly id: FieldRef<"AccountDataRequest", 'String'>
+    readonly userId: FieldRef<"AccountDataRequest", 'String'>
+    readonly type: FieldRef<"AccountDataRequest", 'AccountDataRequestType'>
+    readonly status: FieldRef<"AccountDataRequest", 'AccountDataRequestStatus'>
+    readonly notes: FieldRef<"AccountDataRequest", 'String'>
+    readonly createdAt: FieldRef<"AccountDataRequest", 'DateTime'>
+    readonly updatedAt: FieldRef<"AccountDataRequest", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * AccountDataRequest findUnique
+   */
+  export type AccountDataRequestFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountDataRequest to fetch.
+     */
+    where: AccountDataRequestWhereUniqueInput
+  }
+
+  /**
+   * AccountDataRequest findUniqueOrThrow
+   */
+  export type AccountDataRequestFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountDataRequest to fetch.
+     */
+    where: AccountDataRequestWhereUniqueInput
+  }
+
+  /**
+   * AccountDataRequest findFirst
+   */
+  export type AccountDataRequestFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountDataRequest to fetch.
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountDataRequests to fetch.
+     */
+    orderBy?: AccountDataRequestOrderByWithRelationInput | AccountDataRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AccountDataRequests.
+     */
+    cursor?: AccountDataRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountDataRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountDataRequests.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AccountDataRequests.
+     */
+    distinct?: AccountDataRequestScalarFieldEnum | AccountDataRequestScalarFieldEnum[]
+  }
+
+  /**
+   * AccountDataRequest findFirstOrThrow
+   */
+  export type AccountDataRequestFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountDataRequest to fetch.
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountDataRequests to fetch.
+     */
+    orderBy?: AccountDataRequestOrderByWithRelationInput | AccountDataRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AccountDataRequests.
+     */
+    cursor?: AccountDataRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountDataRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountDataRequests.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AccountDataRequests.
+     */
+    distinct?: AccountDataRequestScalarFieldEnum | AccountDataRequestScalarFieldEnum[]
+  }
+
+  /**
+   * AccountDataRequest findMany
+   */
+  export type AccountDataRequestFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountDataRequests to fetch.
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountDataRequests to fetch.
+     */
+    orderBy?: AccountDataRequestOrderByWithRelationInput | AccountDataRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing AccountDataRequests.
+     */
+    cursor?: AccountDataRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountDataRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountDataRequests.
+     */
+    skip?: number
+    distinct?: AccountDataRequestScalarFieldEnum | AccountDataRequestScalarFieldEnum[]
+  }
+
+  /**
+   * AccountDataRequest create
+   */
+  export type AccountDataRequestCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * The data needed to create a AccountDataRequest.
+     */
+    data: XOR<AccountDataRequestCreateInput, AccountDataRequestUncheckedCreateInput>
+  }
+
+  /**
+   * AccountDataRequest createMany
+   */
+  export type AccountDataRequestCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many AccountDataRequests.
+     */
+    data: AccountDataRequestCreateManyInput | AccountDataRequestCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * AccountDataRequest createManyAndReturn
+   */
+  export type AccountDataRequestCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * The data used to create many AccountDataRequests.
+     */
+    data: AccountDataRequestCreateManyInput | AccountDataRequestCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * AccountDataRequest update
+   */
+  export type AccountDataRequestUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * The data needed to update a AccountDataRequest.
+     */
+    data: XOR<AccountDataRequestUpdateInput, AccountDataRequestUncheckedUpdateInput>
+    /**
+     * Choose, which AccountDataRequest to update.
+     */
+    where: AccountDataRequestWhereUniqueInput
+  }
+
+  /**
+   * AccountDataRequest updateMany
+   */
+  export type AccountDataRequestUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update AccountDataRequests.
+     */
+    data: XOR<AccountDataRequestUpdateManyMutationInput, AccountDataRequestUncheckedUpdateManyInput>
+    /**
+     * Filter which AccountDataRequests to update
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * Limit how many AccountDataRequests to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AccountDataRequest updateManyAndReturn
+   */
+  export type AccountDataRequestUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * The data used to update AccountDataRequests.
+     */
+    data: XOR<AccountDataRequestUpdateManyMutationInput, AccountDataRequestUncheckedUpdateManyInput>
+    /**
+     * Filter which AccountDataRequests to update
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * Limit how many AccountDataRequests to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * AccountDataRequest upsert
+   */
+  export type AccountDataRequestUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * The filter to search for the AccountDataRequest to update in case it exists.
+     */
+    where: AccountDataRequestWhereUniqueInput
+    /**
+     * In case the AccountDataRequest found by the `where` argument doesn't exist, create a new AccountDataRequest with this data.
+     */
+    create: XOR<AccountDataRequestCreateInput, AccountDataRequestUncheckedCreateInput>
+    /**
+     * In case the AccountDataRequest was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<AccountDataRequestUpdateInput, AccountDataRequestUncheckedUpdateInput>
+  }
+
+  /**
+   * AccountDataRequest delete
+   */
+  export type AccountDataRequestDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * Filter which AccountDataRequest to delete.
+     */
+    where: AccountDataRequestWhereUniqueInput
+  }
+
+  /**
+   * AccountDataRequest deleteMany
+   */
+  export type AccountDataRequestDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AccountDataRequests to delete
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * Limit how many AccountDataRequests to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * AccountDataRequest without action
+   */
+  export type AccountDataRequestDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
   }
 
 
@@ -17015,6 +19509,33 @@ export namespace Prisma {
   export type VerificationTokenScalarFieldEnum = (typeof VerificationTokenScalarFieldEnum)[keyof typeof VerificationTokenScalarFieldEnum]
 
 
+  export const AccountLifecycleTokenScalarFieldEnum: {
+    id: 'id',
+    purpose: 'purpose',
+    email: 'email',
+    userId: 'userId',
+    tokenHash: 'tokenHash',
+    expiresAt: 'expiresAt',
+    usedAt: 'usedAt',
+    createdAt: 'createdAt'
+  };
+
+  export type AccountLifecycleTokenScalarFieldEnum = (typeof AccountLifecycleTokenScalarFieldEnum)[keyof typeof AccountLifecycleTokenScalarFieldEnum]
+
+
+  export const AccountDataRequestScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    type: 'type',
+    status: 'status',
+    notes: 'notes',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type AccountDataRequestScalarFieldEnum = (typeof AccountDataRequestScalarFieldEnum)[keyof typeof AccountDataRequestScalarFieldEnum]
+
+
   export const SportScalarFieldEnum: {
     id: 'id',
     key: 'key',
@@ -17243,6 +19764,48 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'AccountTokenPurpose'
+   */
+  export type EnumAccountTokenPurposeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccountTokenPurpose'>
+    
+
+
+  /**
+   * Reference to a field of type 'AccountTokenPurpose[]'
+   */
+  export type ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccountTokenPurpose[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'AccountDataRequestType'
+   */
+  export type EnumAccountDataRequestTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccountDataRequestType'>
+    
+
+
+  /**
+   * Reference to a field of type 'AccountDataRequestType[]'
+   */
+  export type ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccountDataRequestType[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'AccountDataRequestStatus'
+   */
+  export type EnumAccountDataRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccountDataRequestStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'AccountDataRequestStatus[]'
+   */
+  export type ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccountDataRequestStatus[]'>
+    
+
+
+  /**
    * Reference to a field of type 'Float'
    */
   export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -17327,6 +19890,8 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"User"> | Date | string
     accounts?: AccountListRelationFilter
     sessions?: SessionListRelationFilter
+    lifecycleTokens?: AccountLifecycleTokenListRelationFilter
+    dataRequests?: AccountDataRequestListRelationFilter
   }
 
   export type UserOrderByWithRelationInput = {
@@ -17345,6 +19910,8 @@ export namespace Prisma {
     updatedAt?: SortOrder
     accounts?: AccountOrderByRelationAggregateInput
     sessions?: SessionOrderByRelationAggregateInput
+    lifecycleTokens?: AccountLifecycleTokenOrderByRelationAggregateInput
+    dataRequests?: AccountDataRequestOrderByRelationAggregateInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -17366,6 +19933,8 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"User"> | Date | string
     accounts?: AccountListRelationFilter
     sessions?: SessionListRelationFilter
+    lifecycleTokens?: AccountLifecycleTokenListRelationFilter
+    dataRequests?: AccountDataRequestListRelationFilter
   }, "id" | "email">
 
   export type UserOrderByWithAggregationInput = {
@@ -17590,6 +20159,141 @@ export namespace Prisma {
     identifier?: StringWithAggregatesFilter<"VerificationToken"> | string
     token?: StringWithAggregatesFilter<"VerificationToken"> | string
     expires?: DateTimeWithAggregatesFilter<"VerificationToken"> | Date | string
+  }
+
+  export type AccountLifecycleTokenWhereInput = {
+    AND?: AccountLifecycleTokenWhereInput | AccountLifecycleTokenWhereInput[]
+    OR?: AccountLifecycleTokenWhereInput[]
+    NOT?: AccountLifecycleTokenWhereInput | AccountLifecycleTokenWhereInput[]
+    id?: StringFilter<"AccountLifecycleToken"> | string
+    purpose?: EnumAccountTokenPurposeFilter<"AccountLifecycleToken"> | $Enums.AccountTokenPurpose
+    email?: StringFilter<"AccountLifecycleToken"> | string
+    userId?: StringNullableFilter<"AccountLifecycleToken"> | string | null
+    tokenHash?: StringFilter<"AccountLifecycleToken"> | string
+    expiresAt?: DateTimeFilter<"AccountLifecycleToken"> | Date | string
+    usedAt?: DateTimeNullableFilter<"AccountLifecycleToken"> | Date | string | null
+    createdAt?: DateTimeFilter<"AccountLifecycleToken"> | Date | string
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }
+
+  export type AccountLifecycleTokenOrderByWithRelationInput = {
+    id?: SortOrder
+    purpose?: SortOrder
+    email?: SortOrder
+    userId?: SortOrderInput | SortOrder
+    tokenHash?: SortOrder
+    expiresAt?: SortOrder
+    usedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type AccountLifecycleTokenWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    tokenHash?: string
+    AND?: AccountLifecycleTokenWhereInput | AccountLifecycleTokenWhereInput[]
+    OR?: AccountLifecycleTokenWhereInput[]
+    NOT?: AccountLifecycleTokenWhereInput | AccountLifecycleTokenWhereInput[]
+    purpose?: EnumAccountTokenPurposeFilter<"AccountLifecycleToken"> | $Enums.AccountTokenPurpose
+    email?: StringFilter<"AccountLifecycleToken"> | string
+    userId?: StringNullableFilter<"AccountLifecycleToken"> | string | null
+    expiresAt?: DateTimeFilter<"AccountLifecycleToken"> | Date | string
+    usedAt?: DateTimeNullableFilter<"AccountLifecycleToken"> | Date | string | null
+    createdAt?: DateTimeFilter<"AccountLifecycleToken"> | Date | string
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }, "id" | "tokenHash">
+
+  export type AccountLifecycleTokenOrderByWithAggregationInput = {
+    id?: SortOrder
+    purpose?: SortOrder
+    email?: SortOrder
+    userId?: SortOrderInput | SortOrder
+    tokenHash?: SortOrder
+    expiresAt?: SortOrder
+    usedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    _count?: AccountLifecycleTokenCountOrderByAggregateInput
+    _max?: AccountLifecycleTokenMaxOrderByAggregateInput
+    _min?: AccountLifecycleTokenMinOrderByAggregateInput
+  }
+
+  export type AccountLifecycleTokenScalarWhereWithAggregatesInput = {
+    AND?: AccountLifecycleTokenScalarWhereWithAggregatesInput | AccountLifecycleTokenScalarWhereWithAggregatesInput[]
+    OR?: AccountLifecycleTokenScalarWhereWithAggregatesInput[]
+    NOT?: AccountLifecycleTokenScalarWhereWithAggregatesInput | AccountLifecycleTokenScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"AccountLifecycleToken"> | string
+    purpose?: EnumAccountTokenPurposeWithAggregatesFilter<"AccountLifecycleToken"> | $Enums.AccountTokenPurpose
+    email?: StringWithAggregatesFilter<"AccountLifecycleToken"> | string
+    userId?: StringNullableWithAggregatesFilter<"AccountLifecycleToken"> | string | null
+    tokenHash?: StringWithAggregatesFilter<"AccountLifecycleToken"> | string
+    expiresAt?: DateTimeWithAggregatesFilter<"AccountLifecycleToken"> | Date | string
+    usedAt?: DateTimeNullableWithAggregatesFilter<"AccountLifecycleToken"> | Date | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"AccountLifecycleToken"> | Date | string
+  }
+
+  export type AccountDataRequestWhereInput = {
+    AND?: AccountDataRequestWhereInput | AccountDataRequestWhereInput[]
+    OR?: AccountDataRequestWhereInput[]
+    NOT?: AccountDataRequestWhereInput | AccountDataRequestWhereInput[]
+    id?: StringFilter<"AccountDataRequest"> | string
+    userId?: StringFilter<"AccountDataRequest"> | string
+    type?: EnumAccountDataRequestTypeFilter<"AccountDataRequest"> | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFilter<"AccountDataRequest"> | $Enums.AccountDataRequestStatus
+    notes?: StringNullableFilter<"AccountDataRequest"> | string | null
+    createdAt?: DateTimeFilter<"AccountDataRequest"> | Date | string
+    updatedAt?: DateTimeFilter<"AccountDataRequest"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type AccountDataRequestOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    notes?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type AccountDataRequestWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: AccountDataRequestWhereInput | AccountDataRequestWhereInput[]
+    OR?: AccountDataRequestWhereInput[]
+    NOT?: AccountDataRequestWhereInput | AccountDataRequestWhereInput[]
+    userId?: StringFilter<"AccountDataRequest"> | string
+    type?: EnumAccountDataRequestTypeFilter<"AccountDataRequest"> | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFilter<"AccountDataRequest"> | $Enums.AccountDataRequestStatus
+    notes?: StringNullableFilter<"AccountDataRequest"> | string | null
+    createdAt?: DateTimeFilter<"AccountDataRequest"> | Date | string
+    updatedAt?: DateTimeFilter<"AccountDataRequest"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "id">
+
+  export type AccountDataRequestOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    notes?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: AccountDataRequestCountOrderByAggregateInput
+    _max?: AccountDataRequestMaxOrderByAggregateInput
+    _min?: AccountDataRequestMinOrderByAggregateInput
+  }
+
+  export type AccountDataRequestScalarWhereWithAggregatesInput = {
+    AND?: AccountDataRequestScalarWhereWithAggregatesInput | AccountDataRequestScalarWhereWithAggregatesInput[]
+    OR?: AccountDataRequestScalarWhereWithAggregatesInput[]
+    NOT?: AccountDataRequestScalarWhereWithAggregatesInput | AccountDataRequestScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"AccountDataRequest"> | string
+    userId?: StringWithAggregatesFilter<"AccountDataRequest"> | string
+    type?: EnumAccountDataRequestTypeWithAggregatesFilter<"AccountDataRequest"> | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusWithAggregatesFilter<"AccountDataRequest"> | $Enums.AccountDataRequestStatus
+    notes?: StringNullableWithAggregatesFilter<"AccountDataRequest"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"AccountDataRequest"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"AccountDataRequest"> | Date | string
   }
 
   export type SportWhereInput = {
@@ -18292,6 +20996,8 @@ export namespace Prisma {
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -18310,6 +21016,8 @@ export namespace Prisma {
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserUpdateInput = {
@@ -18328,6 +21036,8 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -18346,6 +21056,8 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -18588,6 +21300,151 @@ export namespace Prisma {
     identifier?: StringFieldUpdateOperationsInput | string
     token?: StringFieldUpdateOperationsInput | string
     expires?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountLifecycleTokenCreateInput = {
+    id?: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    tokenHash: string
+    expiresAt: Date | string
+    usedAt?: Date | string | null
+    createdAt?: Date | string
+    user?: UserCreateNestedOneWithoutLifecycleTokensInput
+  }
+
+  export type AccountLifecycleTokenUncheckedCreateInput = {
+    id?: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    userId?: string | null
+    tokenHash: string
+    expiresAt: Date | string
+    usedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type AccountLifecycleTokenUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneWithoutLifecycleTokensNestedInput
+  }
+
+  export type AccountLifecycleTokenUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountLifecycleTokenCreateManyInput = {
+    id?: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    userId?: string | null
+    tokenHash: string
+    expiresAt: Date | string
+    usedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type AccountLifecycleTokenUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountLifecycleTokenUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountDataRequestCreateInput = {
+    id?: string
+    type: $Enums.AccountDataRequestType
+    status?: $Enums.AccountDataRequestStatus
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutDataRequestsInput
+  }
+
+  export type AccountDataRequestUncheckedCreateInput = {
+    id?: string
+    userId: string
+    type: $Enums.AccountDataRequestType
+    status?: $Enums.AccountDataRequestStatus
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AccountDataRequestUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutDataRequestsNestedInput
+  }
+
+  export type AccountDataRequestUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountDataRequestCreateManyInput = {
+    id?: string
+    userId: string
+    type: $Enums.AccountDataRequestType
+    status?: $Enums.AccountDataRequestStatus
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AccountDataRequestUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountDataRequestUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type SportCreateInput = {
@@ -19405,6 +22262,18 @@ export namespace Prisma {
     none?: SessionWhereInput
   }
 
+  export type AccountLifecycleTokenListRelationFilter = {
+    every?: AccountLifecycleTokenWhereInput
+    some?: AccountLifecycleTokenWhereInput
+    none?: AccountLifecycleTokenWhereInput
+  }
+
+  export type AccountDataRequestListRelationFilter = {
+    every?: AccountDataRequestWhereInput
+    some?: AccountDataRequestWhereInput
+    none?: AccountDataRequestWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -19415,6 +22284,14 @@ export namespace Prisma {
   }
 
   export type SessionOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type AccountLifecycleTokenOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type AccountDataRequestOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -19682,6 +22559,125 @@ export namespace Prisma {
     identifier?: SortOrder
     token?: SortOrder
     expires?: SortOrder
+  }
+
+  export type EnumAccountTokenPurposeFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountTokenPurpose | EnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountTokenPurposeFilter<$PrismaModel> | $Enums.AccountTokenPurpose
+  }
+
+  export type UserNullableScalarRelationFilter = {
+    is?: UserWhereInput | null
+    isNot?: UserWhereInput | null
+  }
+
+  export type AccountLifecycleTokenCountOrderByAggregateInput = {
+    id?: SortOrder
+    purpose?: SortOrder
+    email?: SortOrder
+    userId?: SortOrder
+    tokenHash?: SortOrder
+    expiresAt?: SortOrder
+    usedAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AccountLifecycleTokenMaxOrderByAggregateInput = {
+    id?: SortOrder
+    purpose?: SortOrder
+    email?: SortOrder
+    userId?: SortOrder
+    tokenHash?: SortOrder
+    expiresAt?: SortOrder
+    usedAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AccountLifecycleTokenMinOrderByAggregateInput = {
+    id?: SortOrder
+    purpose?: SortOrder
+    email?: SortOrder
+    userId?: SortOrder
+    tokenHash?: SortOrder
+    expiresAt?: SortOrder
+    usedAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EnumAccountTokenPurposeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountTokenPurpose | EnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountTokenPurposeWithAggregatesFilter<$PrismaModel> | $Enums.AccountTokenPurpose
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumAccountTokenPurposeFilter<$PrismaModel>
+    _max?: NestedEnumAccountTokenPurposeFilter<$PrismaModel>
+  }
+
+  export type EnumAccountDataRequestTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestType | EnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestTypeFilter<$PrismaModel> | $Enums.AccountDataRequestType
+  }
+
+  export type EnumAccountDataRequestStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestStatus | EnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestStatusFilter<$PrismaModel> | $Enums.AccountDataRequestStatus
+  }
+
+  export type AccountDataRequestCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    notes?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type AccountDataRequestMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    notes?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type AccountDataRequestMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    notes?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EnumAccountDataRequestTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestType | EnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestTypeWithAggregatesFilter<$PrismaModel> | $Enums.AccountDataRequestType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumAccountDataRequestTypeFilter<$PrismaModel>
+    _max?: NestedEnumAccountDataRequestTypeFilter<$PrismaModel>
+  }
+
+  export type EnumAccountDataRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestStatus | EnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.AccountDataRequestStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumAccountDataRequestStatusFilter<$PrismaModel>
+    _max?: NestedEnumAccountDataRequestStatusFilter<$PrismaModel>
   }
 
   export type TeamListRelationFilter = {
@@ -20276,6 +23272,20 @@ export namespace Prisma {
     connect?: SessionWhereUniqueInput | SessionWhereUniqueInput[]
   }
 
+  export type AccountLifecycleTokenCreateNestedManyWithoutUserInput = {
+    create?: XOR<AccountLifecycleTokenCreateWithoutUserInput, AccountLifecycleTokenUncheckedCreateWithoutUserInput> | AccountLifecycleTokenCreateWithoutUserInput[] | AccountLifecycleTokenUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountLifecycleTokenCreateOrConnectWithoutUserInput | AccountLifecycleTokenCreateOrConnectWithoutUserInput[]
+    createMany?: AccountLifecycleTokenCreateManyUserInputEnvelope
+    connect?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+  }
+
+  export type AccountDataRequestCreateNestedManyWithoutUserInput = {
+    create?: XOR<AccountDataRequestCreateWithoutUserInput, AccountDataRequestUncheckedCreateWithoutUserInput> | AccountDataRequestCreateWithoutUserInput[] | AccountDataRequestUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountDataRequestCreateOrConnectWithoutUserInput | AccountDataRequestCreateOrConnectWithoutUserInput[]
+    createMany?: AccountDataRequestCreateManyUserInputEnvelope
+    connect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+  }
+
   export type AccountUncheckedCreateNestedManyWithoutUserInput = {
     create?: XOR<AccountCreateWithoutUserInput, AccountUncheckedCreateWithoutUserInput> | AccountCreateWithoutUserInput[] | AccountUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
@@ -20288,6 +23298,20 @@ export namespace Prisma {
     connectOrCreate?: SessionCreateOrConnectWithoutUserInput | SessionCreateOrConnectWithoutUserInput[]
     createMany?: SessionCreateManyUserInputEnvelope
     connect?: SessionWhereUniqueInput | SessionWhereUniqueInput[]
+  }
+
+  export type AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<AccountLifecycleTokenCreateWithoutUserInput, AccountLifecycleTokenUncheckedCreateWithoutUserInput> | AccountLifecycleTokenCreateWithoutUserInput[] | AccountLifecycleTokenUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountLifecycleTokenCreateOrConnectWithoutUserInput | AccountLifecycleTokenCreateOrConnectWithoutUserInput[]
+    createMany?: AccountLifecycleTokenCreateManyUserInputEnvelope
+    connect?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+  }
+
+  export type AccountDataRequestUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<AccountDataRequestCreateWithoutUserInput, AccountDataRequestUncheckedCreateWithoutUserInput> | AccountDataRequestCreateWithoutUserInput[] | AccountDataRequestUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountDataRequestCreateOrConnectWithoutUserInput | AccountDataRequestCreateOrConnectWithoutUserInput[]
+    createMany?: AccountDataRequestCreateManyUserInputEnvelope
+    connect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -20342,6 +23366,34 @@ export namespace Prisma {
     deleteMany?: SessionScalarWhereInput | SessionScalarWhereInput[]
   }
 
+  export type AccountLifecycleTokenUpdateManyWithoutUserNestedInput = {
+    create?: XOR<AccountLifecycleTokenCreateWithoutUserInput, AccountLifecycleTokenUncheckedCreateWithoutUserInput> | AccountLifecycleTokenCreateWithoutUserInput[] | AccountLifecycleTokenUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountLifecycleTokenCreateOrConnectWithoutUserInput | AccountLifecycleTokenCreateOrConnectWithoutUserInput[]
+    upsert?: AccountLifecycleTokenUpsertWithWhereUniqueWithoutUserInput | AccountLifecycleTokenUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: AccountLifecycleTokenCreateManyUserInputEnvelope
+    set?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    disconnect?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    delete?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    connect?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    update?: AccountLifecycleTokenUpdateWithWhereUniqueWithoutUserInput | AccountLifecycleTokenUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: AccountLifecycleTokenUpdateManyWithWhereWithoutUserInput | AccountLifecycleTokenUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: AccountLifecycleTokenScalarWhereInput | AccountLifecycleTokenScalarWhereInput[]
+  }
+
+  export type AccountDataRequestUpdateManyWithoutUserNestedInput = {
+    create?: XOR<AccountDataRequestCreateWithoutUserInput, AccountDataRequestUncheckedCreateWithoutUserInput> | AccountDataRequestCreateWithoutUserInput[] | AccountDataRequestUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountDataRequestCreateOrConnectWithoutUserInput | AccountDataRequestCreateOrConnectWithoutUserInput[]
+    upsert?: AccountDataRequestUpsertWithWhereUniqueWithoutUserInput | AccountDataRequestUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: AccountDataRequestCreateManyUserInputEnvelope
+    set?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    disconnect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    delete?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    connect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    update?: AccountDataRequestUpdateWithWhereUniqueWithoutUserInput | AccountDataRequestUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: AccountDataRequestUpdateManyWithWhereWithoutUserInput | AccountDataRequestUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: AccountDataRequestScalarWhereInput | AccountDataRequestScalarWhereInput[]
+  }
+
   export type AccountUncheckedUpdateManyWithoutUserNestedInput = {
     create?: XOR<AccountCreateWithoutUserInput, AccountUncheckedCreateWithoutUserInput> | AccountCreateWithoutUserInput[] | AccountUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
@@ -20368,6 +23420,34 @@ export namespace Prisma {
     update?: SessionUpdateWithWhereUniqueWithoutUserInput | SessionUpdateWithWhereUniqueWithoutUserInput[]
     updateMany?: SessionUpdateManyWithWhereWithoutUserInput | SessionUpdateManyWithWhereWithoutUserInput[]
     deleteMany?: SessionScalarWhereInput | SessionScalarWhereInput[]
+  }
+
+  export type AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<AccountLifecycleTokenCreateWithoutUserInput, AccountLifecycleTokenUncheckedCreateWithoutUserInput> | AccountLifecycleTokenCreateWithoutUserInput[] | AccountLifecycleTokenUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountLifecycleTokenCreateOrConnectWithoutUserInput | AccountLifecycleTokenCreateOrConnectWithoutUserInput[]
+    upsert?: AccountLifecycleTokenUpsertWithWhereUniqueWithoutUserInput | AccountLifecycleTokenUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: AccountLifecycleTokenCreateManyUserInputEnvelope
+    set?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    disconnect?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    delete?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    connect?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    update?: AccountLifecycleTokenUpdateWithWhereUniqueWithoutUserInput | AccountLifecycleTokenUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: AccountLifecycleTokenUpdateManyWithWhereWithoutUserInput | AccountLifecycleTokenUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: AccountLifecycleTokenScalarWhereInput | AccountLifecycleTokenScalarWhereInput[]
+  }
+
+  export type AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<AccountDataRequestCreateWithoutUserInput, AccountDataRequestUncheckedCreateWithoutUserInput> | AccountDataRequestCreateWithoutUserInput[] | AccountDataRequestUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountDataRequestCreateOrConnectWithoutUserInput | AccountDataRequestCreateOrConnectWithoutUserInput[]
+    upsert?: AccountDataRequestUpsertWithWhereUniqueWithoutUserInput | AccountDataRequestUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: AccountDataRequestCreateManyUserInputEnvelope
+    set?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    disconnect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    delete?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    connect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    update?: AccountDataRequestUpdateWithWhereUniqueWithoutUserInput | AccountDataRequestUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: AccountDataRequestUpdateManyWithWhereWithoutUserInput | AccountDataRequestUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: AccountDataRequestScalarWhereInput | AccountDataRequestScalarWhereInput[]
   }
 
   export type UserCreateNestedOneWithoutAccountsInput = {
@@ -20404,6 +23484,48 @@ export namespace Prisma {
     upsert?: UserUpsertWithoutSessionsInput
     connect?: UserWhereUniqueInput
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutSessionsInput, UserUpdateWithoutSessionsInput>, UserUncheckedUpdateWithoutSessionsInput>
+  }
+
+  export type UserCreateNestedOneWithoutLifecycleTokensInput = {
+    create?: XOR<UserCreateWithoutLifecycleTokensInput, UserUncheckedCreateWithoutLifecycleTokensInput>
+    connectOrCreate?: UserCreateOrConnectWithoutLifecycleTokensInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EnumAccountTokenPurposeFieldUpdateOperationsInput = {
+    set?: $Enums.AccountTokenPurpose
+  }
+
+  export type UserUpdateOneWithoutLifecycleTokensNestedInput = {
+    create?: XOR<UserCreateWithoutLifecycleTokensInput, UserUncheckedCreateWithoutLifecycleTokensInput>
+    connectOrCreate?: UserCreateOrConnectWithoutLifecycleTokensInput
+    upsert?: UserUpsertWithoutLifecycleTokensInput
+    disconnect?: UserWhereInput | boolean
+    delete?: UserWhereInput | boolean
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutLifecycleTokensInput, UserUpdateWithoutLifecycleTokensInput>, UserUncheckedUpdateWithoutLifecycleTokensInput>
+  }
+
+  export type UserCreateNestedOneWithoutDataRequestsInput = {
+    create?: XOR<UserCreateWithoutDataRequestsInput, UserUncheckedCreateWithoutDataRequestsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutDataRequestsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EnumAccountDataRequestTypeFieldUpdateOperationsInput = {
+    set?: $Enums.AccountDataRequestType
+  }
+
+  export type EnumAccountDataRequestStatusFieldUpdateOperationsInput = {
+    set?: $Enums.AccountDataRequestStatus
+  }
+
+  export type UserUpdateOneRequiredWithoutDataRequestsNestedInput = {
+    create?: XOR<UserCreateWithoutDataRequestsInput, UserUncheckedCreateWithoutDataRequestsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutDataRequestsInput
+    upsert?: UserUpsertWithoutDataRequestsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutDataRequestsInput, UserUpdateWithoutDataRequestsInput>, UserUncheckedUpdateWithoutDataRequestsInput>
   }
 
   export type TeamCreateNestedManyWithoutSportInput = {
@@ -21163,6 +24285,57 @@ export namespace Prisma {
     not?: NestedFloatNullableFilter<$PrismaModel> | number | null
   }
 
+  export type NestedEnumAccountTokenPurposeFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountTokenPurpose | EnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountTokenPurposeFilter<$PrismaModel> | $Enums.AccountTokenPurpose
+  }
+
+  export type NestedEnumAccountTokenPurposeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountTokenPurpose | EnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountTokenPurposeWithAggregatesFilter<$PrismaModel> | $Enums.AccountTokenPurpose
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumAccountTokenPurposeFilter<$PrismaModel>
+    _max?: NestedEnumAccountTokenPurposeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumAccountDataRequestTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestType | EnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestTypeFilter<$PrismaModel> | $Enums.AccountDataRequestType
+  }
+
+  export type NestedEnumAccountDataRequestStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestStatus | EnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestStatusFilter<$PrismaModel> | $Enums.AccountDataRequestStatus
+  }
+
+  export type NestedEnumAccountDataRequestTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestType | EnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestTypeWithAggregatesFilter<$PrismaModel> | $Enums.AccountDataRequestType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumAccountDataRequestTypeFilter<$PrismaModel>
+    _max?: NestedEnumAccountDataRequestTypeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumAccountDataRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestStatus | EnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.AccountDataRequestStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumAccountDataRequestStatusFilter<$PrismaModel>
+    _max?: NestedEnumAccountDataRequestStatusFilter<$PrismaModel>
+  }
+
   export type NestedFloatNullableWithAggregatesFilter<$PrismaModel = never> = {
     equals?: number | FloatFieldRefInput<$PrismaModel> | null
     in?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
@@ -21330,6 +24503,64 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type AccountLifecycleTokenCreateWithoutUserInput = {
+    id?: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    tokenHash: string
+    expiresAt: Date | string
+    usedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type AccountLifecycleTokenUncheckedCreateWithoutUserInput = {
+    id?: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    tokenHash: string
+    expiresAt: Date | string
+    usedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type AccountLifecycleTokenCreateOrConnectWithoutUserInput = {
+    where: AccountLifecycleTokenWhereUniqueInput
+    create: XOR<AccountLifecycleTokenCreateWithoutUserInput, AccountLifecycleTokenUncheckedCreateWithoutUserInput>
+  }
+
+  export type AccountLifecycleTokenCreateManyUserInputEnvelope = {
+    data: AccountLifecycleTokenCreateManyUserInput | AccountLifecycleTokenCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type AccountDataRequestCreateWithoutUserInput = {
+    id?: string
+    type: $Enums.AccountDataRequestType
+    status?: $Enums.AccountDataRequestStatus
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AccountDataRequestUncheckedCreateWithoutUserInput = {
+    id?: string
+    type: $Enums.AccountDataRequestType
+    status?: $Enums.AccountDataRequestStatus
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AccountDataRequestCreateOrConnectWithoutUserInput = {
+    where: AccountDataRequestWhereUniqueInput
+    create: XOR<AccountDataRequestCreateWithoutUserInput, AccountDataRequestUncheckedCreateWithoutUserInput>
+  }
+
+  export type AccountDataRequestCreateManyUserInputEnvelope = {
+    data: AccountDataRequestCreateManyUserInput | AccountDataRequestCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
   export type AccountUpsertWithWhereUniqueWithoutUserInput = {
     where: AccountWhereUniqueInput
     update: XOR<AccountUpdateWithoutUserInput, AccountUncheckedUpdateWithoutUserInput>
@@ -21390,6 +24621,65 @@ export namespace Prisma {
     expires?: DateTimeFilter<"Session"> | Date | string
   }
 
+  export type AccountLifecycleTokenUpsertWithWhereUniqueWithoutUserInput = {
+    where: AccountLifecycleTokenWhereUniqueInput
+    update: XOR<AccountLifecycleTokenUpdateWithoutUserInput, AccountLifecycleTokenUncheckedUpdateWithoutUserInput>
+    create: XOR<AccountLifecycleTokenCreateWithoutUserInput, AccountLifecycleTokenUncheckedCreateWithoutUserInput>
+  }
+
+  export type AccountLifecycleTokenUpdateWithWhereUniqueWithoutUserInput = {
+    where: AccountLifecycleTokenWhereUniqueInput
+    data: XOR<AccountLifecycleTokenUpdateWithoutUserInput, AccountLifecycleTokenUncheckedUpdateWithoutUserInput>
+  }
+
+  export type AccountLifecycleTokenUpdateManyWithWhereWithoutUserInput = {
+    where: AccountLifecycleTokenScalarWhereInput
+    data: XOR<AccountLifecycleTokenUpdateManyMutationInput, AccountLifecycleTokenUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type AccountLifecycleTokenScalarWhereInput = {
+    AND?: AccountLifecycleTokenScalarWhereInput | AccountLifecycleTokenScalarWhereInput[]
+    OR?: AccountLifecycleTokenScalarWhereInput[]
+    NOT?: AccountLifecycleTokenScalarWhereInput | AccountLifecycleTokenScalarWhereInput[]
+    id?: StringFilter<"AccountLifecycleToken"> | string
+    purpose?: EnumAccountTokenPurposeFilter<"AccountLifecycleToken"> | $Enums.AccountTokenPurpose
+    email?: StringFilter<"AccountLifecycleToken"> | string
+    userId?: StringNullableFilter<"AccountLifecycleToken"> | string | null
+    tokenHash?: StringFilter<"AccountLifecycleToken"> | string
+    expiresAt?: DateTimeFilter<"AccountLifecycleToken"> | Date | string
+    usedAt?: DateTimeNullableFilter<"AccountLifecycleToken"> | Date | string | null
+    createdAt?: DateTimeFilter<"AccountLifecycleToken"> | Date | string
+  }
+
+  export type AccountDataRequestUpsertWithWhereUniqueWithoutUserInput = {
+    where: AccountDataRequestWhereUniqueInput
+    update: XOR<AccountDataRequestUpdateWithoutUserInput, AccountDataRequestUncheckedUpdateWithoutUserInput>
+    create: XOR<AccountDataRequestCreateWithoutUserInput, AccountDataRequestUncheckedCreateWithoutUserInput>
+  }
+
+  export type AccountDataRequestUpdateWithWhereUniqueWithoutUserInput = {
+    where: AccountDataRequestWhereUniqueInput
+    data: XOR<AccountDataRequestUpdateWithoutUserInput, AccountDataRequestUncheckedUpdateWithoutUserInput>
+  }
+
+  export type AccountDataRequestUpdateManyWithWhereWithoutUserInput = {
+    where: AccountDataRequestScalarWhereInput
+    data: XOR<AccountDataRequestUpdateManyMutationInput, AccountDataRequestUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type AccountDataRequestScalarWhereInput = {
+    AND?: AccountDataRequestScalarWhereInput | AccountDataRequestScalarWhereInput[]
+    OR?: AccountDataRequestScalarWhereInput[]
+    NOT?: AccountDataRequestScalarWhereInput | AccountDataRequestScalarWhereInput[]
+    id?: StringFilter<"AccountDataRequest"> | string
+    userId?: StringFilter<"AccountDataRequest"> | string
+    type?: EnumAccountDataRequestTypeFilter<"AccountDataRequest"> | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFilter<"AccountDataRequest"> | $Enums.AccountDataRequestStatus
+    notes?: StringNullableFilter<"AccountDataRequest"> | string | null
+    createdAt?: DateTimeFilter<"AccountDataRequest"> | Date | string
+    updatedAt?: DateTimeFilter<"AccountDataRequest"> | Date | string
+  }
+
   export type UserCreateWithoutAccountsInput = {
     id?: string
     email: string
@@ -21405,6 +24695,8 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutAccountsInput = {
@@ -21422,6 +24714,8 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutAccountsInput = {
@@ -21455,6 +24749,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -21472,6 +24768,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutSessionsInput = {
@@ -21489,6 +24787,8 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutSessionsInput = {
@@ -21506,6 +24806,8 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutSessionsInput = {
@@ -21539,6 +24841,8 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -21556,6 +24860,192 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutLifecycleTokensInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutLifecycleTokensInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutLifecycleTokensInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutLifecycleTokensInput, UserUncheckedCreateWithoutLifecycleTokensInput>
+  }
+
+  export type UserUpsertWithoutLifecycleTokensInput = {
+    update: XOR<UserUpdateWithoutLifecycleTokensInput, UserUncheckedUpdateWithoutLifecycleTokensInput>
+    create: XOR<UserCreateWithoutLifecycleTokensInput, UserUncheckedCreateWithoutLifecycleTokensInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutLifecycleTokensInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutLifecycleTokensInput, UserUncheckedUpdateWithoutLifecycleTokensInput>
+  }
+
+  export type UserUpdateWithoutLifecycleTokensInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutLifecycleTokensInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutDataRequestsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutDataRequestsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutDataRequestsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutDataRequestsInput, UserUncheckedCreateWithoutDataRequestsInput>
+  }
+
+  export type UserUpsertWithoutDataRequestsInput = {
+    update: XOR<UserUpdateWithoutDataRequestsInput, UserUncheckedUpdateWithoutDataRequestsInput>
+    create: XOR<UserCreateWithoutDataRequestsInput, UserUncheckedCreateWithoutDataRequestsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutDataRequestsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutDataRequestsInput, UserUncheckedUpdateWithoutDataRequestsInput>
+  }
+
+  export type UserUpdateWithoutDataRequestsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutDataRequestsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type TeamCreateWithoutSportInput = {
@@ -22878,6 +26368,25 @@ export namespace Prisma {
     expires: Date | string
   }
 
+  export type AccountLifecycleTokenCreateManyUserInput = {
+    id?: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    tokenHash: string
+    expiresAt: Date | string
+    usedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type AccountDataRequestCreateManyUserInput = {
+    id?: string
+    type: $Enums.AccountDataRequestType
+    status?: $Enums.AccountDataRequestStatus
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type AccountUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     type?: StringFieldUpdateOperationsInput | string
@@ -22936,6 +26445,63 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     sessionToken?: StringFieldUpdateOperationsInput | string
     expires?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountLifecycleTokenUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountLifecycleTokenUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountLifecycleTokenUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountDataRequestUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountDataRequestUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountDataRequestUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type TeamCreateManySportInput = {
