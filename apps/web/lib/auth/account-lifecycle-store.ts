@@ -1,6 +1,7 @@
 import "server-only";
-import { hash } from "bcryptjs";
 import { prisma } from "@/lib/db";
+import { findUsersByEmailCaseFolded } from "@/lib/auth/email-case-fold";
+import { hashPassword } from "@/lib/auth/password";
 import {
   ACCOUNT_TOKEN_PURPOSE,
   type AccountTokenPurpose,
@@ -88,11 +89,15 @@ function mapToken(row: {
 export function createPrismaAccountLifecycleStore(): AccountLifecycleStore {
   return {
     async findUserByEmail(email) {
-      const user = await prisma.user.findUnique({
-        where: { email },
-        select: { id: true, email: true, emailVerified: true },
-      });
-      return user;
+      const matches = await findUsersByEmailCaseFolded(email);
+      if (matches.length !== 1) return null;
+      const user = matches[0];
+      if (!user) return null;
+      return {
+        id: user.id,
+        email: user.email,
+        emailVerified: user.emailVerified,
+      };
     },
     async findUserById(id) {
       const user = await prisma.user.findUnique({
@@ -195,7 +200,12 @@ export class MemoryAccountLifecycleStore implements AccountLifecycleStore {
   }
 
   async findUserByEmail(email: string): Promise<AccountUserRecord | null> {
-    const user = this.users.get(email);
+    const needle = email.toLowerCase();
+    const matches = [...this.users.values()].filter(
+      (user) => user.email.toLowerCase() === needle,
+    );
+    if (matches.length !== 1) return null;
+    const user = matches[0];
     if (!user) return null;
     return {
       id: user.id,
@@ -294,7 +304,7 @@ export class MemoryAccountLifecycleStore implements AccountLifecycleStore {
 export async function hashPasswordForAccount(
   password: string,
 ): Promise<string> {
-  return hash(password, 12);
+  return hashPassword(password);
 }
 
 export { ACCOUNT_TOKEN_PURPOSE };

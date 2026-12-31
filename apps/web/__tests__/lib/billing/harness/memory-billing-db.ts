@@ -83,6 +83,25 @@ export function createMemoryBillingDb() {
   }
 
   const prisma = {
+    async $queryRaw(strings: TemplateStringsArray, ...values: unknown[]) {
+      const sql = Array.from(strings).join("");
+      if (!sql.includes("lower(") || !sql.includes("=") || sql.match(/like/i)) {
+        return [];
+      }
+      const email = String(values[0] ?? "");
+      const needle = email.toLowerCase();
+      return users
+        .filter((u) => u.email.toLowerCase() === needle)
+        .map((u) => ({
+          id: u.id,
+          email: u.email,
+          password: u.password,
+          name: u.name,
+          image: null,
+          role: u.role,
+          emailVerified: null,
+        }));
+    },
     stripeWebhookEvent: {
       async create({ data }: { data: MemoryWebhookEvent }) {
         if (events.some((e) => e.id === data.id)) {
@@ -108,6 +127,33 @@ export function createMemoryBillingDb() {
         select?: Record<string, boolean>;
       }) {
         if (findUniqueImpl) return findUniqueImpl(args);
+        const row = findUser(args.where);
+        if (!row) return null;
+        return pick(row as unknown as Record<string, unknown>, args.select);
+      },
+      async findFirst(args: {
+        where: Record<string, unknown>;
+        select?: Record<string, boolean>;
+      }) {
+        const emailFilter = args.where.email;
+        if (
+          emailFilter &&
+          typeof emailFilter === "object" &&
+          emailFilter !== null &&
+          "equals" in emailFilter
+        ) {
+          const equals = String(
+            (emailFilter as { equals: unknown }).equals ?? "",
+          );
+          const mode = (emailFilter as { mode?: string }).mode;
+          const row = users.find((u) =>
+            mode === "insensitive"
+              ? u.email.toLowerCase() === equals.toLowerCase()
+              : u.email === equals,
+          );
+          if (!row) return null;
+          return pick(row as unknown as Record<string, unknown>, args.select);
+        }
         const row = findUser(args.where);
         if (!row) return null;
         return pick(row as unknown as Record<string, unknown>, args.select);

@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { RateLimiterMemory, RateLimiterRedis } from "rate-limiter-flexible";
 import { secretsEqual } from "@/lib/auth/secret-compare";
+import { readTrustedClientIp } from "@/lib/auth/request-ip";
 import { getRedisClient } from "@/lib/cache/redis";
 
 type Limiter = { consume(key: string): Promise<unknown> };
@@ -104,20 +105,10 @@ function getLimiterAndPoints(pathname: string): {
 }
 
 function getClientId(req: NextRequest): string {
-  // Do NOT key by Authorization header: it's user-controlled and easy to rotate/spoof.
-  // Prefer proxy-provided client IP, then add user-agent for better cardinality behind NAT.
-  const cfIp = req.headers.get("cf-connecting-ip");
-  const realIp = req.headers.get("x-real-ip");
-  const forwarded = req.headers.get("x-forwarded-for");
-  const forwardedIp = forwarded
-    ? forwarded
-        .split(",")
-        .map((x) => x.trim())
-        .find(Boolean)
-    : undefined;
-  const ip = cfIp || realIp || forwardedIp || "unknown";
-  const userAgent = req.headers.get("user-agent") || "unknown";
-  return `${ip}|${userAgent.slice(0, 120)}`;
+  // Do NOT key by Authorization header or User-Agent: both are
+  // attacker-controlled and split the bucket (UA rotation bypass).
+  // IP source order and trust assumption: readTrustedClientIp.
+  return readTrustedClientIp(req.headers);
 }
 
 function isCronOrWarmRequest(req: NextRequest): boolean {

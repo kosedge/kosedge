@@ -158,11 +158,17 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
         }),
       }),
     );
-    expect(registerRes.status).toBe(201);
+    expect(registerRes.status).toBe(202);
     const registered = await registerRes.json();
-    expect(registered.user.id).toBe("user_1");
-    expect(registered.user.role).toBe(UserRole.USER);
-    expect(db.userById("user_1")?.subscriptionStatus).toBeNull();
+    expect(registered).toEqual({
+      ok: true,
+      message: "Thanks. Continue to sign in with your email and password.",
+    });
+    expect(registered.user).toBeUndefined();
+    const created = db.userById("user_1");
+    expect(created?.email).toBe("visitor@example.com");
+    expect(created?.role).toBe(UserRole.USER);
+    expect(created?.subscriptionStatus).toBeNull();
 
     await signInHarnessUser();
     expect(await getProAccessState()).toBe("forbidden");
