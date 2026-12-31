@@ -13,24 +13,24 @@ export type GlanceItem = {
 const GLANCE: Record<string, GlanceItem[]> = {
   ncaam: [
     {
-      href: "/pro/ncaam/fair-lines",
-      title: "Model vs Market",
-      body: "Fair lines beside open books — where tempo-aware models separate.",
+      href: "/insights/notes/cbb-market-vs-power",
+      title: "Insights",
+      body: "Cleared CBB process note and doctrine — not a live board.",
     },
     {
-      href: "/pro/ncaam/tempo",
-      title: "Tempo & Variance",
-      body: "Pace environments and possession volatility that reshape totals.",
+      href: "/pro/ncaam/calculator",
+      title: "Odds calculator",
+      body: "Educational spread, total, and moneyline math from prices you enter.",
     },
     {
-      href: "/pro/ncaam/teams",
-      title: "Conference Lens",
-      body: "Team research with conference context and efficiency baselines.",
+      href: "/methodology",
+      title: "Methodology",
+      body: "How the desk measures itself. No invented performance figures.",
     },
     {
       href: "/pro/power-ratings/ncaam",
       title: "Power Ratings",
-      body: "Strength tiers for slate scanning and matchup framing.",
+      body: "Strength tiers for slate scanning — research, not a bet card.",
     },
   ],
   cfb: [
@@ -57,24 +57,24 @@ const GLANCE: Record<string, GlanceItem[]> = {
   ],
   nba: [
     {
-      href: "/edge-board/nba",
-      title: "Edge Board",
-      body: "Open vs Best with Ch4 KEI — tags PASS until trusted Best clears.",
+      href: "/insights/notes/nba-process-note-thin-slate",
+      title: "Insights",
+      body: "Cleared NBA process note and doctrine — not a live board.",
     },
     {
-      href: "/pro/nba/fantasy",
-      title: "Fantasy",
-      body: "Ch5 PlayerProjection means scored into kos_default_points.",
+      href: "/pro/nba/calculator",
+      title: "Odds calculator",
+      body: "Educational spread, total, and moneyline math from prices you enter.",
     },
     {
-      href: "/pro/nba/props",
-      title: "Props (dark)",
-      body: "Proj vs line only — zero PLAY / LEAN until a tag PR.",
+      href: "/methodology",
+      title: "Methodology",
+      body: "How the desk measures itself. No invented performance figures.",
     },
     {
       href: "/pro/nba/fair-lines",
       title: "Fair Lines",
-      body: "Team KEI baselines beside the market board.",
+      body: "Research desk. Honest unavailable when the model join is down.",
     },
   ],
   mlb: [

@@ -14,6 +14,15 @@ import {
   getSportOverviewHref,
 } from "@/lib/sport-pro-nav";
 import { SPORTS } from "@/lib/sports";
+import {
+  classifyOddsCompareFreshness,
+  ODDS_CARRIED_NOT_LIVE_COPY,
+  ODDS_EMPTY_COPY,
+  ODDS_STALE_COPY,
+  ODDS_UNAVAILABLE_COPY,
+  payloadHasCarriedWithoutQuotes,
+  type OddsQuoteStatus,
+} from "@/lib/odds-freshness";
 
 type Props = {
   sportKey: string;
@@ -75,6 +84,7 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
             asOf: data.asOf ?? null,
             bookAsOf: Array.isArray(data.bookAsOf) ? data.bookAsOf : [],
             stale: data.stale === true,
+            quoteStatus: data.quoteStatus,
           },
         });
       } catch {
@@ -95,13 +105,20 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
   const books = state.status === "ready" ? state.data.books : [];
   const asOf = state.status === "ready" ? state.data.asOf : null;
   const bookAsOf = state.status === "ready" ? state.data.bookAsOf : [];
+  const freshness: OddsQuoteStatus = classifyOddsCompareFreshness({
+    loadStatus: state.status,
+    payload: state.status === "ready" ? state.data : null,
+  });
+  const carriedWithoutQuotes =
+    state.status === "ready" && payloadHasCarriedWithoutQuotes(state.data);
   const stampBooks = bookAsOf
     .filter((b) => b.asOf && b.feedStatus !== "not_carried")
     .map((b) => b.label);
-  // NFL + CFB always stamp; other sports stamp when rows loaded.
+  // Stamp only when a quote is live or an explicitly stale snapshot.
+  // Empty + carried books are not a live as-of.
   const showMarketStamp =
-    state.status === "ready" &&
-    (sportKey === "nfl" || sportKey === "cfb" || rows.length > 0);
+    freshness === "live" || freshness === "stale";
+  const showBookStrip = freshness === "live" || freshness === "stale";
   const headerAsOf =
     state.status === "loading"
       ? "…"
@@ -110,7 +127,7 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
         : marketAsOfHeaderSuffix({ asOf: asOf ?? null, kind: "odds" });
 
   return (
-    <div data-testid="odds-compare-board">
+    <div data-testid="odds-compare-board" data-quote-status={freshness}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
         <div>
           <div className="text-sm text-gray-400">
@@ -165,7 +182,7 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
         ))}
       </div>
 
-      {books.length > 0 ? (
+      {showBookStrip && books.length > 0 ? (
         <p className="mt-4 text-xs text-gray-400">
           Books:{" "}
           {books
@@ -175,6 +192,14 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
                 : b.label,
             )
             .join(" · ")}
+        </p>
+      ) : null}
+      {carriedWithoutQuotes ? (
+        <p
+          className="mt-4 text-xs text-amber-100/80"
+          data-testid="odds-compare-carried-not-live"
+        >
+          {ODDS_CARRIED_NOT_LIVE_COPY}
         </p>
       ) : null}
       {showMarketStamp ? (
@@ -210,7 +235,7 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
             className="mt-3 rounded-2xl border border-white/12 bg-black/30 p-12 text-center text-gray-400"
             data-testid="odds-compare-error"
           >
-            Odds temporarily unavailable. Refresh to try again.
+            {ODDS_UNAVAILABLE_COPY} Refresh to try again.
           </div>
         ) : null}
 
@@ -219,12 +244,22 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
             className="mt-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100"
             data-testid="odds-compare-stale"
           >
-            Last good snapshot — not a live refresh. As-of stamps above are from
-            that snapshot. We do not invent current numbers.
+            {ODDS_STALE_COPY}
           </div>
         ) : null}
 
-        {state.status === "ready" && rows.length > 0 ? (
+        {freshness === "empty" ? (
+          <div
+            className="mt-3 rounded-2xl border border-white/12 bg-black/30 p-12 text-center text-gray-400"
+            data-testid="odds-compare-empty"
+          >
+            {ODDS_EMPTY_COPY}
+          </div>
+        ) : null}
+
+        {state.status === "ready" &&
+        rows.length > 0 &&
+        (freshness === "live" || freshness === "stale") ? (
           <div className="mt-3 grid gap-3 lg:hidden">
             {rows.map((r) => (
               <div
@@ -270,7 +305,8 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
           </div>
         ) : null}
 
-        {state.status === "ready" ? (
+        {state.status === "ready" &&
+        (freshness === "live" || freshness === "stale") ? (
           <div className="mt-3 hidden bg-black/30 border border-white/12 rounded-2xl overflow-hidden backdrop-blur-xl shadow-xl lg:block">
             <div className="overflow-x-auto">
               {rows.length > 0 && books.length > 0 ? (

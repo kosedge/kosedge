@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import EducationalMarketCalculator from "@/components/pro/EducationalMarketCalculator";
+import { EDUCATIONAL_CALCULATOR_LABEL } from "@/lib/market-calculator";
+
+describe("EducationalMarketCalculator", () => {
+  it("labels itself educational and starts with no invented prices", () => {
+    render(<EducationalMarketCalculator sportLabel="NBA" />);
+    expect(screen.getByTestId("educational-label")).toHaveTextContent(
+      EDUCATIONAL_CALCULATOR_LABEL,
+    );
+    expect(screen.getByTestId("educational-market-calculator")).toHaveAttribute(
+      "data-market",
+      "spread",
+    );
+    expect(screen.getByTestId("two-book-compare-empty")).toBeInTheDocument();
+    expect(screen.queryByTestId("two-book-compare")).not.toBeInTheDocument();
+  });
+
+  it("covers spread, total, and moneyline equally", async () => {
+    const user = userEvent.setup();
+    render(<EducationalMarketCalculator />);
+    for (const name of ["Spread", "Total", "Moneyline"]) {
+      await user.click(screen.getByRole("tab", { name }));
+      expect(screen.getByRole("tab", { name })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+    }
+  });
+
+  it("computes vig removal for even -110/-110 and compares two books", async () => {
+    const user = userEvent.setup();
+    render(<EducationalMarketCalculator />);
+
+    await user.type(screen.getByLabelText("Book A: Away spread price"), "-110");
+    await user.type(screen.getByLabelText("Book A: Home spread price"), "-110");
+
+    expect(screen.getByTestId("book-a-result")).toHaveTextContent("50.0%");
+    expect(screen.getByTestId("book-a-result")).toHaveTextContent("4.76%");
+
+    await user.type(screen.getByLabelText("Book B: Away spread price"), "+100");
+    await user.type(screen.getByLabelText("Book B: Home spread price"), "-120");
+
+    expect(await screen.findByTestId("two-book-compare")).toHaveTextContent(
+      "Book B +100",
+    );
+    expect(screen.getByTestId("two-book-compare")).toHaveTextContent(
+      "Book A -110",
+    );
+  });
+
+  it("shows invalid-input copy instead of inventing a result", async () => {
+    const user = userEvent.setup();
+    render(<EducationalMarketCalculator />);
+    await user.type(screen.getByLabelText("Book A: Away spread price"), "abc");
+    await user.type(screen.getByLabelText("Book A: Home spread price"), "-110");
+    expect(screen.getByTestId("book-a-invalid")).toHaveTextContent(
+      /whole number/i,
+    );
+  });
+});

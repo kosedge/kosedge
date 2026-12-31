@@ -103,7 +103,7 @@ const SPORT_COPY: Record<string, SportCopyOverride> = {
   nba: {
     heroBadge: "Pro NBA intelligence hub",
     heroSummary:
-      "NBA premium workflow for the betting desk (Fair Lines → Edges → Props), availability-driven pricing, pace environments, and matchup-level article context.",
+      "NBA January desk: cleared Insights, educational calculator, and methodology. Numbers appear only with a live as-of — empty boards are not live quotes.",
     articleToneBadge: "NBA analyst desk",
     sectionTitles: {
       market: "Betting Desk",
@@ -123,7 +123,7 @@ const SPORT_COPY: Record<string, SportCopyOverride> = {
   ncaam: {
     heroBadge: "Pro CBB intelligence hub",
     heroSummary:
-      "College basketball workflow for the betting desk (Fair Lines → Edges → Tempo), variance context, model edge translation, and disciplined game-to-game execution.",
+      "College basketball January desk: cleared Insights, educational calculator, and methodology. Numbers appear only with a live as-of — empty boards are not live quotes.",
     articleToneBadge: "CBB analyst desk",
     sectionTitles: {
       market: "Betting Desk",
@@ -505,14 +505,20 @@ function genericIntelLinks(
     {
       href: `/odds/${sportKey}`,
       label: "Compare odds",
-      hint: "Side-by-side prices across books for this sport’s slate.",
+      hint:
+        sportKey === "nba" || sportKey === "ncaam"
+          ? "Public shell. Empty rows and carried-without-quotes are not live odds."
+          : "Side-by-side prices across books for this sport’s slate.",
       premium: true,
       status: "active",
     },
     {
       href: `/edge-board/${sportKey}`,
       label: "Public edge board",
-      hint: "Open vs best prices, KEI, and directional edge tags.",
+      hint:
+        sportKey === "nba" || sportKey === "ncaam"
+          ? "Public shell. Assemble stays gated — empty is not a live board."
+          : "Open vs best prices, KEI, and directional edge tags.",
       premium: true,
       status: "active",
     },
@@ -605,10 +611,26 @@ function marketLinksForSport({
     hint:
       sportKey === "cfb"
         ? "KEI vs market on Week 0/1. Model is the research column."
-        : "Open vs best prices, KEI, and directional edge tags.",
+        : sportKey === "nba" || sportKey === "ncaam"
+          ? "Public shell. Assemble stays gated — empty is not a live board."
+          : "Open vs best prices, KEI, and directional edge tags.",
     premium: true as const,
     status: "active" as const,
   };
+
+  if (sportKey === "nba" || sportKey === "ncaam") {
+    return [
+      ...deskLinks,
+      {
+        href: `/odds/${sportKey}`,
+        label: "Compare odds",
+        hint: "Public shell. Empty rows and carried-without-quotes are not live odds.",
+        premium: true,
+        status: "active" as const,
+      },
+      ...withoutCfbEdgeBoardHrefs([publicBoard]),
+    ];
+  }
 
   return [
     ...modelLinks,

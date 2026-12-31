@@ -9,17 +9,18 @@ describe("NBA overview desk wiring", () => {
     expect(Array.isArray(games)).toBe(true);
   });
 
-  it("glance and desk link Edge Board / Fantasy / Props dark", () => {
+  it("glance and desk lead with Insights, calculator, and methodology", () => {
     const glance = getSportGlance("nba");
     const hrefs = glance.map((g) => g.href);
-    expect(hrefs).toContain("/edge-board/nba");
-    expect(hrefs).toContain("/pro/nba/fantasy");
-    expect(hrefs).toContain("/pro/nba/props");
+    expect(hrefs).toContain("/insights/notes/nba-process-note-thin-slate");
+    expect(hrefs).toContain("/pro/nba/calculator");
+    expect(hrefs).toContain("/methodology");
 
     const desk = getSportDeskConfig("nba");
     const cardHrefs = desk.cards.map((c) => c.href);
-    expect(cardHrefs).toContain("/edge-board/nba");
-    expect(cardHrefs).toContain("/pro/nba/fantasy");
-    expect(cardHrefs).toContain("/pro/nba/props");
+    expect(cardHrefs).toContain("/insights/notes/nba-process-note-thin-slate");
+    expect(cardHrefs).toContain("/pro/nba/calculator");
+    expect(cardHrefs).toContain("/methodology");
+    expect(desk.pathLabel).toBe("Insights → Calculator → Methodology");
   });
 });

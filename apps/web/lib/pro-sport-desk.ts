@@ -236,34 +236,34 @@ const DESK_BY_SPORT: Record<SportKey, SportDeskConfig> = {
     ],
   },
   nba: {
-    pathLabel: "Edge Board → Fantasy → Props dark",
+    pathLabel: "Insights → Calculator → Methodology",
     pathSubtitle:
-      "NBA desk path: Edge Board (Ch4 KEI) → Fantasy (Ch5/Ch7) → Props dark (Ch6). No props PLAY.",
+      "NBA January desk: cleared Insights, educational calculator, methodology. Boards stay honest-empty until a live as-of exists.",
     cards: [
       {
-        href: "/edge-board/nba",
-        title: "Edge Board",
+        href: "/insights/notes/nba-process-note-thin-slate",
+        title: "Insights",
         description:
-          "Open / Best / KEI for the posted slate. Tags stay PASS without trusted Best.",
-        cta: "Open edge board →",
+          "Cleared NBA process note plus doctrine. Pro body stays fail-closed until entitled.",
+        cta: "Open Insights →",
         accent: "gold",
         status: "active",
       },
       {
-        href: "/pro/nba/fantasy",
-        title: "Fantasy",
+        href: "/pro/nba/calculator",
+        title: "Odds calculator",
         description:
-          "Season and slate ranks from Ch5 PlayerProjection — same means, scored.",
-        cta: "Open fantasy →",
+          "Educational spread, total, and moneyline math from prices you enter. Not live quotes.",
+        cta: "Open calculator →",
         accent: "green",
         status: "active",
       },
       {
-        href: "/pro/nba/props",
-        title: "Props (dark)",
+        href: "/methodology",
+        title: "Methodology",
         description:
-          "Proj vs trusted Best only. Zero PLAY / LEAN until a later tag PR.",
-        cta: "Open props →",
+          "How the desk measures itself. Public — no invented performance figures.",
+        cta: "Read methodology →",
         accent: "neutral",
         status: "active",
       },
@@ -273,7 +273,8 @@ const DESK_BY_SPORT: Record<SportKey, SportDeskConfig> = {
       {
         href: "/pro/nba/fair-lines",
         title: "Fair Lines",
-        description: "Ch4 team KEI baselines for research — not a pick sheet.",
+        description:
+          "Research desk. Honest unavailable when the model join is down — not a live quote.",
         cta: "Open fair lines →",
         accent: "gold",
       },
@@ -281,7 +282,7 @@ const DESK_BY_SPORT: Record<SportKey, SportDeskConfig> = {
         href: "/odds/nba",
         title: "Compare Odds",
         description:
-          "Side-by-side spreads and totals across books for the NBA slate.",
+          "Public shell. Empty rows and carried-without-quotes are not live odds.",
         cta: "Open odds compare →",
         accent: "neutral",
       },
@@ -498,21 +499,37 @@ const DESK_BY_SPORT: Record<SportKey, SportDeskConfig> = {
     ],
   },
   ncaam: {
-    pathLabel: "Fair Lines → Edges → Tempo",
+    pathLabel: "Insights → Calculator → Methodology",
     pathSubtitle:
-      "CBB desk path: Fair Lines → Edges → Tempo signals, then variance-aware execution.",
+      "CBB January desk: cleared Insights, educational calculator, methodology. Boards stay honest-empty until a live as-of exists.",
     cards: [
-      stubFairLines("ncaam", "spread / total"),
-      stubEdges(
-        "ncaam",
-        "Daily game edges once the CBB model board is connected.",
-      ),
-      stubThirdCard(
-        "ncaam",
-        "Tempo Signals",
-        "Tempo and variance context for market translation.",
-        "/pro/ncaam/tempo",
-      ),
+      {
+        href: "/insights/notes/cbb-market-vs-power",
+        title: "Insights",
+        description:
+          "Cleared CBB process note plus doctrine. Pro body stays fail-closed until entitled.",
+        cta: "Open Insights →",
+        accent: "gold",
+        status: "active",
+      },
+      {
+        href: "/pro/ncaam/calculator",
+        title: "Odds calculator",
+        description:
+          "Educational spread, total, and moneyline math from prices you enter. Not live quotes.",
+        cta: "Open calculator →",
+        accent: "green",
+        status: "active",
+      },
+      {
+        href: "/methodology",
+        title: "Methodology",
+        description:
+          "How the desk measures itself. Public — no invented performance figures.",
+        cta: "Read methodology →",
+        accent: "neutral",
+        status: "active",
+      },
     ],
     footerCards: [
       ...SHARED_FOOTER("ncaam"),
@@ -520,14 +537,15 @@ const DESK_BY_SPORT: Record<SportKey, SportDeskConfig> = {
         href: "/odds/ncaam",
         title: "Compare Odds",
         description:
-          "Side-by-side spreads and totals across books for the CBB slate.",
+          "Public shell. Empty rows and carried-without-quotes are not live odds.",
         cta: "Open odds compare →",
         accent: "gold",
       },
       {
         href: "/edge-board/ncaam",
         title: "Public Edge Board",
-        description: "Open vs best prices with KEI and directional edge tags.",
+        description:
+          "Public shell. Assemble stays gated. Empty is not a live board.",
         cta: "Open edge board →",
         accent: "green",
       },
