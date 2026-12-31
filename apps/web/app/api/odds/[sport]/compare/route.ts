@@ -40,6 +40,7 @@ function emptyPayload(sport: string): ComparePayload {
     books: booksForSport(sport),
     asOf: null,
     bookAsOf: [],
+    quoteStatus: "empty",
   };
 }
 
@@ -105,22 +106,27 @@ export async function GET(
     const prior = cached?.data.rows.length ? cached.data : distributed?.data;
     if (prior && prior.rows.length > 0) {
       return NextResponse.json(
-        { ...prior, stale: true },
+        { ...prior, stale: true, quoteStatus: "stale" as const },
         { headers: CACHE_HEADERS },
       );
     }
     return NextResponse.json(
-      { error: "Odds temporarily unavailable." },
+      {
+        error: "Odds temporarily unavailable.",
+        quoteStatus: "unavailable",
+      },
       { status: 503, headers: { "cache-control": "no-store" } },
     );
   }
   try {
     const books = booksForSport(sport);
+    const rows = slimOddsComparisonForBoard(comparison.rows);
     const data: ComparePayload = {
-      rows: slimOddsComparisonForBoard(comparison.rows),
+      rows,
       books,
       asOf: comparison.asOf,
       bookAsOf: comparison.bookAsOf,
+      quoteStatus: rows.length > 0 && comparison.asOf ? "live" : "empty",
     };
     const payload = { data, ts: now };
     // Never persist empty payloads after API failures — that froze Compare Odds

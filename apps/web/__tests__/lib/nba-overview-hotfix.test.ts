@@ -9,17 +9,34 @@ describe("NBA overview desk wiring", () => {
     expect(Array.isArray(games)).toBe(true);
   });
 
-  it("glance and desk link Edge Board / Fantasy / Props dark", () => {
+  it("glance and desk lead with Insights, calculator, and methodology", () => {
     const glance = getSportGlance("nba");
     const hrefs = glance.map((g) => g.href);
-    expect(hrefs).toContain("/edge-board/nba");
-    expect(hrefs).toContain("/pro/nba/fantasy");
-    expect(hrefs).toContain("/pro/nba/props");
+    expect(hrefs).toContain("/insights/notes/nba-process-note-thin-slate");
+    expect(hrefs).toContain("/pro/nba/calculator");
+    expect(hrefs).toContain("/methodology");
+    expect(glance[0].body).toBe(
+      "Archived Pro desk note. Pro article coming soon.",
+    );
+    expect(glance[0].body.toLowerCase()).not.toMatch(/cleared/);
 
     const desk = getSportDeskConfig("nba");
     const cardHrefs = desk.cards.map((c) => c.href);
-    expect(cardHrefs).toContain("/edge-board/nba");
-    expect(cardHrefs).toContain("/pro/nba/fantasy");
-    expect(cardHrefs).toContain("/pro/nba/props");
+    expect(cardHrefs).toContain("/insights/notes/nba-process-note-thin-slate");
+    expect(cardHrefs).toContain("/pro/nba/calculator");
+    expect(cardHrefs).toContain("/methodology");
+    expect(desk.pathLabel).toBe("Insights → Calculator → Methodology");
+    expect(desk.cards[0].description).toBe(
+      "Archived Pro desk note. Pro article coming soon.",
+    );
+    expect(desk.cards[0].description.toLowerCase()).not.toMatch(/cleared/);
+    expect(desk.pathSubtitle.toLowerCase()).not.toMatch(/cleared/);
+
+    const cbb = getSportDeskConfig("ncaam");
+    expect(cbb.cards[0].description).toBe(
+      "Archived Pro desk note. Pro article coming soon.",
+    );
+    expect(cbb.cards[0].description.toLowerCase()).not.toMatch(/cleared/);
+    expect(cbb.pathSubtitle.toLowerCase()).not.toMatch(/cleared/);
   });
 });

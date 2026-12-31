@@ -18,12 +18,14 @@ export function americanToDecimal(american: number): number {
 /**
  * Fair American from a no-push win probability (cover | not push).
  * Push mass is priced separately in EV, not stuffed into this quote.
+ * Rejects p<=0, p>=1, and non-finite values — never ±10000 sentinels.
+ * Even money (p === 0.5) is +100, not −100.
  */
-export function fairAmericanFromProb(winProb: number): number {
+export function fairAmericanFromProb(winProb: number): number | null {
   const p = Number(winProb);
-  if (!Number.isFinite(p) || p <= 0) return 10000;
-  if (p >= 1) return -10000;
-  if (p >= 0.5) return Math.round((-100 * p) / (1 - p));
+  if (!Number.isFinite(p) || p <= 0 || p >= 1) return null;
+  if (p === 0.5) return 100;
+  if (p > 0.5) return Math.round((-100 * p) / (1 - p));
   return Math.round((100 * (1 - p)) / p);
 }
 

@@ -799,6 +799,11 @@ export type OddsCompareBoardPayload = {
   bookAsOf: OddsComparisonBookAsOf[];
   /** True when this payload is a prior snapshot after a failed refresh. */
   stale?: boolean;
+  /**
+   * Server quote honesty. `carried` books with empty rows are `empty`,
+   * never `live`.
+   */
+  quoteStatus?: "live" | "stale" | "empty" | "unavailable";
 };
 
 /** Strip unused book fields before shipping Compare Odds over the wire. */

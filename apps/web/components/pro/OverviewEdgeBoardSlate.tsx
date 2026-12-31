@@ -53,9 +53,9 @@ const SLATE_META: Record<string, { title: string; emptyHint: string }> = {
 
 const STATUS_HINT: Partial<Record<OverviewSlateStatus, string>> = {
   timeout:
-    "Board data is taking longer than usual. Open Full Edge Board for the live board — this slate refreshes on the next page load.",
+    "Board data is taking longer than usual. Empty is not a live slate — we do not invent matchups. Refresh on the next page load.",
   error:
-    "Couldn’t load slate cards just now. Open Full Edge Board for the live board.",
+    "Couldn’t load slate cards just now. Empty is not a live board — we do not invent matchups.",
 };
 
 function subtleStatusLine(

@@ -94,7 +94,7 @@ export const SUBSCRIPTION_FEATURES: readonly SubscriptionFeature[] = [
     id: "public-edge-board",
     name: "Public Edge Board (CBB)",
     description:
-      "Public slate for sports that are not on the football kill switch.",
+      "Public CBB Edge Board shell. Numbers appear only with a live as-of — empty and carried-without-quotes are not live.",
     route: "/edge-board/ncaam",
     href: "/edge-board/ncaam",
     pageFile: "app/edge-board/[sport]/page.tsx",
@@ -107,7 +107,8 @@ export const SUBSCRIPTION_FEATURES: readonly SubscriptionFeature[] = [
   {
     id: "odds-compare",
     name: "Odds comparison",
-    description: "Multi-book line shopping. Public for every sport shell.",
+    description:
+      "Multi-book line shopping shell. Empty rows and carried-without-quotes are not live odds.",
     route: "/odds/ncaam",
     href: "/odds/ncaam",
     pageFile: "app/odds/[sport]/page.tsx",
@@ -249,7 +250,8 @@ export const SUBSCRIPTION_FEATURES: readonly SubscriptionFeature[] = [
   {
     id: "nba-pro-hub",
     name: "NBA Pro hub",
-    description: "Entitled NBA overview.",
+    description:
+      "Entitled NBA overview: Insights, educational calculator, methodology. Boards stay honest-empty without a live as-of.",
     route: "/pro/nba/overview",
     href: "/pro/nba/overview",
     pageFile: "app/(pro)/pro/nba/overview/page.tsx",
@@ -257,6 +259,33 @@ export const SUBSCRIPTION_FEATURES: readonly SubscriptionFeature[] = [
     free: "not_included",
     pro: "included",
     availability: "live",
+  },
+  {
+    id: "ncaam-pro-hub",
+    name: "CBB Pro hub",
+    description:
+      "Entitled CBB overview: Insights, educational calculator, methodology. Boards stay honest-empty without a live as-of.",
+    route: "/pro/ncaam/overview",
+    href: "/pro/ncaam/overview",
+    pageFile: "app/(pro)/pro/ncaam/overview/page.tsx",
+    gate: "pro-layout",
+    free: "not_included",
+    pro: "included",
+    availability: "live",
+  },
+  {
+    id: "market-calculator",
+    name: "Educational odds calculator",
+    description:
+      "Spread, total, and moneyline implied probability, vig removal, and two-book compare from prices you enter. Educational — not live quotes.",
+    route: "/pro/tools/market-calculator",
+    href: "/pro/tools/market-calculator",
+    pageFile: "app/(pro)/pro/tools/market-calculator/page.tsx",
+    gate: "pro-layout",
+    free: "not_included",
+    pro: "included",
+    availability: "live",
+    featured: true,
   },
   {
     id: "cfb-public-edge-board",
