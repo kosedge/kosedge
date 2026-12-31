@@ -538,12 +538,16 @@ export function normalizeFairLine(
     handicapSpreadHome: contract
       ? contract.fair_home_spread
       : toNumberOrNull(
-          raw.kei_fair_spread_home ?? raw.handicap_spread_home ?? raw.spread_home,
+          raw.kei_fair_spread_home ??
+            raw.handicap_spread_home ??
+            raw.spread_home,
         ),
     keiFairSpreadHome: contract
       ? contract.fair_home_spread
       : toNumberOrNull(
-          raw.kei_fair_spread_home ?? raw.handicap_spread_home ?? raw.spread_home,
+          raw.kei_fair_spread_home ??
+            raw.handicap_spread_home ??
+            raw.spread_home,
         ),
     handicapTotal: contract
       ? contract.fair_total
