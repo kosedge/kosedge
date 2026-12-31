@@ -589,6 +589,7 @@ def apply_kei_reprice_to_projection(
         LEDGER_STATUS_INVARIANT_FAILED,
         LEDGER_STATUS_MODEL_UNAVAILABLE,
         LEDGER_STATUS_OK,
+        LEDGER_STATUS_PROVENANCE_MISSING,
         LedgerInvariantError,
         append_ledger,
         assert_chain_invariant,
@@ -662,7 +663,7 @@ def apply_kei_reprice_to_projection(
     else:
         inj["ledger"] = list(prior_ledger)
         inj["fair_ledger_ok"] = False
-        inj["ledger_status"] = LEDGER_STATUS_INVARIANT_FAILED
+        inj["ledger_status"] = LEDGER_STATUS_PROVENANCE_MISSING
 
     # Continue the projection-level model→KEI chain (append, do not overwrite).
     # Never start a chain from initial KEI / old_spread when the model is missing.
@@ -691,7 +692,10 @@ def apply_kei_reprice_to_projection(
         if row is None:
             fair["fair_ledger_ok"] = False
             fair["ledger_status"] = merge_ledger_status(
-                fair.get("ledger_status"), LEDGER_STATUS_INVARIANT_FAILED
+                fair.get("ledger_status"),
+                LEDGER_STATUS_PROVENANCE_MISSING
+                if not ts
+                else LEDGER_STATUS_INVARIANT_FAILED,
             )
             return
         chain = list(by_market.get(market) or [])
@@ -973,10 +977,7 @@ def run_injury_kei_window(
             away_team=away,
             team_deltas=team_deltas,
             lock_pre_kick=lock,
-            as_of=(
-                str(game.get("start_time") or game.get("as_of") or "").strip()
-                or None
-            ),
+            as_of=(str(game.get("as_of") or "").strip() or None),
         )
         model_after = extract_model_markets_from_projection(proj)
         after_kei = float(proj["markets"]["spread_home"])

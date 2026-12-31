@@ -214,7 +214,7 @@ def decompose_matchup(
         injury_nowcast_offense_multiplier_away=None,
         injury_nowcast_defense_multiplier_home=None,
         injury_nowcast_defense_multiplier_away=None,
-        as_of=provenance_timestamp(as_of, kickoff_utc),
+        as_of=provenance_timestamp(as_of),
     )
     factors = decomp.get("factor_contributions") if isinstance(decomp.get("factor_contributions"), dict) else {}
     components = {

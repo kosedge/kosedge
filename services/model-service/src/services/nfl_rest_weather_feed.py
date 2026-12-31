@@ -800,17 +800,8 @@ def source_game_card(
         # touch reject path for documentation / import side-effects in tests
         assert key in GAME_CARD_FIELDS
 
-    from src.services.nfl_adjustment_ledger import provenance_timestamp
-
     card["kickoff_utc"] = game.kickoff_utc
-    rw = apply_rest_weather_game_card(
-        card,
-        as_of=provenance_timestamp(
-            kickoff,
-            weather_meta.get("as_of"),
-            game.kickoff_utc,
-        ),
-    )
+    rw = apply_rest_weather_game_card(card)
     return SourcedGameCard(
         game=game,
         card=card,

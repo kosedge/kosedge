@@ -607,9 +607,12 @@ def test_t3_fail_closed_per_row_does_not_abort_slate() -> None:
     assert results[0]["fair_ledger_ok"] is True
     assert results[1]["fair_ledger_ok"] is False
     assert results[1]["ledger_status"] == "ledger_invariant_failed"
-    assert results[1]["fair_ledger"] is None
-    assert "timestamp" not in kei_bad["applied_factors"][0]
+    # N4: keep the failing chain in the stored audit; do not clear by_market.
+    stored = (results[1].get("fair_ledger") or {}).get("by_market") or {}
+    assert stored.get("spread"), stored
+    assert "timestamp" in kei_bad["applied_factors"][0]
     assert kei_bad["applied_factors"][0]["factor"] == "injury"
+    assert bad["fair_ledger"]["by_market"]["spread"]
     tasks_src = (
         Path(__file__).resolve().parents[1] / "src" / "tasks.py"
     ).read_text(encoding="utf-8")
@@ -620,14 +623,24 @@ def test_t3_fail_closed_per_row_does_not_abort_slate() -> None:
     assert "consume_fair_ledger_fail_closed" in route_src
 
 
-def test_t3_production_callers_stamp_iso_without_explicit_as_of() -> None:
-    from src.services.nfl_adjustment_ledger import provenance_timestamp
-    from src.services.nfl_rest_weather_game_card import apply_rest_weather_game_card
+def test_t3_tasks_wires_projection_created_at_and_missing_time_fail_closes() -> None:
+    """Provenance through tasks.py NflGameInputs — kickoff is not a timestamp."""
     from src.services.nfl_simulator import NflGameInputs, simulate_nfl_game
 
+    src_root = Path(__file__).resolve().parents[1] / "src"
+    tasks_src = (src_root / "tasks.py").read_text(encoding="utf-8")
+    inputs_block = tasks_src.split("inputs = NflGameInputs(", 1)[1].split(
+        "seed = _default_projection_seed", 1
+    )[0]
+    assert "as_of=" in inputs_block
+    assert "projection_created_at.isoformat()" in inputs_block
+    assert "kickoff_utc" not in inputs_block
+    assert "start_time" not in inputs_block
+
+    # Missing as_of: kickoff_utc on the inputs must not stamp the ledger.
     out = simulate_nfl_game(
         NflGameInputs(
-            game_id="synth-kickoff",
+            game_id="synth-no-provenance",
             home_team="KC",
             away_team="BUF",
             kickoff_utc="2024-12-31T16:00:00Z",
@@ -635,41 +648,14 @@ def test_t3_production_callers_stamp_iso_without_explicit_as_of() -> None:
         simulations=300,
         seed=1,
     )
+    assert out.get("ledger_status") == "provenance_missing"
     contribs = (out.get("decomposition") or {}).get("factor_contributions") or {}
     stamped = [
         b
         for b in contribs.values()
         if isinstance(b, dict) and b.get("applied") is not False and b.get("timestamp")
     ]
-    assert stamped, contribs
-    for block in stamped:
-        datetime.fromisoformat(str(block["timestamp"]).replace("Z", "+00:00"))
-
-    # Same as_of wiring as nfl_regression_diagnose.decompose_matchup (no as_of=).
-    decomp = compute_nfl_projection_decomposition(
-        offense_index_home=1.05,
-        offense_index_away=1.00,
-        defense_index_home=0.98,
-        defense_index_away=1.02,
-        rest_days_home=7.0,
-        rest_days_away=7.0,
-        matchup_adjustments={},
-        totals_adjustments={},
-        injury_nowcast_impact_home=None,
-        injury_nowcast_impact_away=None,
-        injury_nowcast_freshness_home_hours=None,
-        injury_nowcast_freshness_away_hours=None,
-        injury_nowcast_confidence_home=None,
-        injury_nowcast_confidence_away=None,
-        injury_nowcast_offense_multiplier_home=None,
-        injury_nowcast_offense_multiplier_away=None,
-        injury_nowcast_defense_multiplier_home=None,
-        injury_nowcast_defense_multiplier_away=None,
-        as_of=provenance_timestamp(None, "2024-12-31T17:00:00Z"),
-    )
-    factors = decomp.get("factor_contributions") or {}
-    hfa = factors.get("home_field_advantage") or {}
-    datetime.fromisoformat(str(hfa["timestamp"]).replace("Z", "+00:00"))
+    assert not stamped, contribs
 
     rw = apply_rest_weather_game_card(
         {
@@ -679,37 +665,73 @@ def test_t3_production_callers_stamp_iso_without_explicit_as_of() -> None:
             "timezone_shift": 3,
             "roof": "dome",
             "kickoff_utc": "2024-12-31T18:00:00Z",
+            "start_time": "2024-12-31T18:00:00Z",
         }
     )
-    assert rw.applied, rw
+    assert rw.ledger_status == "provenance_missing"
     for factor in rw.applied:
-        datetime.fromisoformat(str(factor.timestamp).replace("Z", "+00:00"))
+        assert factor.timestamp in (None, "")
 
-    sim_src = (
-        Path(__file__).resolve().parents[1] / "src" / "services" / "nfl_simulator.py"
+    sim_src = (src_root / "services" / "nfl_simulator.py").read_text(encoding="utf-8")
+    diag_src = (src_root / "services" / "nfl_regression_diagnose.py").read_text(
+        encoding="utf-8"
+    )
+    feed_src = (src_root / "services" / "nfl_rest_weather_feed.py").read_text(
+        encoding="utf-8"
+    )
+    card_src = (src_root / "services" / "nfl_rest_weather_game_card.py").read_text(
+        encoding="utf-8"
+    )
+    week1_src = (src_root / "services" / "nfl_kei_week1_reprice.py").read_text(
+        encoding="utf-8"
+    )
+    injury_src = (src_root / "services" / "nfl_injury_kei_cadence.py").read_text(
+        encoding="utf-8"
+    )
+    assert "provenance_timestamp(inputs.as_of)" in sim_src
+    assert "provenance_timestamp(inputs.as_of, inputs.kickoff_utc)" not in sim_src
+    assert "as_of=provenance_timestamp(as_of)" in diag_src
+    assert "as_of=provenance_timestamp(as_of, kickoff_utc)" not in diag_src
+    assert "as_of=provenance_timestamp(" not in feed_src
+    assert "raw_map.get(\"kickoff_utc\")" not in card_src
+    assert "raw_map.get(\"start_time\")" not in card_src
+    assert "provenance_timestamp(pack.as_of)" in week1_src
+    assert "provenance_timestamp(pack.as_of, market_as_of, start_time)" not in week1_src
+    assert 'game.get("start_time")' not in injury_src
+    assert 'diag.get("snapshot_id")' not in injury_src.split("provenance_timestamp")[1][:400]
+
+
+def test_t3_missing_ledger_is_unavailable_never_ok() -> None:
+    from src.services.nfl_adjustment_ledger import consume_fair_ledger_fail_closed
+
+    out = consume_fair_ledger_fail_closed({})
+    assert out["ledger_status"] in ("unavailable", "unknown")
+    assert out["ledger_status"] != "ok"
+    assert out["fair_ledger_ok"] is False
+
+
+def test_t3_customer_payload_omits_internal_ledger_fields() -> None:
+    from src.services.nfl_adjustment_ledger import scrub_customer_ledger_fields
+
+    row = {
+        "spread_home": -3.0,
+        "fair_ledger": {"by_market": {"spread": [{"timestamp": "2024-12-31T16:00:00Z"}]}},
+        "fair_ledger_ok": True,
+        "ledger_status": "ok",
+    }
+    scrub_customer_ledger_fields(row)
+    assert "fair_ledger" not in row
+    assert "fair_ledger_ok" not in row
+    assert "ledger_status" not in row
+    assert row["spread_home"] == -3.0
+
+    route_src = (
+        Path(__file__).resolve().parents[1] / "src" / "routes" / "nfl.py"
     ).read_text(encoding="utf-8")
-    diag_src = (
-        Path(__file__).resolve().parents[1]
-        / "src"
-        / "services"
-        / "nfl_regression_diagnose.py"
-    ).read_text(encoding="utf-8")
-    feed_src = (
-        Path(__file__).resolve().parents[1]
-        / "src"
-        / "services"
-        / "nfl_rest_weather_feed.py"
-    ).read_text(encoding="utf-8")
-    injury_src = (
-        Path(__file__).resolve().parents[1]
-        / "src"
-        / "services"
-        / "nfl_injury_kei_cadence.py"
-    ).read_text(encoding="utf-8")
-    assert "as_of=_decomp_as_of" in sim_src
-    assert "as_of=provenance_timestamp(as_of, kickoff_utc)" in diag_src
-    assert "as_of=provenance_timestamp(" in feed_src
-    assert "diag.get(\"snapshot_id\")" not in injury_src.split("provenance_timestamp")[1][:400]
+    assert "scrub_customer_ledger_fields" in route_src
+    assert '"fair_ledger": _ledger_wire' not in route_src
+    assert '"fair_ledger_ok": _ledger_wire' not in route_src
+    assert '"ledger_status": _ledger_wire' not in route_src
 
 
 def test_t3_none_before_after_and_missing_timestamp_fail_invariant() -> None:

@@ -201,6 +201,7 @@ def apply_action_label_alignment(
             **pub,
             "tag": "PASS",
             "stake_eligible": False,
+            "reason": reason,
         }
     aligned = publish_tag_from_action_label(action_label)
     if aligned == pub.get("tag"):
@@ -215,6 +216,34 @@ def apply_action_label_alignment(
         ),
         "reason": "aligned_with_action_label_sot",
     }
+
+
+def downgrade_decision_for_unconfirmed_side(
+    decision: Optional[Dict[str, Any]],
+    spread_pub: Dict[str, Any],
+    total_pub: Dict[str, Any],
+) -> None:
+    """Force action_label + nested decision action to PASS when the model is unconfirmed.
+
+    Publish-tag alignment already locks PASS. The serialized action_label and
+    ``decision.spread/total.action_label`` must not remain PLAY/LEAN.
+    """
+    if not isinstance(decision, dict):
+        return
+    if str(spread_pub.get("reason") or "") == "model_side_unconfirmed":
+        decision["action_label_spread"] = "PASS"
+        spread = decision.get("spread")
+        if isinstance(spread, dict):
+            spread["action_label"] = "PASS"
+            if "actionLabel" in spread:
+                spread["actionLabel"] = "PASS"
+    if str(total_pub.get("reason") or "") == "model_side_unconfirmed":
+        decision["action_label_total"] = "PASS"
+        total = decision.get("total")
+        if isinstance(total, dict):
+            total["action_label"] = "PASS"
+            if "actionLabel" in total:
+                total["actionLabel"] = "PASS"
 
 
 def publish_tag_from_action_label(action_label: Optional[str]) -> Tag:

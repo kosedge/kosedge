@@ -16,7 +16,10 @@ import {
   displayActionLabel,
   quarantineDecisionForCustomer,
 } from "@/lib/nfl-dead-tiers";
-import { publishTagFromActionLabel } from "@/lib/nfl-publish-policy";
+import {
+  keepServerPublishTag,
+  publishTagFromActionLabel,
+} from "@/lib/nfl-publish-policy";
 import { resolveNflKickoffIso } from "@/lib/nfl-schedule-kickoff";
 import { coerceNflWeek } from "@/lib/nfl-edge-board-week";
 import { NFL_TEAM_DIRECTORY } from "@/lib/nfl-team-intel";
@@ -659,14 +662,26 @@ export function fairLinesToEdgeBoardRows(
       null;
 
     // Ryan lock SoT: publish tags match subscriber-facing action after dead-tier remap.
+    // Server PASS (model_side_unconfirmed / fail-closed) must never be rebuilt
+    // into PLAY/LEAN from the action label.
     const shownSpread = displayActionLabel(actionLabelSpread);
     const shownTotal = displayActionLabel(actionLabelTotal);
     if (shownSpread != null) {
-      publishTagSpread = publishTagFromActionLabel(actionLabelSpread);
+      publishTagSpread = keepServerPublishTag(
+        publishTagSpread,
+        publishTagFromActionLabel(actionLabelSpread),
+      );
     }
     if (shownTotal != null) {
-      publishTagTotal = publishTagFromActionLabel(actionLabelTotal);
+      publishTagTotal = keepServerPublishTag(
+        publishTagTotal,
+        publishTagFromActionLabel(actionLabelTotal),
+      );
     }
+    const spreadActionForRow =
+      publishTagSpread === "PASS" ? "PASS" : (shownSpread ?? actionLabelSpread ?? undefined);
+    const totalActionForRow =
+      publishTagTotal === "PASS" ? "PASS" : (shownTotal ?? actionLabelTotal ?? undefined);
 
     const sharedMatchup = {
       gameId: line.gameId || undefined,
@@ -709,7 +724,7 @@ export function fairLinesToEdgeBoardRows(
       seasonType,
       linesAsOf,
       publishTag: publishTagSpread,
-      actionLabel: shownSpread ?? actionLabelSpread ?? undefined,
+      actionLabel: spreadActionForRow,
       decision: spreadDecision
         ? quarantineDecisionForCustomer(decisionResultToApi(spreadDecision))
         : undefined,
@@ -765,7 +780,7 @@ export function fairLinesToEdgeBoardRows(
       seasonType,
       linesAsOf,
       publishTag: publishTagTotal,
-      actionLabel: shownTotal ?? actionLabelTotal ?? undefined,
+      actionLabel: totalActionForRow,
       decision: totalDecision
         ? quarantineDecisionForCustomer(decisionResultToApi(totalDecision))
         : undefined,

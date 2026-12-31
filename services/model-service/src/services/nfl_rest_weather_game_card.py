@@ -186,9 +186,10 @@ class RestWeatherResult:
     applied: List[FactorLog] = field(default_factory=list)
     considered_not_applied: List[FactorLog] = field(default_factory=list)
     source: str = REST_WEATHER_VERSION
+    ledger_status: Optional[str] = None
 
     def as_dict(self) -> Dict[str, Any]:
-        return {
+        blob: Dict[str, Any] = {
             "source": self.source,
             "spread_delta": round(self.spread_delta, 4),
             "total_delta": round(self.total_delta, 4),
@@ -196,6 +197,9 @@ class RestWeatherResult:
             "applied_factors": [e.as_dict() for e in self.applied],
             "considered_not_applied": [e.as_dict() for e in self.considered_not_applied],
         }
+        if self.ledger_status:
+            blob["ledger_status"] = self.ledger_status
+        return blob
 
 
 def parse_game_card(raw: Optional[Mapping[str, Any]]) -> GameCard:
@@ -560,14 +564,12 @@ def apply_rest_weather_game_card(
     )
 
     raw_map = card_raw if isinstance(card_raw, Mapping) else {}
-    ts = provenance_timestamp(
-        as_of,
-        raw_map.get("as_of"),
-        raw_map.get("kickoff_utc"),
-        raw_map.get("kickoff"),
-        raw_map.get("start_time"),
-    )
+    ts = provenance_timestamp(as_of, raw_map.get("as_of"))
     stamp_running_logs(out.applied, raw=0.0, timestamp=ts)
+    if not ts:
+        from src.services.nfl_adjustment_ledger import LEDGER_STATUS_PROVENANCE_MISSING
+
+        out.ledger_status = LEDGER_STATUS_PROVENANCE_MISSING
     return out
 
 

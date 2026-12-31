@@ -45,6 +45,39 @@ export function publishTagFromActionLabel(
   if (shown === "LEAN") return "LEAN";
   return "PASS";
 }
+
+const PUBLISH_RANK: Record<NflPublishTag, number> = {
+  PASS: 0,
+  LEAN: 1,
+  PLAY: 2,
+};
+
+/** Never promote a server PASS/LEAN to a stronger tag from the action label. */
+export function keepServerPublishTag(
+  server: NflPublishTag | null | undefined,
+  fromAction: NflPublishTag,
+): NflPublishTag {
+  if (server == null) return fromAction;
+  if ((PUBLISH_RANK[fromAction] ?? 0) > (PUBLISH_RANK[server] ?? 0)) {
+    return server;
+  }
+  return fromAction;
+}
+
+/** EdgeBoard Action badge: publishTag wins when it is PLAY/LEAN/PASS. */
+export function edgeBoardShownBadge(
+  publishTag: NflPublishTag | null | undefined,
+  actionLabel: ActionLabel | null | undefined,
+): NflPublishTag | null {
+  if (publishTag === "PLAY" || publishTag === "LEAN" || publishTag === "PASS") {
+    return publishTag;
+  }
+  const shown = displayActionLabel(actionLabel);
+  if (shown === "PLAY" || shown === "BEST VALUE") return "PLAY";
+  if (shown === "LEAN") return "LEAN";
+  if (shown == null) return null;
+  return "PASS";
+}
 export const ML_MIN_EV = 0.02;
 export const ML_POLICY_VERSION = "ml_from_spread_play_v1";
 

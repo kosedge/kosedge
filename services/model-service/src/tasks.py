@@ -4875,10 +4875,21 @@ def run_nfl_market_simulations(
                 away_prior["current_defense_index"] = cur_def_away
                 away_prior["injury_delta_offense"] = round(cur_off_away - full_off_away, 6)
                 away_prior["injury_delta_defense"] = round(cur_def_away - full_def_away, 6)
+            projection_created_at = _resolve_nfl_projection_created_at(
+                game_date=(m.get("game_date") if isinstance(m.get("game_date"), date) else target_date),
+                start_time=m.get("start_time"),
+                mode=projection_created_at_mode,
+                kickoff_buffer_minutes=kickoff_buffer_minutes,
+            )
             inputs = NflGameInputs(
                 game_id=str(m["game_id"]),
                 home_team=str(m["home_team"]),
                 away_team=str(m["away_team"]),
+                as_of=(
+                    projection_created_at.isoformat()
+                    if projection_created_at is not None
+                    else None
+                ),
                 offense_index_home=cur_off_home,
                 offense_index_away=cur_off_away,
                 defense_index_home=cur_def_home,
@@ -5139,12 +5150,6 @@ def run_nfl_market_simulations(
                 )
             markets = projection.get("markets") if isinstance(projection.get("markets"), dict) else {}
             pre_calibration_total = _to_float_like(markets.get("total_mean"))
-            projection_created_at = _resolve_nfl_projection_created_at(
-                game_date=(m.get("game_date") if isinstance(m.get("game_date"), date) else target_date),
-                start_time=m.get("start_time"),
-                mode=projection_created_at_mode,
-                kickoff_buffer_minutes=kickoff_buffer_minutes,
-            )
             # Defer final totals calibration until the slate mean is known so we
             # only close remaining level gap (avoids prior+intercept double-count).
             pending_projections.append(

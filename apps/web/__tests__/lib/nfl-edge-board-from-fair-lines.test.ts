@@ -93,6 +93,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
         handicapSpreadHome: -7,
         marketSpreadHome: -3,
         bestSpreadHome: -3,
+        publishTagSpread: null,
       }),
     ]);
     const spread = rows.find((r) => r.market === "Spread")!;
@@ -141,6 +142,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
         decision: null,
         actionLabelSpread: null,
         actionLabelTotal: null,
+        publishTagSpread: null,
       }),
     ]);
     const spread = rows.find((r) => r.market === "Spread")!;

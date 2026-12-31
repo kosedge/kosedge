@@ -539,7 +539,7 @@ def simulate_nfl_game(
     totals_adjustments = _build_totals_adjustments(inputs)
     from src.services.nfl_adjustment_ledger import provenance_timestamp
 
-    _decomp_as_of = provenance_timestamp(inputs.as_of, inputs.kickoff_utc)
+    _decomp_as_of = provenance_timestamp(inputs.as_of)
     decomposition = compute_nfl_projection_decomposition(
         offense_index_home=inputs.offense_index_home,
         offense_index_away=inputs.offense_index_away,
@@ -850,6 +850,11 @@ def simulate_nfl_game(
         "diagnostics": diagnostics,
         "decomposition": decomposition,
     }
+    if not _decomp_as_of:
+        from src.services.nfl_adjustment_ledger import LEDGER_STATUS_PROVENANCE_MISSING
+
+        result["ledger_status"] = LEDGER_STATUS_PROVENANCE_MISSING
+        result["fair_ledger_ok"] = False
     if not independent_fair:
         return result
     # Labeled Independent Fair payload — never attached on the default path.

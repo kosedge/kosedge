@@ -56,7 +56,10 @@ from src.services.nfl_handicapping_framework import (
     get_nfl_handicapping_config,
 )
 from src.services.nfl_totals_calibration import fetch_nfl_totals_calibration
-from src.services.nfl_adjustment_ledger import consume_fair_ledger_fail_closed
+from src.services.nfl_adjustment_ledger import (
+    consume_fair_ledger_fail_closed,
+    scrub_customer_ledger_fields,
+)
 from src.services.nfl_model_handicap import (
     annotate_projection_model_handicap,
     fair_lines_deprecated_kei_aliases,
@@ -69,6 +72,7 @@ from src.services.nfl_kei_week1_reprice import (
 from src.services.nfl_moneyline_publish_policy import publish_moneyline_tag as nfl_publish_moneyline_tag
 from src.services.nfl_side_total_publish_policy import (
     apply_action_label_alignment,
+    downgrade_decision_for_unconfirmed_side,
     is_market_side_disagreement,
     publish_tag as nfl_publish_tag,
 )
@@ -4357,7 +4361,7 @@ def _nfl_fair_lines_impl(
                 _proj_blob = {}
         if not isinstance(_proj_blob, dict):
             _proj_blob = {}
-        _ledger_wire = consume_fair_ledger_fail_closed(
+        consume_fair_ledger_fail_closed(
             _proj_blob,
             kei_reprice=kei_reprice_log,
         )
@@ -4378,6 +4382,7 @@ def _nfl_fair_lines_impl(
             product_gate_status=_gate,
             totals_play_sat=True,
         )
+        downgrade_decision_for_unconfirmed_side(_decision, spread_pub, total_pub)
         # Recompute ML after spread publish may have aligned.
         ml_pub = nfl_publish_moneyline_tag(
             spread_tag=str(spread_pub.get("tag") or "PASS"),
@@ -4453,9 +4458,6 @@ def _nfl_fair_lines_impl(
                 ),
                 "model_equals_kei": bool(mh.get("model_equals_kei")),
                 "kei_reprice": kei_reprice_log,
-                "fair_ledger_ok": _ledger_wire.get("fair_ledger_ok"),
-                "ledger_status": _ledger_wire.get("ledger_status"),
-                "fair_ledger": _ledger_wire.get("fair_ledger"),
                 "model_version": str(mapped.get("model_version") or effective_model_version),
                 "simulation_count": _to_int(mapped.get("simulation_count")),
                 "projection_created_at": mapped.get("projection_created_at"),
@@ -4531,7 +4533,9 @@ def _nfl_fair_lines_impl(
 
     lines.sort(key=lambda row: (str(row.get("start_time") or ""), str(row.get("game_id") or "")))
     # Drop invalid American prices (|price| < 100) so boards never show -66.
+    # Ledger fields stay internal until a web consumer exists (N5).
     for row in lines:
+        scrub_customer_ledger_fields(row)
         for key in (
             "fair_home_ml",
             "fair_away_ml",

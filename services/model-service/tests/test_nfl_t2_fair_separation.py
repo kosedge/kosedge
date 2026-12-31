@@ -441,6 +441,28 @@ def test_t2_missing_model_and_market_line_forces_spread_pass() -> None:
     )
     assert pickem["reason"] != "model_side_unconfirmed"
 
+    from src.services.nfl_side_total_publish_policy import (
+        downgrade_decision_for_unconfirmed_side,
+    )
+
+    decision = {
+        "action_label_spread": "PLAY",
+        "action_label_total": "PLAY",
+        "spread": {"action_label": "PLAY", "actionLabel": "PLAY"},
+        "total": {"action_label": "LEAN"},
+    }
+    downgrade_decision_for_unconfirmed_side(decision, locked, total_locked)
+    assert decision["action_label_spread"] == "PASS"
+    assert decision["action_label_total"] == "PASS"
+    assert decision["spread"]["action_label"] == "PASS"
+    assert decision["spread"]["actionLabel"] == "PASS"
+    assert decision["total"]["action_label"] == "PASS"
+
+    route_src = (
+        Path(__file__).resolve().parents[1] / "src" / "routes" / "nfl.py"
+    ).read_text(encoding="utf-8")
+    assert "downgrade_decision_for_unconfirmed_side" in route_src
+
 
 def test_t2_zero_model_spread_survives_first_present() -> None:
     """``0.0`` is a real model spread; ``or`` chains must not drop it."""

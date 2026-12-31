@@ -1595,6 +1595,7 @@ def apply_week1_kei_reprice(
     )
     from src.services.nfl_adjustment_ledger import (
         LEDGER_STATUS_INVARIANT_FAILED,
+        LEDGER_STATUS_PROVENANCE_MISSING,
         LEDGER_TOL,
         LedgerInvariantError,
         assert_chain_invariant,
@@ -1602,10 +1603,10 @@ def apply_week1_kei_reprice(
         stamp_running_logs,
     )
 
-    ts = provenance_timestamp(pack.as_of, market_as_of, start_time)
+    ts = provenance_timestamp(pack.as_of)
     running = stamp_running_logs(applied, raw=float(spread), timestamp=ts)
     published = float(handicap_out["spread_home"])
-    log_fail_closed = False
+    log_fail_closed = bool(not ts)
     if applied and abs(running - published) > 1e-12:
         residual = published - running
         if abs(residual) > LEDGER_TOL:
@@ -1681,7 +1682,11 @@ def apply_week1_kei_reprice(
         },
         "fair_ledger_ok": not log_fail_closed,
         "ledger_status": (
-            LEDGER_STATUS_INVARIANT_FAILED if log_fail_closed else "ok"
+            LEDGER_STATUS_PROVENANCE_MISSING
+            if not ts
+            else LEDGER_STATUS_INVARIANT_FAILED
+            if log_fail_closed
+            else "ok"
         ),
     }
     # info_overlap MVP — attach only; never alter handicap when market_ahead.

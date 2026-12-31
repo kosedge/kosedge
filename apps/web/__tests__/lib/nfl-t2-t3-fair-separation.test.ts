@@ -15,8 +15,13 @@ import {
   NFL_FAIR_LINES_PUBLIC_TOTAL_ENABLED,
 } from "@/lib/cfb-edge-board-public";
 import { applyHandicapIdentity } from "@/lib/kei-lines";
+import { fairLinesToEdgeBoardRows } from "@/lib/nfl-edge-board-from-fair-lines";
 import { deskEdgesFromFairLine } from "@/lib/nfl-edges";
 import { normalizeFairLine, type NflFairLineRow } from "@/lib/nfl-fair-lines";
+import {
+  edgeBoardShownBadge,
+  keepServerPublishTag,
+} from "@/lib/nfl-publish-policy";
 import { keiGamesFromNflFairLines } from "@/lib/resolve-kei-lines";
 
 const webRoot = path.join(__dirname, "../..");
@@ -256,5 +261,44 @@ describe("T3 — display keiReprice passes ledger fields through", () => {
     expect(factor?.before).toBe(-3.0);
     expect(factor?.after).toBe(-1.5);
     expect(factor?.magnitude ?? factor?.spreadPts).toBe(1.5);
+  });
+});
+
+describe("T2 side gate — missing model + action PLAY renders EdgeBoard PASS", () => {
+  it("keeps a server PASS and never rebuilds PLAY from the action label", () => {
+    expect(keepServerPublishTag("PASS", "PLAY")).toBe("PASS");
+    expect(keepServerPublishTag("LEAN", "PLAY")).toBe("LEAN");
+    expect(keepServerPublishTag(null, "PLAY")).toBe("PLAY");
+
+    const rows = fairLinesToEdgeBoardRows([
+      displayRow({
+        modelSpreadHome: null,
+        modelFairSpreadHome: null,
+        modelTotal: null,
+        modelFairTotal: null,
+        publishTagSpread: "PASS",
+        publishTagTotal: "PASS",
+        actionLabelSpread: "PLAY",
+        actionLabelTotal: "PLAY",
+        marketSpreadHome: -3,
+        marketTotal: 44.5,
+        marketJoined: true,
+        spreadHome: -7,
+        handicapSpreadHome: -7,
+        decision: null,
+      }),
+    ]);
+    const spread = rows.find((r) => r.market === "Spread");
+    expect(spread).toBeDefined();
+    expect(spread?.publishTag).toBe("PASS");
+    expect((spread as { actionLabel?: string } | undefined)?.actionLabel).toBe(
+      "PASS",
+    );
+    expect(
+      edgeBoardShownBadge(
+        spread?.publishTag,
+        (spread as { actionLabel?: "PLAY" | "LEAN" | "PASS" }).actionLabel,
+      ),
+    ).toBe("PASS");
   });
 });
