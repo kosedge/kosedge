@@ -394,6 +394,28 @@ describe("NFL assemble fail-closed gate", () => {
     });
     expect(t6Canon(newGated)).toBe(t6Canon(newShape));
     expect(t6Canon(newGated)).toBe(t6Canon(converted));
+
+    // N-A: no writer in-repo. Synthetic JSON persist shape (JSON.parse of
+    // stamped rows) must keep provenance keys. Never read a real snapshot file.
+    const persisted = JSON.parse(
+      JSON.stringify({
+        rows: newShape,
+        linesAsOf: converted[0]?.linesAsOf ?? null,
+        source: "governed-full-slate-snapshot",
+        capturedAt: row.projectionCreatedAt ?? null,
+      }),
+    ) as { rows: Record<string, unknown>[] };
+    expect(persisted.rows).toHaveLength(2);
+    for (const key of NFL_FULL_SLATE_SNAPSHOT_PROVENANCE_KEYS) {
+      if ((converted[0] as Record<string, unknown>)[key] !== undefined) {
+        expect(persisted.rows[0]).toHaveProperty(key);
+      }
+    }
+    const persistedGated = applyNflFailClosedToAssembledBoard(
+      persisted.rows as EdgeBoardRow[],
+      { nowMs: T6_NOW_MS, expectedModelVersion: T6_MODEL_VERSION },
+    );
+    expect(t6Canon(persistedGated)).toBe(t6Canon(persisted.rows));
   });
 });
 
@@ -413,6 +435,8 @@ describe("T6 fail-closed is wired at production entrypoints", () => {
     const today = readWeb("app/api/edge-board/[sport]/today/route.ts");
     expect(today).toContain("assembleEdgeBoardRows");
     expect(today).toContain("applyNflFailClosedToAssembledBoard");
+    expect(today).toContain("scrubEdgeBoardAssembleCustomerRows");
+    expect(today).toContain("presentTodayRows");
     expect(today).toContain("today:v8:");
     expect(today).toContain('sport !== "nfl"');
 
@@ -467,6 +491,12 @@ describe("T6 fail-closed is wired at production entrypoints", () => {
     );
     expect(readWeb("app/api/nfl/season-engine/survivor/route.ts")).toContain(
       "!Array.isArray(result.ranked_picks)",
+    );
+    expect(readWeb("lib/edge-board-tonight.ts")).toContain(
+      "scrubEdgeBoardAssembleCustomerRows",
+    );
+    expect(readWeb("lib/edge-board-tonight.ts")).toContain(
+      "applyNflFailClosedToAssembledBoard",
     );
   });
 });

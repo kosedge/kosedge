@@ -14,6 +14,12 @@
  * read-path re-gate can pass valid rows. Snapshots written before that stamp
  * lack provenance and fail closed per market — that is correct; regenerate
  * after restore. Read does not backfill. Do not invent missing fields.
+ *
+ * N-A: there is no full-slate snapshot writer in this repo (B/D spine is
+ * follow-on). `loadGovernedNflFullSlate` returns null today — see
+ * nfl-edge-board-assemble-window.test.ts (no edge_board_full_slate_nfl.json
+ * shipped). Do not invent a writer. Any future writer MUST call
+ * `stampNflFullSlateSnapshotRows` on converter rows before persist.
  */
 
 import "server-only";

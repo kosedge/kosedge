@@ -6,6 +6,7 @@ import type { EdgeBoardRow } from "@kosedge/contracts";
 import { assembleEdgeBoardRows } from "@/lib/build-edge-board-rows";
 import { loadEdgeBoardFallback } from "@/lib/edge-board-fallback";
 import { applyNflFailClosedToAssembledBoard } from "@/lib/nfl-assemble-fail-closed";
+import { scrubEdgeBoardAssembleCustomerRows } from "@/lib/edge-board-assemble-quarantine";
 import { getOddsApiKeys } from "@/lib/odds-api-keys";
 import { getSport } from "@/lib/sports";
 import { fetchEdgeBoard, SPORT_KEY_MAP } from "@/lib/odds-api";
@@ -49,9 +50,21 @@ function gateTodayRows(
   sport: string,
   rows: unknown[],
   nowMs: number,
-): unknown[] {
-  if (sport !== "nfl") return rows;
+): EdgeBoardRow[] {
+  if (sport !== "nfl") return rows as EdgeBoardRow[];
   return applyNflFailClosedToAssembledBoard(rows as EdgeBoardRow[], { nowMs });
+}
+
+/** N-C: gate then scrub internals before the customer/staff JSON (and cache). */
+function presentTodayRows(
+  sport: string,
+  rows: unknown[],
+  nowMs: number,
+): EdgeBoardRow[] {
+  return scrubEdgeBoardAssembleCustomerRows(
+    gateTodayRows(sport, rows, nowMs),
+    sport,
+  );
 }
 
 function json(
@@ -116,7 +129,7 @@ export async function GET(
   const cached = sportCache.get(cacheBucket);
   if (!skipCache && cached && now - cached.ts < ODDS_CACHE_TTL_MS) {
     return json(
-      { rows: gateTodayRows(sport, cached.rows as unknown[], now) },
+      { rows: presentTodayRows(sport, cached.rows as unknown[], now) },
       200,
       { "x-request-id": requestId },
     );
@@ -128,7 +141,7 @@ export async function GET(
     if (distributed && now - distributed.ts < ODDS_CACHE_TTL_MS) {
       sportCache.set(cacheBucket, distributed);
       return json(
-        { rows: gateTodayRows(sport, distributed.rows as unknown[], now) },
+        { rows: presentTodayRows(sport, distributed.rows as unknown[], now) },
         200,
         { "x-request-id": requestId },
       );
@@ -167,8 +180,8 @@ export async function GET(
 
   try {
     const rows = await assembleEdgeBoardRows(sport, oddsRows, { slate });
-    const gated = gateTodayRows(sport, rows, now);
-    const parsed = EdgeBoardResponseSchema.safeParse({ rows: gated });
+    const presented = presentTodayRows(sport, rows, now);
+    const parsed = EdgeBoardResponseSchema.safeParse({ rows: presented });
     if (!parsed.success) {
       if (sport === "nfl") return nflTodayUnavailable(requestId);
       if (cached)

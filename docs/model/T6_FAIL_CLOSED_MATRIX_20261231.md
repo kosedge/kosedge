@@ -183,8 +183,9 @@ One validation layer at the assemble boundary (`nfl-assemble-fail-closed.ts`):
 - Golden: valid synthetic input is byte-identical gated vs ungated (board, desk, fair-line present). PLAY/LEAN multi-game slate with populated `decision` and `keiReprice` is also byte-identical.
 - Converter emits **two** rows per game (Spread + Total). A Moneyline board row is out of scope (overlayKind treats non-Total as spread; ML-book identity unfinished) — future PR. ML gating coverage is desk + fair-line present + a **test-only** ML row.
 - Full-slate snapshot WRITE stamps converter provenance (`modelVersion`, `projectionCreatedAt`, `oddsCapturedAt`, stake books, numeric juice). Old stored snapshots without those fields fail closed per market (correct); regenerate after restore. Read does not backfill. Goldens use a synthetic stored-snapshot shape — never a real snapshot file.
-- Today cache-hit golden goes through `today/route.ts`'s redis cache path (mocked `getCache`), not a second assembled pass.
-- N-C: customer assemble JSON scrubs the new internals (`edge-board-assemble-quarantine.ts`). Formatted `kei` / `book` / juice strings remain.
+- **N-A:** no full-slate snapshot writer ships in this repo (`nfl-edge-board-assemble-window.test.ts` — no `edge_board_full_slate_nfl.json` until B/D). Do not invent one. Any future writer must call `stampNflFullSlateSnapshotRows`. Persisted-shape golden is `JSON.parse(JSON.stringify(stamped rows))`.
+- Today cache-hit golden goes through `today/route.ts`'s redis cache path (mocked `getCache`), not a second assembled pass. A bad cached row fail-closes per market.
+- N-C: `presentTodayRows` = gate then `scrubEdgeBoardAssembleCustomerRows` on in-memory hit, redis hit, and fresh (before `setCache`). `getEdgeBoardRows` (tonight) gates then scrubs. Formatted `kei` / `book` / juice strings remain; `modelVersion` is absent on customer/staff JSON.
 - N-E: survivor returns 503 when `ranked_picks` is not an array (no raw engine body).
 
 `play_triple_cleared` / `totals_play_sat` / `outside_spread_play_v2_cap7` remain tag-lock reasons on a still-valid one-sided market. They are not counted as the data-gap reason; the gated market always carries an explicit T6 code.

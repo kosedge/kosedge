@@ -1,0 +1,50 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/cfb-edge-board-public", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/cfb-edge-board-public")>();
+  return {
+    ...actual,
+    isFootballPublicNumbersDisabled: vi.fn(() => false),
+  };
+});
+
+vi.mock("@/lib/build-edge-board-rows", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/build-edge-board-rows")>();
+  return {
+    ...actual,
+    loadAssembledEdgeBoardRows: vi.fn(),
+  };
+});
+
+import { loadAssembledEdgeBoardRows } from "@/lib/build-edge-board-rows";
+import { NFL_FAIL_CLOSED_CUSTOMER_INTERNAL_KEYS } from "@/lib/edge-board-assemble-quarantine";
+import { getEdgeBoardRows } from "@/lib/edge-board-tonight";
+import { fairLinesToEdgeBoardRows } from "@/lib/nfl-edge-board-from-fair-lines";
+import { t6ProductionFairLineRow } from "./nfl-t6-fail-closed-fixtures";
+
+describe("getEdgeBoardRows NFL tonight (N-C)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("scrubs fail-closed internals on tonight rows", async () => {
+    const row = t6ProductionFairLineRow();
+    const converted = fairLinesToEdgeBoardRows([row], {
+      oddsAsOf:
+        typeof row.oddsCapturedAt === "string" ? row.oddsCapturedAt : null,
+    });
+    vi.mocked(loadAssembledEdgeBoardRows).mockResolvedValue(converted);
+
+    const out = await getEdgeBoardRows("nfl");
+    expect(out).toHaveLength(2);
+    expect(out[0]?.kei).toBe(converted[0]?.kei);
+    for (const boardRow of out) {
+      const rec = boardRow as Record<string, unknown>;
+      for (const key of NFL_FAIL_CLOSED_CUSTOMER_INTERNAL_KEYS) {
+        expect(rec).not.toHaveProperty(key);
+      }
+    }
+  });
+});

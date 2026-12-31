@@ -63,6 +63,7 @@ describe("INC-2026-09-07 (C) NFL assemble window + full-slate governance", () =>
 
   it("fail-closed: missing governed full snapshot throws (no invent)", () => {
     // No edge_board_full_slate_nfl.json shipped until B/D spine — must fail closed.
+    // N-A: no snapshot writer in this repo; do not invent one.
     expect(getEdgeBoardFullSlatePath("nfl")).toContain(
       "edge_board_full_slate_nfl.json",
     );
@@ -70,6 +71,11 @@ describe("INC-2026-09-07 (C) NFL assemble window + full-slate governance", () =>
     expect(() => requireGovernedNflFullSlate()).toThrow(
       /governed cache\/snapshot missing/i,
     );
+    const windowSrc = readRel("lib/nfl-edge-board-assemble-window.ts");
+    expect(windowSrc).toContain("there is no full-slate snapshot writer");
+    expect(windowSrc).toContain("Any future writer MUST call");
+    expect(windowSrc).not.toMatch(/writeFileSync/);
+    expect(readRel("lib/data-paths.ts")).not.toMatch(/writeFileSync/);
   });
 
   it("snapshot WRITE stamps provenance keys and does not invent missing ones", () => {

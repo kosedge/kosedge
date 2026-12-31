@@ -1,6 +1,6 @@
 /**
  * T6 today cache-hit golden: re-gate through today/route.ts's actual cache
- * path (mocked redis layer), not a second assemble pass.
+ * path (mocked redis / in-memory layer), not a second assemble pass.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,6 +26,10 @@ vi.mock("@/lib/cache/redis", () => ({
   invalidateCache: vi.fn(),
 }));
 
+vi.mock("@/lib/odds-api-keys", () => ({
+  getOddsApiKeys: vi.fn(() => []),
+}));
+
 vi.mock("@/lib/build-edge-board-rows", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/build-edge-board-rows")>();
@@ -42,14 +46,34 @@ import {
   resetTodaySportCacheForTests,
 } from "@/app/api/edge-board/[sport]/today/route";
 import { assembleEdgeBoardRows } from "@/lib/build-edge-board-rows";
-import { getCache } from "@/lib/cache/redis";
+import { getCache, setCache } from "@/lib/cache/redis";
+import { NFL_FAIL_CLOSED_CUSTOMER_INTERNAL_KEYS } from "@/lib/edge-board-assemble-quarantine";
 import { fairLinesToEdgeBoardRows } from "@/lib/nfl-edge-board-from-fair-lines";
+import type { EdgeBoardRow } from "@kosedge/contracts";
 import {
-  T6_MODEL_VERSION,
   T6_NOW_MS,
-  t6Canon,
   t6ProductionFairLineRow,
 } from "../../lib/nfl-t6-fail-closed-fixtures";
+
+function convertedRows(): EdgeBoardRow[] {
+  const row = t6ProductionFairLineRow();
+  return fairLinesToEdgeBoardRows([row], {
+    oddsAsOf:
+      typeof row.oddsCapturedAt === "string" ? row.oddsCapturedAt : null,
+  });
+}
+
+function expectNoFailClosedInternals(row: Record<string, unknown>): void {
+  for (const key of NFL_FAIL_CLOSED_CUSTOMER_INTERNAL_KEYS) {
+    expect(row).not.toHaveProperty(key);
+  }
+}
+
+async function getToday() {
+  return GET(new Request("http://localhost/api/edge-board/nfl/today"), {
+    params: Promise.resolve({ sport: "nfl" }),
+  });
+}
 
 describe("GET /api/edge-board/nfl/today cache hit", () => {
   beforeEach(() => {
@@ -63,30 +87,89 @@ describe("GET /api/edge-board/nfl/today cache hit", () => {
   });
 
   it("re-gates converter-shaped rows through today/route.ts redis cache hit", async () => {
-    const row = t6ProductionFairLineRow();
-    const converted = fairLinesToEdgeBoardRows([row], {
-      oddsAsOf:
-        typeof row.oddsCapturedAt === "string" ? row.oddsCapturedAt : null,
-    });
+    const converted = convertedRows();
     expect(converted).toHaveLength(2);
     vi.mocked(getCache).mockResolvedValue({
       rows: converted,
       ts: T6_NOW_MS,
     });
 
-    const res = await GET(
-      new Request("http://localhost/api/edge-board/nfl/today"),
-      { params: Promise.resolve({ sport: "nfl" }) },
-    );
-    const data = (await res.json()) as { rows: unknown[] };
+    const res = await getToday();
+    const data = (await res.json()) as { rows: Record<string, unknown>[] };
 
     expect(res.status).toBe(200);
     expect(assembleEdgeBoardRows).not.toHaveBeenCalled();
     expect(getCache).toHaveBeenCalled();
     expect(data.rows).toHaveLength(2);
-    expect(t6Canon(data.rows)).toBe(t6Canon(converted));
+    expect(data.rows[0]?.kei).toBe(converted[0]?.kei);
+    expect(data.rows[1]?.kei).toBe(converted[1]?.kei);
     expect((data.rows[0] as { modelVersion?: string }).modelVersion).toBe(
-      T6_MODEL_VERSION,
+      undefined,
     );
+    for (const row of data.rows) expectNoFailClosedInternals(row);
+  });
+
+  it("in-memory cache hit scrubs internals (N-C)", async () => {
+    const converted = convertedRows();
+    vi.mocked(getCache).mockResolvedValue({
+      rows: converted,
+      ts: T6_NOW_MS,
+    });
+    await getToday();
+    vi.mocked(getCache).mockClear();
+    vi.mocked(assembleEdgeBoardRows).mockClear();
+
+    const res = await getToday();
+    const data = (await res.json()) as { rows: Record<string, unknown>[] };
+    expect(res.status).toBe(200);
+    expect(assembleEdgeBoardRows).not.toHaveBeenCalled();
+    expect(getCache).not.toHaveBeenCalled();
+    expect(data.rows[0]?.kei).toBe(converted[0]?.kei);
+    for (const row of data.rows) expectNoFailClosedInternals(row);
+  });
+
+  it("fresh assemble scrubs internals before setCache (N-C)", async () => {
+    const converted = convertedRows();
+    vi.mocked(getCache).mockResolvedValue(null);
+    vi.mocked(assembleEdgeBoardRows).mockResolvedValue(converted);
+
+    const res = await getToday();
+    const data = (await res.json()) as { rows: Record<string, unknown>[] };
+    expect(res.status).toBe(200);
+    expect(assembleEdgeBoardRows).toHaveBeenCalled();
+    expect(setCache).toHaveBeenCalled();
+    const stored = vi.mocked(setCache).mock.calls[0]?.[1] as {
+      rows: Record<string, unknown>[];
+    };
+    expect(stored.rows).toHaveLength(2);
+    for (const row of stored.rows) expectNoFailClosedInternals(row);
+    for (const row of data.rows) expectNoFailClosedInternals(row);
+    expect(data.rows[0]?.kei).toBe(converted[0]?.kei);
+  });
+
+  it("cache-hit with a bad cached row fails closed per market (Path 3)", async () => {
+    const converted = convertedRows();
+    const poisoned = converted.map((boardRow) =>
+      boardRow.market === "Spread"
+        ? { ...boardRow, keiSpreadHome: Number.NaN, kei: "not-a-line" }
+        : boardRow,
+    );
+    vi.mocked(getCache).mockResolvedValue({
+      rows: poisoned,
+      ts: T6_NOW_MS,
+    });
+
+    const res = await getToday();
+    const data = (await res.json()) as { rows: Record<string, unknown>[] };
+    expect(res.status).toBe(200);
+    expect(assembleEdgeBoardRows).not.toHaveBeenCalled();
+    const spread = data.rows.find((r) => r.market === "Spread");
+    const total = data.rows.find((r) => r.market === "Total");
+    expect(spread?.kei).toBeUndefined();
+    expect(
+      (spread?.decision as { reason?: string } | undefined)?.reason,
+    ).toBeTruthy();
+    expect(total?.kei).toBe(converted.find((r) => r.market === "Total")?.kei);
+    for (const row of data.rows) expectNoFailClosedInternals(row);
   });
 });
