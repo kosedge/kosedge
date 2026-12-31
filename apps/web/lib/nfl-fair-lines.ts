@@ -16,6 +16,10 @@ import type {
   DecisionResult,
   WeekRegime,
 } from "@/lib/nfl-decision-engine";
+import {
+  parseT4DisplayContract,
+  type T4DisplayContract,
+} from "@/lib/nfl-t4-display-format";
 
 export { keiRepriceDriverLine };
 
@@ -151,6 +155,19 @@ export type NflFairLineRow = {
   decision: NflFairLineDecision | null;
   actionLabelSpread: ActionLabel | null;
   actionLabelTotal: ActionLabel | null;
+  /** Target #4 display contract — single joint source for Card & Edge Board. */
+  displayContract?: T4DisplayContract | null;
+  contractVersion?: string | null;
+  jointDistributionVersion?: string | null;
+  jointTableSha256?: string | null;
+  fairHomeSpread?: number | null;
+  expectedMarginMean?: number | null;
+  expectedTotalMean?: number | null;
+  tieProb?: number | null;
+  fairMlEven?: boolean;
+  fairMlLabel?: string | null;
+  neutralSite?: boolean | null;
+  venueStatus?: "neutral" | "home" | "unknown" | null;
 };
 
 export type NflFairLinesResponse = {
@@ -466,6 +483,8 @@ export function normalizeFairLine(
     homeAbbr,
   });
   const oddsKickoff = toIsoOrNull(raw.start_time);
+  const contract =
+    parseT4DisplayContract(raw.display_contract) ?? parseT4DisplayContract(raw);
   return {
     gameId: String(raw.game_id ?? ""),
     season: toNumber(raw.season),
@@ -480,50 +499,59 @@ export function normalizeFairLine(
     awayTeam: String(raw.away_team ?? "Away"),
     homeAbbr: String(raw.home_abbr ?? "—"),
     awayAbbr: String(raw.away_abbr ?? "—"),
-    homeWinProb: toNumberOrNull(raw.home_win_prob),
-    awayWinProb: toNumberOrNull(raw.away_win_prob),
-    spreadHome: toNumberOrNull(raw.spread_home),
-    totalMean: toNumberOrNull(raw.total_mean),
-    fairHomeMl: toNumberOrNull(raw.fair_home_ml),
-    fairAwayMl: toNumberOrNull(raw.fair_away_ml),
-    handicapSpreadHome: toNumberOrNull(
-      raw.handicap_spread_home ?? raw.spread_home,
-    ),
-    handicapTotal: toNumberOrNull(raw.handicap_total_mean ?? raw.total_mean),
-    handicapHomeWinProb: toNumberOrNull(
-      raw.handicap_home_win_prob ?? raw.home_win_prob,
-    ),
-    handicapAwayWinProb: toNumberOrNull(
-      raw.handicap_away_win_prob ?? raw.away_win_prob,
-    ),
-    handicapHomeMl: toNumberOrNull(
-      raw.handicap_fair_home_ml ?? raw.fair_home_ml,
-    ),
-    handicapAwayMl: toNumberOrNull(
-      raw.handicap_fair_away_ml ?? raw.fair_away_ml,
-    ),
-    modelSpreadHome: toNumberOrNull(
-      raw.model_spread_home ?? raw.handicap_spread_home ?? raw.spread_home,
-    ),
-    modelTotal: toNumberOrNull(
-      raw.model_total_mean ?? raw.handicap_total_mean ?? raw.total_mean,
-    ),
-    modelHomeWinProb: toNumberOrNull(
-      raw.model_home_win_prob ??
-        raw.handicap_home_win_prob ??
-        raw.home_win_prob,
-    ),
-    modelAwayWinProb: toNumberOrNull(
-      raw.model_away_win_prob ??
-        raw.handicap_away_win_prob ??
-        raw.away_win_prob,
-    ),
-    modelHomeMl: toNumberOrNull(
-      raw.model_fair_home_ml ?? raw.handicap_fair_home_ml ?? raw.fair_home_ml,
-    ),
-    modelAwayMl: toNumberOrNull(
-      raw.model_fair_away_ml ?? raw.handicap_fair_away_ml ?? raw.fair_away_ml,
-    ),
+    homeWinProb: contract
+      ? contract.moneyline_probs.home_win
+      : toNumberOrNull(raw.home_win_prob),
+    awayWinProb: contract
+      ? contract.moneyline_probs.away_win
+      : toNumberOrNull(raw.away_win_prob),
+    spreadHome: contract
+      ? contract.fair_home_spread
+      : toNumberOrNull(raw.spread_home),
+    totalMean: contract ? contract.fair_total : toNumberOrNull(raw.total_mean),
+    fairHomeMl: contract
+      ? contract.fair_moneyline.home
+      : toNumberOrNull(raw.fair_home_ml),
+    fairAwayMl: contract
+      ? contract.fair_moneyline.away
+      : toNumberOrNull(raw.fair_away_ml),
+    // R-D2: no mixed top-level / handicap fallbacks for market values.
+    handicapSpreadHome: contract
+      ? contract.fair_home_spread
+      : toNumberOrNull(raw.handicap_spread_home),
+    handicapTotal: contract
+      ? contract.fair_total
+      : toNumberOrNull(raw.handicap_total_mean),
+    handicapHomeWinProb: contract
+      ? contract.moneyline_probs.home_win
+      : toNumberOrNull(raw.handicap_home_win_prob),
+    handicapAwayWinProb: contract
+      ? contract.moneyline_probs.away_win
+      : toNumberOrNull(raw.handicap_away_win_prob),
+    handicapHomeMl: contract
+      ? contract.fair_moneyline.home
+      : toNumberOrNull(raw.handicap_fair_home_ml),
+    handicapAwayMl: contract
+      ? contract.fair_moneyline.away
+      : toNumberOrNull(raw.handicap_fair_away_ml),
+    modelSpreadHome: contract
+      ? contract.fair_home_spread
+      : toNumberOrNull(raw.model_spread_home),
+    modelTotal: contract
+      ? contract.fair_total
+      : toNumberOrNull(raw.model_total_mean),
+    modelHomeWinProb: contract
+      ? contract.moneyline_probs.home_win
+      : toNumberOrNull(raw.model_home_win_prob),
+    modelAwayWinProb: contract
+      ? contract.moneyline_probs.away_win
+      : toNumberOrNull(raw.model_away_win_prob),
+    modelHomeMl: contract
+      ? contract.fair_moneyline.home
+      : toNumberOrNull(raw.model_fair_home_ml),
+    modelAwayMl: contract
+      ? contract.fair_moneyline.away
+      : toNumberOrNull(raw.model_fair_away_ml),
     modelEqualsKei:
       typeof raw.model_equals_kei === "boolean" ? raw.model_equals_kei : null,
     keiReprice: normalizeKeiReprice(raw.kei_reprice),
@@ -580,6 +608,54 @@ export function normalizeFairLine(
       displayActionLabel(normalizeActionLabel(raw.action_label_spread)) ?? null,
     actionLabelTotal:
       displayActionLabel(normalizeActionLabel(raw.action_label_total)) ?? null,
+    displayContract: contract,
+    contractVersion:
+      contract?.contract_version ??
+      (typeof raw.contract_version === "string" ? raw.contract_version : null),
+    jointDistributionVersion:
+      contract?.joint_distribution_version ??
+      (typeof raw.joint_distribution_version === "string"
+        ? raw.joint_distribution_version
+        : null),
+    jointTableSha256:
+      contract?.joint_table_sha256 ??
+      (typeof raw.joint_table_sha256 === "string"
+        ? raw.joint_table_sha256
+        : null),
+    fairHomeSpread: contract
+      ? contract.fair_home_spread
+      : toNumberOrNull(raw.fair_home_spread),
+    expectedMarginMean: contract
+      ? contract.expected_margin_mean
+      : toNumberOrNull(raw.expected_margin_mean),
+    expectedTotalMean: contract
+      ? contract.expected_total_mean
+      : toNumberOrNull(raw.expected_total_mean),
+    tieProb: contract
+      ? contract.moneyline_probs.tie
+      : toNumberOrNull(raw.tie_prob),
+    fairMlEven: contract
+      ? contract.fair_moneyline.even
+      : Boolean(raw.fair_ml_even),
+    fairMlLabel: contract
+      ? contract.fair_moneyline.label
+      : typeof raw.fair_ml_label === "string"
+        ? raw.fair_ml_label
+        : null,
+    neutralSite: contract
+      ? contract.neutral_site
+      : raw.neutral_site === true
+        ? true
+        : raw.neutral_site === false
+          ? false
+          : null,
+    venueStatus: contract
+      ? contract.venue_status
+      : raw.venue_status === "neutral" ||
+          raw.venue_status === "home" ||
+          raw.venue_status === "unknown"
+        ? raw.venue_status
+        : null,
   };
 }
 

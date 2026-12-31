@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
@@ -60,6 +61,16 @@ from src.services.nfl_model_handicap import (
     annotate_projection_model_handicap,
     fair_lines_model_handicap_fields,
     resolve_model_and_handicap,
+)
+from src.services.nfl_t4_display_contract import (
+    CONTRACT_VERSION as T4_CONTRACT_VERSION,
+    JOINT_DISTRIBUTION_VERSION as T4_JOINT_VERSION,
+    apply_display_contract_to_fair_line,
+    average_stated_line,
+    build_display_contract,
+    match_unique_odds_event,
+    published_means_from_projection,
+    resolve_venue_status,
 )
 from src.services.nfl_kei_week1_reprice import (
     apply_week1_kei_reprice_for_published_fair,
@@ -4030,19 +4041,29 @@ def _nfl_fair_lines_impl(
     finally:
         session.close()
 
-    market_by_abbr: Dict[Tuple[str, str], Dict[str, Any]] = {}
-    for event in market_events:
+    odds_events_annotated: List[Dict[str, Any]] = []
+    for event in market_events if isinstance(market_events, list) else []:
         home_abbr = _nfl_team_to_abbr(str(event.get("home_team") or ""))
         away_abbr = _nfl_team_to_abbr(str(event.get("away_team") or ""))
         if not home_abbr or not away_abbr:
             continue
         market_snap = _extract_book_market_prices(event)
-        market_by_abbr[(home_abbr, away_abbr)] = {
-            **market_snap,
-            "odds_home_team": event.get("home_team"),
-            "odds_away_team": event.get("away_team"),
-            "odds_last_update": _event_odds_last_update(event),
-        }
+        odds_events_annotated.append(
+            {
+                **market_snap,
+                "home_abbr": home_abbr,
+                "away_abbr": away_abbr,
+                "event_id": event.get("id") or event.get("event_id") or event.get("game_id"),
+                "id": event.get("id"),
+                "game_id": event.get("game_id"),
+                "commence_time": event.get("commence_time") or event.get("commence"),
+                "week": event.get("week"),
+                "season": event.get("season"),
+                "odds_home_team": event.get("home_team"),
+                "odds_away_team": event.get("away_team"),
+                "odds_last_update": _event_odds_last_update(event),
+            }
+        )
 
     lines: List[Dict[str, Any]] = []
     market_joined_count = 0
@@ -4083,6 +4104,7 @@ def _nfl_fair_lines_impl(
             week1_card_source = "failed"
     kei_reprice_applied_games = 0
     for row in rows:
+        t4_contract: Optional[Dict[str, Any]] = None
         mapped = dict(row._mapping)
         home_abbr = _nfl_team_to_abbr(mapped.get("home_abbr") or mapped.get("home_team")) or str(
             mapped.get("home_abbr") or mapped.get("home_team") or ""
@@ -4095,7 +4117,17 @@ def _nfl_fair_lines_impl(
         if away_win_prob is None and home_win_prob is not None:
             away_win_prob = max(0.0, min(1.0, 1.0 - home_win_prob))
 
-        market = dict(market_by_abbr.get((home_abbr, away_abbr), {}) or {})
+        matched_odds = match_unique_odds_event(
+            odds_events_annotated,
+            game_id=str(mapped.get("game_id") or ""),
+            home_abbr=home_abbr,
+            away_abbr=away_abbr,
+            start_time=mapped.get("start_time"),
+            game_date=mapped.get("game_date"),
+            week=mapped.get("week"),
+            season=mapped.get("season") or season,
+        )
+        market = dict(matched_odds or {})
         _open_snap = open_by_game_id.get(str(mapped.get("game_id") or ""), {})
         _snapshot_used = _merge_snapshot_current_into_live(market, _open_snap)
         apply_nfl_current_hygiene(market, current_hygiene)
@@ -4182,12 +4214,14 @@ def _nfl_fair_lines_impl(
         _line_start_time = _canonical_kickoff or mapped.get("start_time")
         _game_card = week1_game_cards.get((home_abbr, away_abbr))
         _venue = None
-        _location = None
-        _international = False
+        _location = mapped.get("location")
+        _international = None
         if isinstance(_game_card, dict):
             _venue = _game_card.get("_venue")
-            _location = _game_card.get("_location")
-            _international = bool(_game_card.get("_international"))
+            if _game_card.get("_location"):
+                _location = _game_card.get("_location")
+            if "_international" in _game_card:
+                _international = bool(_game_card.get("_international"))
         handicap_markets, kei_reprice_log = apply_week1_kei_reprice_for_published_fair(
             handicap=handicap_markets,
         )
@@ -4229,6 +4263,85 @@ def _nfl_fair_lines_impl(
             stake_spread_home = compare_spread_home
         if stake_total is None:
             stake_total = compare_total
+
+        # Target #4: one R1 joint is the sole source of displayed spread/total/ML.
+        margin_mu, total_mu = published_means_from_projection(
+            mapped.get("projection"), spread_home, total_mean
+        )
+        if kei_reprice_log.get("applied"):
+            if spread_home is not None:
+                margin_mu = -float(spread_home)
+            if total_mean is not None:
+                total_mu = float(total_mean)
+        stated_spread_line = average_stated_line([dk_spread_home, fd_spread_home])
+        if stated_spread_line is None:
+            stated_spread_line = (
+                float(compare_spread_home)
+                if compare_spread_home is not None
+                else (float(market_spread_home) if market_spread_home is not None else None)
+            )
+        stated_total_line = average_stated_line([dk_total, fd_total])
+        if stated_total_line is None:
+            stated_total_line = (
+                float(compare_total)
+                if compare_total is not None
+                else (float(market_total) if market_total is not None else None)
+            )
+        t4_contract = None
+        spread_book_keys = [
+            key
+            for key, val in (("draftkings", dk_spread_home), ("fanduel", fd_spread_home))
+            if val is not None
+        ]
+        total_book_keys = [
+            key for key, val in (("draftkings", dk_total), ("fanduel", fd_total)) if val is not None
+        ]
+        if (
+            margin_mu is not None
+            and total_mu is not None
+            and math.isfinite(float(margin_mu))
+            and math.isfinite(float(total_mu))
+            and float(total_mu) > abs(float(margin_mu))
+        ):
+            try:
+                t4_contract = build_display_contract(
+                    game_id=str(mapped.get("game_id") or ""),
+                    home_team=home_abbr,
+                    away_team=away_abbr,
+                    margin_mu=float(margin_mu),
+                    total_mu=float(total_mu),
+                    neutral_site=mapped.get("neutral_site"),
+                    location=_location,
+                    international=_international,
+                    stated_spread=stated_spread_line,
+                    stated_total=stated_total_line,
+                    spread_book_lines=[dk_spread_home, fd_spread_home],
+                    total_book_lines=[dk_total, fd_total],
+                    spread_book_keys=spread_book_keys,
+                    total_book_keys=total_book_keys,
+                )
+                spread_home = float(t4_contract["fair_home_spread"])
+                total_mean = float(t4_contract["fair_total"])
+                home_win_prob = float(t4_contract["moneyline_probs"]["home_win"])
+                away_win_prob = float(t4_contract["moneyline_probs"]["away_win"])
+            except Exception:
+                log.exception(
+                    "NFL T4 display contract failed for %s", mapped.get("game_id")
+                )
+                t4_contract = None
+
+        if market_home_ml is not None and market_away_ml is not None and home_win_prob is not None:
+            market_home_prob = _american_implied_prob(int(market_home_ml))
+            market_away_prob = _american_implied_prob(int(market_away_ml))
+            if market_home_prob is not None and market_away_prob is not None and (market_home_prob + market_away_prob) > 0:
+                market_home_prob_no_vig = market_home_prob / (market_home_prob + market_away_prob)
+                edge_home = home_win_prob
+                if t4_contract is not None:
+                    edge_home = float(
+                        (t4_contract.get("moneyline_probs_no_tie") or {}).get("home")
+                        or home_win_prob
+                    )
+                ml_edge_prob = round(edge_home - market_home_prob_no_vig, 4)
         if compare_total is not None and total_mean is not None:
             total_edge = round(total_mean - float(compare_total), 3)
         if compare_spread_home is not None and spread_home is not None:
@@ -4374,8 +4487,7 @@ def _nfl_fair_lines_impl(
             product_gate_status=_gate,
             season_type=_season_type,
         )
-        lines.append(
-            {
+        line_row = {
                 "game_id": str(mapped.get("game_id")),
                 "season": int(mapped.get("season") or season),
                 "week": int(week_val) if week_val is not None else None,
@@ -4389,8 +4501,27 @@ def _nfl_fair_lines_impl(
                 # Venue SoT for KEI Lines (match Edge Board Melbourne / neutral).
                 "venue": _venue,
                 "location": _location,
-                "neutral_site": bool(_international),
-                "international": bool(_international),
+                "neutral_site": (
+                    t4_contract.get("neutral_site")
+                    if t4_contract is not None
+                    else resolve_venue_status(
+                        neutral_site=mapped.get("neutral_site"),
+                        location=_location,
+                        international=_international,
+                        game_id=mapped.get("game_id"),
+                    )[0]
+                ),
+                "venue_status": (
+                    t4_contract.get("venue_status")
+                    if t4_contract is not None
+                    else resolve_venue_status(
+                        neutral_site=mapped.get("neutral_site"),
+                        location=_location,
+                        international=_international,
+                        game_id=mapped.get("game_id"),
+                    )[1]
+                ),
+                "international": _international,
                 # Top-level published = KEI handicap
                 "home_win_prob": round(home_win_prob, 4) if home_win_prob is not None else None,
                 "away_win_prob": round(away_win_prob, 4) if away_win_prob is not None else None,
@@ -4491,18 +4622,15 @@ def _nfl_fair_lines_impl(
                 "decision_model_confidence": _decision.get("model_confidence"),
                 "decision_week_regime": _decision.get("week_regime"),
             }
-        )
+        if t4_contract is not None:
+            apply_display_contract_to_fair_line(line_row, t4_contract)
+        lines.append(line_row)
 
     lines.sort(key=lambda row: (str(row.get("start_time") or ""), str(row.get("game_id") or "")))
     # Drop invalid American prices (|price| < 100) so boards never show -66.
+    # Fair ML is owned by the T4 contract (Even / ±101 clamp); do not strip it.
     for row in lines:
         for key in (
-            "fair_home_ml",
-            "fair_away_ml",
-            "handicap_fair_home_ml",
-            "handicap_fair_away_ml",
-            "model_fair_home_ml",
-            "model_fair_away_ml",
             "market_home_ml",
             "market_away_ml",
             "best_spread_away_juice",
@@ -4567,6 +4695,8 @@ def _nfl_fair_lines_impl(
     return {
         "season": season,
         "model_version": effective_model_version,
+        "contract_version": T4_CONTRACT_VERSION,
+        "joint_distribution_version": T4_JOINT_VERSION,
         "current_week": current_week,
         "count": len(lines),
         "lines": lines,
