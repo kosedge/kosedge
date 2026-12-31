@@ -76,7 +76,9 @@ describe("T6 NFL fail-closed matrix (synthetic)", () => {
 
     const assemble = readWeb("app/api/edge-board/[sport]/assemble/route.ts");
     expect(assemble).toContain("isFootballPublicNumbersDisabled");
-    expect(assemble).toContain("footballPublicNumbersAssembleUnavailablePayload");
+    expect(assemble).toContain(
+      "footballPublicNumbersAssembleUnavailablePayload",
+    );
     expect(assemble).toContain("status: 503");
 
     const today = readWeb("app/api/edge-board/[sport]/today/route.ts");
@@ -131,8 +133,15 @@ describe("T6 NFL fail-closed matrix (synthetic)", () => {
         if (result.leaks.length) {
           const fields = new Set(result.leaks.map((l) => l.field));
           expect(
-            ["kei", "fairLine", "edge", "modelKei", "deskEdge", "fallback"].some(
-              (f) => fields.has(f as (typeof result.leaks)[number]["field"]),
+            [
+              "kei",
+              "fairLine",
+              "edge",
+              "modelKei",
+              "deskEdge",
+              "fallback",
+            ].some((f) =>
+              fields.has(f as (typeof result.leaks)[number]["field"]),
             ),
           ).toBe(true);
         }
@@ -161,23 +170,29 @@ describe("T6 NFL fail-closed matrix (synthetic)", () => {
 
     const doc = readRepo("docs/model/T6_FAIL_CLOSED_MATRIX_20261231.md");
     expect(doc).toContain("**PASS**");
-    expect(doc).toContain("| **0** |");
-    expect(doc).toContain("| **56** |");
+    expect(doc).toMatch(/\|\s*\*\*0\*\*\s*\|/);
+    expect(doc).toMatch(/\|\s*\*\*56\*\*\s*\|/);
     expect(doc).toContain("NOT-COVERED");
     expect(doc).toContain("board stays **0/8**");
     expect(doc).toContain("NFL_EDGE_BOARD_PUBLIC_ENABLED = false");
     for (const row of matrix) {
-      const needle = `| \`${row.input}\` | \`${row.mode}\` | **${row.status}** |`;
-      expect(doc, needle).toContain(needle);
+      const needle = new RegExp(
+        `\\|\\s*\`${row.input}\`\\s*\\|\\s*\`${row.mode}\`\\s*\\|\\s*\\*\\*${row.status}\\*\\*`,
+      );
+      expect(doc, `${row.input}/${row.mode}`).toMatch(needle);
     }
   });
 });
 
 function assertFailClosed(result: T6ProbeResult): void {
-  expect(result.leaks, `${result.input}/${result.mode} PASS must not leak`).toEqual(
-    [],
-  );
-  expect(result.explicitError, `${result.input}/${result.mode} needs explicit error`).toBeTruthy();
+  expect(
+    result.leaks,
+    `${result.input}/${result.mode} PASS must not leak`,
+  ).toEqual([]);
+  expect(
+    result.explicitError,
+    `${result.input}/${result.mode} needs explicit error`,
+  ).toBeTruthy();
   expect(result.deskEdgeCount).toBe(0);
   const painted = result.leaks.filter(
     (l) =>

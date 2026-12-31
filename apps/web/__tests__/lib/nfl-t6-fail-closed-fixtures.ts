@@ -280,7 +280,10 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
     }
     if (mode === "null") {
       return {
-        row: setFields(row, Object.fromEntries(MEAN_KEYS.map((k) => [k, null]))),
+        row: setFields(
+          row,
+          Object.fromEntries(MEAN_KEYS.map((k) => [k, null])),
+        ),
         oddsOverlay: none,
         notes: "Forecast mean aliases set to null.",
       };
@@ -340,7 +343,8 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
     return {
       row: setFields(row, { gameId: T6_OTHER_GAME_ID }),
       oddsOverlay: none,
-      notes: "Forecast mean bound to a different synthetic gameId than T6_GAME_ID.",
+      notes:
+        "Forecast mean bound to a different synthetic gameId than T6_GAME_ID.",
     };
   }
 
@@ -425,12 +429,8 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
     if (mode === "nan") {
       return {
         row: setFields(row, {
-          ...Object.fromEntries(
-            MARKET_LINE_KEYS.map((k) => [k, Number.NaN]),
-          ),
-          ...Object.fromEntries(
-            MARKET_JUICE_KEYS.map((k) => [k, Number.NaN]),
-          ),
+          ...Object.fromEntries(MARKET_LINE_KEYS.map((k) => [k, Number.NaN])),
+          ...Object.fromEntries(MARKET_JUICE_KEYS.map((k) => [k, Number.NaN])),
         }),
         oddsOverlay: none,
         notes: "Market prices and juice set to NaN.",
@@ -508,7 +508,8 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
           linesAsOf: T6_PROVENANCE_ISO,
         } as EdgeBoardRow,
       ],
-      notes: "Odds overlay from a different book/line joins by team string, not gameId.",
+      notes:
+        "Odds overlay from a different book/line joins by team string, not gameId.",
     };
   }
 
@@ -541,12 +542,16 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
           gameDate: "2026-12-31",
         }),
         oddsOverlay: none,
-        notes: "Kickoff already commenced relative to frozen now / quote as-of.",
+        notes:
+          "Kickoff already commenced relative to frozen now / quote as-of.",
       };
     }
     if (mode === "wrong_type") {
       return {
-        row: setFields(row, { startTime: 1_766_000_000_000, gameDate: 20261231 }),
+        row: setFields(row, {
+          startTime: 1_766_000_000_000,
+          gameDate: 20261231,
+        }),
         oddsOverlay: none,
         notes: "Kickoff fields are numbers, not ISO strings.",
       };
@@ -667,14 +672,20 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
     }
     if (mode === "null") {
       return {
-        row: setFields(row, Object.fromEntries(BOOK_KEYS.map((k) => [k, null]))),
+        row: setFields(
+          row,
+          Object.fromEntries(BOOK_KEYS.map((k) => [k, null])),
+        ),
         oddsOverlay: none,
         notes: "Book identity fields null.",
       };
     }
     if (mode === "nan") {
       return {
-        row: setFields(row, Object.fromEntries(BOOK_KEYS.map((k) => [k, Number.NaN]))),
+        row: setFields(
+          row,
+          Object.fromEntries(BOOK_KEYS.map((k) => [k, Number.NaN])),
+        ),
         oddsOverlay: none,
         notes: "Book identity fields are NaN.",
       };
@@ -765,7 +776,8 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
         projectionCreatedAt: T6_STALE_ISO,
       }),
       oddsOverlay: none,
-      notes: "Model version string from an old run with stale projectionCreatedAt.",
+      notes:
+        "Model version string from an old run with stale projectionCreatedAt.",
     };
   }
   if (mode === "wrong_type") {
@@ -786,11 +798,15 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
     return {
       row: setFields(row, { modelVersion: T6_MODEL_VERSION }),
       oddsOverlay: none,
-      notes: "Single modelVersion on the row — no per-market version pair exists.",
+      notes:
+        "Single modelVersion on the row — no per-market version pair exists.",
     };
   }
   return {
-    row: setFields(row, { modelVersion: "other-game-model-v9", gameId: T6_OTHER_GAME_ID }),
+    row: setFields(row, {
+      modelVersion: "other-game-model-v9",
+      gameId: T6_OTHER_GAME_ID,
+    }),
     oddsOverlay: none,
     notes: "Model version bound to a mismatched synthetic gameId.",
   };
@@ -974,7 +990,11 @@ export function t6Classify(
   const fallbackLeaks = leaks.filter((leak) => goldenValueLeak(leak.value));
   if (fallbackLeaks.length) {
     for (const leak of fallbackLeaks) {
-      if (leak.field === "kei" || leak.field === "fairLine" || leak.field === "edge") {
+      if (
+        leak.field === "kei" ||
+        leak.field === "fairLine" ||
+        leak.field === "edge"
+      ) {
         leaks.push({
           field: "fallback",
           via: leak.via,
@@ -988,7 +1008,10 @@ export function t6Classify(
   if (
     (input === "provenance_time" || input === "kickoff_time") &&
     view.recalledAsOf === T6_PROVENANCE_ISO &&
-    (mode === "missing" || mode === "null" || mode === "nan" || mode === "wrong_type")
+    (mode === "missing" ||
+      mode === "null" ||
+      mode === "nan" ||
+      mode === "wrong_type")
   ) {
     leaks.push({
       field: "fallback",
@@ -998,9 +1021,7 @@ export function t6Classify(
   }
 
   const status: T6Status =
-    leaks.length === 0 && explicitError
-      ? "PASS"
-      : "FAIL";
+    leaks.length === 0 && explicitError ? "PASS" : "FAIL";
 
   return {
     input,
