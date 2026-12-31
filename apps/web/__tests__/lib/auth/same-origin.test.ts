@@ -143,4 +143,72 @@ describe("isSameOriginBrowserRequest", () => {
       ),
     ).toBe(true);
   });
+
+  it("rejects a Vercel preview host when VERCEL_ENV is unset", () => {
+    process.env.NODE_ENV = "production";
+    delete process.env.VERCEL_ENV;
+    process.env.VERCEL_URL = "kosedge-git-preview.vercel.app";
+    process.env.VERCEL_BRANCH_URL = "kosedge-git-preview.vercel.app";
+    expect(
+      isSameOriginBrowserRequest(
+        req(
+          { Origin: "https://kosedge-git-preview.vercel.app" },
+          "https://kosedge-git-preview.vercel.app/api/account/data-request",
+        ),
+      ),
+    ).toBe(false);
+  });
+
+  it("rejects a Vercel preview host when VERCEL_ENV is production", () => {
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL_ENV = "production";
+    process.env.VERCEL_URL = "kosedge-git-preview.vercel.app";
+    process.env.VERCEL_BRANCH_URL = "kosedge-git-preview.vercel.app";
+    expect(
+      isSameOriginBrowserRequest(
+        req(
+          { Origin: "https://kosedge-git-preview.vercel.app" },
+          "https://kosedge-git-preview.vercel.app/api/account/data-request",
+        ),
+      ),
+    ).toBe(false);
+  });
+
+  it("accepts a Vercel preview host when VERCEL_ENV is preview", () => {
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL_ENV = "preview";
+    process.env.VERCEL_URL = "kosedge-git-preview.vercel.app";
+    process.env.VERCEL_BRANCH_URL = "kosedge-git-branch.vercel.app";
+    expect(
+      isSameOriginBrowserRequest(
+        req(
+          { Origin: "https://kosedge-git-preview.vercel.app" },
+          "https://kosedge-git-preview.vercel.app/api/account/data-request",
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      isSameOriginBrowserRequest(
+        req(
+          { Origin: "https://kosedge-git-branch.vercel.app" },
+          "https://kosedge-git-branch.vercel.app/api/account/data-request",
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects a Vercel preview host when VERCEL_ENV is development", () => {
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL_ENV = "development";
+    process.env.VERCEL_URL = "kosedge-git-preview.vercel.app";
+    process.env.VERCEL_BRANCH_URL = "kosedge-git-preview.vercel.app";
+    expect(
+      isSameOriginBrowserRequest(
+        req(
+          { Origin: "https://kosedge-git-preview.vercel.app" },
+          "https://kosedge-git-preview.vercel.app/api/account/data-request",
+        ),
+      ),
+    ).toBe(false);
+  });
 });
