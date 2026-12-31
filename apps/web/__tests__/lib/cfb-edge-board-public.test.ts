@@ -9,6 +9,7 @@ import {
   CFB_EDGE_BOARD_PUBLIC_ENABLED,
   CFB_EDGE_BOARD_UNAVAILABLE_CODE,
   CFB_EDGE_BOARD_UNAVAILABLE_MESSAGE,
+  evaluateCfbSubscriberForecastRelease,
   cfbCustomerPublishTag,
   cfbEdgeBoardAssembleUnavailablePayload,
   customerCtaHref,
@@ -263,14 +264,27 @@ describe("CFB Edge Board public kill switch", () => {
     expect(src).toContain("canonical game joins");
   });
 
-  it("internal env override re-enables customer surfaces without flipping the constant", () => {
+  it("INTERNAL env alone does not re-enable CFB subscriber paint", () => {
     expect(CFB_EDGE_BOARD_PUBLIC_ENABLED).toBe(false);
     process.env.CFB_EDGE_BOARD_INTERNAL = "1";
-    expect(isCfbEdgeBoardCustomerEnabled()).toBe(true);
-    expect(isCfbEdgeBoardCustomerDisabled("cfb")).toBe(false);
-    expect(publicEdgeBoardHref("cfb")).toBe("/edge-board/cfb?week=1");
-    expect(publicEdgeBoardSports(SPORTS).map((s) => s.key)).toContain("cfb");
-    expect(cfbCustomerPublishTag(3.0, cfbEdgeTag, "spread")).toBe("LEAN");
+    process.env.NEXT_PUBLIC_CFB_EDGE_BOARD_INTERNAL = "1";
+    expect(isCfbEdgeBoardCustomerEnabled()).toBe(false);
+    expect(isCfbEdgeBoardCustomerDisabled("cfb")).toBe(true);
+    expect(publicEdgeBoardHref("cfb")).toBeNull();
+    expect(publicEdgeBoardSports(SPORTS).map((s) => s.key)).not.toContain(
+      "cfb",
+    );
+    expect(cfbCustomerPublishTag(3.0, cfbEdgeTag, "spread")).toBeUndefined();
+  });
+
+  it("flag-true without a CFB cert stamp still fail-closes", () => {
+    const decision = evaluateCfbSubscriberForecastRelease({
+      publicEnabled: true,
+      internalOverride: false,
+    });
+    expect(decision.allowed).toBe(false);
+    expect(decision.cert).toBe(0);
+    expect(decision.reason).toBe("unbound_certified_slot");
   });
 
   it("Edge Board sport client selector uses the public helper", () => {

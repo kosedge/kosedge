@@ -117,15 +117,17 @@ describe("football public numbers kill switch", () => {
     }
   });
 
-  it("internal env override re-enables NFL without flipping the constant", () => {
+  it("INTERNAL env alone does not re-enable NFL subscriber paint", () => {
     expect(NFL_EDGE_BOARD_PUBLIC_ENABLED).toBe(false);
     process.env.NFL_EDGE_BOARD_INTERNAL = "1";
-    expect(isNflEdgeBoardCustomerEnabled()).toBe(true);
-    expect(isNflEdgeBoardCustomerDisabled("nfl")).toBe(false);
-    expect(isFootballPublicNumbersDisabled("nfl")).toBe(false);
-    expect(publicEdgeBoardHref("nfl")).toBe("/edge-board/nfl");
-    expect(publicEdgeBoardSports(SPORTS).map((s) => s.key)).toContain("nfl");
-    expect(isFootballPublicNumbersDisabled("cfb")).toBe(true);
+    process.env.NEXT_PUBLIC_NFL_EDGE_BOARD_INTERNAL = "1";
+    expect(isNflEdgeBoardCustomerEnabled()).toBe(false);
+    expect(isNflEdgeBoardCustomerDisabled("nfl")).toBe(true);
+    expect(isFootballPublicNumbersDisabled("nfl")).toBe(true);
+    expect(publicEdgeBoardHref("nfl")).toBeNull();
+    expect(publicEdgeBoardSports(SPORTS).map((s) => s.key)).not.toContain(
+      "nfl",
+    );
   });
 
   it("today stays secret-gated and Coming Soon fail-closed", () => {

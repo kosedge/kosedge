@@ -1,4 +1,6 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { HonestStatusBanner } from "@/components/pro/HonestStatusBanner";
 import { FantasyDeskNav } from "@/components/pro/nfl/fantasy/FantasyDeskNav";
 import { AdpQaFlagChip } from "@/components/pro/nfl/fantasy/AdpQaFlagChip";
@@ -31,6 +33,11 @@ export default async function NflSleepersPage({
 }: {
   searchParams: Promise<Record<string, SearchValue>>;
 }) {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="Sleepers" />
+    );
+  }
   const search = await searchParams;
   const scoring = parseScoring(firstValue(search.scoring));
   const board = await loadFantasyDraftDesk({

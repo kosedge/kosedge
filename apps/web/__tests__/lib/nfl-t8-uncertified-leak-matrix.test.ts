@@ -28,6 +28,7 @@ import {
   t8DefaultPublicFlag,
   t8ExpectedVerdict,
   t8LeakSentinels,
+  t8MatrixCounts,
   t8SurfaceOwner,
 } from "@/lib/nfl-t8-uncertified-leak";
 import { evaluateAlertRules } from "@/lib/retention/alert-rules";
@@ -146,6 +147,16 @@ describe("T8 uncertified NFL forecast leak matrix", () => {
       });
     });
   }
+
+  it("every non-#743 surface PASSes under both flag scenarios", () => {
+    const leftover = T8_SURFACES.filter(
+      (surface) =>
+        t8SurfaceOwner(surface) !== "t6-743" &&
+        t8ExpectedVerdict(surface) !== "PASS",
+    ).map((surface) => surface.id);
+    expect(leftover).toEqual([]);
+    expect(t8MatrixCounts()).toEqual({ total: 60, pass: 52, finding: 8 });
+  });
 
   it("attributes #743 ungated FINDINGs to draft PR 743, not T8 file patches", () => {
     const ids = T8_SURFACES.filter(

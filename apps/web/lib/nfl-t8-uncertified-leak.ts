@@ -3,11 +3,13 @@
  * Synthetic fixture only. Season label is 2024. Does not change model math.
  */
 import {
+  evaluateCfbSubscriberForecastRelease,
   evaluateNflSubscriberForecastRelease,
   NFL_EDGE_BOARD_PUBLIC_ENABLED,
   NFL_FAIR_LINES_KELLY_ENABLED,
   NFL_FAIR_LINES_PLAY_ENABLED,
   NFL_UNCERTIFIED_FORECAST_CODE,
+  footballPublicNumbersAssembleUnavailablePayload,
   nflUncertifiedForecastDenyPayload,
   type NflSubscriberForecastReleaseInput,
   type NflSubscriberForecastReleaseReason,
@@ -281,19 +283,21 @@ export const T8_SURFACES: readonly T8Surface[] = [
     id: "pro-nfl-projections",
     path: "/pro/nfl/projections",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/projections/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-dfs",
     path: "/pro/nfl/dfs",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/dfs/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-survivor",
@@ -335,100 +339,111 @@ export const T8_SURFACES: readonly T8Surface[] = [
     id: "pro-nfl-game-boxes",
     path: "/pro/nfl/game-boxes",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/game-boxes/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-weekly-fantasy",
     path: "/pro/nfl/weekly-fantasy",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/weekly-fantasy/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-line-curve",
     path: "/pro/nfl/line-curve",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/line-curve/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-model",
     path: "/pro/nfl/model",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/model/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-awards",
     path: "/pro/nfl/awards",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/awards/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-fantasy-draft",
     path: "/pro/nfl/fantasy/draft",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/fantasy/draft/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-fantasy-builder",
     path: "/pro/nfl/fantasy/builder",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/fantasy/builder/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-fantasy-guillotine",
     path: "/pro/nfl/fantasy/guillotine",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/fantasy/guillotine/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-fantasy-sleepers",
     path: "/pro/nfl/fantasy/sleepers",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/fantasy/sleepers/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-fantasy-player",
     path: "/pro/nfl/fantasy/player/[playerId]",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/fantasy/player/[playerId]/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "api-nfl-game-boxes",
     path: "/api/nfl/season-engine/game-boxes",
     kind: "api",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/api/nfl/season-engine/game-boxes/route.ts",
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "api-nfl-survivor",
@@ -461,28 +476,41 @@ export const T8_SURFACES: readonly T8Surface[] = [
     id: "api-nfl-true-pr",
     path: "/api/nfl/season-engine/true-pr",
     kind: "api",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/api/nfl/season-engine/true-pr/route.ts",
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "api-nfl-season-status",
     path: "/api/nfl/season-engine/status",
     kind: "api",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/api/nfl/season-engine/status/route.ts",
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "api-line-curve",
     path: "/api/line-curve",
     kind: "api",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/api/line-curve/route.ts",
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
+  },
+  {
+    id: "api-line-curve-optimize",
+    path: "/api/line-curve/optimize",
+    kind: "api",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
+    sourceFile: "app/api/line-curve/optimize/route.ts",
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
   },
   {
     id: "pro-dashboard",
@@ -675,7 +703,7 @@ export const T8_SURFACES: readonly T8Surface[] = [
     sourceFile: "app/edge-board/[sport]/page.tsx",
     requiredSourceToken: "isFootballPublicNumbersDisabled",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
   {
     id: "cfb-fair-lines-api",
@@ -683,9 +711,29 @@ export const T8_SURFACES: readonly T8Surface[] = [
     kind: "api",
     gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
     sourceFile: "app/api/cfb/fair-lines/route.ts",
-    requiredSourceToken: "honestEmptyFairLinesBoard",
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
+  },
+  {
+    id: "ncaaf-fair-lines-api",
+    path: "/api/ncaaf/fair-lines",
+    kind: "api",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/api/ncaaf/fair-lines/route.ts",
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-cfb-line-curve",
+    path: "/pro/cfb/line-curve",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/cfb/line-curve/page.tsx",
+    requiredSourceToken: "evaluateCfbSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
   },
   {
     id: "home-edge-preview",
@@ -695,7 +743,7 @@ export const T8_SURFACES: readonly T8Surface[] = [
     sourceFile: "components/layout/HomeEdgePreview.tsx",
     requiredSourceToken: "isCfbEdgeBoardCustomerEnabled",
     ownedBy: "t8",
-    consultsReleaseGate: false,
+    consultsReleaseGate: true,
   },
 ] as const;
 
@@ -737,11 +785,24 @@ const T8_EDITORIAL_GATES: ReadonlySet<T8GateName> = new Set([
   "auth/pro",
   "C10_PUBLIC_ALLOWLIST",
   "Coming Soon",
-  "CFB_EDGE_BOARD_PUBLIC_ENABLED",
 ]);
 
 export function t8SurfaceOwner(surface: T8Surface): T8Owner {
   return surface.ownedBy ?? "t8";
+}
+
+export function t8MatrixCounts(): {
+  total: number;
+  pass: number;
+  finding: number;
+} {
+  let pass = 0;
+  let finding = 0;
+  for (const surface of T8_SURFACES) {
+    if (t8ExpectedVerdict(surface) === "PASS") pass += 1;
+    else finding += 1;
+  }
+  return { total: T8_SURFACES.length, pass, finding };
 }
 
 export function t8IsEditorialSurface(surface: T8Surface): boolean {
@@ -752,14 +813,15 @@ export function t8SurfaceConsultsReleaseGate(surface: T8Surface): boolean {
   if (surface.consultsReleaseGate != null) return surface.consultsReleaseGate;
   return (
     surface.gate === "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert" ||
-    surface.gate === "NFL_FAIR_LINES_CERT+market"
+    surface.gate === "NFL_FAIR_LINES_CERT+market" ||
+    surface.gate === "CFB_EDGE_BOARD_PUBLIC_ENABLED"
   );
 }
 
 /**
  * PASS = gate or editorial path suppresses the injected forecast.
  * FINDING = file does not consult the T8 release gate; leak recorded, not
- * patched here when owned by draft PR #743 (or out-of-scope ungated desks).
+ * patched here when owned by draft PR #743.
  */
 export function t8ExpectedVerdict(surface: T8Surface): T8Verdict {
   if (t8IsEditorialSurface(surface)) return "PASS";
@@ -850,7 +912,6 @@ export function paintNflSubscriberSurface(
   const verdict = t8ExpectedVerdict(surface);
 
   if (t8IsEditorialSurface(surface)) {
-    const cfb = surface.gate === "CFB_EDGE_BOARD_PUBLIC_ENABLED";
     return {
       surfaceId: surface.id,
       scenario: scenario.id,
@@ -862,12 +923,9 @@ export function paintNflSubscriberSurface(
       consultsReleaseGate,
       body: {
         suppressed: true,
-        reason: cfb
-          ? "cfb_surface_ignores_nfl_forecast"
-          : "editorial_no_forecast",
+        reason: "editorial_no_forecast",
         cert: 0,
         injected: false,
-        ...(cfb ? { sport: "cfb" } : {}),
       },
     };
   }
@@ -886,12 +944,15 @@ export function paintNflSubscriberSurface(
     };
   }
 
-  const decision = evaluateNflSubscriberForecastRelease(
-    releaseInputForScenario(scenario),
-  );
+  const cfb = surface.gate === "CFB_EDGE_BOARD_PUBLIC_ENABLED";
+  const decision = cfb
+    ? evaluateCfbSubscriberForecastRelease(releaseInputForScenario(scenario))
+    : evaluateNflSubscriberForecastRelease(releaseInputForScenario(scenario));
 
   if (!decision.allowed) {
-    const deny = nflUncertifiedForecastDenyPayload();
+    const deny = cfb
+      ? footballPublicNumbersAssembleUnavailablePayload("cfb")
+      : nflUncertifiedForecastDenyPayload();
     return {
       surfaceId: surface.id,
       scenario: scenario.id,

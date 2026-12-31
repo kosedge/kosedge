@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getProAccessState } from "@/lib/auth/pro";
+import { footballUncertifiedForecastHttpResponse } from "@/lib/football-internal-qa";
 import { optimizeTwoLegLineCurve } from "@/lib/line-curve/service";
 import { closed } from "@/lib/line-curve/guardrails";
 import { jointProbabilityCaption } from "@/lib/line-curve/joint-presentation";
@@ -28,6 +29,9 @@ export async function POST(req: Request) {
       { status: 401, headers: pageDataCacheHeaders({ cacheable: false }) },
     );
   }
+  const nflClosed = await footballUncertifiedForecastHttpResponse("nfl");
+  const cfbClosed = await footballUncertifiedForecastHttpResponse("cfb");
+  if (nflClosed && cfbClosed) return nflClosed;
 
   let body: {
     fixture?: string;

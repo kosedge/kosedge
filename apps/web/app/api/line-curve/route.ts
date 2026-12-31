@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getProAccessState } from "@/lib/auth/pro";
+import { footballUncertifiedForecastHttpResponse } from "@/lib/football-internal-qa";
 import { getLineCurve } from "@/lib/line-curve/service";
 import { closed } from "@/lib/line-curve/guardrails";
 import type {
@@ -31,6 +32,10 @@ export async function GET(req: Request) {
   if (access !== "authorized") return unauthorized();
 
   const url = new URL(req.url);
+  const uncertified = await footballUncertifiedForecastHttpResponse(
+    url.searchParams.get("sport") ?? "nfl",
+  );
+  if (uncertified) return uncertified;
   if (url.searchParams.get("fixture")) {
     return noStore(
       {
@@ -82,6 +87,11 @@ export async function POST(req: Request) {
       ),
     });
   }
+
+  const uncertified = await footballUncertifiedForecastHttpResponse(
+    body.sport ?? "nfl",
+  );
+  if (uncertified) return uncertified;
 
   if (!body.eventId || !body.side || !body.book || !body.model) {
     return noStore({

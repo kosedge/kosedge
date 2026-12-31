@@ -1,3 +1,5 @@
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { FantasyDeskNav } from "@/components/pro/nfl/fantasy/FantasyDeskNav";
 import { FantasyDraftDeskClient } from "@/components/pro/nfl/fantasy/FantasyDraftDeskClient";
 import { loadFantasyDraftDesk } from "@/lib/fantasy/load-desk";
@@ -21,6 +23,11 @@ export default async function FantasyTeamBuilderPage({
 }: {
   searchParams: Promise<Record<string, SearchValue>>;
 }) {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="Team Builder" />
+    );
+  }
   const search = await searchParams;
   const scoringRaw = firstValue(search.scoring);
   const scoring: FantasyScoringProfile = isScoringProfile(scoringRaw)
