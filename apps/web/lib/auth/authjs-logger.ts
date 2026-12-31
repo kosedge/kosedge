@@ -4,7 +4,6 @@ import {
   PRISMA_OR_DB_LOG_CLASS,
   errorFieldsForLog,
   logger,
-  redactLogText,
 } from "@/lib/logger";
 import { redactEmailsInText, redactTokenLikeInText } from "@/lib/sentry-scrub";
 
@@ -51,7 +50,6 @@ function authJsError(error: unknown, metadata?: unknown): void {
 
 function redactAuthJsLine(value: string): string {
   let out = redactEmailsInText(value);
-  out = redactLogText(out);
   out = out.replace(/\{[^{}]*\}/g, "[redacted]");
   out = out.replace(
     /(password|token|secret|body)\s*[:=]\s*\S+/gi,

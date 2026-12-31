@@ -56,6 +56,13 @@ const BODY_ALLOWLIST = new Set<string>();
 
 const TOKEN_PREFIXES = ["tok_", "sk_", "pk_", "rk_", "whsec_"] as const;
 
+/** Bounded segments keep JWT/email scanners linear (no unbounded backtracking). */
+const JWT_PART_MAX = 8192;
+const EMAIL_LOCAL_MAX = 256;
+const EMAIL_DOMAIN_MAX = 253;
+
+const TRACE_ID_KEYS = new Set(["trace_id", "span_id", "parent_span_id"]);
+
 function isAsciiWordChar(c: string): boolean {
   const code = c.charCodeAt(0);
   return (
@@ -91,6 +98,22 @@ function isEmailDomainChar(c: string): boolean {
   return isAsciiWordChar(c) || c === "." || c === "-";
 }
 
+function isAsciiLetter(c: string): boolean {
+  const code = c.charCodeAt(0);
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+}
+
+function isAsciiWs(c: string): boolean {
+  return (
+    c === " " ||
+    c === "\t" ||
+    c === "\n" ||
+    c === "\r" ||
+    c === "\f" ||
+    c === "\v"
+  );
+}
+
 function allChars(
   s: string,
   pred: (c: string) => boolean,
@@ -104,10 +127,11 @@ function allChars(
   return true;
 }
 
-function isJwtString(s: string): boolean {
-  if (s.length < 10 || !s.startsWith("eyJ")) return false;
-  const d1 = s.indexOf(".", 3);
-  if (d1 < 4) return false;
+/** #762 TOKEN_LIKE third alt: any three-part dotted token, not only eyJ. */
+function isThreePartDottedToken(s: string): boolean {
+  if (s.length < 5) return false;
+  const d1 = s.indexOf(".");
+  if (d1 <= 0) return false;
   const d2 = s.indexOf(".", d1 + 1);
   if (d2 < 0 || d2 === d1 + 1 || d2 === s.length - 1) return false;
   if (s.indexOf(".", d2 + 1) !== -1) return false;
@@ -116,6 +140,11 @@ function isJwtString(s: string): boolean {
     allChars(s, isB64UrlChar, d1 + 1, d2) &&
     allChars(s, isB64UrlChar, d2 + 1, s.length)
   );
+}
+
+function isJwtString(s: string): boolean {
+  if (s.length < 10 || !s.startsWith("eyJ")) return false;
+  return consumeJwt(s, 0) === s.length;
 }
 
 function isPrefixTokenString(s: string): boolean {
@@ -143,9 +172,18 @@ function isHexTokenString(s: string): boolean {
 }
 
 export function isTokenLikeSegment(s: string): boolean {
-  return isPrefixTokenString(s) || isHexTokenString(s) || isJwtString(s);
+  return (
+    isPrefixTokenString(s) ||
+    isHexTokenString(s) ||
+    isThreePartDottedToken(s) ||
+    isJwtString(s)
+  );
 }
 
+/**
+ * Linear EMAIL_RE equivalent: [A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}
+ * Trailing period is not part of the TLD. A leading '@' does not skip later emails.
+ */
 function nextEmailRange(
   s: string,
   from: number,
@@ -153,34 +191,40 @@ function nextEmailRange(
   let i = from;
   while (i < s.length) {
     const at = s.indexOf("@", i);
-    if (at <= 0) return null;
+    if (at < 0) return null;
+    if (at === 0) {
+      i = 1;
+      continue;
+    }
     let start = at - 1;
     if (!isEmailLocalChar(s[start]!)) {
       i = at + 1;
       continue;
     }
-    while (start > 0 && isEmailLocalChar(s[start - 1]!)) start--;
-    let j = at + 1;
-    let lastDot = -1;
-    while (j < s.length && isEmailDomainChar(s[j]!)) {
-      if (s[j] === ".") lastDot = j;
-      j++;
-    }
-    const tldLen = lastDot === -1 ? 0 : j - lastDot - 1;
-    if (
-      lastDot > at + 1 &&
-      tldLen >= 2 &&
-      allChars(
-        s,
-        (c) => {
-          const code = c.charCodeAt(0);
-          return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
-        },
-        lastDot + 1,
-        j,
-      )
+    let localLen = 1;
+    while (
+      start > 0 &&
+      localLen < EMAIL_LOCAL_MAX &&
+      isEmailLocalChar(s[start - 1]!)
     ) {
-      return { start, end: j };
+      start -= 1;
+      localLen += 1;
+    }
+    let j = at + 1;
+    const domainLimit = Math.min(s.length, at + 1 + EMAIL_DOMAIN_MAX);
+    while (j < domainLimit && isEmailDomainChar(s[j]!)) j += 1;
+    let end = j;
+    while (end > at + 1 && !isAsciiLetter(s[end - 1]!)) end -= 1;
+    let tldStart = end;
+    while (tldStart > at + 1 && isAsciiLetter(s[tldStart - 1]!)) tldStart -= 1;
+    const tldLen = end - tldStart;
+    if (
+      tldLen >= 2 &&
+      tldStart > at + 1 &&
+      s[tldStart - 1] === "." &&
+      tldStart - 1 > at
+    ) {
+      return { start, end };
     }
     i = at + 1;
   }
@@ -203,33 +247,35 @@ export function redactEmailsInText(s: string): string {
   return out;
 }
 
+/**
+ * Linear JWT_IN_TEXT: \beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9._-]+\.[A-Za-z0-9_-]+\b
+ * A period after the JWT is not a third segment (do not consume it).
+ */
 function consumeJwt(s: string, start: number): number {
   if (start > 0 && isAsciiWordChar(s[start - 1]!)) return -1;
+  if (start + 10 > s.length) return -1;
+  if (s[start] !== "e" || s[start + 1] !== "y" || s[start + 2] !== "J") {
+    return -1;
+  }
   let i = start;
-  let dots = 0;
-  let partLen = 0;
-  while (i < s.length) {
-    const c = s[i]!;
-    if (c === ".") {
-      if (partLen === 0) return -1;
-      dots += 1;
-      if (dots > 2) break;
-      partLen = 0;
-      i += 1;
-      continue;
+  const headerLimit = Math.min(s.length, start + JWT_PART_MAX);
+  while (i < headerLimit && isB64UrlChar(s[i]!)) i += 1;
+  if (i === start || i >= s.length || s[i] !== ".") return -1;
+  const payloadStart = i + 1;
+  let j = payloadStart;
+  const restLimit = Math.min(s.length, payloadStart + JWT_PART_MAX * 2);
+  while (j < restLimit && (isB64UrlChar(s[j]!) || s[j] === ".")) j += 1;
+  if (j < s.length && isAsciiWordChar(s[j]!)) return -1;
+  while (j > payloadStart && s[j - 1] === ".") j -= 1;
+  let lastDot = -1;
+  for (let k = j - 1; k >= payloadStart; k--) {
+    if (s[k] === ".") {
+      lastDot = k;
+      break;
     }
-    if (!isB64UrlChar(c)) break;
-    partLen += 1;
-    i += 1;
   }
-  if (
-    dots === 2 &&
-    partLen > 0 &&
-    (i === s.length || !isAsciiWordChar(s[i]!))
-  ) {
-    return i;
-  }
-  return -1;
+  if (lastDot <= payloadStart || lastDot + 1 >= j) return -1;
+  return j;
 }
 
 function redactJwtInText(s: string): string {
@@ -286,35 +332,41 @@ function redactPrefixTokensInText(s: string): string {
   return out;
 }
 
+function asciiBearerAt(s: string, at: number): boolean {
+  if (at + 6 > s.length) return false;
+  if (at > 0 && isAsciiWordChar(s[at - 1]!)) return false;
+  for (let k = 0; k < 6; k++) {
+    const code = s.charCodeAt(at + k);
+    const lower = code >= 65 && code <= 90 ? code + 32 : code;
+    if (lower !== "bearer".charCodeAt(k)) return false;
+  }
+  return true;
+}
+
 function redactBearerInText(s: string): string {
   let out = "";
   let i = 0;
-  const lower = s.toLowerCase();
   while (i < s.length) {
-    const at = lower.indexOf("bearer", i);
-    if (at === -1) return out + s.slice(i);
-    const beforeOk = at === 0 || !isAsciiWordChar(s[at - 1]!);
-    if (!beforeOk) {
-      out += s.slice(i, at + 6);
-      i = at + 6;
+    if (!asciiBearerAt(s, i)) {
+      out += s[i];
+      i += 1;
       continue;
     }
+    const at = i;
     let j = at + 6;
-    if (j >= s.length || (s[j] !== " " && s[j] !== "\t")) {
-      out += s.slice(i, at + 6);
+    if (j >= s.length || !isAsciiWs(s[j]!)) {
+      out += s.slice(at, at + 6);
       i = at + 6;
       continue;
     }
-    while (j < s.length && (s[j] === " " || s[j] === "\t")) j += 1;
+    while (j < s.length && isAsciiWs(s[j]!)) j += 1;
     const tokenStart = j;
-    while (j < s.length && s[j] !== " " && s[j] !== "\t" && s[j] !== "\n") {
-      j += 1;
-    }
+    while (j < s.length && !isAsciiWs(s[j]!)) j += 1;
     if (j > tokenStart) {
-      out += s.slice(i, at) + "Bearer [redacted]";
+      out += "Bearer [redacted]";
       i = j;
     } else {
-      out += s.slice(i, at + 6);
+      out += s.slice(at, at + 6);
       i = at + 6;
     }
   }
@@ -506,28 +558,36 @@ function scrubHttpRoute(route: string): string {
   }
 }
 
+function splitPathQueryHash(text: string): {
+  path: string;
+  search: string;
+  hash: string;
+} {
+  const hashIdx = text.indexOf("#");
+  let rest = text;
+  let hash = "";
+  if (hashIdx !== -1) {
+    hash = text.slice(hashIdx);
+    rest = text.slice(0, hashIdx);
+  }
+  const qIdx = rest.indexOf("?");
+  if (qIdx === -1) return { path: rest, search: "", hash };
+  return { path: rest.slice(0, qIdx), search: rest.slice(qIdx), hash };
+}
+
 function scrubPathTokensInText(text: string): string {
-  return text
+  const { path, search, hash } = splitPathQueryHash(text);
+  const scrubbedPath = path
     .split("/")
-    .map((part) => {
-      const q = part.indexOf("?");
-      const h = part.indexOf("#");
-      let cut = -1;
-      if (q >= 0 && h >= 0) cut = Math.min(q, h);
-      else if (q >= 0) cut = q;
-      else if (h >= 0) cut = h;
-      const seg = cut >= 0 ? part.slice(0, cut) : part;
-      const suffix = cut >= 0 ? part.slice(cut) : "";
+    .map((seg) => {
       try {
-        if (isTokenLikeSegment(decodePathSegment(seg))) {
-          return `[redacted]${suffix}`;
-        }
+        return isTokenLikeSegment(decodePathSegment(seg)) ? "[redacted]" : seg;
       } catch {
-        return `[redacted]${suffix}`;
+        return "[redacted]";
       }
-      return part;
     })
     .join("/");
+  return `${scrubbedPath}${dropSensitiveSearch(search)}${scrubFragment(hash)}`;
 }
 
 /** Transaction names are often `GET /path`, not absolute URLs. */
@@ -619,6 +679,9 @@ function connectionCodeFromValue(value: string): string | undefined {
     /\b(?:connect|read|write|getaddrinfo)\s+(E[A-Z0-9_]+)\b/,
   );
   if (syscall) return syscall[1];
+  const errno = value.match(/\b(E[A-Z0-9_]+)\b/);
+  if (!errno || errno[1] === "ERROR") return undefined;
+  if (/:\d+|address|EAI_/.test(value)) return errno[1];
   return undefined;
 }
 
@@ -711,11 +774,31 @@ function scrubExtras(
   return scrubAllowlistedObject(extra, EXTRA_ALLOWLIST) ?? {};
 }
 
-function scrubTraceContext(value: unknown, depth: number): unknown {
+function isSentryTraceIdString(value: string): boolean {
+  return (
+    (value.length === 16 || value.length === 32) &&
+    allChars(value, isHexChar, 0, value.length)
+  );
+}
+
+function scrubTraceContext(
+  value: unknown,
+  depth: number,
+  key?: string,
+): unknown {
   if (depth > BODY_MAX_DEPTH) return "[redacted]";
   if (value == null) return value;
   if (typeof value === "string") {
-    return redactTokenLikeInText(redactEmailsInText(value), { hex: false });
+    if (key && TRACE_ID_KEYS.has(key) && isSentryTraceIdString(value)) {
+      return value;
+    }
+    if (containsEmail(value) || isTokenLikeSegment(value)) {
+      return "[redacted]";
+    }
+    if (/(password|token|secret|apikey|api[_-]?key)\s*[=:]/i.test(value)) {
+      return "[redacted]";
+    }
+    return redactTokenLikeInText(redactEmailsInText(value));
   }
   if (Array.isArray(value)) {
     return value.map((v) => scrubTraceContext(v, depth + 1));
@@ -725,7 +808,7 @@ function scrubTraceContext(value: unknown, depth: number): unknown {
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       out[k] = isSensitiveQueryKey(k)
         ? "[redacted]"
-        : scrubTraceContext(v, depth + 1);
+        : scrubTraceContext(v, depth + 1, k);
     }
     return out;
   }
