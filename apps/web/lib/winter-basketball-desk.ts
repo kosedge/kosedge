@@ -53,7 +53,7 @@ export const WINTER_BASKETBALL_DESKS: Record<
       {
         href: "/insights/notes/nba-process-note-thin-slate",
         label: "NBA: Thin Slate, Full Process",
-        hint: "Cleared Pro desk note. Teaser until the entitled body is served.",
+        hint: "Pro notes are not yet published; Pro members will see them once released.",
       },
       {
         href: "/insights/sports/nba",
@@ -94,7 +94,7 @@ export const WINTER_BASKETBALL_DESKS: Record<
       {
         href: "/insights/notes/cbb-market-vs-power",
         label: "CBB: Power vs Market Early Tells",
-        hint: "Cleared Pro desk note. Teaser until the entitled body is served.",
+        hint: "Pro notes are not yet published; Pro members will see them once released.",
       },
       {
         href: "/insights/sports/ncaam",

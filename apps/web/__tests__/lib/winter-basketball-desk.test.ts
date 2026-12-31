@@ -61,6 +61,15 @@ describe("winter basketball desk", () => {
     );
   });
 
+  it("does not tell members the Pro body is served once they are entitled", () => {
+    for (const desk of Object.values(WINTER_BASKETBALL_DESKS)) {
+      expect(desk.insights[0].hint).toBe(
+        "Pro notes are not yet published; Pro members will see them once released.",
+      );
+      expect(desk.insights[0].hint.toLowerCase()).not.toMatch(/until entitled/);
+    }
+  });
+
   it("does not sell Edge Board as a live number product", () => {
     for (const desk of Object.values(WINTER_BASKETBALL_DESKS)) {
       for (const board of desk.boards) {

@@ -22,5 +22,11 @@ describe("NBA overview desk wiring", () => {
     expect(cardHrefs).toContain("/pro/nba/calculator");
     expect(cardHrefs).toContain("/methodology");
     expect(desk.pathLabel).toBe("Insights → Calculator → Methodology");
+    expect(desk.cards[0].description).toMatch(/not yet published/);
+    expect(desk.cards[0].description).not.toMatch(/until entitled/);
+
+    const cbb = getSportDeskConfig("ncaam");
+    expect(cbb.cards[0].description).toMatch(/not yet published/);
+    expect(cbb.cards[0].description).not.toMatch(/until entitled/);
   });
 });

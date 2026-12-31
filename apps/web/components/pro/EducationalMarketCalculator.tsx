@@ -7,12 +7,16 @@ import {
   EDUCATIONAL_CALCULATOR_LABEL,
   MARKET_SIDE_LABELS,
   compareTwoBooks,
+  formatAmericanOddsDiff,
+  formatFairAmerican,
   formatHoldPct,
   formatImpliedPct,
+  formatImpliedProbDiffPp,
   formatSignedAmerican,
   parseAmericanOddsInput,
   twoWayMarket,
   type CalculatorMarket,
+  type BetterSide,
 } from "@/lib/market-calculator";
 
 type BookFields = {
@@ -22,6 +26,13 @@ type BookFields = {
 };
 
 const EMPTY_BOOK: BookFields = { label: "", sideA: "", sideB: "" };
+
+function formatBetterSideMargin(side: BetterSide): string {
+  if (side.tied) {
+    return "Tie — 0 American · 0.0 pp implied";
+  }
+  return `${formatAmericanOddsDiff(side.americanOddsDiff)} American · ${formatImpliedProbDiffPp(side.impliedProbDiffPp)} implied`;
+}
 
 function BookResult({
   title,
@@ -96,6 +107,20 @@ function BookResult({
       <dt className="text-kos-text/60">{sideBLabel} no-vig</dt>
       <dd className="tabular-nums text-kos-text">
         {formatImpliedPct(result.noVigB)}
+      </dd>
+      <dt className="text-kos-text/60">{sideALabel} fair American</dt>
+      <dd
+        className="tabular-nums text-kos-text"
+        data-testid={`${title}-fair-a`}
+      >
+        {formatFairAmerican(result.fairAmericanA)}
+      </dd>
+      <dt className="text-kos-text/60">{sideBLabel} fair American</dt>
+      <dd
+        className="tabular-nums text-kos-text"
+        data-testid={`${title}-fair-b`}
+      >
+        {formatFairAmerican(result.fairAmericanB)}
       </dd>
       <dt className="text-kos-text/60">Hold (vig)</dt>
       <dd className="tabular-nums text-kos-text">
@@ -303,11 +328,25 @@ export default function EducationalMarketCalculator({
                 ? `Tie at ${formatSignedAmerican(compare.betterSideA.price)}`
                 : `${compare.betterSideA.book} ${formatSignedAmerican(compare.betterSideA.price)}`}
             </dd>
+            <dt className="text-kos-text/60">Better {labels.sideA} margin</dt>
+            <dd
+              className="tabular-nums text-kos-text"
+              data-testid="margin-side-a"
+            >
+              {formatBetterSideMargin(compare.betterSideA)}
+            </dd>
             <dt className="text-kos-text/60">Better {labels.sideB}</dt>
             <dd className="tabular-nums text-kos-text">
               {compare.betterSideB.tied
                 ? `Tie at ${formatSignedAmerican(compare.betterSideB.price)}`
                 : `${compare.betterSideB.book} ${formatSignedAmerican(compare.betterSideB.price)}`}
+            </dd>
+            <dt className="text-kos-text/60">Better {labels.sideB} margin</dt>
+            <dd
+              className="tabular-nums text-kos-text"
+              data-testid="margin-side-b"
+            >
+              {formatBetterSideMargin(compare.betterSideB)}
             </dd>
             <dt className="text-kos-text/60">Lower hold</dt>
             <dd className="tabular-nums text-kos-text">

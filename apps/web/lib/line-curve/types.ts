@@ -22,7 +22,7 @@ export type LineCurvePoint = {
   modelCoverProbability: number;
   modelPushProbability: number;
   modelLossProbability: number;
-  fairAmericanOdds: number;
+  fairAmericanOdds: number | null;
   edgePct: number;
   evPerDollar: number;
   incrementalProbabilityGain: number | null;
@@ -174,7 +174,7 @@ export type TwoLegCombo = {
   modelJointCoverProbability: number;
   modelJointPushReduceProbability: number;
   modelAnyLossProbability: number;
-  fairAmericanOdds: number;
+  fairAmericanOdds: number | null;
   evPerDollar: number;
   edgePct: number;
   label: ResearchLabel;

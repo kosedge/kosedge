@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { fairAmericanFromProb } from "@/lib/line-curve/american";
 import {
   CALCULATOR_MARKETS,
+  FAIR_AMERICAN_UNAVAILABLE,
   MARKET_SIDE_LABELS,
+  MIXED_SIGN_ODDS_ERROR,
   compareTwoBooks,
+  formatFairAmerican,
   formatSignedAmerican,
   isBetterAmericanPrice,
   parseAmericanOddsInput,
@@ -33,6 +37,12 @@ describe("educational market calculator math", () => {
     expect(parseAmericanOddsInput("50").ok).toBe(false);
     expect(parseAmericanOddsInput("-66").ok).toBe(false);
     expect(parseAmericanOddsInput("110.5").ok).toBe(false);
+    expect(parseAmericanOddsInput("+-110")).toEqual({
+      ok: false,
+      error: MIXED_SIGN_ODDS_ERROR,
+    });
+    expect(parseAmericanOddsInput("-+110").ok).toBe(false);
+    expect(parseAmericanOddsInput("+−110").ok).toBe(false);
   });
 
   it("converts even markets and -110 juice", () => {
@@ -48,6 +58,38 @@ describe("educational market calculator math", () => {
     expect(juice!.impliedA).toBeCloseTo(110 / 210, 6);
     expect(juice!.noVigA).toBeCloseTo(0.5, 6);
     expect(juice!.hold).toBeCloseTo(220 / 210 - 1, 6);
+    expect(juice!.fairAmericanA).toBe(100);
+    expect(juice!.fairAmericanB).toBe(100);
+  });
+
+  it("maps no-vig probability to fair American odds per side", () => {
+    const juice = twoWayMarket(-110, -110);
+    expect(juice?.fairAmericanA).toBe(100);
+    expect(juice?.fairAmericanB).toBe(100);
+    expect(formatFairAmerican(juice!.fairAmericanA)).toBe("+100");
+
+    const even = twoWayMarket(100, 100);
+    expect(even?.fairAmericanA).toBe(100);
+    expect(even?.fairAmericanB).toBe(100);
+
+    const plusMinus = twoWayMarket(-150, 130);
+    expect(plusMinus).not.toBeNull();
+    expect(plusMinus!.fairAmericanA).toBe(-138);
+    expect(plusMinus!.fairAmericanB).toBe(138);
+
+    const skewed = twoWayMarket(-300, 200);
+    expect(skewed).not.toBeNull();
+    expect(skewed!.fairAmericanA).toBe(-225);
+    expect(skewed!.fairAmericanB).toBe(225);
+  });
+
+  it("rejects invalid probabilities instead of returning ±10000", () => {
+    expect(fairAmericanFromProb(0)).toBeNull();
+    expect(fairAmericanFromProb(-0.1)).toBeNull();
+    expect(fairAmericanFromProb(1)).toBeNull();
+    expect(fairAmericanFromProb(1.2)).toBeNull();
+    expect(fairAmericanFromProb(Number.NaN)).toBeNull();
+    expect(formatFairAmerican(null)).toBe(FAIR_AMERICAN_UNAVAILABLE);
   });
 
   it("removes vig on plus/minus two-way markets for every market type", () => {
@@ -68,7 +110,53 @@ describe("educational market calculator math", () => {
         Math.min(result!.bookA.hold, result!.bookB.hold),
         6,
       );
+      expect(result!.betterSideA.tied).toBe(false);
+      expect(result!.betterSideA.americanOddsDiff).toBe(210);
+      expect(result!.betterSideA.impliedProbDiffPp).toBeCloseTo(
+        (110 / 210 - 0.5) * 100,
+        6,
+      );
+      expect(result!.betterSideB.americanOddsDiff).toBe(10);
+      expect(result!.betterSideB.impliedProbDiffPp).toBeCloseTo(
+        (120 / 220 - 110 / 210) * 100,
+        6,
+      );
     }
+  });
+
+  it("shows American odds and implied-probability margin for the better book", () => {
+    const result = compareTwoBooks({
+      market: "total",
+      bookA: { label: "Book A", sideA: -110, sideB: -110 },
+      bookB: { label: "Book B", sideA: 105, sideB: -125 },
+    });
+    expect(result).not.toBeNull();
+    expect(result!.betterSideA.book).toBe("Book B");
+    expect(result!.betterSideA.americanOddsDiff).toBe(215);
+    expect(result!.betterSideA.impliedProbDiffPp).toBeCloseTo(
+      (110 / 210 - 100 / 205) * 100,
+      6,
+    );
+    expect(result!.betterSideB.book).toBe("Book A");
+    expect(result!.betterSideB.americanOddsDiff).toBe(15);
+    expect(result!.betterSideB.impliedProbDiffPp).toBeCloseTo(
+      (125 / 225 - 110 / 210) * 100,
+      6,
+    );
+  });
+
+  it("reports zero margin when two books post the same prices", () => {
+    const tied = compareTwoBooks({
+      market: "moneyline",
+      bookA: { label: "Book A", sideA: -110, sideB: -110 },
+      bookB: { label: "Book B", sideA: -110, sideB: -110 },
+    });
+    expect(tied).not.toBeNull();
+    expect(tied!.betterSideA.tied).toBe(true);
+    expect(tied!.betterSideA.americanOddsDiff).toBe(0);
+    expect(tied!.betterSideA.impliedProbDiffPp).toBe(0);
+    expect(tied!.betterSideB.tied).toBe(true);
+    expect(tied!.betterSideB.americanOddsDiff).toBe(0);
   });
 
   it("treats more positive American as the better price", () => {

@@ -118,19 +118,26 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
   // Empty + carried books are not a live as-of.
   const showMarketStamp = freshness === "live" || freshness === "stale";
   const showBookStrip = freshness === "live" || freshness === "stale";
-  const headerAsOf =
-    state.status === "loading"
+  const hideHeaderAsOf = freshness === "empty" || freshness === "loading";
+  const headerAsOf = hideHeaderAsOf
+    ? freshness === "loading"
       ? "…"
-      : state.status === "error"
-        ? marketAsOfHeaderSuffix({ asOf: null, kind: "odds" })
-        : marketAsOfHeaderSuffix({ asOf: asOf ?? null, kind: "odds" });
+      : null
+    : state.status === "error"
+      ? marketAsOfHeaderSuffix({ asOf: null, kind: "odds" })
+      : marketAsOfHeaderSuffix({ asOf: asOf ?? null, kind: "odds" });
 
   return (
     <div data-testid="odds-compare-board" data-quote-status={freshness}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
         <div>
-          <div className="text-sm text-gray-400">
-            {sportName} · Market research · {headerAsOf}
+          <div
+            className="text-sm text-gray-400"
+            data-testid="odds-compare-kicker"
+          >
+            {headerAsOf
+              ? `${sportName} · Market research · ${headerAsOf}`
+              : `${sportName} · Market research`}
           </div>
           <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-kos-gold">
             Compare Odds
@@ -238,7 +245,7 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
           </div>
         ) : null}
 
-        {state.status === "ready" && state.data.stale ? (
+        {freshness === "stale" ? (
           <div
             className="mt-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100"
             data-testid="odds-compare-stale"

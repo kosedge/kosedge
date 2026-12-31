@@ -4,6 +4,7 @@ import OddsCompareBoard from "@/components/OddsCompareBoard";
 import {
   ODDS_CARRIED_NOT_LIVE_COPY,
   ODDS_EMPTY_COPY,
+  ODDS_STALE_COPY,
   ODDS_UNAVAILABLE_COPY,
 } from "@/lib/odds-freshness";
 
@@ -47,6 +48,42 @@ describe("OddsCompareBoard freshness UI", () => {
     ).toHaveTextContent(ODDS_CARRIED_NOT_LIVE_COPY);
     expect(screen.queryByTestId("odds-compare-table")).not.toBeInTheDocument();
     expect(screen.queryByText(/DraftKings/)).not.toBeInTheDocument();
+    expect(screen.getByTestId("odds-compare-kicker")).toHaveTextContent(
+      "NBA · Market research",
+    );
+    expect(screen.getByTestId("odds-compare-kicker")).not.toHaveTextContent(
+      /as[- ]of/i,
+    );
+  });
+
+  it("shows the stale banner from quoteStatus even when stale is omitted", async () => {
+    stubCompare({
+      rows: [
+        {
+          id: "g1",
+          game: "Away @ Home",
+          time: "7:00",
+          spread: {},
+          moneyline: {},
+          total: {},
+        },
+      ],
+      books: [
+        { key: "draftkings", label: "DraftKings", feedStatus: "carried" },
+      ],
+      asOf: "2026-12-30T00:00:00.000Z",
+      bookAsOf: [],
+      quoteStatus: "stale",
+    });
+    render(<OddsCompareBoard sportKey="nba" sportName="NBA" />);
+    expect(await screen.findByTestId("odds-compare-stale")).toHaveTextContent(
+      ODDS_STALE_COPY,
+    );
+    expect(screen.getByTestId("odds-compare-board")).toHaveAttribute(
+      "data-quote-status",
+      "stale",
+    );
+    expect(screen.queryByTestId("odds-compare-empty")).not.toBeInTheDocument();
   });
 
   it("shows unavailable copy on a 503 and never a live table", async () => {

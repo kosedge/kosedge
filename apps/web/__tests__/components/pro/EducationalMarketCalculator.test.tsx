@@ -39,6 +39,8 @@ describe("EducationalMarketCalculator", () => {
 
     expect(screen.getByTestId("book-a-result")).toHaveTextContent("50.0%");
     expect(screen.getByTestId("book-a-result")).toHaveTextContent("4.76%");
+    expect(screen.getByTestId("book-a-fair-a")).toHaveTextContent("+100");
+    expect(screen.getByTestId("book-a-fair-b")).toHaveTextContent("+100");
 
     await user.type(screen.getByLabelText("Book B: Away spread price"), "+100");
     await user.type(screen.getByLabelText("Book B: Home spread price"), "-120");
@@ -49,6 +51,13 @@ describe("EducationalMarketCalculator", () => {
     expect(screen.getByTestId("two-book-compare")).toHaveTextContent(
       "Book A -110",
     );
+    expect(screen.getByTestId("margin-side-a")).toHaveTextContent(
+      "+210 American",
+    );
+    expect(screen.getByTestId("margin-side-a")).toHaveTextContent("pp implied");
+    expect(screen.getByTestId("margin-side-b")).toHaveTextContent(
+      "+10 American",
+    );
   });
 
   it("shows invalid-input copy instead of inventing a result", async () => {
@@ -58,6 +67,19 @@ describe("EducationalMarketCalculator", () => {
     await user.type(screen.getByLabelText("Book A: Home spread price"), "-110");
     expect(screen.getByTestId("book-a-invalid")).toHaveTextContent(
       /whole number/i,
+    );
+  });
+
+  it("rejects mixed-sign American input instead of inventing a price", async () => {
+    const user = userEvent.setup();
+    render(<EducationalMarketCalculator />);
+    await user.type(
+      screen.getByLabelText("Book A: Away spread price"),
+      "+-110",
+    );
+    await user.type(screen.getByLabelText("Book A: Home spread price"), "-110");
+    expect(screen.getByTestId("book-a-invalid")).toHaveTextContent(
+      /mix \+ and/i,
     );
   });
 });

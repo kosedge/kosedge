@@ -244,7 +244,7 @@ const DESK_BY_SPORT: Record<SportKey, SportDeskConfig> = {
         href: "/insights/notes/nba-process-note-thin-slate",
         title: "Insights",
         description:
-          "Cleared NBA process note plus doctrine. Pro body stays fail-closed until entitled.",
+          "Cleared NBA process note plus doctrine. Pro notes are not yet published; Pro members will see them once released.",
         cta: "Open Insights →",
         accent: "gold",
         status: "active",
@@ -507,7 +507,7 @@ const DESK_BY_SPORT: Record<SportKey, SportDeskConfig> = {
         href: "/insights/notes/cbb-market-vs-power",
         title: "Insights",
         description:
-          "Cleared CBB process note plus doctrine. Pro body stays fail-closed until entitled.",
+          "Cleared CBB process note plus doctrine. Pro notes are not yet published; Pro members will see them once released.",
         cta: "Open Insights →",
         accent: "gold",
         status: "active",
