@@ -18,6 +18,8 @@ vi.mock("@/lib/build-edge-board-rows", async (importOriginal) => {
   };
 });
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { loadAssembledEdgeBoardRows } from "@/lib/build-edge-board-rows";
 import { NFL_FAIL_CLOSED_CUSTOMER_INTERNAL_KEYS } from "@/lib/edge-board-assemble-quarantine";
 import { getEdgeBoardRows } from "@/lib/edge-board-tonight";
@@ -46,5 +48,15 @@ describe("getEdgeBoardRows NFL tonight (N-C)", () => {
         expect(rec).not.toHaveProperty(key);
       }
     }
+  });
+
+  it("does not cache tonight rows (no setCache of scrubbed or gated payload)", () => {
+    const src = readFileSync(
+      path.join(__dirname, "../../lib/edge-board-tonight.ts"),
+      "utf8",
+    );
+    expect(src).not.toMatch(/\bsetCache\b/);
+    expect(src).not.toMatch(/\bgetCache\b/);
+    expect(src).toContain("cache gated-unscrubbed");
   });
 });

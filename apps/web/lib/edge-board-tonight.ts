@@ -43,6 +43,7 @@ export async function getEdgeBoardRows(
   try {
     let rows = await loadAssembledEdgeBoardRows(sport);
     if (sport.toLowerCase() === "nfl") {
+      // No cache in this path. If a writer is added later, cache gated-unscrubbed.
       rows = applyNflFailClosedToAssembledBoard(rows);
       rows = scrubEdgeBoardAssembleCustomerRows(rows, "nfl");
     }

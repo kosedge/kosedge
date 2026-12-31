@@ -439,6 +439,8 @@ describe("T6 fail-closed is wired at production entrypoints", () => {
     expect(today).toContain("presentTodayRows");
     expect(today).toContain("today:v8:");
     expect(today).toContain('sport !== "nfl"');
+    expect(today).toContain("const gated = gateTodayRows(sport, rows, now)");
+    expect(today).toContain("{ rows: gated, ts: now }");
 
     const fair = readWeb("app/api/nfl/fair-lines/route.ts");
     expect(fair).toContain("presentNflFailClosedFairLines");

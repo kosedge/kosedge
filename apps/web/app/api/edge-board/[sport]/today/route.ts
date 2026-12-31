@@ -55,7 +55,7 @@ function gateTodayRows(
   return applyNflFailClosedToAssembledBoard(rows as EdgeBoardRow[], { nowMs });
 }
 
-/** N-C: gate then scrub internals before the customer/staff JSON (and cache). */
+/** N-C: gate then scrub internals on the customer/staff JSON only — never cache. */
 function presentTodayRows(
   sport: string,
   rows: unknown[],
@@ -180,7 +180,9 @@ export async function GET(
 
   try {
     const rows = await assembleEdgeBoardRows(sport, oddsRows, { slate });
-    const presented = presentTodayRows(sport, rows, now);
+    // Cache gated-unscrubbed so the next hit can re-gate. Scrub the response only.
+    const gated = gateTodayRows(sport, rows, now);
+    const presented = presentTodayRows(sport, gated, now);
     const parsed = EdgeBoardResponseSchema.safeParse({ rows: presented });
     if (!parsed.success) {
       if (sport === "nfl") return nflTodayUnavailable(requestId);
@@ -188,10 +190,10 @@ export async function GET(
         return json({ rows: cached.rows }, 200, { "x-request-id": requestId });
       return json({ rows: [] }, 200, { "x-request-id": requestId });
     }
-    sportCache.set(cacheBucket, { rows: parsed.data.rows, ts: now });
+    sportCache.set(cacheBucket, { rows: gated, ts: now });
     await setCache(
       cacheKeyForSport(sport, slate),
-      { rows: parsed.data.rows, ts: now },
+      { rows: gated, ts: now },
       Math.ceil(ODDS_CACHE_TTL_MS / 1000),
     );
     return json(parsed.data, 200, { "x-request-id": requestId });
