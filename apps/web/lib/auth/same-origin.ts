@@ -45,7 +45,9 @@ function addHttpsHostOrigin(
 
 /**
  * Canonical site/auth origin plus preview/dev extras.
- * VERCEL_URL / VERCEL_BRANCH_URL are names only — values are never logged.
+ * VERCEL_URL / VERCEL_BRANCH_URL are added only when VERCEL_ENV === "preview"
+ * (fail closed when unset, production, or any other value). Host names only —
+ * values are never logged.
  */
 export function getAllowedBrowserOrigins(): Set<string> {
   const allowed = new Set<string>();
@@ -61,7 +63,7 @@ export function getAllowedBrowserOrigins(): Set<string> {
     for (const origin of LOCAL_DEV_ORIGINS) allowed.add(origin);
   }
 
-  if (process.env.VERCEL_ENV !== "production") {
+  if (process.env.VERCEL_ENV === "preview") {
     addHttpsHostOrigin(allowed, process.env.VERCEL_URL);
     addHttpsHostOrigin(allowed, process.env.VERCEL_BRANCH_URL);
   }

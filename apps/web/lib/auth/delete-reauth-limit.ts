@@ -1,5 +1,11 @@
 import { createMemoryIssueRateLimiter } from "@/lib/auth/account-lifecycle-store";
 
+/**
+ * In-memory, per-instance limiter (not shared across serverless instances).
+ * IP keys are supplied by readTrustedClientIp, which prefers x-real-ip.
+ * The binding limit is per-user 5 / 15m; the per-IP cap is a secondary bound.
+ */
+
 /** Failed delete-reauth attempts per session user per window. */
 export const DELETE_REAUTH_PER_USER = 5;
 
