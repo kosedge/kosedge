@@ -28,8 +28,8 @@ export const FREE_DESK_LABEL = "Browse the free desk";
  * - public: page is outside `app/(pro)`; no getProAccessState wall
  * - public-pro-path: under the Pro tree but `isPublicProPath` skips the wall
  * - pro-layout: `getProAccessState()` in `app/(pro)/pro/layout.tsx`
- * - insights-entitled: `isEntitledProUser()` in `lib/auth/pro.ts`
- *   (ignores OPEN_ACCESS_PREVIEW)
+ * - insights-entitled: `getEntitledProAccessState()` in `lib/auth/pro.ts`
+ *   (ignores OPEN_ACCESS_PREVIEW; anonymous / free / Pro)
  */
 export type FeatureGate =
   | "public"
@@ -85,7 +85,7 @@ export const FEATURE_GATE_AUTH = {
   "insights-entitled": {
     usesProLayout: false,
     publicProPath: false,
-    pageMustImport: "isEntitledProUser",
+    pageMustImport: "getEntitledProAccessState",
   },
 } as const;
 
