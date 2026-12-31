@@ -9,7 +9,10 @@ import {
   DELETE_REAUTH_PER_USER,
   DELETE_REAUTH_SHARED_ENV,
   DELETE_REAUTH_SHARED_TIMEOUT_MS,
+  DELETE_REAUTH_WINDOW_MS,
+  createRedisDeleteReauthStore,
   hashDeleteReauthKey,
+  isDeleteReauthSharedLimiterEnabled,
   resetDeleteReauthLimiterForTests,
   setDeleteReauthSharedStoreForTests,
   takeDeleteReauthAttempt,
@@ -99,17 +102,42 @@ describe("takeDeleteReauthAttempt", () => {
       expect(called).toBe(0);
     });
 
-    it("does not enable shared mode for REDIS_URL or a non-true flag", async () => {
-      process.env[DELETE_REAUTH_SHARED_ENV] = "yes";
+    it.each(["TRUE", "True", " true ", "yes", "1"] as const)(
+      "keeps in-memory mode when the flag is %j",
+      async (value) => {
+        process.env[DELETE_REAUTH_SHARED_ENV] = value;
+        expect(isDeleteReauthSharedLimiterEnabled()).toBe(false);
+        let called = 0;
+        setDeleteReauthSharedStoreForTests({
+          async take() {
+            called += 1;
+            return false;
+          },
+        });
+        expect(await takeDeleteReauthAttempt("user-flag", "10.2.2.2")).toBe(
+          true,
+        );
+        expect(called).toBe(0);
+      },
+    );
+
+    it("keeps in-memory mode when the flag is unset", async () => {
+      delete process.env[DELETE_REAUTH_SHARED_ENV];
+      expect(isDeleteReauthSharedLimiterEnabled()).toBe(false);
+    });
+
+    it("enables shared mode only for exact true", async () => {
+      process.env[DELETE_REAUTH_SHARED_ENV] = "true";
+      expect(isDeleteReauthSharedLimiterEnabled()).toBe(true);
       let called = 0;
       setDeleteReauthSharedStoreForTests({
         async take() {
           called += 1;
-          return false;
+          return true;
         },
       });
-      expect(await takeDeleteReauthAttempt("user-flag", "10.2.2.2")).toBe(true);
-      expect(called).toBe(0);
+      expect(await takeDeleteReauthAttempt("user-on", "10.3.3.3")).toBe(true);
+      expect(called).toBe(2);
     });
   });
 
@@ -204,6 +232,20 @@ describe("takeDeleteReauthAttempt", () => {
       expect(await takeDeleteReauthAttempt("user-none", "10.0.0.3")).toBe(
         false,
       );
+    });
+
+    it("does not deny the first attempt solely because Redis status is wait", async () => {
+      const rlflxIncr = vi.fn(async () => [1, DELETE_REAUTH_WINDOW_MS]);
+      const client = {
+        status: "wait",
+        defineCommand: vi.fn(),
+        // RateLimiterRedis._upsert always calls multi() before the Lua incr.
+        multi: vi.fn(() => ({})),
+        rlflxIncr,
+      };
+      setDeleteReauthSharedStoreForTests(createRedisDeleteReauthStore(client));
+      expect(await takeDeleteReauthAttempt("user-wait", "10.0.0.9")).toBe(true);
+      expect(rlflxIncr).toHaveBeenCalled();
     });
   });
 });

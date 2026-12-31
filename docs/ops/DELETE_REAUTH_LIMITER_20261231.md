@@ -17,8 +17,10 @@ Generic 429 copy is unchanged.
 
 The default limiter is `createMemoryIssueRateLimiter()` in process memory
 (`apps/web/lib/auth/delete-reauth-limit.ts`). Shared counting is **off** unless
-`DELETE_REAUTH_SHARED_LIMITER` is the exact string `true`. Unset, empty, or any
-other value keeps the in-memory path.
+`process.env.DELETE_REAUTH_SHARED_LIMITER === "true"` (exact, no trim / case
+fold). Unset, empty, `TRUE`, `True`, `" true "` (padded), `yes`, `1`, or any
+other value keeps the in-memory path. Only the exact string `true` enables
+shared counting.
 
 The in-memory limiter is **not** shared across Vercel/serverless instances.
 Each instance has its own counters. Do not treat the IP cap as a fleet-wide
@@ -33,10 +35,14 @@ and no SQL migration.
 
 Shared keys are SHA-256 hashes of user id / IP (`drl:user:…` / `drl:ip:…`).
 Raw identifiers are not stored. Redis TTL matches the 15-minute window.
-Increments are atomic (`RateLimiterRedis` Lua INCR + EXPIRE).
+Increments are atomic (`RateLimiterRedis` Lua INCR + EXPIRE). HMAC-keyed
+hashes are accepted hardening for later; not this change (no new secret
+today). Keys are internal and expire after 15 minutes.
 
-If shared mode is on and the store is missing, errors, or does not answer
-within 250ms, the attempt is **denied** with the existing 429 /
+`RateLimiterRedis` is constructed like `lib/security/rate-limit.ts` (no
+`rejectIfRedisNotReady`) so a `lazyConnect` client in `wait` can connect on
+the first command. If shared mode is on and the store is missing, errors, or
+does not answer within 250ms, the attempt is **denied** with the existing 429 /
 `RATE_LIMIT_EXCEEDED` / generic copy (fail closed). Enabling the flag without
 Redis is intentional fail-closed, not a silent fallback to per-instance memory.
 

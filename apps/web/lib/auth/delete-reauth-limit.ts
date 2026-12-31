@@ -38,9 +38,7 @@ let injectedSharedStore: DeleteReauthSharedStore | null = null;
 let redisSharedStore: DeleteReauthSharedStore | null | undefined;
 
 export function isDeleteReauthSharedLimiterEnabled(): boolean {
-  const raw = process.env[DELETE_REAUTH_SHARED_ENV];
-  if (typeof raw !== "string") return false;
-  return raw.trim().toLowerCase() === "true";
+  return process.env.DELETE_REAUTH_SHARED_LIMITER === "true";
 }
 
 export function resetDeleteReauthLimiterForTests(): void {
@@ -75,11 +73,13 @@ function isLimiterRejection(err: unknown): boolean {
  * Reuses the Redis client + RateLimiterRedis stack from
  * `lib/security/rate-limit.ts`. No new dependency. Instantiated only when
  * shared mode is on and no test store is injected.
+ * Does not set rejectIfRedisNotReady (same as rate-limit.ts) so a lazyConnect
+ * client in `wait` can connect on the first command. The 250ms timeout still
+ * fail-closes.
  */
-function createRedisSharedStore(): DeleteReauthSharedStore | null {
-  const client = getRedisClient();
-  if (!client) return null;
-
+export function createRedisDeleteReauthStore(
+  client: object,
+): DeleteReauthSharedStore {
   const byLimit = new Map<string, RateLimiterRedis>();
   function limiterFor(limit: number, windowMs: number): RateLimiterRedis {
     const id = `${limit}:${windowMs}`;
@@ -90,7 +90,6 @@ function createRedisSharedStore(): DeleteReauthSharedStore | null {
       keyPrefix: `rl:drl:${limit}`,
       points: limit,
       duration: Math.ceil(windowMs / 1000),
-      rejectIfRedisNotReady: true,
     });
     byLimit.set(id, created);
     return created;
@@ -107,6 +106,12 @@ function createRedisSharedStore(): DeleteReauthSharedStore | null {
       }
     },
   };
+}
+
+function createRedisSharedStore(): DeleteReauthSharedStore | null {
+  const client = getRedisClient();
+  if (!client) return null;
+  return createRedisDeleteReauthStore(client);
 }
 
 function resolveSharedStore(): DeleteReauthSharedStore | null {
