@@ -109,7 +109,7 @@ Desk action: confirm the account email, subscription status, and whether the sur
 
 Examples: a page is blank, a number looks stale, a player/team is missing, a slate did not load, “your total doesn’t match the book.”
 
-Desk action: capture sport, URL, timestamp (customer local + ET), and a screenshot if they have one. File internally. Do **not** promise a recut, a new projection, or that a sealed season will be opened. Do not search or cite sealed seasons (2017–19, 2022–23, 2025, 2026 warehouse). If Railway is offline, say the model service is not serving live numbers; do not guess.
+Desk action: capture sport, URL, timestamp (customer local + ET), and a screenshot if they have one. File internally. Do **not** promise a recut, a new projection, or that a sealed season will be opened. If Railway is offline, say the model service is not serving live numbers; do not guess.
 
 ### 3.4 Responsible gaming referral
 
