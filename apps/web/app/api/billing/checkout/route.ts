@@ -10,6 +10,7 @@ import {
 } from "@/lib/billing/config";
 import { getStripe } from "@/lib/billing/stripe";
 import { getStripePriceId, isPlanId } from "@/lib/billing/plans";
+import { hasBlockingPaidSubscription } from "@/lib/billing/entitlement";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,10 +51,29 @@ async function checkoutHandler(req: Request): Promise<NextResponse> {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, email: true, stripeCustomerId: true },
+    select: {
+      id: true,
+      email: true,
+      stripeCustomerId: true,
+      subscriptionStatus: true,
+      subscriptionEnd: true,
+    },
   });
   if (!user) {
     throw new ApiError(401, "Sign in required", "UNAUTHENTICATED");
+  }
+
+  if (
+    hasBlockingPaidSubscription({
+      subscriptionStatus: user.subscriptionStatus,
+      subscriptionEnd: user.subscriptionEnd,
+    })
+  ) {
+    throw new ApiError(
+      409,
+      "An active subscription already exists. Manage it from billing.",
+      "SUBSCRIPTION_ACTIVE",
+    );
   }
 
   const origin = getBillingOrigin();

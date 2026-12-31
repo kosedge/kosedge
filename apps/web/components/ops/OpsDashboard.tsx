@@ -83,6 +83,14 @@ export function OpsDashboard({ snapshot }: { snapshot: OpsSnapshot }) {
         System health at a glance. Generated {snapshot.generatedAt}. No secrets
         are displayed. Model-service is never called from the browser.
       </p>
+      <p className="mt-3 text-sm">
+        <a
+          className="text-kos-gold underline-offset-2 hover:underline"
+          href="/internal/ops/billing-reconciliation"
+        >
+          Billing reconciliation (offline, read-only)
+        </a>
+      </p>
 
       {snapshot.c10Containment && (
         <div className="mt-6 rounded-2xl border border-sky-400/30 bg-sky-400/10 p-4 text-sm text-sky-100">

@@ -4,6 +4,7 @@ import {
   mapStripeStatus,
   periodFromStripeObject,
   refundEntitlementAction,
+  nextEventCreated,
   shouldApplyEvent,
   snapshotToUserPatch,
 } from "@/lib/billing/sync";
@@ -54,6 +55,12 @@ describe("stripe subscription sync", () => {
     expect(shouldApplyEvent(100, 99)).toBe(false);
     expect(shouldApplyEvent(100, 100)).toBe(true);
     expect(shouldApplyEvent(null, 1)).toBe(true);
+  });
+
+  it("never rewinds lastStripeEventCreated", () => {
+    expect(nextEventCreated(null, 50)).toBe(50);
+    expect(nextEventCreated(100, 50)).toBe(100);
+    expect(nextEventCreated(100, 150)).toBe(150);
   });
 
   it("classifies full vs partial refunds (CoS D4)", () => {

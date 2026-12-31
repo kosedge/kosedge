@@ -6,6 +6,7 @@ import {
 } from "@/lib/billing/config";
 import { getStripeWebhookClient } from "@/lib/billing/stripe";
 import { processStripeEvent } from "@/lib/billing/webhooks";
+import { billingLogContext } from "@/lib/billing/log";
 import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
@@ -22,7 +23,7 @@ export async function POST(req: Request): Promise<Response> {
   } catch (err) {
     const code =
       err instanceof BillingConfigError ? err.code : "WEBHOOK_SECRET_MISSING";
-    logger.error({ code }, "stripe webhook secret missing");
+    logger.error(billingLogContext({ code }), "stripe webhook secret missing");
     return NextResponse.json(
       { error: "Webhook not configured", code },
       { status: 503 },
@@ -54,7 +55,10 @@ export async function POST(req: Request): Promise<Response> {
         { status: 503 },
       );
     }
-    logger.warn({ hasSignature: true }, "stripe webhook signature invalid");
+    logger.warn(
+      billingLogContext({ code: "SIGNATURE_INVALID" }),
+      "stripe webhook signature invalid",
+    );
     return NextResponse.json(
       { error: "Invalid signature", code: "SIGNATURE_INVALID" },
       { status: 400 },
@@ -63,7 +67,11 @@ export async function POST(req: Request): Promise<Response> {
 
   if (event.livemode && !isStripeLiveEnabled()) {
     logger.warn(
-      { eventId: event.id, type: event.type },
+      billingLogContext({
+        eventId: event.id,
+        type: event.type,
+        code: "LIVE_MODE_LOCKED",
+      }),
       "rejected live-mode Stripe event while STRIPE_LIVE_ENABLED is closed",
     );
     return NextResponse.json(
@@ -83,13 +91,13 @@ export async function POST(req: Request): Promise<Response> {
       },
     });
     return NextResponse.json({ received: true, result });
-  } catch (err) {
+  } catch {
     logger.error(
-      {
+      billingLogContext({
         eventId: event.id,
         type: event.type,
-        err: err instanceof Error ? err.message : "unknown",
-      },
+        code: "HANDLER_FAILED",
+      }),
       "stripe webhook handler failed",
     );
     return NextResponse.json(

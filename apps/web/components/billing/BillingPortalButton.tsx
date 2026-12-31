@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 
-export default function BillingPortalButton() {
+export default function BillingPortalButton({
+  label = "Manage billing",
+}: {
+  label?: string;
+}) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -32,7 +36,7 @@ export default function BillingPortalButton() {
         disabled={loading}
         className="rounded-2xl bg-kos-gold px-4 py-3 text-sm font-semibold text-black hover:brightness-110 disabled:opacity-60"
       >
-        {loading ? "Opening…" : "Manage billing"}
+        {loading ? "Opening…" : label}
       </button>
       {error ? <p className="mt-2 text-xs text-red-400">{error}</p> : null}
     </div>

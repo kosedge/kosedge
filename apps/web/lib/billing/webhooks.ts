@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/db";
 import { logger } from "@/lib/logger";
+import { billingLogContext } from "@/lib/billing/log";
 import {
   expiredPatch,
+  nextEventCreated,
   periodFromStripeObject,
   refundEntitlementAction,
   shouldApplyEvent,
@@ -112,6 +114,7 @@ async function findUserForEvent(params: {
 async function applyPatch(
   userId: string,
   patch: UserBillingPatch,
+  previousLast: number | null,
 ): Promise<void> {
   await prisma.user.update({
     where: { id: userId },
@@ -126,7 +129,10 @@ async function applyPatch(
       cancelAtPeriodEnd: patch.cancelAtPeriodEnd,
       graceUntil: patch.graceUntil,
       billingDisputeOpen: patch.billingDisputeOpen,
-      lastStripeEventCreated: patch.lastStripeEventCreated,
+      lastStripeEventCreated: nextEventCreated(
+        previousLast,
+        patch.lastStripeEventCreated,
+      ),
     },
   });
 }
@@ -149,7 +155,7 @@ async function syncSubscriptionObject(
   const userId = metadataUserId(obj);
   if (!customerId) {
     logger.warn(
-      { eventId: event.id, type: event.type },
+      billingLogContext({ eventId: event.id, type: event.type }),
       "stripe webhook missing customer id",
     );
     return;
@@ -162,7 +168,7 @@ async function syncSubscriptionObject(
   });
   if (!user) {
     logger.warn(
-      { eventId: event.id, type: event.type },
+      billingLogContext({ eventId: event.id, type: event.type }),
       "stripe webhook user not found",
     );
     return;
@@ -170,7 +176,11 @@ async function syncSubscriptionObject(
 
   if (!shouldApplyEvent(user.lastStripeEventCreated, event.created)) {
     logger.info(
-      { eventId: event.id, type: event.type, userId: user.id },
+      billingLogContext({
+        eventId: event.id,
+        type: event.type,
+        result: "stale",
+      }),
       "stripe webhook skipped stale event",
     );
     return;
@@ -193,7 +203,7 @@ async function syncSubscriptionObject(
     },
     { disputeOpen: extras.disputeOpen },
   );
-  await applyPatch(user.id, patch);
+  await applyPatch(user.id, patch, user.lastStripeEventCreated);
 }
 
 async function handleCheckoutCompleted(
@@ -212,14 +222,18 @@ async function handleCheckoutCompleted(
   });
   if (!user) {
     logger.warn(
-      { eventId: event.id, type: event.type },
+      billingLogContext({ eventId: event.id, type: event.type }),
       "checkout.session.completed user not found",
     );
     return;
   }
 
+  // Attach Stripe ids even when this event is delayed; never rewind the watermark.
   const data: Record<string, unknown> = {
-    lastStripeEventCreated: event.created,
+    lastStripeEventCreated: nextEventCreated(
+      user.lastStripeEventCreated,
+      event.created,
+    ),
   };
   if (customerId) data.stripeCustomerId = customerId;
   if (subscriptionId) data.stripeSubscriptionId = subscriptionId;
@@ -242,7 +256,17 @@ async function handleSubscriptionDeleted(
     subscriptionId,
   });
   if (!user || !customerId) return;
-  if (!shouldApplyEvent(user.lastStripeEventCreated, event.created)) return;
+  if (!shouldApplyEvent(user.lastStripeEventCreated, event.created)) {
+    logger.info(
+      billingLogContext({
+        eventId: event.id,
+        type: event.type,
+        result: "stale",
+      }),
+      "stripe webhook skipped stale event",
+    );
+    return;
+  }
 
   const period = periodFromStripeObject(obj as PeriodFields);
   const endedAt =
@@ -256,6 +280,7 @@ async function handleSubscriptionDeleted(
       subscriptionStart: period.start,
       subscriptionEnd: endedAt,
     }),
+    user.lastStripeEventCreated,
   );
 }
 
@@ -271,7 +296,17 @@ async function handleInvoicePaymentFailed(
     subscriptionId,
   });
   if (!user || !customerId) return;
-  if (!shouldApplyEvent(user.lastStripeEventCreated, event.created)) return;
+  if (!shouldApplyEvent(user.lastStripeEventCreated, event.created)) {
+    logger.info(
+      billingLogContext({
+        eventId: event.id,
+        type: event.type,
+        result: "stale",
+      }),
+      "stripe webhook skipped stale event",
+    );
+    return;
+  }
 
   const periodEnd = unixToDate(
     typeof obj.period_end === "number" ? obj.period_end : null,
@@ -290,7 +325,7 @@ async function handleInvoicePaymentFailed(
     },
     { disputeOpen: false },
   );
-  await applyPatch(user.id, patch);
+  await applyPatch(user.id, patch, user.lastStripeEventCreated);
 }
 
 async function handleDisputeCreated(
@@ -306,7 +341,7 @@ async function handleDisputeCreated(
   const user = await findUserForEvent({ customerId });
   if (!user || !customerId) {
     logger.warn(
-      { eventId: event.id, type: event.type },
+      billingLogContext({ eventId: event.id, type: event.type }),
       "charge.dispute user not found",
     );
     return;
@@ -319,6 +354,7 @@ async function handleDisputeCreated(
       stripeSubscriptionId: user.stripeSubscriptionId,
       billingDisputeOpen: true,
     }),
+    user.lastStripeEventCreated,
   );
 }
 
@@ -329,7 +365,7 @@ async function handleChargeRefunded(
   const action = refundEntitlementAction(obj);
   if (action === "unchanged") {
     logger.info(
-      { eventId: event.id, type: event.type },
+      billingLogContext({ eventId: event.id, type: event.type }),
       "charge.refunded left entitlement unchanged (partial or disputed)",
     );
     return;
@@ -342,7 +378,7 @@ async function handleChargeRefunded(
   });
   if (!user || !customerId) {
     logger.warn(
-      { eventId: event.id, type: event.type },
+      billingLogContext({ eventId: event.id, type: event.type }),
       "charge.refunded user not found",
     );
     return;
@@ -354,6 +390,7 @@ async function handleChargeRefunded(
       stripeSubscriptionId: user.stripeSubscriptionId,
       billingDisputeOpen: user.billingDisputeOpen === true,
     }),
+    user.lastStripeEventCreated,
   );
 }
 
@@ -372,7 +409,10 @@ async function handleDisputeClosed(
     where: { id: user.id },
     data: {
       billingDisputeOpen: !won,
-      lastStripeEventCreated: event.created,
+      lastStripeEventCreated: nextEventCreated(
+        user.lastStripeEventCreated,
+        event.created,
+      ),
       ...(won ? {} : { subscriptionStatus: "EXPIRED", graceUntil: null }),
     },
   });

@@ -176,6 +176,18 @@ export function shouldApplyEvent(
   return eventCreated >= lastStripeEventCreated;
 }
 
+/**
+ * lastStripeEventCreated is monotonic. Delayed or out-of-order events must
+ * never rewind the watermark (that would let a later stale event apply).
+ */
+export function nextEventCreated(
+  lastStripeEventCreated: number | null | undefined,
+  eventCreated: number,
+): number {
+  if (lastStripeEventCreated == null) return eventCreated;
+  return Math.max(lastStripeEventCreated, eventCreated);
+}
+
 export type RefundEntitlementAction = "expire" | "unchanged";
 
 function asNonNegInt(value: unknown): number | null {

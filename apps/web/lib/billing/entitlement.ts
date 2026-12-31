@@ -55,3 +55,32 @@ export function isSubscriptionEntitled(
   if (isRoleEntitled(input.role)) return true;
   return isPaidSubscriptionEntitled(input);
 }
+
+/**
+ * Checkout must not open a second Stripe subscription while one is still
+ * live. Complimentary PRO/ADMIN roles are not a block — only paid state.
+ *
+ * Conservative fail-closed: ACTIVE / TRIAL / CANCELLED with a future period
+ * end, and any PAST_DUE (Stripe is still collecting).
+ */
+export function hasBlockingPaidSubscription(
+  input: Pick<
+    SubscriptionEntitlementInput,
+    "subscriptionStatus" | "subscriptionEnd" | "now"
+  >,
+): boolean {
+  const now = input.now ?? new Date();
+  const end = input.subscriptionEnd;
+  const hasFutureEnd = Boolean(end && end.getTime() > now.getTime());
+
+  switch (input.subscriptionStatus) {
+    case SubscriptionStatus.ACTIVE:
+    case SubscriptionStatus.CANCELLED:
+    case SubscriptionStatus.TRIAL:
+      return hasFutureEnd;
+    case SubscriptionStatus.PAST_DUE:
+      return true;
+    default:
+      return false;
+  }
+}

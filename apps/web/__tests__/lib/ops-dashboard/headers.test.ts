@@ -9,6 +9,12 @@ describe("internal ops headers", () => {
   it("matches staff surfaces only", () => {
     expect(isInternalOpsPath("/internal/ops")).toBe(true);
     expect(isInternalOpsPath("/api/internal/ops")).toBe(true);
+    expect(isInternalOpsPath("/internal/ops/billing-reconciliation")).toBe(
+      true,
+    );
+    expect(isInternalOpsPath("/api/internal/ops/billing-reconciliation")).toBe(
+      true,
+    );
     expect(isInternalOpsPath("/pro/nfl/overview")).toBe(false);
     expect(isInternalOpsPath("/")).toBe(false);
   });

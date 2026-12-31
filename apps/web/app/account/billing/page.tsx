@@ -4,13 +4,10 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isSubscriptionEntitled } from "@/lib/billing/entitlement";
 import BillingPortalButton from "@/components/billing/BillingPortalButton";
+import { BillingStatusPanel } from "@/components/billing/BillingStatusPanel";
+import { SubscriptionStatus } from "#prisma";
 
 export const dynamic = "force-dynamic";
-
-function formatDate(value: Date | null): string {
-  if (!value) return "—";
-  return value.toISOString().slice(0, 10);
-}
 
 export default async function AccountBillingPage({
   searchParams,
@@ -50,6 +47,13 @@ export default async function AccountBillingPage({
     billingDisputeOpen: user.billingDisputeOpen,
   });
 
+  const pastDue = user.subscriptionStatus === SubscriptionStatus.PAST_DUE;
+  const portalButton = user.stripeCustomerId ? (
+    <BillingPortalButton
+      label={pastDue ? "Update payment method" : "Manage billing"}
+    />
+  ) : null;
+
   return (
     <div className="min-h-screen bg-[#070A0F] text-gray-100 font-inter">
       <main className="mx-auto w-full max-w-2xl px-5 py-12">
@@ -71,42 +75,22 @@ export default async function AccountBillingPage({
           </p>
         )}
 
-        <dl className="mt-8 space-y-3 rounded-2xl border border-white/12 bg-black/30 p-6 text-sm">
-          <div className="flex justify-between gap-4">
-            <dt className="text-gray-400">Access</dt>
-            <dd>{entitled ? "Pro" : "Free"}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-gray-400">Status</dt>
-            <dd>{user.subscriptionStatus ?? "none"}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-gray-400">Plan</dt>
-            <dd>{user.subscriptionPlan ?? "—"}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-gray-400">Current period end</dt>
-            <dd>{formatDate(user.subscriptionEnd)}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-gray-400">Grace until</dt>
-            <dd>{formatDate(user.graceUntil)}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-gray-400">Cancel at period end</dt>
-            <dd>{user.cancelAtPeriodEnd ? "Yes" : "No"}</dd>
-          </div>
-          {user.billingDisputeOpen && (
-            <div className="flex justify-between gap-4 text-red-400">
-              <dt>Dispute</dt>
-              <dd>Open — Pro access revoked</dd>
-            </div>
-          )}
-        </dl>
+        <BillingStatusPanel
+          subscriptionStatus={user.subscriptionStatus}
+          subscriptionPlan={user.subscriptionPlan}
+          subscriptionEnd={user.subscriptionEnd}
+          graceUntil={user.graceUntil}
+          cancelAtPeriodEnd={user.cancelAtPeriodEnd}
+          billingDisputeOpen={user.billingDisputeOpen}
+          entitled={entitled}
+          portalAction={pastDue ? portalButton : null}
+        />
 
         <div className="mt-6 flex flex-wrap gap-3">
           {user.stripeCustomerId ? (
-            <BillingPortalButton />
+            pastDue ? null : (
+              <BillingPortalButton />
+            )
           ) : (
             <Link
               href="/pricing"

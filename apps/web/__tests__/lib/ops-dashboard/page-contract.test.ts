@@ -31,6 +31,17 @@ describe("internal ops page contract", () => {
     expect(dash).not.toContain("fetch(");
   });
 
+  it("gates billing reconciliation with the same staff auth", () => {
+    const page = readRel("app/internal/ops/billing-reconciliation/page.tsx");
+    expect(page).toContain("getStaffAccessState");
+    expect(page).toContain("callbackUrl=/internal/ops/billing-reconciliation");
+    expect(page).toContain("forbidden");
+    expect(page).not.toContain("use client");
+    expect(page).not.toContain("getStripe(");
+    expect(page).toContain("loadOfflineStripeSubscriptions");
+    expect(page).not.toMatch(/email:\s*true/);
+  });
+
   it("keeps Coming Soon flags untouched", () => {
     const pub = readRel("lib/cfb-edge-board-public.ts");
     expect(pub).toContain("CFB_EDGE_BOARD_PUBLIC_ENABLED = false");

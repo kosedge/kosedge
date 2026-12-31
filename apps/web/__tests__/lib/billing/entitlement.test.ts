@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { SubscriptionStatus, UserRole } from "#prisma";
-import { isSubscriptionEntitled } from "@/lib/billing/entitlement";
+import {
+  hasBlockingPaidSubscription,
+  isSubscriptionEntitled,
+} from "@/lib/billing/entitlement";
 
 const now = new Date("2026-12-31T12:00:00.000Z");
 const future = new Date("2027-01-31T12:00:00.000Z");
@@ -109,6 +112,44 @@ describe("isSubscriptionEntitled (fail-closed)", () => {
         subscriptionStatus: SubscriptionStatus.ACTIVE,
         subscriptionEnd: future,
         billingDisputeOpen: true,
+        now,
+      }),
+    ).toBe(false);
+  });
+
+  it("blocks checkout while a live paid subscription exists", () => {
+    expect(
+      hasBlockingPaidSubscription({
+        subscriptionStatus: SubscriptionStatus.ACTIVE,
+        subscriptionEnd: future,
+        now,
+      }),
+    ).toBe(true);
+    expect(
+      hasBlockingPaidSubscription({
+        subscriptionStatus: SubscriptionStatus.CANCELLED,
+        subscriptionEnd: future,
+        now,
+      }),
+    ).toBe(true);
+    expect(
+      hasBlockingPaidSubscription({
+        subscriptionStatus: SubscriptionStatus.PAST_DUE,
+        subscriptionEnd: past,
+        now,
+      }),
+    ).toBe(true);
+    expect(
+      hasBlockingPaidSubscription({
+        subscriptionStatus: SubscriptionStatus.EXPIRED,
+        subscriptionEnd: future,
+        now,
+      }),
+    ).toBe(false);
+    expect(
+      hasBlockingPaidSubscription({
+        subscriptionStatus: null,
+        subscriptionEnd: null,
         now,
       }),
     ).toBe(false);

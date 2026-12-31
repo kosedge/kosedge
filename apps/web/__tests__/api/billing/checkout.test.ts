@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SubscriptionStatus } from "#prisma";
 
 const auth = vi.fn();
 const findUnique = vi.fn();
@@ -89,6 +90,28 @@ describe("POST /api/billing/checkout", () => {
       }),
     );
     expect(res.status).toBe(503);
+    expect(sessionsCreate).not.toHaveBeenCalled();
+  });
+
+  it("refuses checkout when an active subscription already exists", async () => {
+    findUnique.mockResolvedValue({
+      id: "user_1",
+      email: "a@example.com",
+      stripeCustomerId: "cus_test_1",
+      subscriptionStatus: SubscriptionStatus.ACTIVE,
+      subscriptionEnd: new Date("2030-01-01T00:00:00.000Z"),
+    });
+    const { POST } = await import("@/app/api/billing/checkout/route");
+    const res = await POST(
+      new Request("http://localhost/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "monthly" }),
+      }),
+    );
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.code).toBe("SUBSCRIPTION_ACTIVE");
     expect(sessionsCreate).not.toHaveBeenCalled();
   });
 

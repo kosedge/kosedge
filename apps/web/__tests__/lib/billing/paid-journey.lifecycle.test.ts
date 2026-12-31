@@ -221,6 +221,18 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
     expect(await getProAccessState()).toBe("authorized");
     expect(await isEntitledProUser()).toBe(true);
 
+    sessionsCreate.mockClear();
+    const doubleCheckout = await checkoutPost(
+      new Request("http://localhost/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "yearly" }),
+      }),
+    );
+    expect(doubleCheckout.status).toBe(409);
+    expect((await doubleCheckout.json()).code).toBe("SUBSCRIPTION_ACTIVE");
+    expect(sessionsCreate).not.toHaveBeenCalled();
+
     const portalRes = await portalPost();
     expect(portalRes.status).toBe(200);
     expect((await portalRes.json()).url).toBe(
