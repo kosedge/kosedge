@@ -31,9 +31,9 @@ const CACHE_HEADERS = {
 };
 
 const sportCache = new Map<string, { rows: unknown[]; ts: number }>();
-/** v8: fail-closed re-gate on every cache hit; NFL has no stale-200 fallback. */
+/** v9: fail-closed re-gate on every cache hit; NFL has no stale-200 fallback. */
 const cacheKeyForSport = (sport: string, slate: string) =>
-  `edge-board:${sport}:today:v8:${slate}`;
+  `edge-board:${sport}:today:v9:${slate}`;
 
 /** Test hook so cache-hit goldens can force the redis path. */
 export function resetTodaySportCacheForTests(): void {
