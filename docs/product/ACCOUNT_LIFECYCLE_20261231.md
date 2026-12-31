@@ -12,7 +12,7 @@ This note maps **every production read/write of user accounts**, names the env v
 3. **TTL:** password reset **1 hour**; email verification **24 hours**. Single use via `usedAt` (atomic `updateMany` where `usedAt IS NULL`).
 4. **Issuance rate limit:** 3 per email / 15 minutes and 10 per IP / 15 minutes, in-process. Existing `/api/auth` middleware still applies on top (does not key by email).
 5. **Enumeration:** forgot-password and resend-verification always return the same 200 body for known and unknown emails. Invalid/expired/reused consume always returns the same 400 body. Register **keeps 409** (pre-existing; not changed in this draft).
-6. **Export/delete:** authenticated stub only. Inserts `AccountDataRequest` with status `RECEIVED`. No fulfillment worker, no actual delete, no zip download.
+6. **Export/delete:** authenticated stub only. Inserts `AccountDataRequest` with status `RECEIVED`. POST and GET require a same-origin `Origin` or `Referer` against **configured** origins only (canonical site/auth URL; Vercel preview hosts when `VERCEL_ENV` is not production; `http://localhost` in development). Do not trust `Host` / `X-Forwarded-Host`. Origin present but `null`/unparsable does not fall back to Referer. Reject `Sec-Fetch-Site` cross-site / same-site. Delete requires password re-check via `comparePasswordOrDummy` and a dedicated 5/user + 20/IP per 15 minutes limit counted **before** bcrypt. No fulfillment worker, no actual delete, no zip download.
 7. **`AUTH_SECRET`:** remains optional in `EnvSchema`. NextAuth still requires the name at runtime in production. This draft does not print or log it.
 8. **`DATABASE_URL`:** remains optional in `EnvSchema`. Prisma operations fail closed through a proxy if the name is unset.
 9. **Coming Soon / NFL NO-GO:** `NFL_EDGE_BOARD_PUBLIC_ENABLED` and `CFB_EDGE_BOARD_PUBLIC_ENABLED` stay false. Not touched.
@@ -77,22 +77,22 @@ Before apply (not in this PR):
 
 ## Draft API
 
-| Method   | Path                            | Auth       | Behavior                                                     |
-| -------- | ------------------------------- | ---------- | ------------------------------------------------------------ |
-| POST     | `/api/auth/forgot-password`     | no         | Generic 200; hashed token + noop mail only if user exists    |
-| POST     | `/api/auth/reset-password`      | no (token) | Generic 400 if invalid/expired/reused; updates password hash |
-| POST     | `/api/auth/resend-verification` | no         | Generic 200                                                  |
-| GET/POST | `/api/auth/verify-email`        | no (token) | Sets `emailVerified`; generic 400 otherwise                  |
-| POST     | `/api/account/data-request`     | session    | `{ type: "export" \| "delete" }` → 201 `received` stub       |
-| GET      | `/api/account/data-request`     | session    | Lists the caller’s request rows                              |
+| Method   | Path                            | Auth                  | Behavior                                                                                     |
+| -------- | ------------------------------- | --------------------- | -------------------------------------------------------------------------------------------- |
+| POST     | `/api/auth/forgot-password`     | no                    | Generic 200; hashed token + noop mail only if user exists                                    |
+| POST     | `/api/auth/reset-password`      | no (token)            | Generic 400 if invalid/expired/reused; updates password hash                                 |
+| POST     | `/api/auth/resend-verification` | no                    | Generic 200                                                                                  |
+| GET/POST | `/api/auth/verify-email`        | no (token)            | Sets `emailVerified`; generic 400 otherwise                                                  |
+| POST     | `/api/account/data-request`     | session + same-origin | `{ type: "export" \| "delete" }` → 201 `received` stub. Delete also sends `confirmPassword`. |
+| GET      | `/api/account/data-request`     | session + same-origin | Lists the caller’s request rows                                                              |
 
 UI: `/auth/forgot-password`, `/auth/reset-password?token=`, `/auth/verify-email?token=`. Sign-in gained a forgot-password link.
 
 ## Export / delete design (not implemented beyond the stub)
 
-1. Signed-in user submits `export` or `delete`.
+1. Signed-in same-origin request submits `export` or `delete`. Delete includes `confirmPassword`.
 2. Row stored as `RECEIVED`. This is the legal “we have the request” receipt.
-3. **Not in this draft:** identity re-check, cooling-off, worker to dump JSON, Stripe cancellation, session revoke, hard delete, anonymize writeups.
+3. **Not in this draft:** cooling-off, worker to dump JSON, Stripe cancellation, session revoke, hard delete, anonymize writeups. Password re-check is required for delete; it does not enable fulfillment.
 4. Owner must later choose: async email of export vs in-app download; 30-day delete delay vs immediate; whether Pro entitlement survives a pending delete.
 5. Stub never returns other users’ rows.
 

@@ -128,4 +128,29 @@ test.describe("age gate on a fresh visitor", () => {
       page.getByRole("button", { name: /i am 21 or older/i }),
     ).toBeVisible();
   });
+
+  test("cookie notice follows a 21+ confirm", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /i am 21 or older/i }).click();
+    await expect(page.getByTestId("cookie-notice")).toBeVisible();
+    await expect(page.getByRole("button", { name: "OK" })).toBeVisible();
+  });
+});
+
+test.describe("pricing amounts on a fresh visitor", () => {
+  test.use({
+    storageState: { cookies: [], origins: [] },
+  });
+
+  test("lists Free $0 and the three Pro prices", async ({ page }) => {
+    await page.goto("/pricing", { waitUntil: "domcontentloaded" });
+    const gate = page.getByTestId("age-gate");
+    if (await gate.isVisible()) {
+      await page.getByRole("button", { name: /i am 21 or older/i }).click();
+    }
+    await expect(page.getByText("$0", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("$5.99").first()).toBeVisible();
+    await expect(page.getByText("$12.99").first()).toBeVisible();
+    await expect(page.getByText("$116.91").first()).toBeVisible();
+  });
 });

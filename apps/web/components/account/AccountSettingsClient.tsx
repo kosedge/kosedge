@@ -14,6 +14,7 @@ export default function AccountSettingsClient({
   disabled?: boolean;
 }) {
   const [busy, setBusy] = useState<RequestKind | null>(null);
+  const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -24,8 +25,11 @@ export default function AccountSettingsClient({
     try {
       const res = await fetch("/api/account/data-request", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type }),
+        body: JSON.stringify(
+          type === "delete" ? { type, confirmPassword: password } : { type },
+        ),
       });
       const data = (await res.json().catch(() => ({}))) as {
         message?: string;
@@ -73,6 +77,24 @@ export default function AccountSettingsClient({
           {message}
         </p>
       ) : null}
+      <div className="mt-4">
+        <label
+          htmlFor="account-confirm-password"
+          className="block text-sm font-medium text-white/80"
+        >
+          Password
+        </label>
+        <input
+          id="account-confirm-password"
+          type="password"
+          name="password"
+          autoComplete="current-password"
+          disabled={disabled || busy !== null}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          className="mt-1 min-h-11 w-full max-w-sm rounded-xl border border-white/12 bg-black/40 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+        />
+      </div>
       <div className="mt-4 flex flex-wrap gap-3">
         <button
           type="button"

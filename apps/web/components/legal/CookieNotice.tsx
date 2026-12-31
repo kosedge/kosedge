@@ -40,7 +40,7 @@ export default function CookieNotice({ pathname }: { pathname?: string }) {
         </p>
         <button
           type="button"
-          className="shrink-0 rounded-xl bg-kos-gold px-4 py-2 text-sm font-semibold text-black hover:opacity-90"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-kos-gold px-4 py-2 text-sm font-semibold text-black hover:opacity-90"
           onClick={accept}
         >
           OK

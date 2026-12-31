@@ -76,6 +76,8 @@ export const CUSTOMER_JOURNEY_STEPS: readonly CustomerJourneyStep[] = [
       "e2e/smoke.spec.ts",
       "e2e/customer-journey.spec.ts",
       "__tests__/app/customer-journey.integration.test.tsx",
+      "__tests__/app/subscriber-lifecycle.integration.test.tsx",
+      "__tests__/components/legal/AgeGate.test.tsx",
     ],
   },
   {
@@ -145,7 +147,9 @@ export const CUSTOMER_JOURNEY_STEPS: readonly CustomerJourneyStep[] = [
     tests: [
       "__tests__/app/account-settings.test.tsx",
       "__tests__/api/account/data-request.test.ts",
+      "__tests__/lib/auth/same-origin.test.ts",
       "__tests__/components/auth/UserMenu.test.tsx",
+      "__tests__/app/subscriber-lifecycle.integration.test.tsx",
     ],
   },
   {
@@ -156,6 +160,8 @@ export const CUSTOMER_JOURNEY_STEPS: readonly CustomerJourneyStep[] = [
       "e2e/paid-journey.spec.ts",
       "__tests__/app/account-billing-unavailable.test.tsx",
       "__tests__/lib/billing/paid-journey.lifecycle.test.ts",
+      "__tests__/components/billing/BillingStatusPanel.test.tsx",
+      "__tests__/app/subscriber-lifecycle.integration.test.tsx",
     ],
     gap: "Live Stripe Checkout UI remains test.fixme (no paid API in CI). Owned by the Stripe job.",
   },
@@ -189,5 +195,15 @@ export const CUSTOMER_JOURNEY_GAPS: readonly {
     id: "authenticated-browser-session",
     coverage: "EXISTING BUT UNVERIFIED",
     note: "Playwright does not create accounts (no live DB). Signed-in free/Pro chrome is covered by Vitest with synthetic session fixtures.",
+  },
+  {
+    id: "billing-migrations-local-postgres",
+    coverage: "EXISTING BUT UNVERIFIED",
+    note: "Owned by a parallel builder. This PR does not run or edit billing migrations.",
+  },
+  {
+    id: "logging-change-757",
+    coverage: "EXISTING BUT UNVERIFIED",
+    note: "PR #757 is in review. Logging files are not edited here.",
   },
 ];

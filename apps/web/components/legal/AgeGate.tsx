@@ -78,14 +78,14 @@ export default function AgeGate({ pathname }: { pathname?: string }) {
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <button
             type="button"
-            className="flex-1 rounded-xl bg-kos-gold px-4 py-3 text-sm font-semibold text-black hover:opacity-90"
+            className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-kos-gold px-4 py-3 text-sm font-semibold text-black hover:opacity-90"
             onClick={confirm}
           >
             I am 21 or older
           </button>
           <button
             type="button"
-            className="flex-1 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-semibold text-white/80 hover:bg-white/10"
+            className="flex min-h-11 flex-1 items-center justify-center rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-semibold text-white/80 hover:bg-white/10"
             onClick={() => setDeclined(true)}
           >
             I am under 21

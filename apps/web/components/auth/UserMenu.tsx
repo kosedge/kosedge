@@ -116,11 +116,13 @@ export default function UserMenu() {
                 Support
               </Link>
               <button
+                type="button"
+                role="menuitem"
                 onClick={() => {
                   setIsOpen(false);
                   signOut({ callbackUrl: "/" });
                 }}
-                className="w-full text-left px-3 py-2 text-sm text-red-400 hover:bg-white/10 rounded-lg transition"
+                className="flex min-h-11 w-full items-center text-left px-3 py-2 text-sm text-red-400 hover:bg-white/10 rounded-lg transition"
               >
                 Sign Out
               </button>
