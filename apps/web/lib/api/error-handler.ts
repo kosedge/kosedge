@@ -33,7 +33,8 @@ export function handleApiError(error: unknown): NextResponse {
     );
   }
 
-  // Log non-outage errors with redacted fields only (no Prisma query args).
+  // Non-outage path: logError strips Prisma client + driver message/stack/args.
+  // ACCOUNT_UNAVAILABLE is logged only by logAccountDatabaseOutage above.
   if (error instanceof Error) {
     logError(error, {
       apiError: true,
