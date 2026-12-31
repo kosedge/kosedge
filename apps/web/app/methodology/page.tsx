@@ -1,6 +1,7 @@
 import Link from "next/link";
 import SiteHeader from "@/components/layout/SiteHeader";
 import SiteFooter from "@/components/layout/SiteFooter";
+import { FunnelPageView } from "@/lib/analytics/FunnelPageView";
 
 export const metadata = {
   title: "Methodology",
@@ -11,6 +12,7 @@ export const metadata = {
 export default function MethodologyPage() {
   return (
     <main className="min-h-screen bg-kos-black text-kos-text">
+      <FunnelPageView event="free_value_view" surface="methodology" />
       <SiteHeader />
       <article className="mx-auto max-w-3xl px-5 pt-10 pb-20 sm:px-6">
         <h1 className="text-4xl font-extrabold tracking-tight">Methodology</h1>
