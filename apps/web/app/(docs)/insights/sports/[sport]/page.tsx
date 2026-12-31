@@ -9,6 +9,7 @@ import {
   getDoctrineArticles,
   partitionDeskNotesForUser,
 } from "@/lib/insights/content";
+import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -20,10 +21,11 @@ export async function generateMetadata({
   const { sport: sportKey } = await params;
   const sport = getSport(sportKey);
   if (!sport) return { title: "Insights" };
-  return {
+  return publicPageMetadata({
     title: `${sport.label} Insights`,
     description: `KosEdge desk notes and doctrine for ${sport.fullName}.`,
-  };
+    path: `/insights/sports/${sport.key}`,
+  });
 }
 
 export default async function InsightsSportPage({
@@ -44,7 +46,10 @@ export default async function InsightsSportPage({
   const hasContent = notes.length > 0 || doctrine.length > 0;
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-14">
+    <main
+      id="main-content"
+      className="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-14"
+    >
       <InsightsHeader active="sports" />
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">

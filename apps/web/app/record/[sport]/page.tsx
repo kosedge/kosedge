@@ -10,6 +10,7 @@ import {
   type DeskRoiSummary,
   type DeskSegmentSummary,
 } from "@/lib/desk-record";
+import { publicPageMetadata } from "@/lib/seo";
 import {
   getSport,
   resolveSportKey,
@@ -112,10 +113,11 @@ export async function generateMetadata({
       : ((params as { sport?: string }) ?? {});
   const sportKey = resolveSportKey(resolved?.sport, "cfb");
   const label = sportDisplayLabel(sportKey, "Sport");
-  return {
+  return publicPageMetadata({
     title: `${label} desk record`,
     description: `Kos Edge ${label} desk PLAY/LEAN ATS and ROI at best pre-kick juice. Public record — not a picks feed.`,
-  };
+    path: `/record/${sportKey}`,
+  });
 }
 
 export default async function DeskRecordPage({
@@ -155,247 +157,254 @@ export default async function DeskRecordPage({
     v === "all" ? `/record/${sportKey}` : `/record/${sportKey}?view=${v}`;
 
   return (
-    <main className="min-h-screen bg-kos-black text-kos-text">
+    <div className="min-h-screen bg-kos-black text-kos-text">
       <SiteHeader />
-      <article className="mx-auto max-w-5xl px-5 pt-10 pb-20 sm:px-6">
-        <p className="text-xs uppercase tracking-[0.14em] text-white/45">
-          Public desk record · {SEASON}
-        </p>
-        <h1 className="mt-2 text-4xl font-extrabold tracking-tight">
-          {label} record
-        </h1>
-        <p className="mt-3 max-w-2xl text-base leading-7 text-white/75">
-          Season-to-date ATS and units for stamped desk <strong>PLAY</strong>{" "}
-          and <strong>LEAN</strong> only. Edge Board tags that never made the
-          desk card do not count. ROI uses best available pre-kick juice — never
-          an invented flat −110.
-        </p>
-
-        <div className="mt-6 flex flex-wrap gap-2">
-          {RECORD_SPORTS.map((s) => {
-            const active = s === sportKey;
-            return (
-              <Link
-                key={s}
-                href={`/record/${s}${view === "all" ? "" : `?view=${view}`}`}
-                className={
-                  active
-                    ? "rounded-xl bg-kos-gold px-4 py-2 text-sm font-semibold text-black"
-                    : "rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 hover:border-kos-gold/40 hover:text-white"
-                }
-              >
-                {sportDisplayLabel(s)}
-              </Link>
-            );
-          })}
-        </div>
-
-        {!supported || (sport == null && sportKey !== "cfb") ? (
-          <p className="mt-8 text-sm text-white/60">
-            Unknown sport token. Use CFB or NFL.
+      <main id="main-content">
+        <article className="mx-auto max-w-5xl px-5 pt-10 pb-20 sm:px-6">
+          <p className="text-xs uppercase tracking-[0.14em] text-white/70">
+            Public desk record · {SEASON}
           </p>
-        ) : empty ? (
-          <section className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-            <h2 className="text-lg font-semibold text-kos-gold">
-              No tickets yet
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-white/70">
-              Honest empty — no desk PLAY/LEAN ledger rows for {label} {SEASON}.
-              CFB Week 1 is seeded from desk packages; other sports stay blank
-              until graded.
+          <h1 className="mt-2 text-4xl font-extrabold tracking-tight">
+            {label} record
+          </h1>
+          <p className="mt-3 max-w-2xl text-base leading-7 text-white/75">
+            Season-to-date ATS and units for stamped desk <strong>PLAY</strong>{" "}
+            and <strong>LEAN</strong> only. Edge Board tags that never made the
+            desk card do not count. ROI uses best available pre-kick juice —
+            never an invented flat −110.
+          </p>
+
+          <div className="mt-6 flex flex-wrap gap-2">
+            {RECORD_SPORTS.map((s) => {
+              const active = s === sportKey;
+              return (
+                <Link
+                  key={s}
+                  href={`/record/${s}${view === "all" ? "" : `?view=${view}`}`}
+                  className={
+                    active
+                      ? "rounded-xl bg-kos-gold px-4 py-2 text-sm font-semibold text-black"
+                      : "rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 hover:border-kos-gold/40 hover:text-white"
+                  }
+                >
+                  {sportDisplayLabel(s)}
+                </Link>
+              );
+            })}
+          </div>
+
+          {!supported || (sport == null && sportKey !== "cfb") ? (
+            <p className="mt-8 text-sm text-white/60">
+              Unknown sport token. Use CFB or NFL.
             </p>
-          </section>
-        ) : (
-          <>
-            <div
-              className="mt-8 flex flex-wrap gap-2"
-              role="tablist"
-              aria-label="Record segment"
-            >
-              {(
-                [
-                  ["all", "All"],
-                  ["play", "PLAY"],
-                  ["lean", "LEAN"],
-                ] as const
-              ).map(([key, labelText]) => {
-                const active = view === key;
-                return (
-                  <Link
-                    key={key}
-                    href={viewHref(key)}
-                    role="tab"
-                    aria-selected={active}
-                    className={
-                      active
-                        ? "rounded-xl border border-edge-green/40 bg-edge-green/15 px-4 py-2 text-sm font-semibold text-edge-green"
-                        : "rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 hover:border-white/25 hover:text-white"
-                    }
-                  >
-                    {labelText}
-                  </Link>
-                );
-              })}
-            </div>
-
-            <section className="mt-6 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <div className="text-xs uppercase tracking-wide text-white/45">
-                  {view === "play"
-                    ? "PLAY ATS"
-                    : view === "lean"
-                      ? "LEAN ATS"
-                      : "Combined ATS"}
-                </div>
-                <div className="mt-2 text-3xl font-semibold tracking-tight">
-                  {segment.ats_str}
-                </div>
-                <p className="mt-1 text-xs text-white/45">
-                  {view === "play"
-                    ? "1.0u each"
-                    : view === "lean"
-                      ? "0.5u each"
-                      : "PLAY 1.0u · LEAN 0.5u"}
-                  {segment.n_open > 0
-                    ? ` · ${segment.n_open} open`
-                    : " · settled sample"}
-                </p>
-                {view === "all" ? (
-                  <p className="mt-2 text-xs text-white/50">
-                    PLAY {summary.play_ats_str} · LEAN {summary.lean_ats_str}
-                  </p>
-                ) : null}
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <div className="text-xs uppercase tracking-wide text-white/45">
-                  {view === "play"
-                    ? "PLAY ROI"
-                    : view === "lean"
-                      ? "LEAN ROI"
-                      : "Combined ROI"}
-                </div>
-                <div className="mt-2">
-                  <RoiBlock roi={segment.roi} />
-                </div>
-              </div>
+          ) : empty ? (
+            <section className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+              <h2 className="text-lg font-semibold text-kos-gold">
+                No tickets yet
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-white/70">
+                Honest empty — no desk PLAY/LEAN ledger rows for {label}{" "}
+                {SEASON}. CFB Week 1 is seeded from desk packages; other sports
+                stay blank until graded.
+              </p>
             </section>
-
-            <section className="mt-10">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <h2 className="text-lg font-semibold text-kos-gold">
-                  {view === "play"
-                    ? "PLAY tickets"
-                    : view === "lean"
-                      ? "LEAN tickets"
-                      : "All tickets"}
-                </h2>
-                <p className="text-xs text-white/45">
-                  Ledger SoT · morning settle prior-day ET
-                </p>
+          ) : (
+            <>
+              <div
+                className="mt-8 flex flex-wrap gap-2"
+                role="tablist"
+                aria-label="Record segment"
+              >
+                {(
+                  [
+                    ["all", "All"],
+                    ["play", "PLAY"],
+                    ["lean", "LEAN"],
+                  ] as const
+                ).map(([key, labelText]) => {
+                  const active = view === key;
+                  return (
+                    <Link
+                      key={key}
+                      href={viewHref(key)}
+                      role="tab"
+                      aria-selected={active}
+                      className={
+                        active
+                          ? "rounded-xl border border-edge-green/40 bg-edge-green/15 px-4 py-2 text-sm font-semibold text-edge-green"
+                          : "rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 hover:border-white/25 hover:text-white"
+                      }
+                    >
+                      {labelText}
+                    </Link>
+                  );
+                })}
               </div>
-              <div className="mt-4 overflow-x-auto rounded-2xl border border-white/10">
-                <table className="w-full min-w-[720px] text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-white/10 text-xs uppercase tracking-wide text-white/45">
-                      <th className="px-4 py-3 font-medium">Wk</th>
-                      <th className="px-4 py-3 font-medium">Grade</th>
-                      <th className="px-4 py-3 font-medium">Game / side</th>
-                      <th className="px-4 py-3 font-medium">Book</th>
-                      <th className="px-4 py-3 font-medium">Juice</th>
-                      <th className="px-4 py-3 font-medium">Result</th>
-                      <th className="px-4 py-3 font-medium text-right">u</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {segment.tickets.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan={7}
-                          className="px-4 py-6 text-sm text-white/55"
-                        >
-                          No {view === "lean" ? "LEAN" : "PLAY"} tickets in this
-                          ledger yet.
-                        </td>
+
+              <section className="mt-6 grid gap-4 sm:grid-cols-2">
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                  <div className="text-xs uppercase tracking-wide text-white/45">
+                    {view === "play"
+                      ? "PLAY ATS"
+                      : view === "lean"
+                        ? "LEAN ATS"
+                        : "Combined ATS"}
+                  </div>
+                  <div className="mt-2 text-3xl font-semibold tracking-tight">
+                    {segment.ats_str}
+                  </div>
+                  <p className="mt-1 text-xs text-white/45">
+                    {view === "play"
+                      ? "1.0u each"
+                      : view === "lean"
+                        ? "0.5u each"
+                        : "PLAY 1.0u · LEAN 0.5u"}
+                    {segment.n_open > 0
+                      ? ` · ${segment.n_open} open`
+                      : " · settled sample"}
+                  </p>
+                  {view === "all" ? (
+                    <p className="mt-2 text-xs text-white/50">
+                      PLAY {summary.play_ats_str} · LEAN {summary.lean_ats_str}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                  <div className="text-xs uppercase tracking-wide text-white/45">
+                    {view === "play"
+                      ? "PLAY ROI"
+                      : view === "lean"
+                        ? "LEAN ROI"
+                        : "Combined ROI"}
+                  </div>
+                  <div className="mt-2">
+                    <RoiBlock roi={segment.roi} />
+                  </div>
+                </div>
+              </section>
+
+              <section className="mt-10">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <h2 className="text-lg font-semibold text-kos-gold">
+                    {view === "play"
+                      ? "PLAY tickets"
+                      : view === "lean"
+                        ? "LEAN tickets"
+                        : "All tickets"}
+                  </h2>
+                  <p className="text-xs text-white/45">
+                    Ledger SoT · morning settle prior-day ET
+                  </p>
+                </div>
+                <div className="mt-4 overflow-x-auto rounded-2xl border border-white/10">
+                  <table className="w-full min-w-[720px] text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-white/10 text-xs uppercase tracking-wide text-white/45">
+                        <th className="px-4 py-3 font-medium">Wk</th>
+                        <th className="px-4 py-3 font-medium">Grade</th>
+                        <th className="px-4 py-3 font-medium">Game / side</th>
+                        <th className="px-4 py-3 font-medium">Book</th>
+                        <th className="px-4 py-3 font-medium">Juice</th>
+                        <th className="px-4 py-3 font-medium">Result</th>
+                        <th className="px-4 py-3 font-medium text-right">u</th>
                       </tr>
-                    ) : (
-                      segment.tickets.map((t) => (
-                        <tr
-                          key={t.ticket_id}
-                          className="border-b border-white/5 last:border-0"
-                        >
-                          <td className="px-4 py-3 text-white/60">{t.week}</td>
-                          <td className="px-4 py-3 font-medium text-kos-gold">
-                            {t.grade}
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="text-white/90">{t.game}</div>
-                            <div className="text-xs text-white/50">
-                              {formatSideLine(t.side, t.line)}
-                              {t.final_home != null && t.final_away != null
-                                ? ` · final ${t.final_away}–${t.final_home}`
-                                : ""}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-white/65">
-                            {t.book ?? "—"}
-                          </td>
-                          <td className="px-4 py-3 text-white/65">
-                            {formatJuice(t.juice, t.juice_status)}
-                          </td>
+                    </thead>
+                    <tbody>
+                      {segment.tickets.length === 0 ? (
+                        <tr>
                           <td
-                            className={`px-4 py-3 font-semibold ${resultClass(t.result)}`}
+                            colSpan={7}
+                            className="px-4 py-6 text-sm text-white/55"
                           >
-                            {t.result}
-                          </td>
-                          <td className="px-4 py-3 text-right text-white/70">
-                            {t.profit_u == null
-                              ? t.juice_status === "DATA_GAP" &&
-                                (t.result === "W" || t.result === "L")
-                                ? "DATA GAP"
-                                : "—"
-                              : t.profit_u > 0
-                                ? `+${t.profit_u}`
-                                : String(t.profit_u)}
+                            No {view === "lean" ? "LEAN" : "PLAY"} tickets in
+                            this ledger yet.
                           </td>
                         </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </>
-        )}
+                      ) : (
+                        segment.tickets.map((t) => (
+                          <tr
+                            key={t.ticket_id}
+                            className="border-b border-white/5 last:border-0"
+                          >
+                            <td className="px-4 py-3 text-white/60">
+                              {t.week}
+                            </td>
+                            <td className="px-4 py-3 font-medium text-kos-gold">
+                              {t.grade}
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="text-white/90">{t.game}</div>
+                              <div className="text-xs text-white/50">
+                                {formatSideLine(t.side, t.line)}
+                                {t.final_home != null && t.final_away != null
+                                  ? ` · final ${t.final_away}–${t.final_home}`
+                                  : ""}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-white/65">
+                              {t.book ?? "—"}
+                            </td>
+                            <td className="px-4 py-3 text-white/65">
+                              {formatJuice(t.juice, t.juice_status)}
+                            </td>
+                            <td
+                              className={`px-4 py-3 font-semibold ${resultClass(t.result)}`}
+                            >
+                              {t.result}
+                            </td>
+                            <td className="px-4 py-3 text-right text-white/70">
+                              {t.profit_u == null
+                                ? t.juice_status === "DATA_GAP" &&
+                                  (t.result === "W" || t.result === "L")
+                                  ? "DATA GAP"
+                                  : "—"
+                                : t.profit_u > 0
+                                  ? `+${t.profit_u}`
+                                  : String(t.profit_u)}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </>
+          )}
 
-        <section className="mt-12 max-w-2xl text-sm leading-6 text-white/55">
-          <h2 className="text-sm font-semibold text-white/80">Contract</h2>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
-            <li>Desk PLAY/LEAN only — writer packages / stamped desk SoT.</li>
-            <li>
-              Segment views: PLAY-only, LEAN-only, and All — each with its own
-              ATS + ROI.
-            </li>
-            <li>
-              Best pre-kick number + juice among Compare Odds books; stamp
-              as_of.
-            </li>
-            <li>Missing juice → DATA GAP for ROI; ATS still shown.</li>
-            <li>Pushes: profit 0; stake out of risked.</li>
-          </ul>
-          <p className="mt-4">
-            Ops note:{" "}
-            <Link href="/methodology" className="text-kos-gold hover:underline">
-              Methodology
-            </Link>
-            {" · "}
-            machine SoT under{" "}
-            <code className="text-white/70">data/desk-record/</code>
-            {" · "}
-            <code className="text-white/70">docs/DESK_ATS_ROI_RECORD.md</code>
-          </p>
-        </section>
-      </article>
+          <section className="mt-12 max-w-2xl text-sm leading-6 text-white/55">
+            <h2 className="text-sm font-semibold text-white/80">Contract</h2>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              <li>Desk PLAY/LEAN only — writer packages / stamped desk SoT.</li>
+              <li>
+                Segment views: PLAY-only, LEAN-only, and All — each with its own
+                ATS + ROI.
+              </li>
+              <li>
+                Best pre-kick number + juice among Compare Odds books; stamp
+                as_of.
+              </li>
+              <li>Missing juice → DATA GAP for ROI; ATS still shown.</li>
+              <li>Pushes: profit 0; stake out of risked.</li>
+            </ul>
+            <p className="mt-4">
+              Ops note:{" "}
+              <Link
+                href="/methodology"
+                className="text-kos-gold hover:underline"
+              >
+                Methodology
+              </Link>
+              {" · "}
+              machine SoT under{" "}
+              <code className="text-white/70">data/desk-record/</code>
+              {" · "}
+              <code className="text-white/70">docs/DESK_ATS_ROI_RECORD.md</code>
+            </p>
+          </section>
+        </article>
+      </main>
       <SiteFooter />
-    </main>
+    </div>
   );
 }

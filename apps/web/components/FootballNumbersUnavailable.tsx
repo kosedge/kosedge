@@ -42,17 +42,18 @@ export default function FootballNumbersUnavailable({
       data-football-numbers-unavailable={key || "football"}
     >
       {showSelector ? (
-        <div className="flex flex-wrap gap-2">
+        <nav aria-label="Sports" className="flex flex-wrap gap-2">
           {selectorSports.map((s) => (
             <Link
               key={s.key}
               href={`/edge-board/${s.key}`}
+              aria-current={s.key === key ? "page" : undefined}
               className="rounded-xl px-3 py-2 text-sm font-semibold transition bg-black/30 border border-white/12 hover:border-edge-green/35 text-gray-300"
             >
               {s.label}
             </Link>
           ))}
-        </div>
+        </nav>
       ) : null}
 
       <div

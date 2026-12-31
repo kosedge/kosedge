@@ -25,7 +25,10 @@ export default function AuthErrorPage({
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/70" />
       </div>
 
-      <main className="relative z-10 flex min-h-screen items-center justify-center px-5 py-16">
+      <main
+        id="main-content"
+        className="relative z-10 flex min-h-screen items-center justify-center px-5 py-16"
+      >
         <div className="w-full max-w-md">
           <div className="bg-black/30 border border-white/12 rounded-2xl p-8 backdrop-blur-xl shadow-xl text-center">
             <h1 className="text-4xl font-bebas tracking-tight text-red-400 mb-4">

@@ -51,7 +51,10 @@ function SignInForm() {
         <div className="absolute inset-0 bg-linear-to-b from-black/60 via-transparent to-black/70" />
       </div>
 
-      <main className="relative z-10 flex min-h-screen items-center justify-center px-5 py-16">
+      <main
+        id="main-content"
+        className="relative z-10 flex min-h-screen items-center justify-center px-5 py-16"
+      >
         <div className="w-full max-w-md">
           <div className="bg-black/30 border border-white/12 rounded-2xl p-8 backdrop-blur-xl shadow-xl">
             <div className="mb-8 text-center">
@@ -129,7 +132,7 @@ function SignInForm() {
             <div className="mt-4 text-center">
               <Link
                 href="/"
-                className="text-xs text-gray-500 hover:text-gray-400"
+                className="text-xs text-gray-400 hover:text-gray-300"
               >
                 ← Back to home
               </Link>

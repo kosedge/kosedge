@@ -261,11 +261,34 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/pro",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      // No blanket X-Robots-Tag on /pro/:path* — public launch-notes and
+      // model-transparency must stay indexable. Other Pro HTML uses layout noindex.
+      {
+        source: "/wall-chart/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/api/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/auth/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/dev/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
     ];
   },
 
   // If you ever load remote images, add domains here
   images: {
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [],
   },
 };
