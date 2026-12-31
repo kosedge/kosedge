@@ -87,6 +87,18 @@ body {
   animation: kos-pulse-slow 8s ease-in-out infinite;
 }
 
+@media (max-width: 768px) {
+  .animate-pulse-slow {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-slow {
+    animation: none;
+  }
+}
+
 /* Keyboard skip link — visually hidden until focused */
 .kos-skip-link {
   position: absolute;

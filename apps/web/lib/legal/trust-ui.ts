@@ -35,6 +35,7 @@ export const AGE_GATE_EXEMPT_PATHS = [
   "/disclaimer",
   "/responsible-gaming",
   "/contact",
+  "/support",
 ] as const;
 
 export function isAgeGateExemptPath(pathname: string): boolean {
@@ -48,6 +49,7 @@ export const TRUST_FOOTER_LINKS = [
   { href: "/pricing", label: "Pricing" },
   { href: "/about", label: "About" },
   { href: "/faq", label: "FAQ" },
+  { href: "/support", label: "Support" },
   { href: "/contact", label: "Contact" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },

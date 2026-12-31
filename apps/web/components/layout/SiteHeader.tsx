@@ -31,11 +31,11 @@ export default function SiteHeader() {
           <Image
             src="/brand/kosedge-logo.png"
             alt=""
-            width={192}
-            height={56}
+            width={128}
+            height={128}
             priority
-            sizes="(max-width: 640px) 176px, 192px"
-            className="h-12 w-auto sm:h-14"
+            sizes="56px"
+            className="h-12 w-12 sm:h-14 sm:w-14"
           />
           <div className="leading-tight">
             <div className="text-xl font-extrabold tracking-wide text-kos-text sm:text-2xl">

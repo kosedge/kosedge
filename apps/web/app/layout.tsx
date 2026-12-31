@@ -1,12 +1,11 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
-import { GoogleAnalytics } from "@next/third-parties/google";
 import { Bebas_Neue, Inter } from "next/font/google";
 import { ErrorBoundary } from "@/components/error/ErrorBoundary";
 import { DeploymentRecovery } from "@/components/DeploymentRecovery";
 import SkipToContent from "@/components/layout/SkipToContent";
 import JsonLd from "@/components/seo/JsonLd";
-import { GA4_MEASUREMENT_ID } from "@/lib/analytics/ga4";
+import DeferredGoogleAnalytics from "@/lib/analytics/DeferredGoogleAnalytics";
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_OG_IMAGE,
@@ -20,6 +19,8 @@ const sans = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
+  preload: false,
+  adjustFontFallback: true,
 });
 
 const display = Bebas_Neue({
@@ -27,6 +28,8 @@ const display = Bebas_Neue({
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
+  preload: true,
+  adjustFontFallback: true,
 });
 
 export const viewport: Viewport = {
@@ -88,7 +91,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body
-        className="overflow-x-hidden"
+        className={`${sans.className} overflow-x-hidden`}
         style={{ backgroundColor: "#070a0f", color: "#e9eef5" }}
       >
         <SkipToContent />
@@ -115,8 +118,8 @@ export default function RootLayout({
         </noscript>
         <DeploymentRecovery />
         <ErrorBoundary>{children}</ErrorBoundary>
+        <DeferredGoogleAnalytics />
       </body>
-      <GoogleAnalytics gaId={GA4_MEASUREMENT_ID} />
     </html>
   );
 }

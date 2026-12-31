@@ -10,6 +10,7 @@ They are the wording the integration created (not copy that already lived on one
 - Scope: 17 hand-merged files from the RC KEEP-OURS resolutions.
 - Out of scope: tests, Prisma schema, generated client (no customer copy).
 - Do not treat this as a full legal/SEO review of inherited parent copy.
+- Gap pass (support page, `/api/health`, perf): customer-visible **new** strings are listed in `docs/release/RC_HANDMERGE_NEW_STRINGS_20261231.md`. Riley gates those lines.
 
 ## How to read this
 
@@ -21,7 +22,7 @@ If a section says “none”, the merge combined code/structure without inventin
 - Unique merge: `4098680a88` — rc: merge #722 Stripe test-mode Pro subscription billing
   - parents: `b94e2fb0c2` (ours / RC so far), `fc67174d79` (incoming)
 - Customer-visible copy **created by the merge**: none. Structure/metadata/code was unioned; visible sentences already existed on at least one parent.
-- Post-merge note (not new copy): public layout has no `SessionProvider`, so the checkout island now wraps itself in one. Headings/CTAs unchanged.
+- Post-merge note (not new copy): public layout has no `SessionProvider`. Checkout now reads `/api/auth/session` only on Subscribe click. Headings/CTAs unchanged.
 
 ## `apps/web/__tests__/components/auth/UserMenu.test.tsx`
 

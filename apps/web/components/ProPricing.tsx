@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { SessionProvider, useSession } from "next-auth/react";
 import { useState } from "react";
 import type { PublicPlan } from "@/lib/billing/plans";
 import {
@@ -240,11 +239,6 @@ function ProPricingInner({
   plans?: PublicPlan[];
   checkoutConfigured?: boolean;
 }) {
-  // Public marketing layout has no SessionProvider (#724). Nested provider
-  // below keeps checkout session-aware (#722) without a client session fetch
-  // on every public page.
-  const session = useSession();
-  const status = session?.status ?? "unauthenticated";
   const [error, setError] = useState("");
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
 
@@ -260,7 +254,18 @@ function ProPricingInner({
       return;
     }
 
-    if (status !== "authenticated") {
+    let signedIn = false;
+    try {
+      const sessionRes = await fetch("/api/auth/session", {
+        credentials: "same-origin",
+      });
+      const session = (await sessionRes.json()) as { user?: unknown };
+      signedIn = Boolean(session?.user);
+    } catch {
+      signedIn = false;
+    }
+
+    if (!signedIn) {
       const callback = encodeURIComponent(`/pricing?plan=${plan.id}`);
       window.location.href = `/auth/signin?callbackUrl=${callback}`;
       return;
@@ -482,9 +487,5 @@ export default function ProPricing(props: {
   plans?: PublicPlan[];
   checkoutConfigured?: boolean;
 }) {
-  return (
-    <SessionProvider>
-      <ProPricingInner {...props} />
-    </SessionProvider>
-  );
+  return <ProPricingInner {...props} />;
 }

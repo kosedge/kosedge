@@ -39,6 +39,7 @@ export const STATIC_PUBLIC_PATHS = [
   "/privacy",
   "/terms",
   "/contact",
+  "/support",
   "/pricing",
   "/insights",
   "/insights/doctrine",

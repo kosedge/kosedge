@@ -7,6 +7,7 @@ import ResponsibleGamingPage from "@/app/responsible-gaming/page";
 import AboutPage from "@/app/about/page";
 import FaqPage from "@/app/faq/page";
 import ContactPage from "@/app/contact/page";
+import SupportPage from "@/app/support/page";
 import {
   ENTERTAINMENT_NOTICE,
   FORBIDDEN_SPORTSBOOK_PARTNER_NAMES,
@@ -149,6 +150,34 @@ describe("trust pages render and link", () => {
     expect(
       screen.getAllByRole("link", { name: "Responsible Gaming" })[0],
     ).toHaveAttribute("href", "/responsible-gaming");
+    expect(
+      screen.getAllByRole("link", { name: HELP_PHONE_LABEL })[0],
+    ).toHaveAttribute("href", HELP_PHONE_TEL);
+    assertFooterLinks(container);
+    assertNoForbiddenClaims(container.textContent || "");
+  });
+
+  it("support: inbox, subject tags, Coming Soon, FAQ, and 1-800-GAMBLER", () => {
+    const { container } = render(<SupportPage />);
+    expect(
+      screen.getByRole("heading", { name: "Support" }),
+    ).toBeInTheDocument();
+    expect(container.textContent).toMatch(/Response times vary/i);
+    expect(container.textContent).not.toMatch(/1 business day/i);
+    expect(container.textContent).not.toMatch(/same calendar day/i);
+    expect(
+      screen.getByRole("link", { name: "support@kosedge.com" }),
+    ).toHaveAttribute("href", "mailto:support@kosedge.com");
+    expect(container.textContent).toContain("[BILLING]");
+    expect(container.textContent).toContain("Coming Soon");
+    expect(screen.getAllByRole("link", { name: "Contact" })[0]).toHaveAttribute(
+      "href",
+      "/contact",
+    );
+    expect(screen.getAllByRole("link", { name: "FAQ" })[0]).toHaveAttribute(
+      "href",
+      "/faq",
+    );
     expect(
       screen.getAllByRole("link", { name: HELP_PHONE_LABEL })[0],
     ).toHaveAttribute("href", HELP_PHONE_TEL);

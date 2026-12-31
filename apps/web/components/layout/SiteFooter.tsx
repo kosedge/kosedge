@@ -31,7 +31,7 @@ export default function SiteFooter({
         <p className="mt-4 text-center text-sm font-medium text-kos-gold">
           {tagline}
         </p>
-        <p className="mt-2 text-center text-xs text-white/45">
+        <p className="mt-2 text-center text-xs text-white/50">
           21+ only. {ENTERTAINMENT_NOTICE} Help:{" "}
           <a
             href={HELP_PHONE_TEL}

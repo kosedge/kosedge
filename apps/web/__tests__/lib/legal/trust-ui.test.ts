@@ -22,6 +22,7 @@ describe("trust-ui", () => {
         "/pricing",
         "/about",
         "/faq",
+        "/support",
         "/contact",
         "/terms",
         "/privacy",
