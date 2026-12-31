@@ -80,6 +80,7 @@ Pro cell on these rows changes from **Included** to **Coming soon**. The badge â
 New or changed descriptions (table subtitle under the feature name):
 
 - Route exists and is Pro-gated. Product is Coming soon until a CFB cert exists.
+- Entitled KEI line desk. Football KEI Coming soon.
 
 New feature name (row added):
 
@@ -90,4 +91,5 @@ Rows that now show Coming soon instead of Included:
 - CFB Pro slate
 - CFB project-game
 - CFB projections
-- KEI lines
+
+**KEI lines** (`/pro/kei-lines`) stays **Included**. That hub is every sport (NBA, NHL, CBB, MLB, WNBA live for Pro; NFL/CFB Coming soon). Note on the row: Football KEI Coming soon.

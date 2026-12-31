@@ -224,15 +224,14 @@ export const SUBSCRIPTION_FEATURES: readonly SubscriptionFeature[] = [
   {
     id: "kei-lines",
     name: "KEI lines",
-    description:
-      "Route exists and is Pro-gated. Product is Coming soon until a CFB cert exists.",
+    description: "Entitled KEI line desk. Football KEI Coming soon.",
     route: "/pro/kei-lines",
     href: "/pro/kei-lines",
     pageFile: "app/(pro)/pro/kei-lines/page.tsx",
     gate: "pro-layout",
     free: "not_included",
-    pro: "coming_soon",
-    availability: "coming_soon",
+    pro: "included",
+    availability: "live",
     featured: true,
   },
   {

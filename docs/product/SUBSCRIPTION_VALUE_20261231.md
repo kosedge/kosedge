@@ -40,7 +40,7 @@ A2–A4, A6, A8 are enforced by Vitest (`subscription-value-gate`, `product-prev
 ## Owner decisions (decided by Chief, 2026-12-31)
 
 1. **NFL in the comparison table** — NFL rows stay labeled Coming soon. Do not hide them.
-2. **CFB Pro tools as “live”** — Mark all CFB model numbers (Pro slate, project-game, KEI, projections and the like) Coming soon. Draft PR #748 gates CFB Pro desks closed until a CFB cert exists; the comparison table must not sell them as Included.
+2. **CFB Pro tools as “live”** — Mark all CFB model numbers (Pro slate, project-game, projections and the like) Coming soon. Draft PR #748 gates CFB Pro desks closed until a CFB cert exists; the comparison table must not sell them as Included. **KEI lines** (`/pro/kei-lines`) stays **Included** — that hub is every sport (NBA, NHL, CBB, MLB, WNBA live for Pro); football KEI is noted Coming soon, not the whole row.
 3. **Upgrade destination before billing merges** — Upgrade CTAs stay on `/pricing` and signup until #722 is reviewed.
 4. **Homepage Edge Board client** — The homepage keeps the static sample preview.
 5. **Founding Member tier** — Founding Member stays out of the table until prices are approved.
