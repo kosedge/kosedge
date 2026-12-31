@@ -58,7 +58,7 @@ export const MODEL_TRANSPARENCY_GLOSSARY: readonly ModelTransparencyGlossaryEntr
         "PRESEASON / production no-go: PLAY stake tags and survivor locks stay research-only until readiness is go.",
         "data stale: boards may use the last owned snapshot; do not treat PLAY tags as live stakes until freshness recovers.",
         "Freshness and readiness probes still gate PLAY tags. Policy lives here — not on product boards.",
-        "CLV Tracker and Performance remain the live / held-out accountability surfaces.",
+        "Historical performance reporting is pending independent validation. No result is independently certified.",
       ],
     },
     {
@@ -158,7 +158,7 @@ export const MODEL_TRANSPARENCY_GLOSSARY: readonly ModelTransparencyGlossaryEntr
       href: "/insights/doctrine",
       lines: [
         "Evergreen process writing — how the desk thinks, not live numbers.",
-        "Methodology and About stay the public long-form. This hub is the product map.",
+        "Methodology, Limitations, and About stay the public long-form. This hub is the product map.",
       ],
     },
     {
@@ -175,6 +175,7 @@ export const MODEL_TRANSPARENCY_GLOSSARY: readonly ModelTransparencyGlossaryEntr
 
 export const MODEL_TRANSPARENCY_FOOTER_LINKS = [
   { href: "/methodology", label: "Methodology" },
+  { href: "/limitations", label: "Limitations" },
   { href: "/about", label: "About" },
   { href: "/disclaimer", label: "Disclaimer" },
 ] as const;

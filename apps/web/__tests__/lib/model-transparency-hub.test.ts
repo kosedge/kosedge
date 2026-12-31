@@ -64,6 +64,7 @@ describe("model transparency hub", () => {
     expect(blob).toMatch(/PRESEASON/i);
     expect(blob).toMatch(/data stale/i);
     expect(blob).toMatch(/research-only/i);
+    expect(blob).toMatch(/pending independent validation/i);
     expect(blob).not.toMatch(/sample_size_ok/);
     expect(blob).not.toMatch(/schedules_scores:/);
   });
