@@ -155,7 +155,19 @@ describe("T8 uncertified NFL forecast leak matrix", () => {
         t8ExpectedVerdict(surface) !== "PASS",
     ).map((surface) => surface.id);
     expect(leftover).toEqual([]);
-    expect(t8MatrixCounts()).toEqual({ total: 60, pass: 52, finding: 8 });
+    expect(t8MatrixCounts()).toEqual({ total: 86, pass: 78, finding: 8 });
+  });
+
+  it("documents schedule/intel exemptions with reasons", () => {
+    const exempt = T8_SURFACES.filter(
+      (surface) => surface.gate === "exempt_no_model_numbers",
+    );
+    expect(exempt.map((s) => s.id).sort()).toEqual(
+      ["pro-cfb-slate", "pro-nfl-teams"].sort(),
+    );
+    for (const surface of exempt) {
+      expect(surface.exemptionReason, surface.id).toBeTruthy();
+    }
   });
 
   it("attributes #743 ungated FINDINGs to draft PR 743, not T8 file patches", () => {

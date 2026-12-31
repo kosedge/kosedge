@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
+import { footballUncertifiedForecastHttpResponse } from "@/lib/football-internal-qa";
 import { fetchCfbSeasonEngineStatus } from "@/lib/cfb-season-engine";
 
 export const dynamic = "force-dynamic";
@@ -7,6 +8,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const denied = await gateEntitledOrInternalSecret(req);
   if (denied) return denied;
+  const uncertified = await footballUncertifiedForecastHttpResponse("cfb");
+  if (uncertified) return uncertified;
   const url = new URL(req.url);
   const status = await fetchCfbSeasonEngineStatus({
     season: Number(url.searchParams.get("season") ?? 2026),

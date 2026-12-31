@@ -104,6 +104,7 @@ describe("football public numbers kill switch", () => {
       "app/(pro)/pro/power-ratings/[sport]/page.tsx",
       "app/(pro)/pro/nfl/slate/[date]/page.tsx",
       "app/(pro)/pro/cfb/teams/page.tsx",
+      "components/FootballSubscriberForecastUnavailable.tsx",
       "app/(pro)/pro/[sport]/edges/page.tsx",
       "app/(pro)/pro/[sport]/fair-lines/page.tsx",
       "components/FootballNumbersUnavailable.tsx",
@@ -113,7 +114,12 @@ describe("football public numbers kill switch", () => {
     expect(unavailable).toContain("Coming soon");
 
     for (const rel of surfaces) {
-      expect(readRel(rel), rel).toContain("FootballNumbersUnavailable");
+      const src = readRel(rel);
+      expect(
+        src.includes("FootballNumbersUnavailable") ||
+          src.includes("FootballSubscriberForecastUnavailable"),
+        rel,
+      ).toBe(true);
     }
   });
 

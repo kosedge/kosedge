@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
+import { footballUncertifiedForecastHttpResponse } from "@/lib/football-internal-qa";
 import { findCfbKeiGame } from "@/lib/cfb-kei-artifacts";
 import { fetchCfbProjectGame } from "@/lib/cfb-season-engine";
 
@@ -60,6 +61,8 @@ function parseBody(raw: unknown): {
 export async function POST(req: Request) {
   const denied = await gateEntitledOrInternalSecret(req);
   if (denied) return denied;
+  const uncertified = await footballUncertifiedForecastHttpResponse("cfb");
+  if (uncertified) return uncertified;
   let raw: unknown = {};
   try {
     raw = await req.json();

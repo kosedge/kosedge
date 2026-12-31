@@ -1,12 +1,19 @@
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import { getSportDeskConfig } from "@/lib/pro-sport-desk";
 import {
   buildSportOverviewSections,
   buildSportOverviewContent,
 } from "@/lib/pro-sport-ia";
 import OverviewSportShell from "@/components/pro/OverviewSportShell";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { loadOverviewSlateGames } from "@/lib/overview-slate-games";
 
 export default async function NflOverviewPage() {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="NFL Overview" />
+    );
+  }
   const desk = getSportDeskConfig("nfl");
   const content = buildSportOverviewContent("nfl", "NFL");
   const slate = await loadOverviewSlateGames("nfl");

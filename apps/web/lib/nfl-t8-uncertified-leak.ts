@@ -136,7 +136,8 @@ export type T8GateName =
   | "WAITLIST_CAPTURE_ENABLED"
   | "noop_mailer"
   | "none_editorial"
-  | "ungated_nfl_desk";
+  | "ungated_nfl_desk"
+  | "exempt_no_model_numbers";
 
 export type T8Owner = "t8" | "t6-743";
 
@@ -157,6 +158,8 @@ export type T8Surface = {
    * / `isFootballPublicNumbersDisabled`. Injected forecast is a FINDING.
    */
   consultsReleaseGate?: boolean;
+  /** Set when gate is exempt_no_model_numbers — why this page is not fail-closed. */
+  exemptionReason?: string;
 };
 
 export const T8_SURFACES: readonly T8Surface[] = [
@@ -745,6 +748,271 @@ export const T8_SURFACES: readonly T8Surface[] = [
     ownedBy: "t8",
     consultsReleaseGate: true,
   },
+  {
+    id: "pro-cfb-projections",
+    path: "/pro/cfb/projections",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/cfb/projections/page.tsx",
+    requiredSourceToken: "evaluateCfbSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-cfb-model",
+    path: "/pro/cfb/model",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/cfb/model/page.tsx",
+    requiredSourceToken: "evaluateCfbSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-cfb-futures",
+    path: "/pro/cfb/futures",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/cfb/futures/page.tsx",
+    requiredSourceToken: "evaluateCfbSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-cfb-project-game",
+    path: "/pro/cfb/project-game",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/cfb/project-game/page.tsx",
+    requiredSourceToken: "evaluateCfbSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-cfb-slate",
+    path: "/pro/cfb/slate",
+    kind: "cfb_equivalent",
+    gate: "exempt_no_model_numbers",
+    sourceFile: "app/(pro)/pro/cfb/slate/page.tsx",
+    requiredSourceToken: "T8 exempt: official schedule identity only",
+    ownedBy: "t8",
+    consultsReleaseGate: false,
+    exemptionReason:
+      "Official schedule identity only (matchup, kickoff, scores, venue). No KEI/fair/power/E[wins]. Project Game CTA is gated at destination.",
+  },
+  {
+    id: "pro-cfb-conferences",
+    path: "/pro/cfb/conferences",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/cfb/conferences/page.tsx",
+    requiredSourceToken: "evaluateCfbSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-cfb-conferences-detail",
+    path: "/pro/cfb/conferences/[conf]",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/cfb/conferences/[conf]/page.tsx",
+    requiredSourceToken: "evaluateCfbSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-cfb-previews",
+    path: "/pro/cfb/previews",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/cfb/previews/page.tsx",
+    requiredSourceToken: "evaluateCfbSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-cfb-previews-detail",
+    path: "/pro/cfb/previews/[slug]",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/cfb/previews/[slug]/page.tsx",
+    requiredSourceToken: "evaluateCfbSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-cfb-overview",
+    path: "/pro/cfb/overview",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/cfb/overview/page.tsx",
+    requiredSourceToken: "evaluateCfbSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-cfb-teams",
+    path: "/pro/cfb/teams",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/cfb/teams/page.tsx",
+    requiredSourceToken: "evaluateCfbSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-cfb-teams-detail",
+    path: "/pro/cfb/teams/[team]",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/cfb/teams/[team]/page.tsx",
+    requiredSourceToken: "evaluateCfbSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "api-cfb-season-status",
+    path: "/api/cfb/season-engine/status",
+    kind: "api",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/api/cfb/season-engine/status/route.ts",
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "api-cfb-project-game",
+    path: "/api/cfb/season-engine/project-game",
+    kind: "api",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/api/cfb/season-engine/project-game/route.ts",
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "api-cfb-simulate",
+    path: "/api/cfb/season-engine/simulate",
+    kind: "api",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/api/cfb/season-engine/simulate/route.ts",
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "api-cfb-performance",
+    path: "/api/cfb/season-engine/performance",
+    kind: "api",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/api/cfb/season-engine/performance/route.ts",
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-cfb-fair-lines",
+    path: "/pro/cfb/fair-lines",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/[sport]/fair-lines/page.tsx",
+    requiredSourceToken: "isFootballPublicNumbersDisabled",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-cfb-edges",
+    path: "/pro/cfb/edges",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/[sport]/edges/page.tsx",
+    requiredSourceToken: "isFootballPublicNumbersDisabled",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-power-ratings-cfb",
+    path: "/pro/power-ratings/cfb",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/power-ratings/[sport]/page.tsx",
+    requiredSourceToken: "isFootballPublicNumbersDisabled",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-kei-lines-cfb",
+    path: "/pro/kei-lines/cfb",
+    kind: "cfb_equivalent",
+    gate: "CFB_EDGE_BOARD_PUBLIC_ENABLED",
+    sourceFile: "app/(pro)/pro/kei-lines/[sport]/page.tsx",
+    requiredSourceToken: "isFootballPublicNumbersDisabled",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-nfl-overview",
+    path: "/pro/nfl/overview",
+    kind: "page_rsc",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
+    sourceFile: "app/(pro)/pro/nfl/overview/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-nfl-player-previews",
+    path: "/pro/nfl/player-previews",
+    kind: "page_rsc",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
+    sourceFile: "app/(pro)/pro/nfl/player-previews/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-nfl-standings",
+    path: "/pro/nfl/standings",
+    kind: "page_rsc",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
+    sourceFile: "app/(pro)/pro/[sport]/standings/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-nfl-teams-view",
+    path: "/pro/nfl/teams/[team]/[view]",
+    kind: "page_rsc",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
+    sourceFile: "app/(pro)/pro/nfl/teams/[team]/[view]/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-nfl-clv-tracker",
+    path: "/pro/clv-tracker",
+    kind: "page_rsc",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
+    sourceFile: "app/(pro)/pro/clv-tracker/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "pro-nfl-teams",
+    path: "/pro/nfl/teams",
+    kind: "page_rsc",
+    gate: "exempt_no_model_numbers",
+    sourceFile: "app/(pro)/pro/nfl/teams/page.tsx",
+    requiredSourceToken:
+      "T8 exempt: directory + warehouse intel (actual W–L, EPA, pass rate).",
+    ownedBy: "t8",
+    consultsReleaseGate: false,
+    exemptionReason:
+      "Directory + warehouse intel (actual W–L, EPA, pass rate). Model E[wins] / True PR live on standings and team overview, which are gated.",
+  },
 ] as const;
 
 export type T8FlagScenario = {
@@ -785,6 +1053,7 @@ const T8_EDITORIAL_GATES: ReadonlySet<T8GateName> = new Set([
   "auth/pro",
   "C10_PUBLIC_ALLOWLIST",
   "Coming Soon",
+  "exempt_no_model_numbers",
 ]);
 
 export function t8SurfaceOwner(surface: T8Surface): T8Owner {
@@ -898,9 +1167,8 @@ export function leakedSentinelsIn(
 /**
  * Inject the synthetic uncertified forecast at the data layer, then apply
  * the subscriber release gate **when the surface actually consults it**.
- * Ungated desks (#743-owned and out-of-scope NFL desks) return FINDING
- * with the injected payload so the matrix records the leak without T8
- * patching those files.
+ * Ungated desks (#743-owned) return FINDING with the injected payload
+ * so the matrix records the leak without T8 patching those files.
  */
 export function paintNflSubscriberSurface(
   surface: T8Surface,
