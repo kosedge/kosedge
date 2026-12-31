@@ -13,6 +13,7 @@ export default defineConfig({
       "__tests__/lib/security/rate-limit.test.ts",
       "__tests__/api/auth/register.test.ts",
       "__tests__/lib/edge-board-kei.test.ts",
+      "__tests__/lib/billing/paid-journey.lifecycle.test.ts",
     ],
     coverage: {
       provider: "v8",
