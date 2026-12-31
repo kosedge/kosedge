@@ -113,12 +113,10 @@ describe("educational market calculator math", () => {
         6,
       );
       expect(result!.betterSideA.tied).toBe(false);
-      expect(result!.betterSideA.americanOddsDiff).toBe(210);
       expect(result!.betterSideA.impliedProbDiffPp).toBeCloseTo(
         (110 / 210 - 0.5) * 100,
         6,
       );
-      expect(result!.betterSideB.americanOddsDiff).toBe(10);
       expect(result!.betterSideB.impliedProbDiffPp).toBeCloseTo(
         (120 / 220 - 110 / 210) * 100,
         6,
@@ -126,7 +124,7 @@ describe("educational market calculator math", () => {
     }
   });
 
-  it("shows American odds and implied-probability margin for the better book", () => {
+  it("shows implied-probability margin for the better book", () => {
     const result = compareTwoBooks({
       market: "total",
       bookA: { label: "Book A", sideA: -110, sideB: -110 },
@@ -134,17 +132,17 @@ describe("educational market calculator math", () => {
     });
     expect(result).not.toBeNull();
     expect(result!.betterSideA.book).toBe("Book B");
-    expect(result!.betterSideA.americanOddsDiff).toBe(215);
     expect(result!.betterSideA.impliedProbDiffPp).toBeCloseTo(
       (110 / 210 - 100 / 205) * 100,
       6,
     );
     expect(result!.betterSideB.book).toBe("Book A");
-    expect(result!.betterSideB.americanOddsDiff).toBe(15);
     expect(result!.betterSideB.impliedProbDiffPp).toBeCloseTo(
       (125 / 225 - 110 / 210) * 100,
       6,
     );
+    expect(result!.betterSideA).not.toHaveProperty("americanOddsDiff");
+    expect(result!.betterSideB).not.toHaveProperty("americanOddsDiff");
   });
 
   it("reports zero margin when two books post the same prices", () => {
@@ -155,10 +153,9 @@ describe("educational market calculator math", () => {
     });
     expect(tied).not.toBeNull();
     expect(tied!.betterSideA.tied).toBe(true);
-    expect(tied!.betterSideA.americanOddsDiff).toBe(0);
     expect(tied!.betterSideA.impliedProbDiffPp).toBe(0);
     expect(tied!.betterSideB.tied).toBe(true);
-    expect(tied!.betterSideB.americanOddsDiff).toBe(0);
+    expect(tied!.betterSideB.impliedProbDiffPp).toBe(0);
   });
 
   it("treats more positive American as the better price", () => {
@@ -191,7 +188,6 @@ describe("educational market calculator math", () => {
     expect(plusMinusEven).not.toBeNull();
     expect(plusMinusEven!.betterSideA.tied).toBe(true);
     expect(plusMinusEven!.betterSideA.book).toBe(SAME_PRICE_COPY);
-    expect(plusMinusEven!.betterSideA.americanOddsDiff).toBe(0);
     expect(plusMinusEven!.betterSideA.impliedProbDiffPp).toBe(0);
     expect(plusMinusEven!.betterSideB.tied).toBe(true);
   });

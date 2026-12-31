@@ -31,9 +31,45 @@ function redactEmails(value: string): string {
   return value.replace(EMAIL_RE, "[redacted]");
 }
 
+/** Stable log class for Prisma client + DB driver errors (not ACCOUNT_UNAVAILABLE). */
+export const PRISMA_OR_DB_LOG_CLASS = "PrismaOrDbError";
+
+const PRISMA_CLIENT_ERROR_NAMES = new Set([
+  "PrismaClientKnownRequestError",
+  "PrismaClientUnknownRequestError",
+  "PrismaClientRustPanicError",
+  "PrismaClientInitializationError",
+  "PrismaClientValidationError",
+]);
+
+const DB_DRIVER_ERROR_NAMES = new Set(["DatabaseError", "DriverAdapterError"]);
+
 function prismaCodeOf(error: Error): string | undefined {
   if (!("code" in error) || typeof error.code !== "string") return undefined;
   return /^P\d{4}$/.test(error.code) ? error.code : undefined;
+}
+
+function constructorNameOf(error: Error): string {
+  return error.constructor?.name ?? "";
+}
+
+function isPrismaClientError(error: Error): boolean {
+  if (PRISMA_CLIENT_ERROR_NAMES.has(error.name)) return true;
+  if (PRISMA_CLIENT_ERROR_NAMES.has(constructorNameOf(error))) return true;
+  if (
+    "clientVersion" in error &&
+    typeof (error as { clientVersion?: unknown }).clientVersion === "string"
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function isDbDriverError(error: Error): boolean {
+  if (DB_DRIVER_ERROR_NAMES.has(error.name)) return true;
+  if (DB_DRIVER_ERROR_NAMES.has(constructorNameOf(error))) return true;
+  const rec = error as unknown as { severity?: unknown; code?: unknown };
+  return typeof rec.severity === "string" && typeof rec.code === "string";
 }
 
 function isPrismaOrDbTransportError(error: Error): boolean {
@@ -52,12 +88,25 @@ function isPrismaOrDbTransportError(error: Error): boolean {
   return false;
 }
 
-/** Fields safe to emit. Prisma/DB transport errors: code + class only. */
+function isPrismaOrDbError(error: Error): boolean {
+  return (
+    isPrismaClientError(error) ||
+    isDbDriverError(error) ||
+    isPrismaOrDbTransportError(error)
+  );
+}
+
+/**
+ * Fields safe to emit.
+ * Prisma client classes and DB driver errors: class name, P-code if any, stable
+ * code. Never message, stack, meta, or query args.
+ * ACCOUNT_UNAVAILABLE stays on logAccountDatabaseOutage — do not emit it here.
+ */
 export function errorFieldsForLog(error: Error): Record<string, unknown> {
-  if (isPrismaOrDbTransportError(error)) {
+  if (isPrismaOrDbError(error)) {
     return {
       name: error.name,
-      class: "AccountDatabaseUnavailable",
+      class: PRISMA_OR_DB_LOG_CLASS,
       ...(prismaCodeOf(error) ? { code: prismaCodeOf(error) } : {}),
     };
   }
@@ -75,9 +124,7 @@ export const logError = (error: Error, context?: Record<string, unknown>) => {
       err: errorFieldsForLog(error),
       ...context,
     },
-    isPrismaOrDbTransportError(error)
-      ? error.name
-      : redactEmails(error.message),
+    isPrismaOrDbError(error) ? error.name : redactEmails(error.message),
   );
 };
 

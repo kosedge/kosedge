@@ -142,8 +142,6 @@ export type BetterSide = {
   book: string;
   price: number;
   tied: boolean;
-  /** Better American minus the other book's American (0 if tied). */
-  americanOddsDiff: number;
   /** Implied-prob gap in percentage points: worse − better (0 if tied). */
   impliedProbDiffPp: number;
 };
@@ -161,13 +159,11 @@ function sideMargin(
   betterPrice: number,
   worsePrice: number,
 ): {
-  americanOddsDiff: number;
   impliedProbDiffPp: number;
 } {
   const impliedBetter = americanImpliedProb(betterPrice);
   const impliedWorse = americanImpliedProb(worsePrice);
   return {
-    americanOddsDiff: betterPrice - worsePrice,
     impliedProbDiffPp:
       impliedBetter != null && impliedWorse != null
         ? (impliedWorse - impliedBetter) * 100
@@ -186,7 +182,6 @@ function pickBetterSide(
       book: SAME_PRICE_COPY,
       price: priceA,
       tied: true,
-      americanOddsDiff: 0,
       impliedProbDiffPp: 0,
     };
   }
