@@ -36,8 +36,8 @@ export function isFootballPublicFlagOff(sport: string): boolean {
   const key = String(sport ?? "")
     .trim()
     .toLowerCase();
-  if (key === "nfl") return NFL_EDGE_BOARD_PUBLIC_ENABLED !== true;
-  if (key === "cfb") return CFB_EDGE_BOARD_PUBLIC_ENABLED !== true;
+  if (key === "nfl") return !NFL_EDGE_BOARD_PUBLIC_ENABLED;
+  if (key === "cfb") return !CFB_EDGE_BOARD_PUBLIC_ENABLED;
   return false;
 }
 
