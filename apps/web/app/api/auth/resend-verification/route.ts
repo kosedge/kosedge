@@ -11,24 +11,29 @@ const schema = z.object({
 
 async function resendVerificationHandler(req: Request): Promise<NextResponse> {
   const startedAt = Date.now();
-  const parsed = schema.safeParse(await readJsonObject(req));
-  if (!parsed.success) {
-    throw new ApiError(
-      400,
-      "Invalid input",
-      "VALIDATION_ERROR",
-      parsed.error.issues,
-    );
-  }
+  try {
+    const parsed = schema.safeParse(await readJsonObject(req));
+    if (!parsed.success) {
+      throw new ApiError(
+        400,
+        "Invalid input",
+        "VALIDATION_ERROR",
+        parsed.error.issues,
+      );
+    }
 
-  const result = await requestEmailVerification({
-    email: parsed.data.email,
-    ip: readClientIp(req),
-  });
-  return settleAuthEnumerationResponse(
-    startedAt,
-    NextResponse.json({ message: result.message }, { status: result.status }),
-  );
+    const result = await requestEmailVerification({
+      email: parsed.data.email,
+      ip: readClientIp(req),
+    });
+    return settleAuthEnumerationResponse(
+      startedAt,
+      NextResponse.json({ message: result.message }, { status: result.status }),
+    );
+  } catch (error) {
+    await settleAuthEnumerationResponse(startedAt, undefined);
+    throw error;
+  }
 }
 
 export const POST = withErrorHandler(resendVerificationHandler);

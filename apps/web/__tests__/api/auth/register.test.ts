@@ -4,6 +4,7 @@ import { POST } from "@/app/api/auth/register/route";
 import { requestEmailVerification } from "@/lib/auth/account-lifecycle";
 import { prisma } from "@/lib/db";
 import {
+  flushAuthSideEffectsForTests,
   REGISTER_ACCEPTED_BODY,
   REGISTER_ACCEPTED_STATUS,
 } from "@/lib/auth/enumeration";
@@ -19,7 +20,7 @@ import { hash } from "bcryptjs";
 vi.mock("@/lib/db", () => ({
   prisma: {
     user: {
-      findUnique: vi.fn(),
+      findFirst: vi.fn(),
       create: vi.fn(),
     },
   },
@@ -45,6 +46,10 @@ const validBody = {
   name: "Test User",
 };
 
+const emailInsensitiveWhere = {
+  email: { equals: "test@example.com", mode: "insensitive" },
+};
+
 describe("POST /api/auth/register", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -58,20 +63,21 @@ describe("POST /api/auth/register", () => {
   });
 
   it("should create a new user with valid input", async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.user.findFirst).mockResolvedValue(null);
     vi.mocked(prisma.user.create).mockResolvedValue({
       id: "user-1",
     } as any);
 
     const response = await POST(registerRequest(validBody));
+    await flushAuthSideEffectsForTests();
     const data = await response.json();
 
     expect(response.status).toBe(REGISTER_ACCEPTED_STATUS);
     expect(data).toEqual(REGISTER_ACCEPTED_BODY);
     expect(data.user).toBeUndefined();
     expect(hash).toHaveBeenCalledWith("password123", BCRYPT_COST);
-    expect(prisma.user.findUnique).toHaveBeenCalledWith({
-      where: { email: "test@example.com" },
+    expect(prisma.user.findFirst).toHaveBeenCalledWith({
+      where: emailInsensitiveWhere,
       select: { id: true },
     });
     expect(prisma.user.create).toHaveBeenCalled();
@@ -107,7 +113,7 @@ describe("POST /api/auth/register", () => {
   });
 
   it("returns the accepted body when the email already exists", async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+    vi.mocked(prisma.user.findFirst).mockResolvedValue({
       id: "existing-user",
     } as any);
 
@@ -117,6 +123,7 @@ describe("POST /api/auth/register", () => {
         password: "password123",
       }),
     );
+    await flushAuthSideEffectsForTests();
     const data = await response.json();
     const mailer = getMailSender() as NoOpMailSender;
 
@@ -130,14 +137,38 @@ describe("POST /api/auth/register", () => {
     expect(mailer.delivered[0]?.text).toBe(EXISTING_ACCOUNT_NOTICE_TEXT);
   });
 
+  it("treats mixed-case existing emails as duplicates", async () => {
+    vi.mocked(prisma.user.findFirst).mockResolvedValue({
+      id: "legacy-user",
+    } as any);
+
+    const response = await POST(
+      registerRequest({
+        email: "Test@Example.com",
+        password: "password123",
+      }),
+    );
+    await flushAuthSideEffectsForTests();
+
+    expect(response.status).toBe(REGISTER_ACCEPTED_STATUS);
+    expect(await response.json()).toEqual(REGISTER_ACCEPTED_BODY);
+    expect(prisma.user.findFirst).toHaveBeenCalledWith({
+      where: emailInsensitiveWhere,
+      select: { id: true },
+    });
+    expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+
   it("returns identical status and body for new vs existing emails and hashes both", async () => {
-    vi.mocked(prisma.user.findUnique)
+    vi.mocked(prisma.user.findFirst)
       .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: "existing-user" } as any)
       .mockResolvedValueOnce({ id: "existing-user" } as any);
     vi.mocked(prisma.user.create).mockResolvedValue({ id: "user-1" } as any);
 
     const created = await POST(registerRequest(validBody));
     const duplicate = await POST(registerRequest(validBody));
+    await flushAuthSideEffectsForTests();
     const createdBody = await created.json();
     const duplicateBody = await duplicate.json();
 
@@ -151,10 +182,11 @@ describe("POST /api/auth/register", () => {
   });
 
   it("treats a unique-constraint race as accepted, not an error", async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.user.findFirst).mockResolvedValue(null);
     vi.mocked(prisma.user.create).mockRejectedValue({ code: "P2002" });
 
     const response = await POST(registerRequest(validBody));
+    await flushAuthSideEffectsForTests();
     const data = await response.json();
     const mailer = getMailSender() as NoOpMailSender;
 
@@ -165,7 +197,7 @@ describe("POST /api/auth/register", () => {
   });
 
   it("surfaces non-unique create failures as 500", async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.user.findFirst).mockResolvedValue(null);
     vi.mocked(prisma.user.create).mockRejectedValue(new Error("write failed"));
 
     const response = await POST(registerRequest(validBody));
@@ -177,7 +209,7 @@ describe("POST /api/auth/register", () => {
   });
 
   it("should handle database errors gracefully", async () => {
-    vi.mocked(prisma.user.findUnique).mockRejectedValue(
+    vi.mocked(prisma.user.findFirst).mockRejectedValue(
       new Error("Database error"),
     );
 
@@ -191,13 +223,14 @@ describe("POST /api/auth/register", () => {
   });
 
   it("still accepts signup if verification issuance throws", async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.user.findFirst).mockResolvedValue(null);
     vi.mocked(prisma.user.create).mockResolvedValue({ id: "user-1" } as any);
     vi.mocked(requestEmailVerification).mockRejectedValue(
       new Error("mail unavailable"),
     );
 
     const response = await POST(registerRequest(validBody));
+    await flushAuthSideEffectsForTests();
     expect(response.status).toBe(REGISTER_ACCEPTED_STATUS);
     expect(await response.json()).toEqual(REGISTER_ACCEPTED_BODY);
   });

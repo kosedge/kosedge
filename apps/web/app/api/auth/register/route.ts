@@ -6,8 +6,10 @@ import { withErrorHandler, ApiError } from "@/lib/api/error-handler";
 import { requestEmailVerification } from "@/lib/auth/account-lifecycle";
 import { normalizeAccountEmail } from "@/lib/auth/account-tokens";
 import {
+  enqueueAuthSideEffect,
   isUniqueConstraintError,
   registerAcceptedResponse,
+  REGISTER_ENUMERATION_MIN_RESPONSE_MS,
   settleAuthEnumerationResponse,
 } from "@/lib/auth/enumeration";
 import { queueExistingAccountNotice } from "@/lib/auth/mail-sender";
@@ -20,73 +22,80 @@ const registerSchema = z.object({
   name: z.string().min(1).optional(),
 });
 
+function settleRegister<T>(startedAt: number, result: T): Promise<T> {
+  return settleAuthEnumerationResponse(
+    startedAt,
+    result,
+    REGISTER_ENUMERATION_MIN_RESPONSE_MS,
+  );
+}
+
 async function registerHandler(req: Request) {
   const startedAt = Date.now();
-  const body = await req.json();
-  const parsed = registerSchema.safeParse(body);
-
-  if (!parsed.success) {
-    throw new ApiError(
-      400,
-      "Invalid input",
-      "VALIDATION_ERROR",
-      parsed.error.issues,
-    );
-  }
-
-  const email = normalizeAccountEmail(parsed.data.email);
-  const { password, name } = parsed.data;
-
-  // Always hash so a duplicate email does not skip bcrypt.
-  const hashedPassword = await hash(password, BCRYPT_COST);
-
-  const existingUser = await prisma.user.findUnique({
-    where: { email },
-    select: { id: true },
-  });
-
-  if (existingUser) {
-    try {
-      await queueExistingAccountNotice(email);
-    } catch {
-      // Notice is best-effort; the HTTP body stays identical.
-    }
-    return settleAuthEnumerationResponse(startedAt, registerAcceptedResponse());
-  }
-
   try {
-    await prisma.user.create({
-      data: {
-        email,
-        password: hashedPassword,
-        name: name ?? null,
-      },
-      select: {
-        id: true,
-      },
-    });
-  } catch (error) {
-    if (isUniqueConstraintError(error)) {
-      try {
-        await queueExistingAccountNotice(email);
-      } catch {
-        // Notice is best-effort; a duplicate must never look like an error.
-      }
-      return settleAuthEnumerationResponse(
-        startedAt,
-        registerAcceptedResponse(),
+    const body = await req.json();
+    const parsed = registerSchema.safeParse(body);
+
+    if (!parsed.success) {
+      throw new ApiError(
+        400,
+        "Invalid input",
+        "VALIDATION_ERROR",
+        parsed.error.issues,
       );
     }
+
+    const email = normalizeAccountEmail(parsed.data.email);
+    const { password, name } = parsed.data;
+
+    // Always hash so a duplicate email does not skip bcrypt.
+    const hashedPassword = await hash(password, BCRYPT_COST);
+
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        email: { equals: email, mode: "insensitive" },
+      },
+      select: { id: true },
+    });
+
+    if (existingUser) {
+      enqueueAuthSideEffect(() => queueExistingAccountNotice(email));
+      // Second round-trip so this path is not hash+return versus hash+create.
+      await prisma.user.findFirst({
+        where: { id: existingUser.id },
+        select: { id: true },
+      });
+      return settleRegister(startedAt, registerAcceptedResponse());
+    }
+
+    try {
+      await prisma.user.create({
+        data: {
+          email,
+          password: hashedPassword,
+          name: name ?? null,
+        },
+        select: {
+          id: true,
+        },
+      });
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        enqueueAuthSideEffect(() => queueExistingAccountNotice(email));
+        return settleRegister(startedAt, registerAcceptedResponse());
+      }
+      throw error;
+    }
+
+    enqueueAuthSideEffect(async () => {
+      await requestEmailVerification({ email, ip: readClientIp(req) });
+    });
+
+    return settleRegister(startedAt, registerAcceptedResponse());
+  } catch (error) {
+    await settleRegister(startedAt, undefined);
     throw error;
   }
-
-  try {
-    await requestEmailVerification({ email, ip: readClientIp(req) });
-  } catch {
-    // Signup accepted even if verification token/mail cannot be issued.
-  }
-
-  return settleAuthEnumerationResponse(startedAt, registerAcceptedResponse());
 }
 
 export const POST = withErrorHandler(registerHandler);

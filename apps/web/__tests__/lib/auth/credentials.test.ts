@@ -7,7 +7,7 @@ import { BCRYPT_COST, DUMMY_PASSWORD_HASH } from "@/lib/auth/password";
 vi.mock("@/lib/db", () => ({
   prisma: {
     user: {
-      findUnique: vi.fn(),
+      findFirst: vi.fn(),
     },
   },
 }));
@@ -25,7 +25,7 @@ describe("authorizeCredentials", () => {
   });
 
   it("compares against the dummy hash for an unknown email and returns null", async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.user.findFirst).mockResolvedValue(null);
 
     const result = await authorizeCredentials({
       email: "missing@example.com",
@@ -43,7 +43,7 @@ describe("authorizeCredentials", () => {
   });
 
   it("compares the stored hash for a known email and returns null on mismatch", async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+    vi.mocked(prisma.user.findFirst).mockResolvedValue({
       id: "user-1",
       email: "known@example.com",
       name: "Known",
@@ -62,9 +62,39 @@ describe("authorizeCredentials", () => {
     expect(compare).toHaveBeenCalledWith("password123", storedHash);
   });
 
+  it("looks up mixed-case emails insensitively", async () => {
+    vi.mocked(compare).mockResolvedValue(true as never);
+    vi.mocked(prisma.user.findFirst).mockResolvedValue({
+      id: "user-1",
+      email: "Legacy.User@Example.com",
+      name: null,
+      image: null,
+      role: "USER",
+      password: storedHash,
+    } as any);
+
+    const result = await authorizeCredentials({
+      email: "legacy.user@example.com",
+      password: "password123",
+    });
+
+    expect(result).toEqual({
+      id: "user-1",
+      email: "Legacy.User@Example.com",
+      name: null,
+      image: null,
+      role: "USER",
+    });
+    expect(prisma.user.findFirst).toHaveBeenCalledWith({
+      where: {
+        email: { equals: "legacy.user@example.com", mode: "insensitive" },
+      },
+    });
+  });
+
   it("returns the user when the stored hash matches", async () => {
     vi.mocked(compare).mockResolvedValue(true as never);
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+    vi.mocked(prisma.user.findFirst).mockResolvedValue({
       id: "user-1",
       email: "known@example.com",
       name: "Known",
@@ -89,7 +119,7 @@ describe("authorizeCredentials", () => {
   });
 
   it("returns identical null for unknown vs known-wrong password and compares both", async () => {
-    vi.mocked(prisma.user.findUnique)
+    vi.mocked(prisma.user.findFirst)
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({
         id: "user-1",
@@ -122,7 +152,7 @@ describe("authorizeCredentials", () => {
   });
 
   it("uses the dummy hash when the user has no password", async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+    vi.mocked(prisma.user.findFirst).mockResolvedValue({
       id: "oauth-1",
       email: "oauth@example.com",
       name: null,

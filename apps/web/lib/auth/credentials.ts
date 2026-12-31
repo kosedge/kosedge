@@ -20,6 +20,7 @@ export type AuthorizedUser = {
 /**
  * Credentials authorize. Always bcrypt-compares (dummy hash when the user is
  * missing or has no password) so unknown emails do not skip the compare.
+ * Lookup is case-insensitive so legacy mixed-case rows still match.
  */
 export async function authorizeCredentials(
   credentials: unknown,
@@ -32,8 +33,10 @@ export async function authorizeCredentials(
   const email = normalizeAccountEmail(parsed.data.email);
   const { password } = parsed.data;
 
-  const user = await prisma.user.findUnique({
-    where: { email },
+  const user = await prisma.user.findFirst({
+    where: {
+      email: { equals: email, mode: "insensitive" },
+    },
   });
 
   const hashToCompare = user?.password || DUMMY_PASSWORD_HASH;

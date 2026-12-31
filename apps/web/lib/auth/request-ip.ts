@@ -1,9 +1,28 @@
-export function readClientIp(req: Request): string {
-  const cfIp = req.headers.get("cf-connecting-ip");
-  if (cfIp?.trim()) return cfIp.trim();
-  const realIp = req.headers.get("x-real-ip");
-  if (realIp?.trim()) return realIp.trim();
-  const forwarded = req.headers.get("x-forwarded-for");
+/**
+ * Platform-trusted client IP.
+ *
+ * Trust assumption: Vercel overwrites `x-real-ip` and
+ * `x-vercel-forwarded-for` with the connecting client. Cloudflare overwrites
+ * `cf-connecting-ip`. Prefer those. Left-most `x-forwarded-for` is last
+ * resort and is spoofable when the platform does not overwrite it.
+ */
+export function readTrustedClientIp(headers: Headers): string {
+  const realIp = headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
+  const vercelForwarded = headers.get("x-vercel-forwarded-for");
+  if (vercelForwarded) {
+    const first = vercelForwarded
+      .split(",")
+      .map((part) => part.trim())
+      .find(Boolean);
+    if (first) return first;
+  }
+
+  const cfIp = headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+
+  const forwarded = headers.get("x-forwarded-for");
   if (forwarded) {
     const first = forwarded
       .split(",")
@@ -11,7 +30,12 @@ export function readClientIp(req: Request): string {
       .find(Boolean);
     if (first) return first;
   }
+
   return "unknown";
+}
+
+export function readClientIp(req: Request): string {
+  return readTrustedClientIp(req.headers);
 }
 
 export async function readJsonObject(

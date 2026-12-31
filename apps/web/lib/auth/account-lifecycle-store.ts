@@ -88,8 +88,10 @@ function mapToken(row: {
 export function createPrismaAccountLifecycleStore(): AccountLifecycleStore {
   return {
     async findUserByEmail(email) {
-      const user = await prisma.user.findUnique({
-        where: { email },
+      const user = await prisma.user.findFirst({
+        where: {
+          email: { equals: email, mode: "insensitive" },
+        },
         select: { id: true, email: true, emailVerified: true },
       });
       return user;
@@ -195,13 +197,17 @@ export class MemoryAccountLifecycleStore implements AccountLifecycleStore {
   }
 
   async findUserByEmail(email: string): Promise<AccountUserRecord | null> {
-    const user = this.users.get(email);
-    if (!user) return null;
-    return {
-      id: user.id,
-      email: user.email,
-      emailVerified: user.emailVerified,
-    };
+    const needle = email.toLowerCase();
+    for (const user of this.users.values()) {
+      if (user.email.toLowerCase() === needle) {
+        return {
+          id: user.id,
+          email: user.email,
+          emailVerified: user.emailVerified,
+        };
+      }
+    }
+    return null;
   }
 
   async findUserById(id: string): Promise<AccountUserRecord | null> {

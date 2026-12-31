@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   AUTH_ENUMERATION_MIN_RESPONSE_MS,
   authEnumerationPadMs,
+  enqueueAuthSideEffect,
+  flushAuthSideEffectsForTests,
   isUniqueConstraintError,
   REGISTER_ACCEPTED_BODY,
+  REGISTER_ACCEPTED_MESSAGE,
   REGISTER_ACCEPTED_STATUS,
+  REGISTER_ENUMERATION_MIN_RESPONSE_MS,
   settleAuthEnumerationResponse,
 } from "@/lib/auth/enumeration";
 
@@ -18,7 +22,9 @@ describe("auth enumeration helpers", () => {
 
   it("skips the response pad in tests", () => {
     expect(authEnumerationPadMs()).toBe(0);
+    expect(authEnumerationPadMs(REGISTER_ENUMERATION_MIN_RESPONSE_MS)).toBe(0);
     expect(AUTH_ENUMERATION_MIN_RESPONSE_MS).toBeGreaterThan(0);
+    expect(REGISTER_ENUMERATION_MIN_RESPONSE_MS).toBeGreaterThanOrEqual(1000);
   });
 
   it("returns the value immediately when the pad is zero", async () => {
@@ -36,7 +42,19 @@ describe("auth enumeration helpers", () => {
     expect(REGISTER_ACCEPTED_STATUS).toBe(202);
     expect(REGISTER_ACCEPTED_BODY).toEqual({
       ok: true,
-      message: "Check your email to continue.",
+      message: REGISTER_ACCEPTED_MESSAGE,
     });
+    expect(REGISTER_ACCEPTED_MESSAGE).toBe(
+      "Thanks. Continue to sign in with your email and password.",
+    );
+  });
+
+  it("runs deferred side effects in the test fallback", async () => {
+    let ran = false;
+    enqueueAuthSideEffect(async () => {
+      ran = true;
+    });
+    await flushAuthSideEffectsForTests();
+    expect(ran).toBe(true);
   });
 });

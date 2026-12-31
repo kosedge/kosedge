@@ -162,7 +162,7 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
     const registered = await registerRes.json();
     expect(registered).toEqual({
       ok: true,
-      message: "Check your email to continue.",
+      message: "Thanks. Continue to sign in with your email and password.",
     });
     expect(registered.user).toBeUndefined();
     const created = db.userById("user_1");

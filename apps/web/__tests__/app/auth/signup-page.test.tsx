@@ -3,10 +3,11 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { signIn } from "next-auth/react";
 import SignUpPage from "@/app/auth/signup/page";
+import { REGISTER_ACCEPTED_MESSAGE } from "@/lib/auth/register-contract";
 
 const accepted = {
   ok: true,
-  message: "Check your email to continue.",
+  message: REGISTER_ACCEPTED_MESSAGE,
 };
 
 describe("SignUpPage", () => {
@@ -23,7 +24,7 @@ describe("SignUpPage", () => {
     await user.click(screen.getByRole("button", { name: /sign up/i }));
   }
 
-  it("shows check-your-email after a new-email 202 and does not auto sign-in", async () => {
+  it("shows the continue-to-sign-in copy after a new-email 202 and does not auto sign-in", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -36,12 +37,17 @@ describe("SignUpPage", () => {
     await submitSignup();
 
     expect(
-      await screen.findByText("Check your email to continue."),
+      await screen.findByText(REGISTER_ACCEPTED_MESSAGE),
     ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link", { name: /^sign in$/i }).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText(/check your email/i)).toBeNull();
+    expect(screen.queryByText(/inbox/i)).toBeNull();
     expect(signIn).not.toHaveBeenCalled();
   });
 
-  it("shows the same check-your-email state for an existing-email 202", async () => {
+  it("shows the same continue-to-sign-in state for an existing-email 202", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -54,7 +60,7 @@ describe("SignUpPage", () => {
     await submitSignup();
 
     expect(
-      await screen.findByText("Check your email to continue."),
+      await screen.findByText(REGISTER_ACCEPTED_MESSAGE),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /sign up/i })).toBeNull();
     expect(signIn).not.toHaveBeenCalled();
@@ -73,6 +79,6 @@ describe("SignUpPage", () => {
     await submitSignup();
 
     expect(await screen.findByText("Invalid input")).toBeInTheDocument();
-    expect(screen.queryByText("Check your email to continue.")).toBeNull();
+    expect(screen.queryByText(REGISTER_ACCEPTED_MESSAGE)).toBeNull();
   });
 });

@@ -4,6 +4,7 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { REGISTER_ACCEPTED_MESSAGE } from "@/lib/auth/register-contract";
 
 function SignUpForm() {
   const searchParams = useSearchParams();
@@ -90,11 +91,7 @@ function SignUpForm() {
             {checkEmail ? (
               <div className="rounded-lg border border-kos-gold/40 bg-kos-gold/10 p-4 text-center">
                 <p className="text-base font-semibold text-kos-gold">
-                  Check your email to continue.
-                </p>
-                <p className="mt-2 text-sm text-gray-400">
-                  If that address can receive mail, the next step is in your
-                  inbox.
+                  {REGISTER_ACCEPTED_MESSAGE}
                 </p>
                 <Link
                   href={`/auth/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`}

@@ -112,6 +112,33 @@ export function createMemoryBillingDb() {
         if (!row) return null;
         return pick(row as unknown as Record<string, unknown>, args.select);
       },
+      async findFirst(args: {
+        where: Record<string, unknown>;
+        select?: Record<string, boolean>;
+      }) {
+        const emailFilter = args.where.email;
+        if (
+          emailFilter &&
+          typeof emailFilter === "object" &&
+          emailFilter !== null &&
+          "equals" in emailFilter
+        ) {
+          const equals = String(
+            (emailFilter as { equals: unknown }).equals ?? "",
+          );
+          const mode = (emailFilter as { mode?: string }).mode;
+          const row = users.find((u) =>
+            mode === "insensitive"
+              ? u.email.toLowerCase() === equals.toLowerCase()
+              : u.email === equals,
+          );
+          if (!row) return null;
+          return pick(row as unknown as Record<string, unknown>, args.select);
+        }
+        const row = findUser(args.where);
+        if (!row) return null;
+        return pick(row as unknown as Record<string, unknown>, args.select);
+      },
       async create({
         data,
         select,

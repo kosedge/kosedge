@@ -15,15 +15,28 @@ export interface MailSender {
   send(message: MailMessage): Promise<void>;
 }
 
+export const NO_OP_MAIL_DELIVERED_CAP = 50;
+
+function inUnitTestRuntime(): boolean {
+  return process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
+}
+
 export class NoOpMailSender implements MailSender {
   readonly delivered: MailMessage[] = [];
 
   async send(message: MailMessage): Promise<void> {
+    const keep = inUnitTestRuntime();
     this.delivered.push({
-      to: message.to,
+      to: keep ? message.to : "",
       subject: message.subject,
-      text: message.text,
+      text: keep ? message.text : "",
     });
+    if (this.delivered.length > NO_OP_MAIL_DELIVERED_CAP) {
+      this.delivered.splice(
+        0,
+        this.delivered.length - NO_OP_MAIL_DELIVERED_CAP,
+      );
+    }
   }
 }
 
