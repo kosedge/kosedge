@@ -98,4 +98,30 @@ describe("account billing fail-closed", () => {
     const dumped = JSON.stringify(vi.mocked(logError).mock.calls);
     expect(dumped).not.toMatch(/pat@example.com/i);
   });
+
+  it("does not show grace dates when the paid row is past due", async () => {
+    authMock.mockResolvedValue({
+      user: { id: "user-1", email: "pat@example.com" },
+    });
+    findUniqueMock.mockResolvedValue({
+      email: "pat@example.com",
+      role: "USER",
+      subscriptionStatus: "PAST_DUE",
+      subscriptionPlan: "monthly",
+      subscriptionEnd: new Date("2030-01-01T00:00:00.000Z"),
+      graceUntil: new Date("2027-01-03T00:00:00.000Z"),
+      billingDisputeOpen: false,
+      cancelAtPeriodEnd: false,
+      stripeCustomerId: "cus_1",
+    });
+    const el = await AccountBillingPage({
+      searchParams: Promise.resolve({}),
+    });
+    const { container } = render(el);
+    expect(container.textContent).not.toMatch(/grace/i);
+    expect(container.textContent).not.toContain("2027-01-03");
+    expect(
+      screen.getByText("Payment incomplete or past due"),
+    ).toBeInTheDocument();
+  });
 });

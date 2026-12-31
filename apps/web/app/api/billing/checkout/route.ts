@@ -10,6 +10,14 @@ import {
 } from "@/lib/billing/config";
 import { getStripe } from "@/lib/billing/stripe";
 import { getStripePriceId, isPlanId } from "@/lib/billing/plans";
+import { hasBlockingPaidSubscription } from "@/lib/billing/entitlement";
+import {
+  attachPendingCheckoutSession,
+  claimPendingCheckout,
+} from "@/lib/billing/pending-checkout";
+import { unixToDate } from "@/lib/billing/sync";
+import { billingLogContext } from "@/lib/billing/log";
+import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,35 +58,89 @@ async function checkoutHandler(req: Request): Promise<NextResponse> {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, email: true, stripeCustomerId: true },
+    select: {
+      id: true,
+      email: true,
+      stripeCustomerId: true,
+      subscriptionStatus: true,
+      subscriptionEnd: true,
+    },
   });
   if (!user) {
     throw new ApiError(401, "Sign in required", "UNAUTHENTICATED");
   }
 
+  if (
+    hasBlockingPaidSubscription({
+      subscriptionStatus: user.subscriptionStatus,
+      subscriptionEnd: user.subscriptionEnd,
+    })
+  ) {
+    throw new ApiError(
+      409,
+      "A subscription already exists. Manage it from billing.",
+      "SUBSCRIPTION_ACTIVE",
+    );
+  }
+
   const origin = getBillingOrigin();
   const stripe = getStripe();
+  const pending = await claimPendingCheckout(user.id, plan);
 
-  const checkout = await stripe.checkout.sessions.create({
-    mode: "subscription",
-    client_reference_id: user.id,
-    customer: user.stripeCustomerId ?? undefined,
-    customer_email: user.stripeCustomerId ? undefined : user.email,
-    line_items: [{ price: priceId, quantity: 1 }],
-    success_url: `${origin}/account/billing?checkout=success`,
-    cancel_url: `${origin}/pricing?checkout=canceled`,
-    metadata: { userId: user.id, plan },
-    subscription_data: {
-      metadata: { userId: user.id, plan },
-    },
-    allow_promotion_codes: true,
-  });
+  let checkout;
+  try {
+    checkout = await stripe.checkout.sessions.create(
+      {
+        mode: "subscription",
+        client_reference_id: user.id,
+        customer: user.stripeCustomerId ?? undefined,
+        customer_email: user.stripeCustomerId ? undefined : user.email,
+        line_items: [{ price: priceId, quantity: 1 }],
+        success_url: `${origin}/account/billing?checkout=success`,
+        cancel_url: `${origin}/pricing?checkout=canceled`,
+        metadata: { userId: user.id, plan },
+        subscription_data: {
+          metadata: { userId: user.id, plan },
+        },
+        allow_promotion_codes: true,
+      },
+      { idempotencyKey: pending.idempotencyKey },
+    );
+  } catch (err) {
+    if (isStripeIdempotencyError(err)) {
+      logger.warn(
+        billingLogContext({ code: "CHECKOUT_IDEMPOTENCY_CONFLICT" }),
+        "checkout idempotency conflict",
+      );
+      throw new ApiError(
+        409,
+        "Checkout could not be started. Please try again later.",
+        "CHECKOUT_IN_PROGRESS",
+      );
+    }
+    throw err;
+  }
 
   if (!checkout.url) {
     throw new ApiError(502, "Checkout session missing URL", "CHECKOUT_NO_URL");
   }
 
+  await attachPendingCheckoutSession(
+    pending.id,
+    checkout.id,
+    unixToDate(
+      typeof checkout.expires_at === "number" ? checkout.expires_at : null,
+    ),
+  );
   return NextResponse.json({ url: checkout.url, id: checkout.id });
+}
+
+function isStripeIdempotencyError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const typed = err as { type?: string; rawType?: string };
+  return (
+    typed.type === "idempotency_error" || typed.rawType === "idempotency_error"
+  );
 }
 
 export const POST = withErrorHandler(checkoutHandler);

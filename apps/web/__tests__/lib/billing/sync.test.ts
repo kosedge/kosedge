@@ -4,6 +4,10 @@ import {
   mapStripeStatus,
   periodFromStripeObject,
   refundEntitlementAction,
+  refundRevokeDecision,
+  refundTargetsCurrentSubscription,
+  subscriptionIdFromCharge,
+  nextEventCreated,
   shouldApplyEvent,
   snapshotToUserPatch,
 } from "@/lib/billing/sync";
@@ -54,6 +58,19 @@ describe("stripe subscription sync", () => {
     expect(shouldApplyEvent(100, 99)).toBe(false);
     expect(shouldApplyEvent(100, 100)).toBe(true);
     expect(shouldApplyEvent(null, 1)).toBe(true);
+  });
+
+  it("same-second tie-break prefers the greater event id", () => {
+    expect(shouldApplyEvent(100, 100, "evt_aaa", "evt_zzz")).toBe(true);
+    expect(shouldApplyEvent(100, 100, "evt_zzz", "evt_aaa")).toBe(false);
+    expect(shouldApplyEvent(100, 101, "evt_zzz", "evt_aaa")).toBe(true);
+    expect(shouldApplyEvent(100, 99, "evt_aaa", "evt_zzz")).toBe(false);
+  });
+
+  it("never rewinds lastStripeEventCreated", () => {
+    expect(nextEventCreated(null, 50)).toBe(50);
+    expect(nextEventCreated(100, 50)).toBe(100);
+    expect(nextEventCreated(100, 150)).toBe(150);
   });
 
   it("classifies full vs partial refunds (CoS D4)", () => {
@@ -119,5 +136,85 @@ describe("stripe subscription sync", () => {
 
     expect(patch.subscriptionStatus).toBe(SubscriptionStatus.PAST_DUE);
     expect(patch.graceUntil?.toISOString()).toBe("2027-01-03T00:00:00.000Z");
+  });
+
+  it("resolves subscription from payment_intent → invoice without Charge.invoice", () => {
+    expect(
+      subscriptionIdFromCharge({
+        payment_intent: {
+          invoice: {
+            parent: {
+              subscription_details: { subscription: "sub_test_1" },
+            },
+          },
+        },
+      }),
+    ).toBe("sub_test_1");
+    expect(
+      subscriptionIdFromCharge({ invoice: { subscription: "sub_legacy" } }),
+    ).toBe("sub_legacy");
+    expect(subscriptionIdFromCharge({ invoice: "in_unexpanded" })).toBeNull();
+    expect(
+      subscriptionIdFromCharge({ payment_intent: "pi_unexpanded" }),
+    ).toBeNull();
+    expect(subscriptionIdFromCharge({ amount: 1299 })).toBeNull();
+  });
+
+  it("fail-closes a full refund when the sub cannot be resolved and the customer matches", () => {
+    const user = {
+      stripeSubscriptionId: "sub_test_1",
+      stripeCustomerId: "cus_test_1",
+    };
+    expect(
+      refundRevokeDecision(
+        {
+          customer: "cus_test_1",
+          payment_intent: {
+            invoice: {
+              parent: {
+                subscription_details: { subscription: "sub_test_1" },
+              },
+            },
+          },
+        },
+        user,
+      ),
+    ).toBe("revoke");
+    expect(
+      refundRevokeDecision(
+        {
+          customer: "cus_test_1",
+          payment_intent: {
+            invoice: {
+              parent: {
+                subscription_details: { subscription: "sub_old_1" },
+              },
+            },
+          },
+        },
+        user,
+      ),
+    ).toBe("ignore");
+    expect(
+      refundRevokeDecision(
+        { customer: "cus_test_1", payment_intent: "pi_unexpanded" },
+        user,
+      ),
+    ).toBe("revoke");
+    expect(
+      refundRevokeDecision(
+        { customer: "cus_test_1", invoice: "in_unexpanded" },
+        user,
+      ),
+    ).toBe("revoke");
+    expect(
+      refundRevokeDecision({ customer: "cus_other", amount: 1299 }, user),
+    ).toBe("ignore");
+    expect(
+      refundTargetsCurrentSubscription(
+        { invoice: { subscription: "sub_test_1" } },
+        "sub_test_1",
+      ),
+    ).toBe(true);
   });
 });

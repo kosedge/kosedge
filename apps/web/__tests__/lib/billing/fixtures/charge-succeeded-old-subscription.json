@@ -1,0 +1,19 @@
+{
+  "id": "evt_test_charge_succeeded_old",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1699980130,
+  "livemode": false,
+  "type": "charge.succeeded",
+  "data": {
+    "object": {
+      "id": "ch_test_refund_old",
+      "object": "charge",
+      "amount": 1299,
+      "customer": "cus_test_1",
+      "paid": true,
+      "payment_intent": "pi_test_refund_old",
+      "status": "succeeded"
+    }
+  }
+}

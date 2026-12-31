@@ -3,10 +3,13 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import {
+  isPaidSubscriptionEntitled,
+  isRoleEntitled,
   isSubscriptionEntitled,
   type SubscriptionEntitlementInput,
 } from "@/lib/billing/entitlement";
 import BillingPortalButton from "@/components/billing/BillingPortalButton";
+import { BillingStatusPanel } from "@/components/billing/BillingStatusPanel";
 import SiteHeader from "@/components/layout/SiteHeader";
 import SiteFooter from "@/components/layout/SiteFooter";
 import AccountUnavailableBanner from "@/components/account/AccountUnavailableBanner";
@@ -15,13 +18,9 @@ import {
   isAccountDatabaseUnavailable,
   logAccountDatabaseOutage,
 } from "@/lib/auth/account-unavailable";
+import { SubscriptionStatus } from "#prisma";
 
 export const dynamic = "force-dynamic";
-
-function formatDate(value: Date | null): string {
-  if (!value) return "—";
-  return value.toISOString().slice(0, 10);
-}
 
 type BillingUser = {
   email: string;
@@ -80,15 +79,25 @@ export default async function AccountBillingPage({
     redirect("/auth/signin?callbackUrl=/account/billing");
   }
 
+  const entitlementInput = user
+    ? {
+        role: user.role,
+        subscriptionStatus: user.subscriptionStatus,
+        subscriptionEnd: user.subscriptionEnd,
+        graceUntil: user.graceUntil,
+        billingDisputeOpen: user.billingDisputeOpen ?? false,
+      }
+    : null;
   const entitled =
-    user != null &&
-    isSubscriptionEntitled({
-      role: user.role,
-      subscriptionStatus: user.subscriptionStatus,
-      subscriptionEnd: user.subscriptionEnd,
-      graceUntil: user.graceUntil,
-      billingDisputeOpen: user.billingDisputeOpen ?? false,
-    });
+    entitlementInput != null && isSubscriptionEntitled(entitlementInput);
+  const paidEntitled =
+    entitlementInput != null && isPaidSubscriptionEntitled(entitlementInput);
+  const pastDue = user?.subscriptionStatus === SubscriptionStatus.PAST_DUE;
+  const portalButton = user?.stripeCustomerId ? (
+    <BillingPortalButton
+      label={pastDue ? "Update payment method" : "Manage billing"}
+    />
+  ) : null;
 
   return (
     <div className="min-h-screen bg-[#070A0F] text-gray-100 font-inter">
@@ -119,42 +128,23 @@ export default async function AccountBillingPage({
               </p>
             )}
 
-            <dl className="mt-8 space-y-3 rounded-2xl border border-white/12 bg-black/30 p-6 text-sm">
-              <div className="flex justify-between gap-4">
-                <dt className="text-gray-400">Access</dt>
-                <dd>{entitled ? "Pro" : "Free"}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-gray-400">Status</dt>
-                <dd>{user.subscriptionStatus ?? "none"}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-gray-400">Plan</dt>
-                <dd>{user.subscriptionPlan ?? "—"}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-gray-400">Current period end</dt>
-                <dd>{formatDate(user.subscriptionEnd)}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-gray-400">Grace until</dt>
-                <dd>{formatDate(user.graceUntil)}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-gray-400">Cancel at period end</dt>
-                <dd>{user.cancelAtPeriodEnd ? "Yes" : "No"}</dd>
-              </div>
-              {user.billingDisputeOpen && (
-                <div className="flex justify-between gap-4 text-red-400">
-                  <dt>Dispute</dt>
-                  <dd>Open — Pro access revoked</dd>
-                </div>
-              )}
-            </dl>
+            <BillingStatusPanel
+              subscriptionStatus={user.subscriptionStatus}
+              subscriptionPlan={user.subscriptionPlan}
+              subscriptionEnd={user.subscriptionEnd}
+              cancelAtPeriodEnd={user.cancelAtPeriodEnd ?? false}
+              billingDisputeOpen={user.billingDisputeOpen ?? false}
+              entitled={entitled}
+              paidEntitled={paidEntitled}
+              roleEntitled={isRoleEntitled(user.role)}
+              portalAction={pastDue ? portalButton : null}
+            />
 
             <div className="mt-6 flex flex-wrap gap-3">
               {user.stripeCustomerId ? (
-                <BillingPortalButton />
+                pastDue ? null : (
+                  <BillingPortalButton />
+                )
               ) : (
                 <Link
                   href="/pricing"

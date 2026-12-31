@@ -1,7 +1,7 @@
 {
   "id": "evt_test_subscription_deleted_after_cancel",
   "object": "event",
-  "api_version": "2025-08-27.basil",
+  "api_version": "2026-12-16.endive",
   "created": 1700010000,
   "livemode": false,
   "type": "customer.subscription.deleted",
@@ -13,11 +13,12 @@
       "status": "canceled",
       "cancel_at_period_end": true,
       "ended_at": 1700010000,
-      "current_period_start": 1767225600,
-      "current_period_end": 1893456000,
       "items": {
+        "object": "list",
         "data": [
           {
+            "id": "si_test_1",
+            "object": "subscription_item",
             "price": { "id": "price_test_monthly" },
             "current_period_start": 1767225600,
             "current_period_end": 1893456000

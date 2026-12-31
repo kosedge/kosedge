@@ -36,6 +36,10 @@ export type UserBillingPatch = {
   graceUntil: Date | null;
   billingDisputeOpen: boolean;
   lastStripeEventCreated: number;
+  lastStripeEventId?: string | null;
+  billingDisputeId?: string | null;
+  billingDisputeEventCreated?: number | null;
+  refundRevokedAt?: Date | null;
 };
 
 export type PeriodFields = {
@@ -118,7 +122,7 @@ export function mapStripeStatus(snapshot: {
 
 export function snapshotToUserPatch(
   snapshot: SubscriptionSnapshot,
-  options: { now?: Date; disputeOpen?: boolean } = {},
+  options: { now?: Date; disputeOpen?: boolean; clearRefund?: boolean } = {},
 ): UserBillingPatch {
   const now = options.now ?? new Date();
   const status = mapStripeStatus(snapshot);
@@ -145,6 +149,10 @@ export function snapshotToUserPatch(
     graceUntil,
     billingDisputeOpen: options.disputeOpen === true,
     lastStripeEventCreated: snapshot.eventCreated,
+    lastStripeEventId: null,
+    billingDisputeId: undefined,
+    billingDisputeEventCreated: undefined,
+    refundRevokedAt: options.clearRefund ? null : undefined,
   };
 }
 
@@ -165,15 +173,59 @@ export function expiredPatch(
     graceUntil: null,
     billingDisputeOpen: extra.billingDisputeOpen === true,
     lastStripeEventCreated: eventCreated,
+    lastStripeEventId: extra.lastStripeEventId ?? null,
+    billingDisputeId: extra.billingDisputeId,
+    billingDisputeEventCreated: extra.billingDisputeEventCreated,
+    refundRevokedAt: extra.refundRevokedAt,
   };
+}
+
+/**
+ * Atomic watermark predicate (F1/F5). Same-second ties break by event id.
+ * Incoming wins when created is greater, or created is equal and event id is
+ * greater (lexicographic). A missing stored watermark always loses.
+ */
+export function watermarkAllows(
+  lastStripeEventCreated: number | null | undefined,
+  lastStripeEventId: string | null | undefined,
+  eventCreated: number,
+  eventId: string,
+): boolean {
+  if (lastStripeEventCreated == null) return true;
+  if (eventCreated > lastStripeEventCreated) return true;
+  if (eventCreated < lastStripeEventCreated) return false;
+  if (lastStripeEventId == null || lastStripeEventId.length === 0) return true;
+  return eventId > lastStripeEventId;
 }
 
 export function shouldApplyEvent(
   lastStripeEventCreated: number | null | undefined,
   eventCreated: number,
+  lastStripeEventId?: string | null,
+  eventId?: string | null,
 ): boolean {
-  if (lastStripeEventCreated == null) return true;
-  return eventCreated >= lastStripeEventCreated;
+  if (eventId == null || eventId.length === 0) {
+    if (lastStripeEventCreated == null) return true;
+    return eventCreated >= lastStripeEventCreated;
+  }
+  return watermarkAllows(
+    lastStripeEventCreated,
+    lastStripeEventId,
+    eventCreated,
+    eventId,
+  );
+}
+
+/**
+ * lastStripeEventCreated is monotonic. Delayed or out-of-order events must
+ * never rewind the watermark (that would let a later stale event apply).
+ */
+export function nextEventCreated(
+  lastStripeEventCreated: number | null | undefined,
+  eventCreated: number,
+): number {
+  if (lastStripeEventCreated == null) return eventCreated;
+  return Math.max(lastStripeEventCreated, eventCreated);
 }
 
 export type RefundEntitlementAction = "expire" | "unchanged";
@@ -205,4 +257,118 @@ export function refundEntitlementAction(charge: {
 
   if (markedFullyRefunded || amountsSayFull) return "expire";
   return "unchanged";
+}
+
+function asStringId(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function idFromExpandable(value: unknown): string | null {
+  const direct = asStringId(value);
+  if (direct) return direct;
+  if (value && typeof value === "object" && "id" in value) {
+    return asStringId((value as { id: unknown }).id);
+  }
+  return null;
+}
+
+function customerIdFromUnknown(value: unknown): string | null {
+  return idFromExpandable(value);
+}
+
+/**
+ * Subscription id nested on an Invoice object (legacy `subscription`, or
+ * pinned-API `parent.subscription_details.subscription`). An unexpanded
+ * invoice id string is not a subscription id.
+ */
+export function subscriptionIdFromInvoice(invoice: unknown): string | null {
+  if (!invoice || typeof invoice !== "object") return null;
+  const rec = invoice as Record<string, unknown>;
+  const parent = rec.parent;
+  if (parent && typeof parent === "object") {
+    const details = (parent as { subscription_details?: unknown })
+      .subscription_details;
+    if (details && typeof details === "object") {
+      const fromParent = idFromExpandable(
+        (details as { subscription?: unknown }).subscription,
+      );
+      if (fromParent) return fromParent;
+    }
+  }
+  return idFromExpandable(rec.subscription);
+}
+
+/**
+ * Walk Charge linkage available without Stripe HTTP:
+ * metadata / charge.subscription, expanded invoice, or
+ * payment_intent → invoice → subscription. Unexpanded invoice / PI
+ * id strings cannot be resolved locally.
+ */
+export function subscriptionIdFromCharge(
+  charge: Record<string, unknown>,
+): string | null {
+  const direct = asStringId(charge.subscription);
+  if (direct) return direct;
+
+  const metadata = charge.metadata;
+  if (metadata && typeof metadata === "object") {
+    const fromMeta =
+      asStringId((metadata as { subscription?: unknown }).subscription) ??
+      asStringId((metadata as { subscription_id?: unknown }).subscription_id);
+    if (fromMeta) return fromMeta;
+  }
+
+  const fromInvoice = subscriptionIdFromInvoice(charge.invoice);
+  if (fromInvoice) return fromInvoice;
+
+  const paymentIntent = charge.payment_intent;
+  if (paymentIntent && typeof paymentIntent === "object") {
+    const fromPi = subscriptionIdFromInvoice(
+      (paymentIntent as { invoice?: unknown }).invoice,
+    );
+    if (fromPi) return fromPi;
+  }
+  return null;
+}
+
+export type RefundRevokeDecision = "revoke" | "ignore";
+
+/**
+ * Full refund: expire when the charge resolves to the current subscription.
+ * If the subscription cannot be resolved from the payload (no-invoice-field,
+ * unexpanded invoice/PI id) and the charge customer is this user, fail
+ * closed: revoke current paid access. A resolved *other* subscription is
+ * ignored.
+ */
+export function refundRevokeDecision(
+  charge: Record<string, unknown>,
+  user: {
+    stripeSubscriptionId: string | null | undefined;
+    stripeCustomerId: string | null | undefined;
+  },
+): RefundRevokeDecision {
+  const fromCharge = subscriptionIdFromCharge(charge);
+  if (fromCharge) {
+    return fromCharge === user.stripeSubscriptionId ? "revoke" : "ignore";
+  }
+  const customer = customerIdFromUnknown(charge.customer);
+  if (customer && user.stripeCustomerId && customer === user.stripeCustomerId) {
+    return "revoke";
+  }
+  return "ignore";
+}
+
+/**
+ * @deprecated Use refundRevokeDecision. Kept for call sites that only have a sub id.
+ */
+export function refundTargetsCurrentSubscription(
+  charge: Record<string, unknown>,
+  currentSubscriptionId: string | null | undefined,
+): boolean {
+  return (
+    refundRevokeDecision(charge, {
+      stripeSubscriptionId: currentSubscriptionId,
+      stripeCustomerId: null,
+    }) === "revoke"
+  );
 }

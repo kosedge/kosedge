@@ -139,6 +139,10 @@ exports.Prisma.UserScalarFieldEnum = {
   graceUntil: 'graceUntil',
   billingDisputeOpen: 'billingDisputeOpen',
   lastStripeEventCreated: 'lastStripeEventCreated',
+  lastStripeEventId: 'lastStripeEventId',
+  billingDisputeId: 'billingDisputeId',
+  billingDisputeEventCreated: 'billingDisputeEventCreated',
+  refundRevokedAt: 'refundRevokedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -147,7 +151,61 @@ exports.Prisma.StripeWebhookEventScalarFieldEnum = {
   id: 'id',
   type: 'type',
   livemode: 'livemode',
-  processedAt: 'processedAt'
+  status: 'status',
+  processedAt: 'processedAt',
+  claimToken: 'claimToken',
+  claimedAt: 'claimedAt'
+};
+
+exports.Prisma.StripeInvoiceMapScalarFieldEnum = {
+  invoiceId: 'invoiceId',
+  customerId: 'customerId',
+  subscriptionId: 'subscriptionId',
+  userId: 'userId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.StripePaymentIntentMapScalarFieldEnum = {
+  paymentIntentId: 'paymentIntentId',
+  invoiceId: 'invoiceId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.StripeChargeMapScalarFieldEnum = {
+  chargeId: 'chargeId',
+  paymentIntentId: 'paymentIntentId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.StripePendingDisputeScalarFieldEnum = {
+  disputeId: 'disputeId',
+  chargeId: 'chargeId',
+  paymentIntentId: 'paymentIntentId',
+  eventCreated: 'eventCreated',
+  status: 'status',
+  closed: 'closed',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.StripeClosedDisputeScalarFieldEnum = {
+  disputeId: 'disputeId',
+  status: 'status',
+  eventCreated: 'eventCreated',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.StripePendingCheckoutScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  plan: 'plan',
+  sessionId: 'sessionId',
+  stripeExpiresAt: 'stripeExpiresAt',
+  idempotencyKey: 'idempotencyKey',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt'
 };
 
 exports.Prisma.AccountScalarFieldEnum = {
@@ -377,6 +435,12 @@ exports.SubscriptionStatus = exports.$Enums.SubscriptionStatus = {
   PAST_DUE: 'PAST_DUE'
 };
 
+exports.StripeWebhookEventStatus = exports.$Enums.StripeWebhookEventStatus = {
+  PROCESSING: 'PROCESSING',
+  DONE: 'DONE',
+  FAILED: 'FAILED'
+};
+
 exports.AccountTokenPurpose = exports.$Enums.AccountTokenPurpose = {
   PASSWORD_RESET: 'PASSWORD_RESET',
   EMAIL_VERIFICATION: 'EMAIL_VERIFICATION'
@@ -433,6 +497,12 @@ exports.RetentionAlertKind = exports.$Enums.RetentionAlertKind = {
 exports.Prisma.ModelName = {
   User: 'User',
   StripeWebhookEvent: 'StripeWebhookEvent',
+  StripeInvoiceMap: 'StripeInvoiceMap',
+  StripePaymentIntentMap: 'StripePaymentIntentMap',
+  StripeChargeMap: 'StripeChargeMap',
+  StripePendingDispute: 'StripePendingDispute',
+  StripeClosedDispute: 'StripeClosedDispute',
+  StripePendingCheckout: 'StripePendingCheckout',
   Account: 'Account',
   Session: 'Session',
   VerificationToken: 'VerificationToken',

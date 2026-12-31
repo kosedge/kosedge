@@ -6,6 +6,9 @@ import subscriptionCreated from "./fixtures/subscription-created-future-period.j
 import subscriptionCancelAtPeriodEnd from "./fixtures/subscription-updated-cancel-at-period-end.json";
 import subscriptionDeleted from "./fixtures/subscription-deleted-after-cancel.json";
 import invoiceFailed from "./fixtures/invoice-payment-failed.json";
+import invoicePaid from "./fixtures/invoice-paid.json";
+import invoicePaymentPaid from "./fixtures/invoice-payment-paid.json";
+import chargeSucceeded from "./fixtures/charge-succeeded.json";
 import disputeCreated from "./fixtures/charge-dispute-created.json";
 import chargeRefundedFull from "./fixtures/charge-refunded-full.json";
 import chargeRefundedPartial from "./fixtures/charge-refunded-partial.json";
@@ -41,8 +44,11 @@ vi.mock("bcryptjs", () => ({
   hash: vi.fn(async () => "hashed-password-placeholder"),
 }));
 
-const { processStripeEvent, HANDLED_STRIPE_EVENT_TYPES } =
-  await import("@/lib/billing/webhooks");
+const {
+  processStripeEvent,
+  HANDLED_STRIPE_EVENT_TYPES,
+  MAPPING_ONLY_STRIPE_EVENT_TYPES,
+} = await import("@/lib/billing/webhooks");
 const {
   getProAccessState,
   getEntitledProAccessState,
@@ -124,10 +130,20 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
       "customer.subscription.created",
       "customer.subscription.updated",
       "customer.subscription.deleted",
+      "invoice.paid",
+      "invoice.payment_succeeded",
+      "invoice_payment.paid",
       "invoice.payment_failed",
+      "charge.succeeded",
       "charge.dispute.created",
       "charge.dispute.closed",
       "charge.refunded",
+    ]);
+    expect(MAPPING_ONLY_STRIPE_EVENT_TYPES).toEqual([
+      "invoice.paid",
+      "invoice.payment_succeeded",
+      "invoice_payment.paid",
+      "charge.succeeded",
     ]);
   });
 
@@ -196,6 +212,9 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
         metadata: { userId: "user_1", plan: "monthly" },
         line_items: [{ price: "price_test_monthly", quantity: 1 }],
       }),
+      expect.objectContaining({
+        idempotencyKey: expect.stringMatching(/^checkout:user_1:monthly:/),
+      }),
     );
 
     // checkout.session.completed attaches customer ids but does not grant Pro.
@@ -220,6 +239,18 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
     );
     expect(await getProAccessState()).toBe("authorized");
     expect(await isEntitledProUser()).toBe(true);
+
+    sessionsCreate.mockClear();
+    const doubleCheckout = await checkoutPost(
+      new Request("http://localhost/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "yearly" }),
+      }),
+    );
+    expect(doubleCheckout.status).toBe(409);
+    expect((await doubleCheckout.json()).code).toBe("SUBSCRIPTION_ACTIVE");
+    expect(sessionsCreate).not.toHaveBeenCalled();
 
     const portalRes = await portalPost();
     expect(portalRes.status).toBe(200);
@@ -310,9 +341,9 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
     await expect(
       processStripeEvent(asEvent(subscriptionCreated)),
     ).rejects.toThrow("db down");
-    expect(
-      db.events.find((e) => e.id === subscriptionCreated.id),
-    ).toBeUndefined();
+    expect(db.events.find((e) => e.id === subscriptionCreated.id)?.status).toBe(
+      "FAILED",
+    );
   });
 
   it("OPEN_ACCESS_PREVIEW fail-closed behavior is unchanged", async () => {
@@ -356,6 +387,10 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
     await processStripeEvent(asEvent(checkoutCompleted));
     await processStripeEvent(asEvent(subscriptionCreated));
     expect(await getProAccessState()).toBe("authorized");
+
+    await processStripeEvent(asEvent(invoicePaid));
+    await processStripeEvent(asEvent(invoicePaymentPaid));
+    await processStripeEvent(asEvent(chargeSucceeded));
 
     expect(await processStripeEvent(asEvent(invoiceFailed))).toBe("processed");
     const pastDue = db.userById("user_1")!;

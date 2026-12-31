@@ -52,37 +52,132 @@ model User {
   subscriptionEnd    DateTime?
 
   // Stripe billing (test-mode path). Price IDs live in env, not here.
-  stripeCustomerId       String?   @unique
-  stripeSubscriptionId   String?   @unique
-  stripePriceId          String?
-  cancelAtPeriodEnd      Boolean   @default(false)
-  graceUntil             DateTime?
-  billingDisputeOpen     Boolean   @default(false)
-  lastStripeEventCreated Int?
+  stripeCustomerId           String?   @unique
+  stripeSubscriptionId       String?   @unique
+  stripePriceId              String?
+  cancelAtPeriodEnd          Boolean   @default(false)
+  graceUntil                 DateTime?
+  billingDisputeOpen         Boolean   @default(false)
+  lastStripeEventCreated     Int?
+  lastStripeEventId          String?
+  billingDisputeId           String?
+  billingDisputeEventCreated Int?
+  /// Set on full-refund revoke; granting writes require this NULL (B2).
+  refundRevokedAt            DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  accounts        Account[]
-  sessions        Session[]
-  lifecycleTokens AccountLifecycleToken[]
-  dataRequests    AccountDataRequest[]
+  accounts         Account[]
+  sessions         Session[]
+  lifecycleTokens  AccountLifecycleToken[]
+  dataRequests     AccountDataRequest[]
+  invoiceMaps      StripeInvoiceMap[]
+  pendingCheckouts StripePendingCheckout[]
   // Additive — runtime Pro preferences use the in-memory store, not this table.
-  preferences     UserPreference?
+  preferences      UserPreference?
 
   @@index([email])
   @@index([role])
   @@index([subscriptionStatus])
 }
 
+enum StripeWebhookEventStatus {
+  PROCESSING
+  DONE
+  FAILED
+}
+
 /// Idempotency ledger for Stripe webhook deliveries. Primary key is Stripe event.id.
+/// Legacy rows default DONE; new claims set PROCESSING + claimToken explicitly.
 model StripeWebhookEvent {
-  id          String   @id
+  id          String                   @id
   type        String
-  livemode    Boolean  @default(false)
-  processedAt DateTime @default(now())
+  livemode    Boolean                  @default(false)
+  status      StripeWebhookEventStatus @default(DONE)
+  processedAt DateTime                 @default(now())
+  claimToken  String?
+  claimedAt   DateTime?
 
   @@index([type])
+  @@index([status])
+}
+
+/// invoice.paid / invoice.payment_succeeded: invoice id → customer + sub + user.
+model StripeInvoiceMap {
+  invoiceId      String   @id
+  customerId     String?
+  subscriptionId String?
+  userId         String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([customerId])
+}
+
+/// invoice_payment.paid: PaymentIntent id → invoice id.
+model StripePaymentIntentMap {
+  paymentIntentId String   @id
+  invoiceId       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([invoiceId])
+}
+
+/// charge.succeeded: charge id → PaymentIntent id.
+model StripeChargeMap {
+  chargeId        String   @id
+  paymentIntentId String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([paymentIntentId])
+}
+
+/// Unresolved charge.dispute.created / dispute.closed until the join completes.
+model StripePendingDispute {
+  disputeId       String   @id
+  chargeId        String?
+  paymentIntentId String?
+  eventCreated    Int
+  /// Stripe Dispute.status when known (needs_response, won, lost, …).
+  status          String?
+  /// True when this row is a pending dispute.closed (won/lost), not created.
+  closed          Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@index([chargeId])
+  @@index([paymentIntentId])
+  @@index([createdAt])
+}
+
+/// Terminal charge.dispute.closed ledger. dispute.created must not reopen these.
+model StripeClosedDispute {
+  disputeId    String   @id
+  status       String
+  eventCreated Int
+  createdAt    DateTime @default(now())
+}
+
+/// Open Checkout Session for Stripe idempotency (30-minute lease).
+model StripePendingCheckout {
+  id              String    @id @default(cuid())
+  userId          String
+  plan            String
+  sessionId       String?
+  /// Stripe Checkout Session.expires_at (unix seconds → Date).
+  stripeExpiresAt DateTime?
+  idempotencyKey  String    @unique
+  expiresAt       DateTime
+  createdAt       DateTime  @default(now())
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, plan])
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Account {

@@ -1,0 +1,20 @@
+{
+  "id": "evt_test_checkout_completed_new_sub",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 2000000200,
+  "livemode": false,
+  "type": "checkout.session.completed",
+  "data": {
+    "object": {
+      "id": "cs_test_new_sub",
+      "object": "checkout.session",
+      "mode": "subscription",
+      "client_reference_id": "user_1",
+      "customer": "cus_test_1",
+      "subscription": "sub_new_2",
+      "payment_status": "paid",
+      "metadata": { "userId": "user_1", "plan": "monthly" }
+    }
+  }
+}

@@ -14,6 +14,10 @@ const INSIGHTS_PUBLISH_TRACE = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // `forbidden()` / `unauthorized()` return 403/401 instead of a 500.
+  experimental: {
+    authInterrupts: true,
+  },
   // Standalone causes pnpm monorepo issues on Vercel (missing workspace deps). Omit for Vercel.
   ...(process.env.VERCEL ? {} : { output: "standalone" }),
   pageExtensions: ["ts", "tsx", "mdx"],

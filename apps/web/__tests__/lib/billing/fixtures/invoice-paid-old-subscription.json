@@ -1,0 +1,24 @@
+{
+  "id": "evt_test_invoice_paid_old_sub",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1699980000,
+  "livemode": false,
+  "type": "invoice.paid",
+  "data": {
+    "object": {
+      "id": "in_test_old",
+      "object": "invoice",
+      "customer": "cus_test_1",
+      "parent": {
+        "type": "subscription_details",
+        "quote_details": null,
+        "subscription_details": {
+          "subscription": "sub_old_1",
+          "metadata": { "userId": "user_1" }
+        }
+      },
+      "metadata": { "userId": "user_1" }
+    }
+  }
+}

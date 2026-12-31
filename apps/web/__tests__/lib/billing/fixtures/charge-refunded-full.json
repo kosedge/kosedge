@@ -1,7 +1,7 @@
 {
   "id": "evt_test_charge_refunded_full",
   "object": "event",
-  "api_version": "2025-08-27.basil",
+  "api_version": "2026-12-16.endive",
   "created": 1700008300,
   "livemode": false,
   "type": "charge.refunded",
@@ -12,6 +12,7 @@
       "amount": 1299,
       "amount_refunded": 1299,
       "customer": "cus_test_1",
+      "payment_intent": "pi_test_refund_full",
       "disputed": false,
       "paid": true,
       "refunded": true,

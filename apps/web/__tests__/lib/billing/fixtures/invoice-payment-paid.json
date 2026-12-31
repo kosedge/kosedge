@@ -1,0 +1,20 @@
+{
+  "id": "evt_test_invoice_payment_paid",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1700000120,
+  "livemode": false,
+  "type": "invoice_payment.paid",
+  "data": {
+    "object": {
+      "id": "inpay_test_paid",
+      "object": "invoice_payment",
+      "invoice": "in_test_1",
+      "payment": {
+        "type": "payment_intent",
+        "payment_intent": "pi_test_1"
+      },
+      "status": "paid"
+    }
+  }
+}
