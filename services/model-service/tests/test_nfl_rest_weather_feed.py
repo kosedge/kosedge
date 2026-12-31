@@ -17,6 +17,7 @@ from src.services.nfl_rest_weather_feed import (
     cards_with_rest_or_weather_modifier,
     compute_rest_fields,
     fetch_weather_cached,
+    fetch_weather_nws,
     fetch_weather_open_meteo,
     format_modifier_table,
     load_schedule_games,
@@ -243,7 +244,7 @@ def test_cache_writes_as_of(tmp_path: Path) -> None:
             temp_f=68.0,
             source="open-meteo",
             status="ok",
-            as_of="2026-08-29T15:00:00Z",
+            provider_as_of="2026-08-29T15:00:00Z",
         )
 
     kickoff = datetime(2026, 9, 13, 17, 0, tzinfo=timezone.utc)
@@ -262,7 +263,7 @@ def test_cache_writes_as_of(tmp_path: Path) -> None:
     payload = json.loads(files[0].read_text(encoding="utf-8"))
     assert payload.get("as_of")
     assert payload["wind_mph"] == 22.0
-    # Cache clock as_of is write time. Stub as_of is the provider stamp.
+    # Cache clock as_of is write time. Stub provider_as_of is the issue stamp.
     assert payload.get("provider_as_of") == "2026-08-29T15:00:00Z"
     assert payload.get("fetched_at")
     assert payload.get("provider_as_of") != payload.get("as_of")
@@ -361,13 +362,14 @@ def test_source_game_card_stamps_schedule_as_of_not_kickoff() -> None:
     assert sourced.modifier.get("ledger_status") != "provenance_missing"
 
 
-def test_fresh_open_meteo_uses_hourly_valid_at_not_now() -> None:
-    """Provider hourly valid time is ledger provenance — never _utc_now_iso()."""
+def test_fresh_open_meteo_valid_at_is_not_ledger_as_of() -> None:
+    """Hourly valid_at (kickoff slot) is descriptive — never ledger as_of."""
     import src.services.nfl_rest_weather_feed as feed
     from src.services.nfl_adjustment_ledger import nfl_ledger_as_of_from_run_inputs
 
     sentinel_now = "2099-01-01T00:00:00Z"
     window_now = datetime(2024, 12, 15, 12, 0, tzinfo=timezone.utc)
+    kickoff_hour = "2024-12-15T18:00:00Z"
 
     class _Resp:
         def raise_for_status(self) -> None:
@@ -411,14 +413,114 @@ def test_fresh_open_meteo_uses_hourly_valid_at_not_now() -> None:
 
     assert result.available is True
     assert result.fetched_at == sentinel_now
-    assert result.provider_as_of.startswith("2024-12-15T18")
+    assert (result.valid_at or "").startswith("2024-12-15T18")
+    assert not result.provider_as_of
     assert result.as_of == ""
-    assert result.provider_as_of != sentinel_now
     ledger_as_of = nfl_ledger_as_of_from_run_inputs(
         weather_payload=result.as_dict()
     )
-    assert ledger_as_of == result.provider_as_of
+    assert ledger_as_of is None
     assert ledger_as_of != sentinel_now
+    assert ledger_as_of != result.valid_at
+    assert ledger_as_of != kickoff_hour
+
+
+def test_nws_issue_time_not_kickoff_valid_at(tmp_path: Path) -> None:
+    """Ledger/card as_of is NWS updateTime, never period startTime / kickoff hour."""
+    import src.services.nfl_rest_weather_feed as feed
+    from src.services.nfl_adjustment_ledger import nfl_ledger_as_of_from_run_inputs
+
+    sentinel_now = "2099-01-01T00:00:00Z"
+    issue = "2024-12-15T12:00:00Z"
+    kickoff_hour = "2024-12-15T18:00:00Z"
+
+    class _Points:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> Dict[str, Any]:
+            return {"properties": {"forecastHourly": "https://example.test/hourly"}}
+
+    class _Forecast:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> Dict[str, Any]:
+            return {
+                "properties": {
+                    "updateTime": issue,
+                    "generatedAt": "2024-12-15T11:55:00Z",
+                    "periods": [
+                        {
+                            "startTime": kickoff_hour,
+                            "windSpeed": "12 mph",
+                            "temperature": 40,
+                            "temperatureUnit": "F",
+                        }
+                    ],
+                }
+            }
+
+    class _Sess:
+        def get(self, url: str, *args: Any, **kwargs: Any) -> Any:
+            if "points" in str(url):
+                return _Points()
+            return _Forecast()
+
+    original = feed._utc_now_iso
+    feed._utc_now_iso = lambda: sentinel_now
+    try:
+        result = fetch_weather_nws(
+            lat=39.7,
+            lon=-105.0,
+            kickoff=datetime(2024, 12, 15, 18, 0, tzinfo=timezone.utc),
+            session=_Sess(),
+        )
+        g1 = _game(
+            week=1,
+            home="DEN",
+            away="SEA",
+            kickoff="2024-09-08T20:20:00.000Z",
+            venue="Empower Field",
+            season=2024,
+        )
+        g2 = _game(
+            week=2,
+            home="DEN",
+            away="NYJ",
+            kickoff="2024-12-15T18:00:00.000Z",
+            venue="Empower Field",
+            season=2024,
+        )
+        sourced = source_game_card(
+            g2,
+            [g1, g2],
+            fetch_weather=True,
+            cache_dir=tmp_path,
+            fetch_fn=lambda **kwargs: result,
+        )
+    finally:
+        feed._utc_now_iso = original
+
+    assert result.available is True
+    assert result.fetched_at == sentinel_now
+    assert result.provider_as_of == issue
+    assert (result.valid_at or "").startswith("2024-12-15T18")
+    assert result.provider_as_of != result.valid_at
+    ledger_as_of = nfl_ledger_as_of_from_run_inputs(
+        weather_payload=result.as_dict()
+    )
+    assert ledger_as_of == issue
+    assert ledger_as_of != kickoff_hour
+    assert ledger_as_of != result.valid_at
+    assert ledger_as_of != sentinel_now
+    factors = (sourced.modifier or {}).get("applied_factors") or []
+    assert factors
+    for entry in factors:
+        assert entry.get("timestamp") == issue
+        assert entry.get("timestamp") != kickoff_hour
+        assert entry.get("timestamp") != result.valid_at
+    assert sourced.modifier.get("ledger_status") != "provenance_missing"
 
 
 def test_fresh_fetch_without_provider_time_is_not_now_ledger(tmp_path: Path) -> None:

@@ -45,8 +45,12 @@ Timestamps come from a captured snapshot as_of the run consumed (odds
 `NflGameInputs.as_of` via `nfl_ledger_as_of_from_run_inputs`. Each pending
 slate item carries its own `ledger_as_of`; the storage loop stamps from that
 item (never a leftover loop-level variable). Kickoff / `start_time` / `now()`
-are **not** ledger timestamps. Weather HTTP `fetched_at` and TTL cache `as_of`
-are not ledger timestamps. Never wall clock. Never a fixed constant.
+are **not** ledger timestamps. Weather `provider_as_of` is the provider's
+issue or generation time (NWS `updateTime` / `generatedAt`; Open-Meteo only
+when the payload exposes one). Forecast `valid_at` (hourly slot nearest
+kickoff) is **not** a ledger timestamp. Weather HTTP `fetched_at` and TTL
+cache `as_of` are not ledger timestamps. Never wall clock. Never a fixed
+constant.
 `snapshot_id` is not a timestamp. Never backdate backfills. A missing captured
 time flags that row `ledger_status=provenance_missing` (unavailable family)
 and fail-closes per row. `_resolve_nfl_projection_created_at` is CLV

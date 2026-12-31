@@ -113,10 +113,11 @@ def nfl_ledger_as_of_from_run_inputs(
     """Captured snapshot as_of the run consumed. Same candidate list as tasks.
 
     Never now(), never kickoff, never weather TTL ``as_of`` (cache write clock),
-    never weather ``fetched_at`` (HTTP fetch clock). Weather contributes only
-    ``provider_as_of`` (observation / issue time). Missing captured time →
-    None → ``ledger_status=provenance_missing``. Backfills with no captured
-    snapshot also return None (do not backdate).
+    never weather ``fetched_at`` (HTTP fetch clock), never forecast
+    ``valid_at`` (kickoff hour). Weather contributes only ``provider_as_of``
+    (provider issue / generation time). Missing captured time → None →
+    ``ledger_status=provenance_missing``. Backfills with no captured snapshot
+    also return None (do not backdate).
     """
     injury = injury_nowcast if isinstance(injury_nowcast, Mapping) else {}
     home = injury.get("home") if isinstance(injury.get("home"), Mapping) else {}

@@ -793,6 +793,48 @@ def test_t3_n3_injury_missing_ledger_never_ok() -> None:
     assert fair.get("fair_ledger_ok") is not True
 
 
+def test_t3_n3_injury_blob_missing_status_is_unknown() -> None:
+    """Existing blob with no ledger_status: unknown, never ok."""
+    projection = {
+        "markets": {
+            "spread_home": -3.0,
+            "total_mean": 44.0,
+            "home_win_prob": 0.58,
+            "away_win_prob": 0.42,
+        },
+        "model_markets": {
+            "spread_home": -3.0,
+            "total_mean": 44.0,
+            "home_win_prob": 0.58,
+            "away_win_prob": 0.42,
+        },
+        "game_id": "synth-n3-no-status",
+        "diagnostics": {
+            "fair_ledger": {
+                "fair_ledger_ok": True,
+                "by_market": {},
+            }
+        },
+    }
+    apply_kei_reprice_to_projection(
+        projection,
+        home_team="KC",
+        away_team="BUF",
+        team_deltas={
+            "KC": KeiDelta(
+                team="KC",
+                spread_pts=1.0,
+                total_pts=0.0,
+                reasons=["synthetic blob missing status"],
+            ),
+        },
+        as_of="2024-12-15T16:00:00Z",
+    )
+    fair = projection.get("fair_ledger") or {}
+    assert fair.get("ledger_status") == "unknown"
+    assert fair.get("fair_ledger_ok") is False
+
+
 def test_t3_n3_injury_unavailable_ledger_never_ok() -> None:
     """Existing unavailable blob: successful append must not coerce to ok."""
     projection = {

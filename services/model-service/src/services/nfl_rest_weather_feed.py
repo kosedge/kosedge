@@ -371,8 +371,11 @@ class WeatherFetchResult:
     cache_hit: bool = False
     # HTTP fetch clock — metadata only. Never ledger as_of.
     fetched_at: str = ""
-    # Provider observation / issue time. Ledger provenance. Never now().
+    # Provider issue / generation time. Ledger provenance. Never now(),
+    # never kickoff, never forecast valid_at.
     provider_as_of: str = ""
+    # Forecast hour the readings apply to (kickoff slot). Descriptive only.
+    valid_at: str = ""
 
     def as_dict(self) -> Dict[str, Any]:
         return {
@@ -387,6 +390,7 @@ class WeatherFetchResult:
             "cache_hit": self.cache_hit,
             "fetched_at": self.fetched_at,
             "provider_as_of": self.provider_as_of,
+            "valid_at": self.valid_at,
         }
 
 
@@ -467,6 +471,22 @@ def _extract_open_meteo_hour(
     }
 
 
+def _open_meteo_issue_iso(payload: Mapping[str, Any]) -> str:
+    """Issue/generation time only. Never hourly valid_at, never generationtime_ms."""
+    if not isinstance(payload, Mapping):
+        return ""
+    # generationtime_ms is a duration in milliseconds, not a timestamp.
+    return (
+        provenance_timestamp(
+            payload.get("generated"),
+            payload.get("generated_at"),
+            payload.get("issued"),
+            payload.get("reference_time"),
+        )
+        or ""
+    )
+
+
 def fetch_weather_open_meteo(
     *,
     lat: float,
@@ -527,7 +547,6 @@ def fetch_weather_open_meteo(
             status="readings_missing",
             fetched_at=_utc_now_iso(),
         )
-    provider_as_of = str(extracted.get("valid_at") or "")
     return WeatherFetchResult(
         available=True,
         wind_mph=extracted["wind_mph"],
@@ -536,7 +555,8 @@ def fetch_weather_open_meteo(
         source="open-meteo",
         status="ok",
         fetched_at=_utc_now_iso(),
-        provider_as_of=provider_as_of,
+        provider_as_of=_open_meteo_issue_iso(payload),
+        valid_at=str(extracted.get("valid_at") or ""),
     )
 
 
@@ -661,11 +681,14 @@ def fetch_weather_nws(
     )
     if not isinstance(props_fc, dict):
         props_fc = {}
-    provider_as_of = provenance_timestamp(
-        props_fc.get("updateTime"),
-        props_fc.get("generatedAt"),
-        best.get("startTime"),
-    ) or ""
+    provider_as_of = (
+        provenance_timestamp(
+            props_fc.get("updateTime"),
+            props_fc.get("generatedAt"),
+        )
+        or ""
+    )
+    valid_at = provenance_timestamp(best.get("startTime")) or ""
     return WeatherFetchResult(
         available=True,
         wind_mph=wind_mph,
@@ -675,6 +698,7 @@ def fetch_weather_nws(
         status="ok",
         fetched_at=_utc_now_iso(),
         provider_as_of=provider_as_of,
+        valid_at=valid_at,
     )
 
 
@@ -709,6 +733,7 @@ def fetch_weather_cached(
             cache_hit=True,
             fetched_at=str(cached.get("fetched_at") or ""),
             provider_as_of=str(cached.get("provider_as_of") or ""),
+            valid_at=str(cached.get("valid_at") or ""),
         )
 
     if fetch_fn is not None:
@@ -727,10 +752,8 @@ def fetch_weather_cached(
     if not result.fetched_at:
         # Fetch clock only — never copied into provider_as_of / ledger as_of.
         result.fetched_at = _utc_now_iso()
-    if not result.provider_as_of and result.as_of:
-        # fetch_fn stubs may pass a provider stamp as as_of. Do not treat the
-        # HTTP fetch clock as a provider stamp.
-        result.provider_as_of = result.as_of
+    # provider_as_of is issue/generation time only. Do not copy as_of,
+    # fetched_at, valid_at, or kickoff into it.
     _write_cache(cache_path, result.as_dict())
     return result
 
@@ -837,9 +860,10 @@ def source_game_card(
         assert key in GAME_CARD_FIELDS
 
     card["kickoff_utc"] = game.kickoff_utc
-    # Provider observation/issue time, or schedule pack as_of. Never kickoff,
-    # never weather_meta.as_of (TTL cache-write clock), never fetched_at
-    # (HTTP fetch clock / now()). Missing provider + schedule → provenance_missing.
+    # Provider issue/generation time, or schedule pack as_of. Never kickoff,
+    # never forecast valid_at, never weather_meta.as_of (TTL cache-write clock),
+    # never fetched_at (HTTP fetch clock / now()). Missing provider + schedule
+    # → provenance_missing.
     source_as_of = provenance_timestamp(
         weather_meta.get("provider_as_of"),
         schedule_as_of,
