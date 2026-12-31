@@ -545,7 +545,7 @@ function majorUncertainty(conf: ConfidenceAssessment): boolean {
 }
 
 /**
- * Locked spread PLAY holdout (`spread_play_v2_cap7`): never emit PLAY / BEST VALUE
+ * Locked spread PLAY band (`spread_play_v2_cap7`): never emit PLAY / BEST VALUE
  * outside 2.5 ≤ |edge| < 7.0 — covers early playMin, key-cross, and cover-prob paths.
  * See `NFL_SPREAD_PLAY_LOCKED.md`.
  */
@@ -582,7 +582,7 @@ function applySpreadPlayHoldoutBand(
   };
 }
 
-/** Totals PLAY sat until a new unused holdout greens (Ryan lock 2026-09-03). */
+/** Totals PLAY sat until unused protected evaluation data greens (Ryan lock 2026-09-03). */
 function applyTotalsPlaySat(
   label: ActionLabel,
   reason: string,
@@ -963,6 +963,10 @@ export function decideGame(args: {
   marketSpreadHome: number | null | undefined;
   fairTotal: number | null | undefined;
   marketTotal: number | null | undefined;
+  modelFairSpreadHome?: number | null;
+  keiFairSpreadHome?: number | null;
+  modelFairTotal?: number | null;
+  keiFairTotal?: number | null;
   homeAbbr?: string;
   awayAbbr?: string;
   coverProb?: number | null;
@@ -988,6 +992,10 @@ export function decideGame(args: {
   modelConfidence: ConfidenceAssessment;
   actionLabelSpread: ActionLabel;
   actionLabelTotal: ActionLabel;
+  modelFairSpreadHome: number | null;
+  keiFairSpreadHome: number | null;
+  modelFairTotal: number | null;
+  keiFairTotal: number | null;
 } {
   const conf = args.confidence ?? assessConfidence();
   const week = args.week ?? null;
@@ -1030,6 +1038,10 @@ export function decideGame(args: {
     modelConfidence: conf,
     actionLabelSpread: spread.actionLabel,
     actionLabelTotal: total.actionLabel,
+    modelFairSpreadHome: args.modelFairSpreadHome ?? null,
+    keiFairSpreadHome: args.keiFairSpreadHome ?? args.fairSpreadHome ?? null,
+    modelFairTotal: args.modelFairTotal ?? null,
+    keiFairTotal: args.keiFairTotal ?? args.fairTotal ?? null,
   };
 }
 

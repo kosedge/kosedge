@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import {
   CurrentYtdHint,
   PlayerFutureColumnHeaders,
@@ -56,6 +58,14 @@ function fantasyLine(row: NflFantasyDraftRankingRow): string {
 }
 
 export default async function NflPlayerPreviewsPage() {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable
+        sport="nfl"
+        title="NFL Player Previews"
+      />
+    );
+  }
   const [mvp, opoy, fantasy, oddsBundle] = await Promise.all([
     fetchNflAwardProjections({
       season: DEFAULT_SEASON,

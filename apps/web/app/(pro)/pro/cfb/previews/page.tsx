@@ -1,10 +1,20 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import { cfbTeamDisplayName } from "@/lib/cfb-conferences";
 import { getCfbTeamPreviews } from "@/lib/cfb-previews";
+import { evaluateCfbSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 
 export const dynamic = "force-dynamic";
 
-export default function CfbPreviewsIndexPage() {
+export default async function CfbPreviewsIndexPage() {
+  if (!(await evaluateCfbSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable
+        sport="cfb"
+        title="Team Previews"
+      />
+    );
+  }
   const articles = getCfbTeamPreviews();
 
   return (

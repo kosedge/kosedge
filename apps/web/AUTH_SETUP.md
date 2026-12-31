@@ -89,10 +89,12 @@ Users sign in at `/auth/signin` with email and password.
 
 ### Pro Access
 
-Pro access is determined by:
+Pro access is determined **server-side only** (never from `NEXT_PUBLIC_*` flags):
 
-1. User has `PRO` or `ADMIN` role, OR
-2. User has `ACTIVE` subscription status with valid `subscriptionEnd` date
+1. User has `PRO` or `ADMIN` role (complimentary / desk grant), OR
+2. Paid subscription: `ACTIVE` / `TRIAL` / `CANCELLED` with `subscriptionEnd` in the future, OR `PAST_DUE` with `graceUntil` in the future
+3. Open `charge.dispute` on a paid `USER` fails closed (no Pro)
+4. DB / auth errors fail closed (`forbidden`)
 
 `OPEN_ACCESS_PREVIEW` is an opt-in launch override and **fail-closes by default**. Unset, invalid, or alias values do not grant Pro. Only the exact server string `true` (trim, case-insensitive) on `OPEN_ACCESS_PREVIEW` opens. `NEXT_PUBLIC_OPEN_ACCESS_PREVIEW` is UI-only and does not grant server Pro access.
 
@@ -232,8 +234,8 @@ await prisma.user.update({
 1. **Add OAuth Providers**: Uncomment and configure Google/GitHub providers in `lib/auth/config.ts`
 2. **Email Verification**: Implement email verification flow
 3. **Password Reset**: Add password reset functionality
-4. **Stripe Integration**: Connect subscription management to Stripe webhooks
-5. **Rate Limiting**: Add rate limiting to auth endpoints
+4. **Stripe Integration**: Test-mode checkout, customer portal, and signed webhooks live at `/api/billing/checkout`, `/api/billing/portal`, and `/api/webhooks/stripe`. Price IDs come from `STRIPE_PRICE_*`. Live keys stay locked until `STRIPE_LIVE_ENABLED` is exactly `true`.
+5. **Rate Limiting**: Auth endpoints are rate-limited; Stripe webhooks are excluded so retries are not 429'd.
 
 ## Troubleshooting
 

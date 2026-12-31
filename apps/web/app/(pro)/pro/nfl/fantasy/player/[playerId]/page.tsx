@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { FantasyDeskNav } from "@/components/pro/nfl/fantasy/FantasyDeskNav";
 import { AdpQaFlagChip } from "@/components/pro/nfl/fantasy/AdpQaFlagChip";
 import { findDeskPlayer, loadFantasyDraftDesk } from "@/lib/fantasy/load-desk";
@@ -30,6 +32,14 @@ export default async function FantasyPlayerDetailPage({
   params: Promise<{ playerId: string }>;
   searchParams: Promise<Record<string, SearchValue>>;
 }) {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable
+        sport="nfl"
+        title="Fantasy Player"
+      />
+    );
+  }
   const { playerId } = await params;
   const search = await searchParams;
   const scoringRaw = firstValue(search.scoring);

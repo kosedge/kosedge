@@ -1,4 +1,6 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import SportHubShell from "@/components/pro/SportHubShell";
 import SeasonEngineGameBoxesClient from "@/components/pro/nfl/SeasonEngineGameBoxesClient";
 import {
@@ -10,6 +12,11 @@ import { resolveNflProjectionDefaultWeek } from "@/lib/nfl-board-week-label";
 export const dynamic = "force-dynamic";
 
 export default async function NflGameBoxesPage() {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="Game Boxes" />
+    );
+  }
   const [status, slate] = await Promise.all([
     fetchSeasonEngineStatus(),
     loadSeasonEngineMatchups({ season: 2026, daysAhead: 28 }),

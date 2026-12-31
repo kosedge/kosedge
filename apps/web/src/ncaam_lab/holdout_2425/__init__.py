@@ -1,4 +1,4 @@
-"""Package init for 2024–25 sealed holdout foundation."""
+"""Package init for protected evaluation data foundation."""
 
 from ncaam_lab.holdout_2425.constants import HOLDOUT_ID, SEASON_KEY
 

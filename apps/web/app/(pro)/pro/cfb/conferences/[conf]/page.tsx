@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateCfbSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import {
   CFB_CONFERENCE_FILTERS,
   cfbTeamDisplayName,
@@ -32,6 +34,14 @@ export default async function CfbConferencePreviewPage({
 }: {
   params: Promise<{ conf: string }>;
 }) {
+  if (!(await evaluateCfbSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable
+        sport="cfb"
+        title="Conference Preview"
+      />
+    );
+  }
   const resolved = await params;
   const preview = findCfbConferencePreview(resolved?.conf || "");
   if (!preview) notFound();

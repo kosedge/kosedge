@@ -66,7 +66,7 @@ def _worst(*statuses: str) -> str:
 
 
 def _play_holdout_slice(play_holdout: Dict[str, Any], market: str = "spread") -> Dict[str, Any]:
-    """Prefer confirmatory 2024–25 (CLV n), fall back to primary 2025."""
+    """Prefer confirmatory protected evaluation data (CLV n), fall back to primary."""
     confirm = play_holdout.get("confirmatory_2024_2025") or {}
     primary = play_holdout.get("primary_holdout_2025") or {}
     # Use confirmatory when it has a spread slice; gates still surface primary in value.

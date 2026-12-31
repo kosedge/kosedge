@@ -28,6 +28,10 @@ class OddsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     companion object {
         const val WORK_NAME = "odds_refresh"
+        // T8 exempt: NCAAM market odds widget, not NFL/CFB house forecast.
+        // TODO(C10/Gate B): this staff-only route requires x-kosedge-secret.
+        // Do not embed INTERNAL_API_SECRET in the APK. Design:
+        // docs/security/C10_GATE_B_CLOSURE_20261231.md (Android CBB widget).
         private const val API_URL = "https://www.kosedge.com/api/edge-board/ncaam/today"
 
         fun runOnce(context: Context) {

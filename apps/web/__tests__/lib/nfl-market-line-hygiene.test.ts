@@ -32,6 +32,15 @@ describe("nfl-market-line-hygiene", () => {
     expect(sanitizeNflSpread(-110).reason).toBe("out_of_range");
   });
 
+  it("keeps quarter-point consensus lines (.25 / .75) without rounding them", () => {
+    expect(sanitizeNflSpread(-4.25).value).toBe(-4.25);
+    expect(sanitizeNflSpread(3.75).value).toBe(3.75);
+    expect(sanitizeNflTotal(47.25).value).toBe(47.25);
+    expect(sanitizeNflTotal(51.75).value).toBe(51.75);
+    expect(isPlausibleNflCurrentDisplay("-4.25", "spread")).toBe(true);
+    expect(isPlausibleNflCurrentDisplay("47.25", "total")).toBe(true);
+  });
+
   it("does not reject Current because it equals Open", () => {
     expect(sanitizeNflSpread(-3.5).value).toBe(-3.5);
     expect(sanitizeNflTotal(44.5).value).toBe(44.5);

@@ -1,0 +1,10 @@
+{
+  "slug": "process-over-outcomes",
+  "verdict": "CLEAR",
+  "editor": "Riley Nash",
+  "sourceMdSha256": "154b6736f8cd722dde0b22d516ee44925779c39411831562cde494b811074c8e",
+  "catalogSha256": "b30a98958dfb8395e52976d7df18028a9fd732c57748bf6faab2175320241b4b",
+  "gateNoteSha256": "882d1f9e80cd840b686c8e6882ea7b1b362df774b37ea494339845afd40239e8",
+  "gateNotePath": "internal:PROCESS_OVER_OUTCOMES_GATE2_20261231",
+  "clearedAt": "2026-12-31T13:57:10-05:00"
+}

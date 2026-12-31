@@ -30,17 +30,31 @@ If this is red, www did not ship. Do not merge.
 
 ### `production-smoke.yml` — live www + Railway
 
-Runs after every push to `deploy-vercel`. Retries `/api/ping`, CFB desk routes
-(reachability), Railway `/health`, and CFB engine status until they 200 (or the
-window expires).
+Runs after every push to `deploy-vercel`, on PRs into that branch, and
+`workflow_dispatch`. Retries `/api/ping`, CFB desk routes (reachability),
+Railway `/health`, and CFB engine status.
+
+**C10 containment:** `RAILWAY_EXPECTED_OFFLINE` defaults **true** (repo
+variable, else dispatch input, else script default). While it is true, a
+Railway HTTP 404 whose body is `Application not found` is a labeled
+**CONTAINED** pass — the api/worker/beat stack is deliberately offline.
+Any other status or body still fails. After Railway is restored, set the
+repo variable (or dispatch `railway_expected_offline=false`) so the old
+strict `/health` + engine-status checks apply again.
+
+**CFB `/pro/cfb/teams`:** Coming soon parks the 136-row census
+(`CFB_EDGE_BOARD_PUBLIC_ENABLED` stays false). Smoke accepts the parked
+heading **or** a live `136` census. Other www needles stay strict.
 
 **Does not** assert CFB projections `N=10000` (Desk OS item D). That grain is
 soak-only — see `cfb-projections-soak.yml`.
 
 ### `cfb-projections-soak.yml` — CFB N=10000 soak/slow
 
-Nightly + `workflow_dispatch`. Same `N=10000` assertion, unchanged. Failure →
-ticket; does **not** fail `deploy-vercel` / Desk OS ship bar.
+Nightly + PRs into `deploy-vercel` + `workflow_dispatch`. Still asserts
+`N=10000` grain (concatenated HTML **or** Next.js RSC `["N=",10000]`).
+Does **not** hit Railway; no C10 skip. Failure → ticket; does **not** fail
+`deploy-vercel` / Desk OS ship bar.
 Script: `scripts/ci/cfb-projections-n10000-soak.sh`.
 
 ### `ci.yml` - Continuous Integration

@@ -1,0 +1,29 @@
+{
+  "id": "evt_test_subscription_created",
+  "object": "event",
+  "api_version": "2025-08-27.basil",
+  "created": 1700000000,
+  "livemode": false,
+  "type": "customer.subscription.created",
+  "data": {
+    "object": {
+      "id": "sub_test_1",
+      "object": "subscription",
+      "customer": "cus_test_1",
+      "status": "active",
+      "cancel_at_period_end": false,
+      "current_period_start": 1700000000,
+      "current_period_end": 1702592000,
+      "items": {
+        "data": [
+          {
+            "price": { "id": "price_test_monthly" },
+            "current_period_start": 1700000000,
+            "current_period_end": 1702592000
+          }
+        ]
+      },
+      "metadata": { "userId": "user_1" }
+    }
+  }
+}

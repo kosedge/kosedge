@@ -6,6 +6,12 @@ const withMDX = createMDX({
   extension: /\.mdx?$/,
 });
 
+/** Insights CLEAR reads source .md + attestation JSON at runtime. */
+const INSIGHTS_PUBLISH_TRACE = [
+  "../../content/insights/clearances/**/*",
+  "../../content/writers/**/*",
+] as const;
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Standalone causes pnpm monorepo issues on Vercel (missing workspace deps). Omit for Vercel.
@@ -80,15 +86,20 @@ const nextConfig: NextConfig = {
       "../../data/writers/**/*",
       "../../content/writers/camp-desk-2026/**/*",
     ],
-    "/pro/[sport]/tracking": ["../../data/ops/nfl-clv-benchmark-report.json"],
     "/pro/nfl/injuries": ["../../data/writers/**/*"],
     "/pro/prediction-market": [
       "../../data/ops/**/*",
       "../../content/writers/season-previews-2026/**/*",
     ],
     "/pro/power-ratings/[sport]": ["../../data/ops/**/*"],
-    "/pro/clv-tracker": ["../../data/ops/**/*"],
     "/pro/model-transparency": ["../../data/ops/**/*"],
+    "/insights": [...INSIGHTS_PUBLISH_TRACE],
+    "/insights/doctrine": [...INSIGHTS_PUBLISH_TRACE],
+    "/insights/doctrine/[slug]": [...INSIGHTS_PUBLISH_TRACE],
+    "/insights/notes/[slug]": [...INSIGHTS_PUBLISH_TRACE],
+    "/insights/sports": [...INSIGHTS_PUBLISH_TRACE],
+    "/insights/sports/[sport]": [...INSIGHTS_PUBLISH_TRACE],
+    "/insights/[slug]": [...INSIGHTS_PUBLISH_TRACE],
     // Public desk ATS/ROI record — ledger SoT under data/desk-record.
     "/record/[sport]": ["../../data/desk-record/**/*"],
     "/api/cron/desk-record-refresh": ["../../data/desk-record/**/*"],
@@ -158,7 +169,7 @@ const nextConfig: NextConfig = {
       {
         // Sport-first alias never had a page — permanent hop to the live fair-lines desk.
         // CoS Gap Matrix: /pro/{sport}/kei-lines 404'd all six with no redirect.
-        source: "/pro/:sport(nfl|cfb|mlb|nba|nhl|wnba)/kei-lines",
+        source: "/pro/:sport(nfl|cfb|mlb|nba|nhl|wnba|ncaam)/kei-lines",
         destination: "/pro/:sport/fair-lines",
         permanent: true,
       },
@@ -261,11 +272,34 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/pro",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      // No blanket X-Robots-Tag on /pro/:path* — public launch-notes and
+      // model-transparency must stay indexable. Other Pro HTML uses layout noindex.
+      {
+        source: "/wall-chart/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/api/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/auth/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/dev/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
     ];
   },
 
   // If you ever load remote images, add domains here
   images: {
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [],
   },
 };

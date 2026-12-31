@@ -34,7 +34,7 @@ export function rememberEdgeBoardLinesAsOf(
 ): void {
   if (!storage) return;
   const key = LAST_ASOF_PREFIX + (sportKey || "nfl").toLowerCase();
-  const clean = linesAsOf?.trim();
+  const clean = typeof linesAsOf === "string" ? linesAsOf.trim() : "";
   if (!clean) {
     try {
       storage.removeItem(key);

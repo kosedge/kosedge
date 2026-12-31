@@ -65,6 +65,8 @@ function mockRole(role: RoleCase) {
     role: dbRole,
     subscriptionStatus: null,
     subscriptionEnd: null,
+    graceUntil: null,
+    billingDisputeOpen: false,
   } as any);
 }
 
@@ -434,6 +436,43 @@ describe("Auth Pro Utilities", () => {
       expect(await isEntitledProUser()).toBe(false);
       // Preview override still opens general Pro surfaces.
       expect(await isProUser()).toBe(true);
+    });
+
+    it("authorizes PAST_DUE USER during grace and not after", async () => {
+      process.env.OPEN_ACCESS_PREVIEW = "false";
+      authMock.mockResolvedValue({
+        user: { id: "user-1", email: "user@example.com", role: UserRole.USER },
+      } as any);
+      findUniqueMock.mockResolvedValue({
+        id: "user-1",
+        role: UserRole.USER,
+        subscriptionStatus: SubscriptionStatus.PAST_DUE,
+        subscriptionEnd: new Date(Date.now() + 86400000),
+        graceUntil: new Date(Date.now() + 3600000),
+        billingDisputeOpen: false,
+      } as any);
+      expect(await isEntitledProUser()).toBe(true);
+
+      findUniqueMock.mockResolvedValue({
+        id: "user-1",
+        role: UserRole.USER,
+        subscriptionStatus: SubscriptionStatus.PAST_DUE,
+        subscriptionEnd: new Date(Date.now() + 86400000),
+        graceUntil: new Date(Date.now() - 1000),
+        billingDisputeOpen: false,
+      } as any);
+      expect(await isEntitledProUser()).toBe(false);
+    });
+
+    it("fails closed to forbidden when the database is unavailable", async () => {
+      process.env.OPEN_ACCESS_PREVIEW = "false";
+      authMock.mockResolvedValue({
+        user: { id: "user-1", email: "pro@example.com", role: UserRole.PRO },
+      } as any);
+      findUniqueMock.mockRejectedValue(new Error("ECONNREFUSED postgres"));
+      expect(await getProAccessState()).toBe("forbidden");
+      expect(await getEntitledProAccessState()).toBe("forbidden");
+      expect(await isProUser()).toBe(false);
     });
 
     it("returns true for entitled PRO role even when preview is off", async () => {

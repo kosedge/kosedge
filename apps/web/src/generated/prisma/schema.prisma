@@ -33,6 +33,7 @@ enum SubscriptionStatus {
   CANCELLED
   EXPIRED
   TRIAL
+  PAST_DUE
 }
 
 model User {
@@ -50,15 +51,38 @@ model User {
   subscriptionStart  DateTime?
   subscriptionEnd    DateTime?
 
+  // Stripe billing (test-mode path). Price IDs live in env, not here.
+  stripeCustomerId       String?   @unique
+  stripeSubscriptionId   String?   @unique
+  stripePriceId          String?
+  cancelAtPeriodEnd      Boolean   @default(false)
+  graceUntil             DateTime?
+  billingDisputeOpen     Boolean   @default(false)
+  lastStripeEventCreated Int?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  accounts Account[]
-  sessions Session[]
+  accounts        Account[]
+  sessions        Session[]
+  lifecycleTokens AccountLifecycleToken[]
+  dataRequests    AccountDataRequest[]
+  // Additive — runtime Pro preferences use the in-memory store, not this table.
+  preferences     UserPreference?
 
   @@index([email])
   @@index([role])
   @@index([subscriptionStatus])
+}
+
+/// Idempotency ledger for Stripe webhook deliveries. Primary key is Stripe event.id.
+model StripeWebhookEvent {
+  id          String   @id
+  type        String
+  livemode    Boolean  @default(false)
+  processedAt DateTime @default(now())
+
+  @@index([type])
 }
 
 model Account {
@@ -98,6 +122,85 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+/**
+ * Hashed, single-use account tokens (password reset + email verification).
+ * Raw tokens never persist. Additive 2026-12-31 lifecycle draft.
+ */
+enum AccountTokenPurpose {
+  PASSWORD_RESET
+  EMAIL_VERIFICATION
+}
+
+model AccountLifecycleToken {
+  id        String              @id @default(cuid())
+  purpose   AccountTokenPurpose
+  email     String
+  userId    String?
+  tokenHash String              @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, purpose])
+  @@index([expiresAt])
+}
+
+enum AccountDataRequestType {
+  EXPORT
+  DELETE
+}
+
+enum AccountDataRequestStatus {
+  RECEIVED
+  PROCESSING
+  COMPLETED
+  REJECTED
+}
+
+model AccountDataRequest {
+  id        String                   @id @default(cuid())
+  userId    String
+  type      AccountDataRequestType
+  status    AccountDataRequestStatus @default(RECEIVED)
+  notes     String?
+  createdAt DateTime                 @default(now())
+  updatedAt DateTime                 @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+enum OddsFormat {
+  AMERICAN
+  DECIMAL
+  FRACTIONAL
+}
+
+/**
+ * Subscriber display preferences (sports, odds format, timezone).
+ * Additive schema only — no migration in this PR. Runtime Pro UI uses the
+ * in-memory store (lib/preferences), never prisma.userPreference.
+ * CoS 2026-12-31: apply UserPreference to Postgres in the migration batch
+ * after the account database is restored, which is after 2027-01-04.
+ */
+model UserPreference {
+  id                    String     @id @default(cuid())
+  userId                String     @unique
+  sports                String[]   @default([])
+  oddsFormat            OddsFormat @default(AMERICAN)
+  timezone              String     @default("America/New_York")
+  onboardingCompletedAt DateTime?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // ============================================
@@ -290,4 +393,71 @@ model TeamProfileWeekly {
 
   @@unique([teamId, weekStart])
   @@index([weekStart])
+}
+
+// ============================================
+// Retention (P4) — namespaced, no User @relation
+// Runtime store is in-memory (no production DB writes).
+// Do not share field names with onboarding prefs.
+// ============================================
+
+enum RetentionWatchlistKind {
+  TEAM
+  GAME
+}
+
+enum RetentionAlertKind {
+  LINE_MOVE
+  GAME_START
+  NEW_INSIGHT
+}
+
+/// Subscriber watchlist of teams and games. No FK to User so onboarding
+/// / account agents can extend User without colliding on this branch.
+model RetentionWatchlistItem {
+  id        String                 @id @default(cuid())
+  userId    String
+  kind      RetentionWatchlistKind
+  sportKey  String
+  targetId  String
+  label     String
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+
+  @@unique([userId, kind, sportKey, targetId])
+  @@index([userId])
+}
+
+model RetentionAlertRule {
+  id          String             @id @default(cuid())
+  userId      String
+  kind        RetentionAlertKind
+  enabled     Boolean            @default(true)
+  sportKey    String?
+  targetId    String?
+  /// Absolute line move in points (LINE_MOVE).
+  threshold   Float?
+  /// Minutes before kickoff (GAME_START).
+  leadMinutes Int?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([userId])
+  @@index([userId, kind])
+}
+
+/// Namespaced retention preferences. Onboarding owns its own model
+/// (do not reuse these field names on a shared UserPrefs table).
+model UserRetentionPrefs {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  timezone         String   @default("America/New_York")
+  weeklyDigestDay  String   @default("monday")
+  weeklyDigestHour Int      @default(8)
+  alertLineMoves   Boolean  @default(true)
+  alertGameStarts  Boolean  @default(true)
+  alertNewInsights Boolean  @default(true)
+  defaultSportKey  String   @default("cfb")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }

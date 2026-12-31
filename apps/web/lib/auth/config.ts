@@ -1,14 +1,7 @@
 // apps/web/lib/auth/config.ts
 import { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { prisma } from "@/lib/db";
-import { compare } from "bcryptjs";
-import { z } from "zod";
-
-const credentialsSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8),
-});
+import { authorizeCredentials } from "@/lib/auth/credentials";
 
 export const authConfig = {
   trustHost: true, // Required so session/signin fetches get JSON; avoid "Unexpected token '<'" when host is inferred
@@ -27,33 +20,7 @@ export const authConfig = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        const parsed = credentialsSchema.safeParse(credentials);
-        if (!parsed.success) {
-          return null;
-        }
-
-        const { email, password } = parsed.data;
-
-        const user = await prisma.user.findUnique({
-          where: { email },
-        });
-
-        if (!user || !user.password) {
-          return null;
-        }
-
-        const isValid = await compare(password, user.password);
-        if (!isValid) {
-          return null;
-        }
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          image: user.image,
-          role: user.role,
-        };
+        return authorizeCredentials(credentials);
       },
     }),
     // Add OAuth providers here as needed

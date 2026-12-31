@@ -235,12 +235,18 @@ describe("NFL Fair Lines PRODUCTION-CERT Product harness", () => {
         fixtureBinding({ sha256: "not-a-sha" }),
       ).reason,
     ).toBe("invalid_sha256");
+    expect(
+      bindNflFairLinesCertifiedRun(observedOk, {
+        ...expected,
+        certifiedAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      }).reason,
+    ).toBe("future_certified_at");
   });
 
-  it("treats INTERNAL as QA only — not a public CLEAR", () => {
+  it("treats INTERNAL env as QA only — not a public CLEAR", () => {
     expect(NFL_EDGE_BOARD_PUBLIC_ENABLED).toBe(false);
     process.env.NFL_EDGE_BOARD_INTERNAL = "1";
-    expect(isNflFairLinesCustomerSurfaceClosed()).toBe(false);
+    expect(isNflFairLinesCustomerSurfaceClosed()).toBe(true);
     expect(isNflFairLinesCertifiedPublicPaintAllowed()).toBe(false);
     expect(isNflFairLinesAnyMarketPublicEnabled()).toBe(false);
     expect(isNflFairLinesPlayEnabled()).toBe(false);

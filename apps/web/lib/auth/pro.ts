@@ -1,7 +1,8 @@
 // apps/web/lib/auth/pro.ts
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { UserRole, SubscriptionStatus } from "#prisma";
+import { UserRole } from "#prisma";
+import { isSubscriptionEntitled } from "@/lib/billing/entitlement";
 
 export type ProAccessState = "authorized" | "unauthenticated" | "forbidden";
 
@@ -71,18 +72,23 @@ export async function getEntitledProAccessState(): Promise<ProAccessState> {
         role: true,
         subscriptionStatus: true,
         subscriptionEnd: true,
+        graceUntil: true,
+        billingDisputeOpen: true,
       },
     });
 
     if (!user) return "forbidden";
 
-    if (user.role === UserRole.ADMIN || user.role === UserRole.PRO) {
+    if (
+      isSubscriptionEntitled({
+        role: user.role,
+        subscriptionStatus: user.subscriptionStatus,
+        subscriptionEnd: user.subscriptionEnd,
+        graceUntil: user.graceUntil,
+        billingDisputeOpen: user.billingDisputeOpen,
+      })
+    ) {
       return "authorized";
-    }
-
-    if (user.subscriptionStatus === SubscriptionStatus.ACTIVE) {
-      if (user.subscriptionEnd && user.subscriptionEnd > new Date())
-        return "authorized";
     }
 
     return "forbidden";

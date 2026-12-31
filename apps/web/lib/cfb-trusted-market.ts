@@ -28,13 +28,13 @@ export const CFB_ABSURD_VS_KEI_PTS = 12;
 export const CFB_SINGLE_BOOK_ABSURD_PTS = 8;
 
 /**
- * Totals PLAY sits until an unused close holdout greens and Ryan/CoS flips.
+ * Totals PLAY sits until unused protected evaluation data greens and Ryan/CoS flips.
  * LEAN ≥2.5 still fires. Doctrine: `docs/CFB_TOTALS_PLAY_SIT.md`
  */
 export const CFB_TOTALS_PLAY_ELIGIBLE = false;
 
 /**
- * Spread PLAY sits until an unused close holdout greens and Ryan/CoS flips.
+ * Spread PLAY sits until unused protected evaluation data greens and Ryan/CoS flips.
  * PLAY-band edges → PASS (not demoted to LEAN). LEAN ≥2.5 still fires.
  * Doctrine: `docs/CFB_SPREAD_PLAY_SIT.md`
  */

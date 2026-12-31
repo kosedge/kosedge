@@ -232,7 +232,7 @@ describe("mergeKeiIntoEdgeBoardRows", () => {
     expect(total?.modelPeriod).toBe("fg");
   });
 
-  it("identity fallback: handicap missing uses model for kei", () => {
+  it("does not copy model onto kei when handicap is missing", () => {
     const rows: Row[] = [
       {
         id: "s1",
@@ -250,6 +250,6 @@ describe("mergeKeiIntoEdgeBoardRows", () => {
         modelTotal: 140,
       },
     ]);
-    expect(out[0]?.kei).toBe("-4.5");
+    expect(out[0]?.kei).toBeUndefined();
   });
 });

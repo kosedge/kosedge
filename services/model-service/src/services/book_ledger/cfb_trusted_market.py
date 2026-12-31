@@ -10,10 +10,10 @@ SINGLE_BOOK_ABSURD_PTS = 8.0
 
 PLAY_EDGE_PTS = 4.0
 LEAN_EDGE_PTS = 2.5
-# Totals PLAY sits until unused close holdout greens + Ryan/CoS flip.
+# Totals PLAY sits until unused protected evaluation data greens + Ryan/CoS flip.
 # See docs/CFB_TOTALS_PLAY_SIT.md — mirror of CFB_TOTALS_PLAY_ELIGIBLE.
 TOTALS_PLAY_ELIGIBLE = False
-# Spread PLAY sits until unused close holdout greens + Ryan/CoS flip.
+# Spread PLAY sits until unused protected evaluation data greens + Ryan/CoS flip.
 # See docs/CFB_SPREAD_PLAY_SIT.md — mirror of CFB_SPREAD_PLAY_ELIGIBLE.
 SPREAD_PLAY_ELIGIBLE = False
 

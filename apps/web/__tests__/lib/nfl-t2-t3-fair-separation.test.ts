@@ -15,8 +15,22 @@ import {
   NFL_FAIR_LINES_PUBLIC_TOTAL_ENABLED,
 } from "@/lib/cfb-edge-board-public";
 import { applyHandicapIdentity } from "@/lib/kei-lines";
+import {
+  composeEdgeBoardMobileCard,
+  nflMobilePublishStatus,
+} from "@/lib/edge-board-mobile-presentation";
+import { flatRowsToLegacy } from "@/lib/flat-rows-to-legacy";
+import {
+  fairLinesToEdgeBoardRows,
+  overlayOddsOntoFairLineRows,
+  syncEdgeBoardActionsWithCurrent,
+} from "@/lib/nfl-edge-board-from-fair-lines";
 import { deskEdgesFromFairLine } from "@/lib/nfl-edges";
 import { normalizeFairLine, type NflFairLineRow } from "@/lib/nfl-fair-lines";
+import {
+  edgeBoardShownBadge,
+  keepServerPublishTag,
+} from "@/lib/nfl-publish-policy";
 import { keiGamesFromNflFairLines } from "@/lib/resolve-kei-lines";
 
 const webRoot = path.join(__dirname, "../..");
@@ -29,12 +43,12 @@ function rawApiLine(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
   return {
-    game_id: "synth-2026-W01-NE@SEA",
-    season: 2026,
+    game_id: "synth-2024-W01-NE@SEA",
+    season: 2024,
     week: 1,
     season_type: "REG",
-    start_time: "2026-09-10T00:20:00Z",
-    game_date: "2026-09-09",
+    start_time: "2024-09-10T00:20:00Z",
+    game_date: "2024-09-09",
     home_team: "Seattle Seahawks",
     away_team: "New England Patriots",
     home_abbr: "SEA",
@@ -119,24 +133,28 @@ describe("T2 display contract — both namespaces present", () => {
   });
 });
 
-describe("T2 FINDING — merge / overwrite / identity fill", () => {
-  it("FINDING: normalizeFairLine identity-fills model from handicap when model keys are omitted", () => {
+describe("T2 — null, never copy", () => {
+  it("normalizeFairLine leaves model null when model keys are omitted", () => {
     const row = normalizeFairLine(
       rawApiLine({
         model_spread_home: undefined,
         model_total_mean: undefined,
+        model_fair_spread_home: undefined,
+        model_fair_total: undefined,
         model_fair_home_ml: undefined,
         model_fair_away_ml: undefined,
         model_home_win_prob: undefined,
         model_away_win_prob: undefined,
       }),
     );
-    expect(row.modelSpreadHome).toBe(row.handicapSpreadHome);
-    expect(row.modelTotal).toBe(row.handicapTotal);
-    expect(row.modelHomeMl).toBe(row.handicapHomeMl);
+    expect(row.modelSpreadHome).toBeNull();
+    expect(row.modelTotal).toBeNull();
+    expect(row.modelHomeMl).toBeNull();
+    expect(row.handicapSpreadHome).toBe(-2.0);
+    expect(row.keiFairSpreadHome).toBe(-2.0);
   });
 
-  it("FINDING: applyHandicapIdentity copies the present side onto the missing side", () => {
+  it("applyHandicapIdentity does not copy the present side onto the missing side", () => {
     const filled = applyHandicapIdentity({
       homeTeam: "H",
       awayTeam: "A",
@@ -146,7 +164,7 @@ describe("T2 FINDING — merge / overwrite / identity fill", () => {
       modelTotal: 45.5,
       modelHomeMl: -110,
     });
-    expect(filled.handicapSpreadHome).toBe(-5.5);
+    expect(filled.handicapSpreadHome).toBeNull();
     expect(filled.modelSpreadHome).toBe(-5.5);
   });
 
@@ -172,79 +190,266 @@ describe("T2 FINDING — merge / overwrite / identity fill", () => {
     expect(spread?.kosedgeLine).not.toContain("-4.2");
   });
 
-  it("FINDING: Fair Lines client Fair ML column uses published fairHomeMl only", () => {
+  it("Fair Lines client paints Model ML and Fair ML as separate fields", () => {
     const src = readWeb("components/pro/nfl/NflFairLinesClient.tsx");
     expect(src).toContain("Fair ML");
+    expect(src).toContain("Model ML");
     expect(src).toContain("formatAmericanOdds(row.fairHomeMl)");
-    expect(src).not.toContain("formatAmericanOdds(row.modelHomeMl)");
-    expect(src).not.toContain("formatAmericanOdds(row.handicapHomeMl)");
+    expect(src).toContain("formatAmericanOdds(row.modelHomeMl)");
   });
 
-  it("FINDING: modelSpread / modelTotal fall back to KEI when model is null", () => {
+  it("line-curve model adapter reads model fields only (no KEI fallback)", () => {
+    const src = readWeb("lib/line-curve/model-adapter.ts");
+    const fn = src.split("export function modelFromNflFairLine")[1] ?? "";
+    expect(fn).toContain("modelFairSpreadHome");
+    expect(fn).toContain("modelSpreadHome");
+    expect(fn).toContain("modelFairTotal");
+    expect(fn).toContain("modelTotal");
+    expect(fn).not.toMatch(/modelSpreadHome\s*\?\?\s*args\.row\.spreadHome/);
+    expect(fn).not.toContain("handicapSpreadHome");
+    expect(fn).not.toMatch(/totalMean\s*\?\?/);
+  });
+
+  it("modelSpread / modelTotal do not fall back to KEI when model is null", () => {
     const src = readWeb("components/pro/nfl/NflFairLinesClient.tsx");
     expect(src).toMatch(
-      /function modelSpread[\s\S]*row\.modelSpreadHome \?\? keiSpread\(row\)/,
+      /function modelSpread[\s\S]*return row\.modelFairSpreadHome \?\? row\.modelSpreadHome;/,
     );
     expect(src).toMatch(
-      /function modelTotal[\s\S]*row\.modelTotal \?\? keiTotal\(row\)/,
+      /function modelTotal[\s\S]*return row\.modelFairTotal \?\? row\.modelTotal;/,
     );
+    expect(src).not.toMatch(/modelSpreadHome \?\? keiSpread/);
+    expect(src).not.toMatch(/modelTotal \?\? keiTotal/);
   });
 
-  it("FINDING: local Edge Board decideGame fair falls back to model when handicap missing", () => {
+  it("local Edge Board decideGame fair does not fall back to model when KEI is missing", () => {
     const src = readWeb("lib/nfl-edge-board-from-fair-lines.ts");
     expect(src).toContain(
+      "fairSpreadHome: line.spreadHome ?? line.handicapSpreadHome",
+    );
+    expect(src).toContain("fairTotal: line.totalMean ?? line.handicapTotal");
+    expect(src).not.toContain(
       "fairSpreadHome: line.spreadHome ?? line.modelSpreadHome",
     );
-    expect(src).toContain("fairTotal: line.totalMean ?? line.modelTotal");
   });
 });
 
-describe("T3 GAP — display keiReprice is not a timestamped attributed ledger", () => {
-  it.fails(
-    "preserves timestamp, source, magnitude, before, and after on each applied factor",
-    () => {
-      const row = normalizeFairLine(
-        rawApiLine({
-          kei_reprice: {
-            applied: true,
-            skipped: false,
-            reason: "synthetic",
-            spread_delta: 1.5,
-            total_delta: 0,
-            applied_factors: [
-              {
-                factor: "injury",
-                applied: true,
-                team: "SEA",
-                direction: "home_weaker",
-                spread_pts: 1.5,
-                total_pts: 0,
-                reason: "synthetic QB OUT",
-                timestamp: "2026-12-31T16:00:00Z",
-                source: "injury",
-                magnitude: 1.5,
-                before: -3.0,
-                after: -1.5,
-              },
-            ],
-          },
-        }),
-      );
-      const factor = row.keiReprice?.appliedFactors[0] as
-        | ((typeof row.keiReprice.appliedFactors)[number] & {
-            timestamp?: string;
-            source?: string;
-            magnitude?: number;
-            before?: number;
-            after?: number;
-          })
-        | undefined;
-      expect(factor).toBeDefined();
-      expect(factor?.timestamp).toBe("2026-12-31T16:00:00Z");
-      expect(factor?.source ?? factor?.factor).toBe("injury");
-      expect(factor?.before).toBe(-3.0);
-      expect(factor?.after).toBe(-1.5);
-      expect(factor?.magnitude ?? factor?.spreadPts).toBe(1.5);
-    },
-  );
+describe("T3 — display keiReprice passes ledger fields through", () => {
+  it("preserves timestamp, source, magnitude, before, and after on each applied factor", () => {
+    const row = normalizeFairLine(
+      rawApiLine({
+        kei_reprice: {
+          applied: true,
+          skipped: false,
+          reason: "synthetic",
+          spread_delta: 1.5,
+          total_delta: 0,
+          applied_factors: [
+            {
+              factor: "injury",
+              applied: true,
+              team: "SEA",
+              direction: "home_weaker",
+              spread_pts: 1.5,
+              total_pts: 0,
+              reason: "synthetic QB OUT",
+              timestamp: "2024-12-31T16:00:00Z",
+              source: "injury",
+              magnitude: 1.5,
+              before: -3.0,
+              after: -1.5,
+            },
+          ],
+        },
+      }),
+    );
+    const factor = row.keiReprice?.appliedFactors[0];
+    expect(factor).toBeDefined();
+    expect(factor?.timestamp).toBe("2024-12-31T16:00:00Z");
+    expect(factor?.source ?? factor?.factor).toBe("injury");
+    expect(factor?.before).toBe(-3.0);
+    expect(factor?.after).toBe(-1.5);
+    expect(factor?.magnitude ?? factor?.spreadPts).toBe(1.5);
+  });
+});
+
+describe("T2 side gate — missing model + action PLAY renders EdgeBoard PASS", () => {
+  it("keeps a server PASS and never rebuilds PLAY from the action label", () => {
+    expect(keepServerPublishTag("PASS", "PLAY")).toBe("PASS");
+    expect(keepServerPublishTag("LEAN", "PLAY")).toBe("LEAN");
+    expect(keepServerPublishTag(null, "PLAY")).toBe("PASS");
+    expect(nflMobilePublishStatus(undefined)).toBe("PASS");
+    expect(nflMobilePublishStatus("LEAN")).toBe("LEAN");
+
+    const rows = fairLinesToEdgeBoardRows([
+      displayRow({
+        modelSpreadHome: null,
+        modelFairSpreadHome: null,
+        modelTotal: null,
+        modelFairTotal: null,
+        publishTagSpread: "PASS",
+        publishTagTotal: "PASS",
+        actionLabelSpread: "PLAY",
+        actionLabelTotal: "PLAY",
+        marketSpreadHome: -3,
+        marketTotal: 44.5,
+        marketJoined: true,
+        spreadHome: -7,
+        handicapSpreadHome: -7,
+        decision: null,
+      }),
+    ]);
+    const spread = rows.find((r) => r.market === "Spread");
+    expect(spread).toBeDefined();
+    expect(spread?.publishTag).toBe("PASS");
+    expect((spread as { actionLabel?: string } | undefined)?.actionLabel).toBe(
+      "PASS",
+    );
+    expect(
+      edgeBoardShownBadge(
+        spread?.publishTag,
+        (spread as { actionLabel?: "PLAY" | "LEAN" | "PASS" }).actionLabel,
+      ),
+    ).toBe("PASS");
+  });
+
+  function missingModelLine(
+    tags: {
+      publishTagSpread?: "PLAY" | "LEAN" | "PASS" | null;
+      publishTagTotal?: "PLAY" | "LEAN" | "PASS" | null;
+    } = {},
+  ): NflFairLineRow {
+    return displayRow({
+      week: 8,
+      season: 2024,
+      modelSpreadHome: null,
+      modelFairSpreadHome: null,
+      modelTotal: null,
+      modelFairTotal: null,
+      publishTagSpread: tags.publishTagSpread ?? "PASS",
+      publishTagTotal: tags.publishTagTotal ?? "PASS",
+      actionLabelSpread: "PASS",
+      actionLabelTotal: "PASS",
+      marketSpreadHome: null,
+      marketTotal: null,
+      bestSpreadHome: null,
+      bestTotal: null,
+      spreadHome: -7,
+      handicapSpreadHome: -7,
+      totalMean: 48,
+      handicapTotal: 48,
+      decision: null,
+      marketJoined: true,
+    });
+  }
+
+  const playSizedOdds = [
+    {
+      id: "o-spread",
+      game: "New England Patriots @ Seattle Seahawks",
+      market: "Spread",
+      best: "+3",
+      bookKey: "fanduel",
+      book: "FanDuel",
+    } as never,
+    {
+      id: "o-total",
+      game: "New England Patriots @ Seattle Seahawks",
+      market: "Total",
+      best: "44.5",
+      bookKey: "fanduel",
+      book: "FanDuel",
+    } as never,
+  ];
+
+  function fullBoardAfterOddsRefresh(line: NflFairLineRow) {
+    const converted = fairLinesToEdgeBoardRows([line]);
+    const overlaid = overlayOddsOntoFairLineRows(converted, playSizedOdds);
+    // Same second sync as build-edge-board-rows.ts after overlay.
+    return syncEdgeBoardActionsWithCurrent(overlaid);
+  }
+
+  it("sync after odds refresh caps Spread and Total at server PASS", () => {
+    const synced = fullBoardAfterOddsRefresh(missingModelLine());
+    const spread = synced.find((r) => r.market === "Spread");
+    const total = synced.find((r) => r.market === "Total");
+    expect(spread?.publishTag).toBe("PASS");
+    expect(total?.publishTag).toBe("PASS");
+    expect((spread as { actionLabel?: string } | undefined)?.actionLabel).toBe(
+      "PASS",
+    );
+    expect((total as { actionLabel?: string } | undefined)?.actionLabel).toBe(
+      "PASS",
+    );
+    const nestedSpread = (
+      spread as { decision?: { action_label?: string; actionLabel?: string } }
+    )?.decision;
+    expect(nestedSpread?.action_label ?? nestedSpread?.actionLabel).toBe(
+      "PASS",
+    );
+
+    const legacy = flatRowsToLegacy(synced, "nfl");
+    expect(legacy[0]?.tagLine).toBe("PASS");
+    expect(legacy[0]?.tagOU).toBe("PASS");
+    const mobile = composeEdgeBoardMobileCard({
+      sportKey: "nfl",
+      row: legacy[0]!,
+    });
+    expect(mobile.spreadInterp?.status).toBe("PASS");
+    expect(mobile.totalInterp?.status).toBe("PASS");
+  });
+
+  it("sync after odds refresh caps a server LEAN tag (never PLAY) on both markets", () => {
+    const synced = fullBoardAfterOddsRefresh(
+      missingModelLine({
+        publishTagSpread: "LEAN",
+        publishTagTotal: "LEAN",
+      }),
+    );
+    const spread = synced.find((r) => r.market === "Spread");
+    const total = synced.find((r) => r.market === "Total");
+    expect(spread?.publishTag).toBe("LEAN");
+    expect(total?.publishTag).toBe("LEAN");
+    expect(
+      (spread as { actionLabel?: string } | undefined)?.actionLabel,
+    ).not.toBe("PLAY");
+    expect(
+      (total as { actionLabel?: string } | undefined)?.actionLabel,
+    ).not.toBe("PLAY");
+    expect(["PASS", "LEAN"]).toContain(
+      (spread as { actionLabel?: string } | undefined)?.actionLabel,
+    );
+    expect(["PASS", "LEAN"]).toContain(
+      (total as { actionLabel?: string } | undefined)?.actionLabel,
+    );
+
+    const legacy = flatRowsToLegacy(synced, "nfl");
+    expect(legacy[0]?.tagLine).toBe("LEAN");
+    expect(legacy[0]?.tagOU).toBe("LEAN");
+    const mobile = composeEdgeBoardMobileCard({
+      sportKey: "nfl",
+      row: legacy[0]!,
+    });
+    expect(mobile.spreadInterp?.status).toBe("LEAN");
+    expect(mobile.totalInterp?.status).toBe("LEAN");
+  });
+
+  it("missing server tag is PASS after odds refresh, not a PLAY fallback", () => {
+    const synced = fullBoardAfterOddsRefresh(
+      missingModelLine({
+        publishTagSpread: null,
+        publishTagTotal: null,
+      }),
+    );
+    const spread = synced.find((r) => r.market === "Spread");
+    const total = synced.find((r) => r.market === "Total");
+    expect(spread?.publishTag).toBe("PASS");
+    expect(total?.publishTag).toBe("PASS");
+    expect((spread as { actionLabel?: string } | undefined)?.actionLabel).toBe(
+      "PASS",
+    );
+    expect((total as { actionLabel?: string } | undefined)?.actionLabel).toBe(
+      "PASS",
+    );
+  });
 });

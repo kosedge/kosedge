@@ -1,5 +1,6 @@
 import "server-only";
 
+import { outboundInternalSecretHeaders } from "@/lib/auth/internal-secret-env";
 import { env } from "@/lib/config/env";
 
 export type NflProductionReadiness = {
@@ -21,10 +22,26 @@ export async function fetchNflProductionReadiness(): Promise<NflProductionReadin
       error: "MODEL_SERVICE_URL unset",
     };
   }
+  const secret = outboundInternalSecretHeaders();
+  if (!secret.ok) {
+    return {
+      status: "unknown",
+      reasons: [],
+      sampleSize: null,
+      clvOk: null,
+      error: secret.error,
+    };
+  }
   try {
     const res = await fetch(
       `${base.replace(/\/+$/, "")}/health/nfl-production-readiness`,
-      { next: { revalidate: 60 } },
+      {
+        next: { revalidate: 60 },
+        headers: {
+          accept: "application/json",
+          ...secret.headers,
+        },
+      },
     );
     const raw = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     // FastAPI may wrap in detail when raising 503, or return flat body.

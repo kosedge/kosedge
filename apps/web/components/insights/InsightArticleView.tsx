@@ -1,4 +1,6 @@
 import Link from "next/link";
+import UpgradeCta from "@/components/subscription/UpgradeCta";
+import { ARCHIVED_BANNER } from "@/lib/insights/publishing/copy";
 import type { InsightArticle, InsightBlock } from "@/lib/insights/types";
 import { formatInsightDate, sportLabel } from "@/lib/insights/format";
 
@@ -27,10 +29,13 @@ function Blocks({ blocks }: { blocks: InsightBlock[] }) {
 export default function InsightArticleView({
   article,
   locked = false,
+  archived = false,
 }: {
   article: InsightArticle;
   /** Pro-gated: show bottom line / teaser only. */
   locked?: boolean;
+  /** Archived (expiry or manual) — must not look like current desk copy. */
+  archived?: boolean;
 }) {
   return (
     <article className="mx-auto max-w-3xl">
@@ -60,6 +65,11 @@ export default function InsightArticleView({
         <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
           {article.title}
         </h1>
+        {archived && (
+          <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-100/90">
+            {ARCHIVED_BANNER}
+          </p>
+        )}
       </header>
 
       <section className="mt-8 rounded-2xl border border-kos-gold/30 bg-kos-gold/5 p-5">
@@ -81,12 +91,9 @@ export default function InsightArticleView({
             Full weekly desk notes and archives are for Pro members. Doctrine
             stays free.
           </p>
-          <Link
-            href="/pro"
-            className="mt-5 inline-flex rounded-xl bg-kos-gold px-5 py-3 text-sm font-semibold text-black hover:opacity-90"
-          >
-            Go Pro
-          </Link>
+          <div className="mt-5">
+            <UpgradeCta intent="learn" variant="inline" />
+          </div>
         </div>
       ) : (
         <>

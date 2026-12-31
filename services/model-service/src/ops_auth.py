@@ -22,6 +22,17 @@ def configured_internal_api_secret() -> str:
     return (os.environ.get("INTERNAL_API_SECRET") or "").strip()
 
 
+def outbound_kosedge_secret_headers() -> dict[str, str]:
+    """Fail-closed outbound header. Never returns an empty x-kosedge-secret.
+
+    Raises RuntimeError when INTERNAL_API_SECRET is unset/empty/whitespace.
+    """
+    secret = configured_internal_api_secret()
+    if not secret:
+        raise RuntimeError("INTERNAL_API_SECRET not configured")
+    return {"x-kosedge-secret": secret}
+
+
 def secrets_equal(got: str, expected: str) -> bool:
     """Constant-time equality for secret strings.
 

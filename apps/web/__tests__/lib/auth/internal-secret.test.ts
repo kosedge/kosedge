@@ -10,6 +10,7 @@ const {
   configuredInternalApiSecret,
   gateEntitledOrInternalSecret,
   gateInternalSecret,
+  outboundInternalSecretHeaders,
   verifyInternalApiSecret,
 } = await import("@/lib/auth/internal-secret");
 
@@ -99,5 +100,24 @@ describe("Gate B internal secret fail-closed", () => {
     getProAccessState.mockResolvedValue("unauthenticated");
     const denied = await gateEntitledOrInternalSecret(req(SYNTHETIC));
     expect(denied).toBeNull();
+  });
+
+  it("outbound headers fail closed and never send an empty x-kosedge-secret", () => {
+    delete process.env.INTERNAL_API_SECRET;
+    const unset = outboundInternalSecretHeaders();
+    expect(unset.ok).toBe(false);
+    if (!unset.ok) expect(unset.error).toContain("not configured");
+
+    process.env.INTERNAL_API_SECRET = "   ";
+    const blank = outboundInternalSecretHeaders();
+    expect(blank.ok).toBe(false);
+
+    process.env.INTERNAL_API_SECRET = SYNTHETIC;
+    const ok = outboundInternalSecretHeaders();
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.headers["x-kosedge-secret"]).toBe(SYNTHETIC);
+      expect(ok.headers["x-kosedge-secret"].length).toBeGreaterThan(0);
+    }
   });
 });

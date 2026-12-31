@@ -79,6 +79,17 @@ function line(partial: Partial<NflFairLineRow>): NflFairLineRow {
     decision: null,
     actionLabelSpread: null,
     actionLabelTotal: null,
+    displayContract: null,
+    contractVersion: null,
+    jointDistributionVersion: null,
+    jointTableSha256: null,
+    fairHomeSpread: null,
+    expectedMarginMean: null,
+    expectedTotalMean: null,
+    tieProb: null,
+    fairMlEven: false,
+    fairMlLabel: null,
+    neutralSite: false,
     ...partial,
   };
 }
@@ -93,6 +104,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
         handicapSpreadHome: -7,
         marketSpreadHome: -3,
         bestSpreadHome: -3,
+        publishTagSpread: "PLAY",
       }),
     ]);
     const spread = rows.find((r) => r.market === "Spread")!;
@@ -101,6 +113,23 @@ describe("nfl-edge-board-from-fair-lines", () => {
     );
     expect((spread as { playToNotes?: string }).playToNotes).toBeTruthy();
     expect((spread as { edgeMagnitude?: number }).edgeMagnitude).toBeCloseTo(4);
+  });
+
+  it("missing server publish tag is PASS, not a PLAY fallback", () => {
+    const rows = fairLinesToEdgeBoardRows([
+      line({
+        week: 8,
+        modelSpreadHome: -7,
+        spreadHome: -7,
+        handicapSpreadHome: -7,
+        marketSpreadHome: -3,
+        bestSpreadHome: -3,
+        publishTagSpread: null,
+      }),
+    ]);
+    const spread = rows.find((r) => r.market === "Spread")!;
+    expect(spread.publishTag).toBe("PASS");
+    expect((spread as { actionLabel?: string }).actionLabel).toBe("PASS");
   });
 
   it("tags PLAY against DK/FD stake close, not the shop best", () => {
@@ -123,7 +152,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
       0.5,
     );
     expect((spread as { actionLabel?: string }).actionLabel).toBe("PASS");
-    expect(spread.best).toBe("+3");
+    expect(spread.best).toBe("-3");
   });
 
   it("uses Current (best) for Action when dedicated Mkt / stake is empty", () => {
@@ -141,10 +170,11 @@ describe("nfl-edge-board-from-fair-lines", () => {
         decision: null,
         actionLabelSpread: null,
         actionLabelTotal: null,
+        publishTagSpread: "PLAY",
       }),
     ]);
     const spread = rows.find((r) => r.market === "Spread")!;
-    expect(spread.best).toBe("+3");
+    expect(spread.best).toBe("-3");
     expect((spread as { decisionMarketLine?: number }).decisionMarketLine).toBe(
       -3,
     );
@@ -283,7 +313,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
     const synced = syncEdgeBoardActionsWithCurrent(overlaid);
     const spread = synced.find((r) => r.market === "Spread")!;
     const total = synced.find((r) => r.market === "Total")!;
-    expect(spread.best).toBe("+3.5");
+    expect(spread.best).toBe("-3.5");
     expect(total.best).toBe("44.5");
     // KEI −4.2 vs Current −3.5 → |0.7|; Action Mkt must match Current.
     expect((spread as { decisionMarketLine?: number }).decisionMarketLine).toBe(
@@ -312,7 +342,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
     expect(spread.kei).toBe("-3.5");
     // No openSpreadHome → open stays blank (never invent open = current).
     expect(spread.open).toBeUndefined();
-    expect(spread.best).toBe("+3"); // current = consensus when no best-of-books
+    expect(spread.best).toBe("-3"); // current = consensus when no best-of-books
     expect(total.kei).toBe("41.3");
     expect(total.open).toBeUndefined();
     expect(total.best).toBe("44.5");
@@ -342,8 +372,8 @@ describe("nfl-edge-board-from-fair-lines", () => {
     ]);
     const spread = rows.find((r) => r.market === "Spread")!;
     const total = rows.find((r) => r.market === "Total")!;
-    expect(spread.open).toBe("+2.5");
-    expect(spread.best).toBe("+3.5");
+    expect(spread.open).toBe("-2.5");
+    expect(spread.best).toBe("-3.5");
     expect(total.open).toBe("43.5");
     expect(total.best).toBe("48.5");
   });
@@ -368,8 +398,8 @@ describe("nfl-edge-board-from-fair-lines", () => {
     ]);
     const spread = rows.find((r) => r.market === "Spread")!;
     const total = rows.find((r) => r.market === "Total")!;
-    expect(spread.open).toBe("+3");
-    expect(spread.best).toBe("+3.5");
+    expect(spread.open).toBe("-3");
+    expect(spread.best).toBe("-3.5");
     expect(spread.open).not.toBe(spread.best);
     expect(total.open).toBe("44");
     expect(total.best).toBe("44.5");
@@ -406,8 +436,8 @@ describe("nfl-edge-board-from-fair-lines", () => {
       } as any,
     ]);
     const spread = overlaid.find((r) => r.market === "Spread")!;
-    expect(spread.open).toBe("+2.5");
-    expect(spread.best).toBe("+4");
+    expect(spread.open).toBe("-2.5");
+    expect(spread.best).toBe("-4");
   });
 
   it("attaches modelKei from pre-blend model fields while kei stays handicap", () => {
@@ -449,8 +479,8 @@ describe("nfl-edge-board-from-fair-lines", () => {
     ]);
     const spread = rows.find((r) => r.market === "Spread")!;
     const total = rows.find((r) => r.market === "Total")!;
-    expect(spread.open).toBe("+3");
-    expect(spread.best).toBe("+3.5");
+    expect(spread.open).toBe("-3");
+    expect(spread.best).toBe("-3.5");
     expect((spread as any).bookKey).toBe("circa");
     expect((spread as any).bestJuice).toBe("-105");
     expect(total.open).toBe("44.5");
@@ -473,7 +503,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
       } as any,
     ]);
     const spread = out.find((r) => r.market === "Spread")!;
-    expect(spread.best).toBe("+4.5");
+    expect(spread.best).toBe("-4.5");
     expect((spread as any).bookKey).toBe("fanduel");
     expect(spread.kei).toBe("-3.5");
   });
@@ -689,7 +719,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
     ]);
     const spread = rows.find((r) => r.market === "Spread")!;
     const total = rows.find((r) => r.market === "Total")!;
-    expect(spread.open).toBe("+3.5");
+    expect(spread.open).toBe("-3.5");
     expect(total.open).toBe("44.5");
     expect(spread.best).toBeUndefined();
     expect(total.best).toBeUndefined();
@@ -722,8 +752,8 @@ describe("nfl-edge-board-from-fair-lines", () => {
       }),
     ]);
     const spread = rows.find((r) => r.market === "Spread")!;
-    expect(spread.best).toBe("+0");
-    expect(spread.open).toBe("+0");
+    expect(spread.best).toBe("PK");
+    expect(spread.open).toBe("PK");
     expect((spread as { decisionMarketLine?: number }).decisionMarketLine).toBe(
       0,
     );
@@ -744,8 +774,8 @@ describe("nfl-edge-board-from-fair-lines", () => {
       }),
     ]);
     const spread = rows.find((r) => r.market === "Spread")!;
-    expect(spread.best).toBe("+3.5");
-    expect(spread.open).toBe("+3.5");
+    expect(spread.best).toBe("-3.5");
+    expect(spread.open).toBe("-3.5");
     expect((spread as { decisionMarketLine?: number }).decisionMarketLine).toBe(
       -3.5,
     );
@@ -774,7 +804,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
       } as any,
     ]);
     const spread = overlaid.find((r) => r.market === "Spread")!;
-    expect(spread.open).toBe("+3.5");
-    expect(spread.best).toBe("+3.5");
+    expect(spread.open).toBe("-3.5");
+    expect(spread.best).toBe("-3.5");
   });
 });

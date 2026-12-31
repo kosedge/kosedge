@@ -13,6 +13,13 @@ from src.services.nfl_market_line_hygiene import (
 )
 
 
+def test_keeps_quarter_point_consensus_lines() -> None:
+    assert sanitize_nfl_spread(-4.25) == (-4.25, None)
+    assert sanitize_nfl_spread(3.75) == (3.75, None)
+    assert sanitize_nfl_total(47.25) == (47.25, None)
+    assert sanitize_nfl_total(51.75) == (51.75, None)
+
+
 def test_keeps_posted_book_lines() -> None:
     assert sanitize_nfl_spread(-3.5) == (-3.5, None)
     assert sanitize_nfl_spread(-3.0) == (-3.0, None)
@@ -128,6 +135,14 @@ def test_week1_documented_avg_garbage_is_blank_not_repaired() -> None:
         if game == "BUF@HOU":
             assert cleaned_s is None
             assert cleaned_t == 44.5
+            continue
+        if game == "ATL@PIT":
+            assert cleaned_s is None
+            assert cleaned_t == 42.25  # quarter-point consensus total is posted-shaped
+            continue
+        if game == "WAS@PHI":
+            assert cleaned_s == -4.75
+            assert cleaned_t == 46.75
             continue
         assert cleaned_s is None, game
         assert cleaned_t is None, game

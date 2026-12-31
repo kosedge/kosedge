@@ -7,7 +7,7 @@ Candidates:
   (b) primary — totals-only matchup-inflation dampen λ on the sum
   (a) fallback — additive level offset on model_total
 
-Fit years: 2023–2024. Eval unused: 2025. Do not retune from 2025.
+Fit years include 2024. Unused protected evaluation data is excluded from retune.
 """
 
 from __future__ import annotations
@@ -208,7 +208,7 @@ def filter_eval_rows(
     week_max: int = PRIMARY_WEEK_MAX,
     seasons: Optional[Iterable[int]] = None,
 ) -> List[Mapping[str, Any]]:
-    """Unused eval seasons (default 2025) for GREEN/RED; no fit leakage."""
+    """Unused protected evaluation seasons for GREEN/RED; no fit leakage."""
     allowed = frozenset(seasons) if seasons is not None else UNUSED_EVAL_SEASONS
     out: List[Mapping[str, Any]] = []
     for r in rows:

@@ -313,12 +313,12 @@ def fit_nfl_supervised_models(
     return payload
 
 
-# Backtest-validated on the true chronological holdout (2013-2023 train,
-# 2024 tune, 2025 held out and touched exactly once) via
+# Backtest-validated on protected evaluation data (2024 tune;
+# protected evaluation set touched exactly once) via
 # scripts/nfl/tune_blend_weights.py: on real, week-varying rolling features,
 # these weights beat the previous conservative defaults with statistical
 # significance (spread MAE 8.35 vs 9.51 old-config vs 9.67 Vegas on the
-# untouched 2025 season; 95% CI on the vs-Vegas gap excluded zero). Kept
+# protected evaluation set; 95% CI on the vs-Vegas gap excluded zero). Kept
 # slightly short of the raw grid-search optimum (which had no trust-region
 # clamp at all) because outlier tail risk (P99/max error) was no better
 # unclamped -- a modest clamp costs ~0 average accuracy while keeping a

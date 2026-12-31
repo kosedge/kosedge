@@ -60,6 +60,55 @@ describe("UserMenu", () => {
     expect(screen.getByText("Test User")).toBeInTheDocument();
   });
 
+  it("does not grant Pro from the session role on the client", async () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: {
+          id: "user-1",
+          email: "test@example.com",
+          name: "Test User",
+          role: "USER",
+        },
+      },
+      status: "authenticated",
+    } as any);
+
+    const user = userEvent.setup();
+    render(<UserMenu />);
+    const menuButton = screen.getByText("Test User").closest("button");
+    if (menuButton) await user.click(menuButton);
+
+    expect(screen.getByText("Billing").closest("a")).toHaveAttribute(
+      "href",
+      "/account/billing",
+    );
+    expect(screen.queryByText("You are Pro")).not.toBeInTheDocument();
+  });
+
+  it("points Pro Dashboard at /pro", async () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: {
+          id: "user-1",
+          email: "test@example.com",
+          name: "Test User",
+          role: "USER",
+        },
+      },
+      status: "authenticated",
+    } as any);
+
+    const user = userEvent.setup();
+    render(<UserMenu />);
+    const menuButton = screen.getByText("Test User").closest("button");
+    expect(menuButton).toBeTruthy();
+    await user.click(menuButton!);
+    expect(screen.getByRole("link", { name: "Pro Dashboard" })).toHaveAttribute(
+      "href",
+      "/pro",
+    );
+  });
+
   it("should show user email when name is not available", () => {
     vi.mocked(useSession).mockReturnValue({
       data: {

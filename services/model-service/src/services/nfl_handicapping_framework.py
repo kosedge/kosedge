@@ -267,6 +267,7 @@ def compute_nfl_projection_decomposition(
     hours_since_change_home: Optional[float] = None,
     hours_since_change_away: Optional[float] = None,
     config_overrides: Optional[Dict[str, Any]] = None,
+    as_of: Optional[str] = None,
 ) -> Dict[str, Any]:
     cfg = get_nfl_handicapping_config(config_overrides=config_overrides)
     factors_cfg = cfg["factors"]
@@ -902,6 +903,14 @@ def compute_nfl_projection_decomposition(
     }
     total_penalty = round(sum(penalties.values()), 4)
     confidence_score = _clamp(uncertainty_cfg["base_confidence"] - total_penalty, 0.05, 0.99)
+
+    from src.services.nfl_adjustment_ledger import stamp_contribution_ledger
+
+    stamp_contribution_ledger(
+        contributions,
+        timestamp=as_of,
+        orientation="spread",
+    )
 
     return {
         "framework_version": cfg["framework_version"],

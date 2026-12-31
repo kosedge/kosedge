@@ -7,10 +7,10 @@ import { sportIsMarketsOnlyEdgeBoard } from "@/lib/edge-board-kei-availability";
 import { getKeiCode } from "@/lib/kei-brand";
 import type { ActionLabel, ConfidenceBand } from "@/lib/nfl-decision-engine";
 import {
-  displayActionLabel,
   reachableActionLabels,
   reachableConfidenceBands,
 } from "@/lib/nfl-dead-tiers";
+import { edgeBoardShownBadge } from "@/lib/nfl-publish-policy";
 import EdgeBoardStatDrop from "@/components/EdgeBoardStatDrop";
 import EdgeBoardMobileCard from "@/components/EdgeBoardMobileCard";
 import type { StatDrop } from "@/lib/edge-board-stat-drop";
@@ -75,16 +75,6 @@ function tagClassName(tag: Tag, compact = false): string {
 
 /** Product surfaces: PLAY / LEAN / PASS only (no Best Bet / BEST VALUE chrome). */
 type PublishActionLabel = "PLAY" | "LEAN" | "PASS";
-
-function toPublishActionLabel(
-  label: ActionLabel | null | undefined,
-): PublishActionLabel | null {
-  const shown = displayActionLabel(label);
-  if (shown === "PLAY" || shown === "LEAN" || shown === "PASS") return shown;
-  // Defensive: unreachable / legacy ActionLabel leftovers never paint.
-  if (shown == null) return null;
-  return "PASS";
-}
 
 function actionLabelClassName(
   label: PublishActionLabel,
@@ -151,10 +141,7 @@ function ActionDecisionCell({
   if (!actionLabel && !publishTag) {
     return <span className="text-gray-500">—</span>;
   }
-  const shownLabel =
-    publishTag === "PLAY" || publishTag === "LEAN" || publishTag === "PASS"
-      ? publishTag
-      : toPublishActionLabel(actionLabel);
+  const shownLabel = edgeBoardShownBadge(publishTag, actionLabel);
   const confLabel = formatConfidenceLabel(
     confidenceBand,
     confidenceScore,

@@ -311,7 +311,7 @@ jobs:
         if: steps.paths.outputs.model_service == '1'
         run: |
           cd services/model-service
-          pytest -q tests/test_ops_auth.py tests/test_service_guard.py tests/test_book_ops_auth.py tests/test_nfl_depth_sot_ops_auth.py
+          pytest -q tests/test_ops_auth.py tests/test_service_guard.py tests/test_book_ops_auth.py tests/test_nfl_depth_sot_ops_auth.py tests/test_nfl_camp_sot_http_remat_auth.py tests/test_c10_g5_secret_name.py
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
           INTERNAL_API_SECRET: test-synthetic-secret-not-real # pragma: allowlist secret

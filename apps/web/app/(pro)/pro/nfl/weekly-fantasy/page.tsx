@@ -1,4 +1,6 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { HonestStatusBanner } from "@/components/pro/HonestStatusBanner";
 import { loadPlayerSeasonTotalsSpine } from "@/lib/nfl-player-season-totals-spine";
 import type { PlayerProjectionTotalsRow } from "@/lib/nfl-preseason-artifacts";
@@ -41,6 +43,14 @@ export default async function NflWeeklyFantasyPage({
 }: {
   searchParams: Promise<Record<string, SearchValue>>;
 }) {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable
+        sport="nfl"
+        title="Weekly Fantasy"
+      />
+    );
+  }
   const search = await searchParams;
   const scoringRaw = (firstValue(search.scoring) ?? "half_ppr").toLowerCase();
   const scoring: Scoring =
