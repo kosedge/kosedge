@@ -68,9 +68,14 @@ jobs:
           NFL_MS=0
           NFL_SCRIPTS=0
           DB_MIG=0
+          BILLING_PG=0
           NCAAM_HIST_AUDIT=0
           for f in "${ALL[@]:-}"; do
             case "$f" in
+              apps/web/prisma/file_only_migrations/*|apps/web/__tests__/lib/billing/pg/*|apps/web/vitest.billing-pg.config.ts|scripts/ci/billing-postgres-integration.sh|docs/ops/BILLING_POSTGRES_INTEGRATION*)
+                WEB=1
+                BILLING_PG=1
+                ;;
               apps/web/*|packages/*) WEB=1 ;;
               data/ops/lab/ncaam/holdout_2024_25/r2_object_refs/HISTORY_AUDIT_PR_B.json|scripts/ncaam/check_history_audit_pr_b.py)
                 NCAAM_HIST_AUDIT=1
@@ -134,8 +139,9 @@ jobs:
           echo "nfl_ops=$NFL_SCRIPTS" >> "$GITHUB_OUTPUT"
           echo "nfl_truth=$NFL_TRUTH" >> "$GITHUB_OUTPUT"
           echo "db_mig=$DB_MIG" >> "$GITHUB_OUTPUT"
+          echo "billing_pg=$BILLING_PG" >> "$GITHUB_OUTPUT"
           echo "ncaam_hist_audit=$NCAAM_HIST_AUDIT" >> "$GITHUB_OUTPUT"
-          echo "Changed paths: web=$WEB model_service=$MS cfb_ms=$CFB_MS nba_ms=$NBA_MS wnba_ms=$WNBA_MS nhl_ms=$NHL_MS nfl_ms=$NFL_MS nfl_ops=$NFL_SCRIPTS nfl_truth=$NFL_TRUTH db_mig=$DB_MIG ncaam_hist_audit=$NCAAM_HIST_AUDIT (${#ALL[@]} files)"
+          echo "Changed paths: web=$WEB model_service=$MS cfb_ms=$CFB_MS nba_ms=$NBA_MS wnba_ms=$WNBA_MS nhl_ms=$NHL_MS nfl_ms=$NFL_MS nfl_ops=$NFL_SCRIPTS nfl_truth=$NFL_TRUTH db_mig=$DB_MIG billing_pg=$BILLING_PG ncaam_hist_audit=$NCAAM_HIST_AUDIT (${#ALL[@]} files)"
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -252,6 +258,19 @@ jobs:
           NODE_ENV: test
           DATABASE_URL: postgresql://test:test@localhost:5432/test
           AUTH_SECRET: test-secret-key-at-least-32-characters-long-for-testing
+
+      - name: Billing Postgres integration (057-060 + races)
+        if: steps.paths.outputs.billing_pg == '1'
+        run: bash scripts/ci/billing-postgres-integration.sh
+        env:
+          NODE_ENV: test
+          BILLING_PG_INTEGRATION: "1"
+          DATABASE_URL: postgresql://migtest:migtest@localhost:5432/migtest
+          AUTH_SECRET: test-secret-key-at-least-32-characters-long-for-testing
+
+      - name: Skip billing Postgres integration
+        if: steps.paths.outputs.billing_pg != '1'
+        run: echo "SKIPPED billing Postgres integration (no file_only_migrations / billing pg test path changes). Not a pass for 057-060."
 
       - name: Setup Python
         if: steps.paths.outputs.model_service == '1' || steps.paths.outputs.nfl_ops == '1' || steps.paths.outputs.db_mig == '1'

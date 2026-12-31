@@ -2,9 +2,11 @@
 import { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { authorizeCredentials } from "@/lib/auth/credentials";
+import { authJsLogger } from "@/lib/auth/authjs-logger";
 
 export const authConfig = {
   trustHost: true, // Required so session/signin fetches get JSON; avoid "Unexpected token '<'" when host is inferred
+  logger: authJsLogger,
   session: {
     strategy: "jwt" as const,
   },

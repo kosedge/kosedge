@@ -34,6 +34,12 @@ function redactEmails(value: string): string {
 /** Stable log class for Prisma client + DB driver errors (not ACCOUNT_UNAVAILABLE). */
 export const PRISMA_OR_DB_LOG_CLASS = "PrismaOrDbError";
 
+/** Stable log class for Node connection failures (host/port/URL never logged). */
+export const CONNECTION_LOG_CLASS = "ConnectionError";
+
+/** Max errors visited when walking `error.cause` (root counts as 1). */
+export const CAUSE_CHAIN_MAX_DEPTH = 8;
+
 const PRISMA_CLIENT_ERROR_NAMES = new Set([
   "PrismaClientKnownRequestError",
   "PrismaClientUnknownRequestError",
@@ -43,6 +49,8 @@ const PRISMA_CLIENT_ERROR_NAMES = new Set([
 ]);
 
 const DB_DRIVER_ERROR_NAMES = new Set(["DatabaseError", "DriverAdapterError"]);
+
+const CONNECTION_CODES = new Set(["ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT"]);
 
 function prismaCodeOf(error: Error): string | undefined {
   if (!("code" in error) || typeof error.code !== "string") return undefined;
@@ -97,17 +105,88 @@ function isPrismaOrDbError(error: Error): boolean {
 }
 
 /**
+ * Walk `error.cause` up to CAUSE_CHAIN_MAX_DEPTH. Cycle-safe.
+ * Non-Error causes stop the walk.
+ */
+export function errorsInCauseChain(
+  error: Error,
+  maxDepth: number = CAUSE_CHAIN_MAX_DEPTH,
+): Error[] {
+  const chain: Error[] = [];
+  const seen = new Set<Error>();
+  let current: unknown = error;
+  let depth = 0;
+  while (current instanceof Error && depth < maxDepth && !seen.has(current)) {
+    seen.add(current);
+    chain.push(current);
+    current = current.cause;
+    depth += 1;
+  }
+  return chain;
+}
+
+function connectionCodeOf(error: Error): string | undefined {
+  if ("code" in error && typeof error.code === "string") {
+    if (CONNECTION_CODES.has(error.code)) return error.code;
+  }
+  for (const code of CONNECTION_CODES) {
+    if (error.message.includes(code)) return code;
+  }
+  return undefined;
+}
+
+function isConnectionError(error: Error): boolean {
+  return connectionCodeOf(error) !== undefined;
+}
+
+function prismaOrDbInChain(error: Error): Error | undefined {
+  return errorsInCauseChain(error).find(isPrismaOrDbError);
+}
+
+function connectionInChain(error: Error): Error | undefined {
+  return errorsInCauseChain(error).find(isConnectionError);
+}
+
+function logLineForError(
+  error: Error,
+  fields: Record<string, unknown>,
+): string {
+  if (fields.class === PRISMA_OR_DB_LOG_CLASS) {
+    return typeof fields.name === "string"
+      ? fields.name
+      : PRISMA_OR_DB_LOG_CLASS;
+  }
+  if (fields.class === CONNECTION_LOG_CLASS) {
+    return typeof fields.code === "string" ? fields.code : CONNECTION_LOG_CLASS;
+  }
+  return redactEmails(error.message);
+}
+
+/**
  * Fields safe to emit.
  * Prisma client classes and DB driver errors: class name, P-code if any, stable
  * code. Never message, stack, meta, or query args.
+ * Nested Prisma/driver errors on `error.cause` (bounded, cycle-safe) are
+ * treated the same as a top-level Prisma/driver error.
+ * Connection codes ECONNREFUSED / ENOTFOUND / ETIMEDOUT: code only — never
+ * host, port, or connection string.
  * ACCOUNT_UNAVAILABLE stays on logAccountDatabaseOutage — do not emit it here.
  */
 export function errorFieldsForLog(error: Error): Record<string, unknown> {
-  if (isPrismaOrDbError(error)) {
+  const prismaErr = prismaOrDbInChain(error);
+  if (prismaErr) {
     return {
-      name: error.name,
+      name: prismaErr.name,
       class: PRISMA_OR_DB_LOG_CLASS,
-      ...(prismaCodeOf(error) ? { code: prismaCodeOf(error) } : {}),
+      ...(prismaCodeOf(prismaErr) ? { code: prismaCodeOf(prismaErr) } : {}),
+    };
+  }
+  const connErr = connectionInChain(error);
+  if (connErr) {
+    return {
+      name: connErr.name,
+      class: CONNECTION_LOG_CLASS,
+      code: connectionCodeOf(connErr),
     };
   }
   return {
@@ -119,12 +198,13 @@ export function errorFieldsForLog(error: Error): Record<string, unknown> {
 
 // Helper functions for structured logging
 export const logError = (error: Error, context?: Record<string, unknown>) => {
+  const fields = errorFieldsForLog(error);
   logger.error(
     {
-      err: errorFieldsForLog(error),
+      err: fields,
       ...context,
     },
-    isPrismaOrDbError(error) ? error.name : redactEmails(error.message),
+    logLineForError(error, fields),
   );
 };
 

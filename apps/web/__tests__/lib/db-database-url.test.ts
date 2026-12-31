@@ -10,5 +10,9 @@ describe("account database dependency (names only)", () => {
       "DATABASE_URL is required at runtime for Prisma operations.",
     );
     expect(src).toContain("createMissingDatabaseProxy");
+    expect(src).toContain("PRISMA_PRODUCTION_LOG");
+    expect(src).toContain("attachPrismaEngineLog");
+    expect(src).toContain('log: ["query", "error", "warn"]');
+    expect(src).not.toMatch(/NODE_ENV === "production"[\s\S]{0,200}\["query"/);
   });
 });

@@ -6,8 +6,11 @@ import {
   logAccountDatabaseOutage,
 } from "@/lib/auth/account-unavailable";
 import {
+  CAUSE_CHAIN_MAX_DEPTH,
+  CONNECTION_LOG_CLASS,
   PRISMA_OR_DB_LOG_CLASS,
   errorFieldsForLog,
+  errorsInCauseChain,
   logError,
   logger,
 } from "@/lib/logger";
@@ -185,5 +188,123 @@ describe("Prisma client error log redaction", () => {
     const dumped = JSON.stringify(spy.mock.calls);
     assertNoLeak(dumped);
     spy.mockRestore();
+  });
+});
+
+describe("error.cause chain redaction", () => {
+  it("drops a Prisma client error nested as cause, including wrapper message", () => {
+    const nested = new Prisma.PrismaClientKnownRequestError(LEAKY_MESSAGE, {
+      code: "P2002",
+      clientVersion: CLIENT_VERSION,
+      meta: { target: ["email"], query: QUERY_ARG },
+    });
+    nested.stack = leakyStack("PrismaClientKnownRequestError");
+    const wrapper = new Error(`lookup failed for ${EMAIL}: ${LEAKY_MESSAGE}`);
+    wrapper.cause = nested;
+    wrapper.stack = `Error: lookup failed for ${EMAIL}\n    at wrap`;
+
+    const fields = errorFieldsForLog(wrapper);
+    expect(fields.class).toBe(PRISMA_OR_DB_LOG_CLASS);
+    expect(fields.name).toBe("PrismaClientKnownRequestError");
+    expect(fields.code).toBe("P2002");
+    expect(fields).not.toHaveProperty("message");
+    expect(fields).not.toHaveProperty("stack");
+    assertNoLeak(JSON.stringify(fields));
+
+    const spy = vi.spyOn(logger, "error");
+    logError(wrapper);
+    const dumped = JSON.stringify(spy.mock.calls);
+    expect(dumped).toContain(PRISMA_OR_DB_LOG_CLASS);
+    expect(dumped).not.toContain("lookup failed");
+    assertNoLeak(dumped);
+    spy.mockRestore();
+  });
+
+  it("walks cause chains cycle-safely when a Prisma error is in the loop", () => {
+    const nested = new Prisma.PrismaClientValidationError(LEAKY_MESSAGE, {
+      clientVersion: CLIENT_VERSION,
+    });
+    const wrapper = new Error(`cycle wrap ${EMAIL} ${QUERY_ARG}`);
+    wrapper.cause = nested;
+    (nested as Error & { cause: Error }).cause = wrapper;
+
+    const chain = errorsInCauseChain(wrapper);
+    expect(chain.length).toBeGreaterThanOrEqual(1);
+    expect(chain.length).toBeLessThanOrEqual(CAUSE_CHAIN_MAX_DEPTH);
+
+    const fields = errorFieldsForLog(wrapper);
+    expect(fields.class).toBe(PRISMA_OR_DB_LOG_CLASS);
+    expect(fields.name).toBe("PrismaClientValidationError");
+    assertNoLeak(JSON.stringify(fields));
+  });
+
+  it("bounds cause-chain walk depth", () => {
+    let current: Error = new Error("leaf");
+    for (let i = 0; i < 20; i += 1) {
+      const next = new Error(`wrap-${i}`);
+      next.cause = current;
+      current = next;
+    }
+    expect(errorsInCauseChain(current)).toHaveLength(CAUSE_CHAIN_MAX_DEPTH);
+  });
+});
+
+describe("connection error log redaction", () => {
+  const HOST = "db.internal.example";
+  const PORT = "5432";
+  const CONN = `postgres://kos:s3cret@${HOST}:${PORT}/kosedge`;
+
+  function connectionError(
+    code: "ECONNREFUSED" | "ENOTFOUND" | "ETIMEDOUT",
+  ): Error {
+    const err = Object.assign(
+      new Error(`connect ${code} ${HOST}:${PORT} ${CONN}`),
+      { code, address: "127.0.0.1", port: Number(PORT) },
+    );
+    err.stack = `Error: connect ${code} ${HOST}:${PORT}\n    at connect`;
+    return err;
+  }
+
+  function assertNoConnLeak(dumped: string) {
+    expect(dumped).not.toContain(HOST);
+    expect(dumped).not.toContain(PORT);
+    expect(dumped).not.toContain(CONN);
+    expect(dumped).not.toContain("postgres://");
+    expect(dumped).not.toContain("s3cret");
+    expect(dumped).not.toContain("127.0.0.1");
+  }
+
+  it.each(["ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT"] as const)(
+    "keeps only the code for %s (never host, port, or URL)",
+    (code) => {
+      const err = connectionError(code);
+      const fields = errorFieldsForLog(err);
+      expect(fields.class).toBe(CONNECTION_LOG_CLASS);
+      expect(fields.code).toBe(code);
+      expect(fields).not.toHaveProperty("message");
+      expect(fields).not.toHaveProperty("stack");
+      expect(fields).not.toHaveProperty("address");
+      expect(fields).not.toHaveProperty("port");
+      assertNoConnLeak(JSON.stringify(fields));
+
+      const spy = vi.spyOn(logger, "error");
+      logError(err);
+      const dumped = JSON.stringify(spy.mock.calls);
+      expect(dumped).toContain(code);
+      expect(dumped).not.toContain("connect ");
+      assertNoConnLeak(dumped);
+      spy.mockRestore();
+    },
+  );
+
+  it("redacts a connection error nested as cause", () => {
+    const nested = connectionError("ECONNREFUSED");
+    const wrapper = new Error(`db down at ${HOST}:${PORT} ${CONN}`);
+    wrapper.cause = nested;
+    const fields = errorFieldsForLog(wrapper);
+    expect(fields.class).toBe(CONNECTION_LOG_CLASS);
+    expect(fields.code).toBe("ECONNREFUSED");
+    expect(fields).not.toHaveProperty("message");
+    assertNoConnLeak(JSON.stringify(fields));
   });
 });
