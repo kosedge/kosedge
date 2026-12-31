@@ -10,6 +10,7 @@ import {
 import { authJsLogger, fieldsForAuthJsLog } from "@/lib/auth/authjs-logger";
 
 const EMAIL = "pat@example.com";
+const TOKEN = "tok_live_leaky";
 const BODY = `{"email":"${EMAIL}","password":"hunter2"}`;
 
 function assertNoRawBody(dumped: string) {
@@ -68,6 +69,22 @@ describe("authJsLogger", () => {
     expect(JSON.stringify(debugSpy.mock.calls[0]?.[0])).not.toContain(EMAIL);
     assertNoRawBody(dumped);
     errorSpy.mockRestore();
+    warnSpy.mockRestore();
+    debugSpy.mockRestore();
+  });
+
+  it("redacts unlabeled bearer-like and JWT-like tokens on warn/debug", () => {
+    const jwt =
+      "eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6InBhdEBleGFtcGxlLmNvbSJ9.signature";
+    const warnSpy = vi.spyOn(logger, "warn");
+    const debugSpy = vi.spyOn(logger, "debug");
+    authJsLogger.warn(`session ${jwt} Bearer ${TOKEN}`);
+    authJsLogger.debug(`raw ${TOKEN} ${jwt}`);
+    const dumped =
+      JSON.stringify(warnSpy.mock.calls) + JSON.stringify(debugSpy.mock.calls);
+    expect(dumped).not.toContain(jwt);
+    expect(dumped).not.toContain(TOKEN);
+    expect(dumped).toContain("[redacted]");
     warnSpy.mockRestore();
     debugSpy.mockRestore();
   });

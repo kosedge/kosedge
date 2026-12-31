@@ -6,6 +6,7 @@ import {
   logger,
   redactLogText,
 } from "@/lib/logger";
+import { redactTokenLikeInText } from "@/lib/sentry-scrub";
 
 const AUTHJS_LOG_CLASS = "AuthJsError";
 
@@ -55,7 +56,7 @@ function redactAuthJsLine(value: string): string {
     /(password|token|secret|body)\s*[:=]\s*\S+/gi,
     "$1=[redacted]",
   );
-  return out;
+  return redactTokenLikeInText(out);
 }
 
 function authJsWarn(code: unknown): void {
