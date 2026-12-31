@@ -1,8 +1,8 @@
 # RC gap-pass new customer-visible strings — 2026-12-31
 
-Riley fact-gate: **every customer-visible string this pass adds**.
+Riley fact-gate: **every customer-visible string this pass adds or changes**.
 Branch: `cursor/rc-integration-20261231` (draft PR #747).
-Scope: `/support` page + footer “Support” link. No season year other than 2024.
+Scope: `/support` page + footer “Support” link + Free vs Pro comparison labels. No season year other than 2024.
 Not in this list: `/api/health` JSON (`{ok:true,service:"web"}` — not a customer surface), Lighthouse/perf changes (no copy).
 
 Sources only: existing `/contact` copy and public facts already stated in `#730` (`docs/ops/SUPPORT_OPERATIONS_20261231.md`). No new phone numbers. No published response-time hours (desk §4 aims stay internal).
@@ -23,16 +23,14 @@ Inherited from `/contact` (same wording, new URL):
 - Support _(page h1; `/contact` h1 is Contact)_
 - We read everything. Response times vary; we're a focused desk, not a call center.
 - Business / partnerships
-- Same inbox is fine for now — include "Business" in the subject line. We do not name sportsbooks as partners on this site.
+- Same inbox is fine for now — include "Business" in the subject line.
 - Before you write
 - Account / billing issues → include the email on the account
 - Data / privacy requests → say so clearly in the subject
 - Product feedback → welcomed; specific beats vague
-- Common questions → see the FAQ
 - Responsible gambling
 - 1-800-GAMBLER
 - ncpgambling.org
-- Responsible Gaming
 - Built on Data. Driven by Edge.
 
 First publication of `#730` public kit language (restatement, not new claims):
@@ -53,7 +51,6 @@ First publication of `#730` public kit language (restatement, not new claims):
 - [PRIVACY]
 - [BUSINESS]
 - If this is about billing or access, include the email on the account. If it is a data issue, include the sport / page URL. Do not send full card numbers, CVV, bank passwords, or session cookies.
-- Common questions → … or Contact _(Contact was not in this `/contact` bullet)_
 - Billing, cancel, and refund copy follow Terms and Privacy. Support does not invent a refund window.
 - If you need help with gambling behavior, skip the wait: _( `/contact` omits “skip the wait”; `#730` RG macro includes it)_
 
@@ -67,3 +64,30 @@ First publication of `#730` public kit language (restatement, not new claims):
 ## Perf (step 3)
 
 No customer-visible strings added or changed.
+
+## Riley RETURN on `/support` (applied after 9e1e1634)
+
+Cuts only. Helpline number unchanged. `/contact` unchanged (#721 gated copy).
+
+- F1 — deleted: We do not name sportsbooks as partners on this site.
+- F2 — deleted: Common questions → see the FAQ or Contact
+- F3 — deleted from the Responsible gambling paragraph: the `·` separator and the “Responsible Gaming” → `/responsible-gaming` link. Remaining: 1-800-GAMBLER · ncpgambling.org
+
+## Free vs Pro comparison (Chief, 2026-12-31)
+
+Pro cell on these rows changes from **Included** to **Coming soon**. The badge “Coming soon” already existed on NFL / public CFB rows.
+
+New or changed descriptions (table subtitle under the feature name):
+
+- Route exists and is Pro-gated. Product is Coming soon until a CFB cert exists.
+
+New feature name (row added):
+
+- CFB projections
+
+Rows that now show Coming soon instead of Included:
+
+- CFB Pro slate
+- CFB project-game
+- CFB projections
+- KEI lines

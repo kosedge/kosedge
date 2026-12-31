@@ -86,7 +86,7 @@ export default function SupportPage() {
         </h2>
         <p className="mt-3 text-base leading-7 text-white/75">
           Same inbox is fine for now — include &quot;Business&quot; in the
-          subject line. We do not name sportsbooks as partners on this site.
+          subject line.
         </p>
 
         <hr className="my-10 border-white/15" />
@@ -96,22 +96,6 @@ export default function SupportPage() {
           <li>Account / billing issues → include the email on the account</li>
           <li>Data / privacy requests → say so clearly in the subject</li>
           <li>Product feedback → welcomed; specific beats vague</li>
-          <li>
-            Common questions → see the{" "}
-            <Link
-              href="/faq"
-              className="font-semibold text-kos-gold hover:underline"
-            >
-              FAQ
-            </Link>
-            {" or "}
-            <Link
-              href="/contact"
-              className="font-semibold text-kos-gold hover:underline"
-            >
-              Contact
-            </Link>
-          </li>
         </ul>
         <p className="mt-4 text-base leading-7 text-white/75">
           Billing, cancel, and refund copy follow{" "}
@@ -152,14 +136,7 @@ export default function SupportPage() {
             className="font-semibold text-kos-gold hover:underline"
           >
             ncpgambling.org
-          </a>{" "}
-          ·{" "}
-          <Link
-            href="/responsible-gaming"
-            className="font-semibold text-kos-gold hover:underline"
-          >
-            Responsible Gaming
-          </Link>
+          </a>
         </p>
 
         <p className="mt-12 text-base font-medium text-kos-gold">

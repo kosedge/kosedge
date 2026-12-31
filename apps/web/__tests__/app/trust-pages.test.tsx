@@ -12,6 +12,7 @@ import {
   ENTERTAINMENT_NOTICE,
   FORBIDDEN_SPORTSBOOK_PARTNER_NAMES,
   FORBIDDEN_TRUST_CLAIM_PATTERNS,
+  HELP_NCPG_URL,
   HELP_PHONE_LABEL,
   HELP_PHONE_TEL,
   LEGAL_DRAFT_MARKER,
@@ -157,7 +158,7 @@ describe("trust pages render and link", () => {
     assertNoForbiddenClaims(container.textContent || "");
   });
 
-  it("support: inbox, subject tags, Coming Soon, FAQ, and 1-800-GAMBLER", () => {
+  it("support: inbox, subject tags, Coming Soon, and 1-800-GAMBLER", () => {
     const { container } = render(<SupportPage />);
     expect(
       screen.getByRole("heading", { name: "Support" }),
@@ -165,22 +166,21 @@ describe("trust pages render and link", () => {
     expect(container.textContent).toMatch(/Response times vary/i);
     expect(container.textContent).not.toMatch(/1 business day/i);
     expect(container.textContent).not.toMatch(/same calendar day/i);
+    expect(container.textContent).not.toMatch(
+      /We do not name sportsbooks as partners/i,
+    );
+    expect(container.textContent).not.toMatch(/Common questions/i);
     expect(
       screen.getByRole("link", { name: "support@kosedge.com" }),
     ).toHaveAttribute("href", "mailto:support@kosedge.com");
     expect(container.textContent).toContain("[BILLING]");
     expect(container.textContent).toContain("Coming Soon");
-    expect(screen.getAllByRole("link", { name: "Contact" })[0]).toHaveAttribute(
-      "href",
-      "/contact",
-    );
-    expect(screen.getAllByRole("link", { name: "FAQ" })[0]).toHaveAttribute(
-      "href",
-      "/faq",
-    );
     expect(
       screen.getAllByRole("link", { name: HELP_PHONE_LABEL })[0],
     ).toHaveAttribute("href", HELP_PHONE_TEL);
+    expect(
+      screen.getAllByRole("link", { name: "ncpgambling.org" })[0],
+    ).toHaveAttribute("href", HELP_NCPG_URL);
     assertFooterLinks(container);
     assertNoForbiddenClaims(container.textContent || "");
   });
