@@ -636,10 +636,10 @@ def test_fresh_fetch_provider_stamp_not_now_on_card(tmp_path: Path) -> None:
         assert entry.get("timestamp") != sentinel_now
 
 
-def test_legacy_cache_provider_as_of_equal_valid_at_is_discarded(
+def test_versioned_cache_hit_discards_provider_as_of_equal_to_valid_at(
     tmp_path: Path,
 ) -> None:
-    """281e2016 cache: kickoff hour stored as provider_as_of must not replay."""
+    """Versioned cache hit: provider_as_of == valid_at is discarded (not a 281e replay)."""
     from src.services.nfl_adjustment_ledger import nfl_ledger_as_of_from_run_inputs
 
     kickoff = datetime(2024, 12, 15, 18, 0, tzinfo=timezone.utc)
@@ -667,8 +667,6 @@ def test_legacy_cache_provider_as_of_equal_valid_at_is_discarded(
         tmp_path / f"{game_id}_{day}_open-meteo_{WEATHER_CACHE_SCHEMA}.json"
     )
     versioned.write_text(json.dumps(poisoned) + "\n", encoding="utf-8")
-    unversioned = tmp_path / f"{game_id}_{day}_open-meteo.json"
-    unversioned.write_text(json.dumps(poisoned) + "\n", encoding="utf-8")
 
     def boom(**kwargs: Any) -> WeatherFetchResult:
         raise AssertionError("versioned TTL-fresh cache must not refetch")
@@ -713,6 +711,95 @@ def test_legacy_cache_provider_as_of_equal_valid_at_is_discarded(
     )
     assert not sourced.weather_meta.get("provider_as_of")
     assert sourced.modifier.get("ledger_status") == "provenance_missing"
+
+
+def test_unversioned_281e2016_cache_without_valid_at_is_not_replayed(
+    tmp_path: Path,
+) -> None:
+    """Realistic 281e2016 file: unversioned name, no valid_at, provider_as_of=kickoff hour.
+
+    The versioned cache key must miss this file (refetch) or yield empty
+    provider_as_of. Equality discard cannot help — there is no valid_at.
+    """
+    from src.services.nfl_adjustment_ledger import nfl_ledger_as_of_from_run_inputs
+
+    kickoff = datetime(2024, 12, 15, 18, 0, tzinfo=timezone.utc)
+    kickoff_hour = "2024-12-15T18:00:00Z"
+    game_id = "2024-W02-NYJ@DEN"
+    day = kickoff.date().isoformat()
+    as_of = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace(
+        "+00:00", "Z"
+    )
+    legacy = {
+        "available": True,
+        "wind_mph": 13.0,
+        "precip": 0.0,
+        "temp_f": 41.0,
+        "source": "open-meteo",
+        "status": "ok",
+        "as_of": as_of,
+        "fetched_at": "2024-12-15T12:00:00Z",
+        "provider_as_of": kickoff_hour,
+        "error": "",
+        "cache_hit": False,
+    }
+    unversioned = tmp_path / f"{game_id}_{day}_open-meteo.json"
+    unversioned.write_text(json.dumps(legacy) + "\n", encoding="utf-8")
+
+    def refetch(**kwargs: Any) -> WeatherFetchResult:
+        return WeatherFetchResult(
+            available=True,
+            wind_mph=10.0,
+            precip=0.0,
+            temp_f=35.0,
+            source="open-meteo",
+            status="ok",
+        )
+
+    result = fetch_weather_cached(
+        game_id=game_id,
+        lat=39.7,
+        lon=-105.0,
+        kickoff=kickoff,
+        cache_dir=tmp_path,
+        fetch_fn=refetch,
+    )
+    assert result.cache_hit is False or not result.provider_as_of
+    assert result.provider_as_of != kickoff_hour
+    assert "2024-12-15T18" not in (result.provider_as_of or "")
+    ledger_as_of = nfl_ledger_as_of_from_run_inputs(weather_payload=result.as_dict())
+    assert ledger_as_of != kickoff_hour
+    assert ledger_as_of is None or "2024-12-15T18" not in ledger_as_of
+
+    g1 = _game(
+        week=1,
+        home="DEN",
+        away="SEA",
+        kickoff="2024-09-08T20:20:00.000Z",
+        venue="Empower Field",
+        season=2024,
+    )
+    g2 = _game(
+        week=2,
+        home="DEN",
+        away="NYJ",
+        kickoff="2024-12-15T18:00:00.000Z",
+        venue="Empower Field",
+        season=2024,
+    )
+    sourced = source_game_card(
+        g2,
+        [g1, g2],
+        fetch_weather=True,
+        cache_dir=tmp_path,
+        fetch_fn=refetch,
+    )
+    assert sourced.weather_meta.get("provider_as_of") != kickoff_hour
+    card_ledger = nfl_ledger_as_of_from_run_inputs(
+        weather_payload=sourced.weather_meta
+    )
+    assert card_ledger != kickoff_hour
+    assert card_ledger is None or "2024-12-15T18" not in card_ledger
 
 
 def test_nws_start_time_without_issue_is_not_provider_as_of() -> None:
