@@ -47,6 +47,8 @@ export type NflFairLineRow = {
   modelTotal: number | null;
   modelFairTotal?: number | null;
   keiFairTotal?: number | null;
+  modelHomeMl: number | null;
+  modelAwayMl: number | null;
   fairHomeMl: number | null;
   fairAwayMl: number | null;
   homeWinProb: number | null;
