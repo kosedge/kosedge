@@ -50,9 +50,11 @@ describe("public model transparency copy", () => {
       MODEL_TRANSPARENCY_CONTRACT.map((r) => `${r.term} ${r.meaning}`).join(
         "\n",
       ),
-      ...MODEL_TRANSPARENCY_SHOW,
-      ...MODEL_TRANSPARENCY_DONT,
-      ...MODEL_TRANSPARENCY_GLOSSARY.flatMap((e) => e.lines),
+      ...MODEL_TRANSPARENCY_SHOW.map((line) => line.text),
+      ...MODEL_TRANSPARENCY_DONT.map((line) => line.text),
+      ...MODEL_TRANSPARENCY_GLOSSARY.flatMap((e) =>
+        e.lines.map((line) => line.text),
+      ),
       readWeb(PAGE_FILES.methodology),
       readWeb(PAGE_FILES.limitations),
       readWeb(PAGE_FILES.hub),
@@ -67,12 +69,13 @@ describe("public model transparency copy", () => {
     expect(blob).toContain(
       "Our NFL model has not yet passed independent validation; NFL edges stay off until it does.",
     );
-    expect(blob).toContain(
-      "Some seasons are held out and reserved for independent validation.",
-    );
+    expect(blob).not.toMatch(/held out/i);
+    expect(blob).not.toMatch(/held-out/i);
+    expect(blob).not.toMatch(/sealed.?season/i);
     expect(blob).not.toMatch(/0\/8/);
     expect(blob).not.toMatch(/CERT\s*=\s*0/i);
-    expect(blob).not.toMatch(/2017-19|2022-23/);
+    expect(blob).not.toMatch(/C-CONF-5/);
+    expect(blob).not.toMatch(/C-LIM-7/);
   });
 
   it("pins every page claim id onto that page as data-claim", () => {
@@ -119,18 +122,24 @@ describe("Riley Nash claim list", () => {
     for (const row of MODEL_TRANSPARENCY_CONTRACT) {
       expect(md).toContain(row.term);
       expect(md).toContain(row.meaning);
+      expect(md).toContain(row.cite);
     }
     for (const line of [
       ...MODEL_TRANSPARENCY_SHOW,
       ...MODEL_TRANSPARENCY_DONT,
     ]) {
-      expect(md).toContain(line);
+      expect(md).toContain(line.text);
+      expect(md).toContain(line.cite);
     }
     for (const entry of MODEL_TRANSPARENCY_GLOSSARY) {
       expect(md).toContain(entry.title);
       for (const line of entry.lines) {
-        expect(md).toContain(line);
+        expect(md).toContain(line.text);
+        expect(md).toContain(line.cite);
       }
     }
+    expect(md).not.toContain("C-CONF-5");
+    expect(md).not.toContain("C-LIM-7");
+    expect(md).not.toMatch(/some seasons are held out/i);
   });
 });

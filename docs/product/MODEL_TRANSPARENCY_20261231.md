@@ -6,7 +6,7 @@
 | ID  | Criterion                                                                                     | Evidence                                                                                    | Result                                            |
 | --- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | A1  | Public `/methodology` explains KEI and fair lines                                             | `apps/web/app/methodology/page.tsx` claims C-KEI-1…C-KEI-9                                  | PASS                                              |
-| A2  | Public `/methodology` explains what confidence means and how it is shown                      | claims C-CONF-1…C-CONF-7; Edge Board `formatConfidenceLabel`                                | PASS                                              |
+| A2  | Public `/methodology` explains what confidence means and how it is shown                      | claims C-CONF-1…C-CONF-4, C-CONF-6, C-CONF-7 (C-CONF-5 deleted)                             | PASS                                              |
 | A3  | Data sources named                                                                            | The Odds API, nflverse, Open-Meteo / NWS, ESPN / RotoWire RSS, FantasyPros                  | PASS                                              |
 | A4  | Update cadence documented                                                                     | Injury → KEI windows Thu 16:00 ET, Fri 16:00 ET, gameday ~90 min, post-game no KEI          | PASS                                              |
 | A5  | Known limitations on `/limitations`                                                           | NFL not independently validated / edges off; PLAY locks; publish identity; data gaps        | PASS                                              |
@@ -20,7 +20,7 @@
 | A13 | `NFL_EDGE_BOARD_PUBLIC_ENABLED` and `CFB_EDGE_BOARD_PUBLIC_ENABLED` stay false                | untouched constants in `cfb-edge-board-public.ts`                                           | PASS                                              |
 | A14 | Draft PR only; no merge, no deploy-vercel push, no Railway                                    | process lock                                                                                | PASS (process)                                    |
 | A15 | CI: PR Quality Checks and Production Gate green                                               | GitHub Actions on this draft PR                                                             | PASS (prior head); re-check after CoS copy update |
-| A16 | Public copy uses CoS NFL wording; no 0/8; no sealed years                                     | C-STATUS-1; C-LIM-7                                                                         | PASS                                              |
+| A16 | Public copy uses CoS NFL wording; no 0/8; no held-out or sealed-season reference              | C-STATUS-1; C-LIM-7 deleted                                                                 | PASS                                              |
 | A17 | independentValidationId stamp rule documented on the schema                                   | Model Validation Lead after a ruling; owner sign-off to publish                             | PASS                                              |
 
 ## Out of scope (sibling drafts)

@@ -55,7 +55,7 @@ export default function ModelTransparencyPage() {
           >
             {PERFORMANCE_PENDING_HEADING}
           </h2>
-          <TransparencyClaimBlocks ids={["C-PERF-1", "C-PERF-2", "C-LIM-7"]} />
+          <TransparencyClaimBlocks ids={["C-PERF-1", "C-PERF-2"]} />
           <div className="mt-4">
             <VerifiedPerformanceRecords />
           </div>
@@ -110,7 +110,7 @@ export default function ModelTransparencyPage() {
           </p>
           <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-kos-text/75">
             {MODEL_TRANSPARENCY_SHOW.map((line) => (
-              <li key={line}>{line}</li>
+              <li key={line.text}>{line.text}</li>
             ))}
           </ul>
           <p className="mt-5 text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/45">
@@ -118,7 +118,7 @@ export default function ModelTransparencyPage() {
           </p>
           <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-kos-text/75">
             {MODEL_TRANSPARENCY_DONT.map((line) => (
-              <li key={line}>{line}</li>
+              <li key={line.text}>{line.text}</li>
             ))}
           </ul>
         </section>
@@ -173,7 +173,7 @@ export default function ModelTransparencyPage() {
                 </div>
                 <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-kos-text/70">
                   {entry.lines.map((line) => (
-                    <li key={line}>{line}</li>
+                    <li key={line.text}>{line.text}</li>
                   ))}
                 </ul>
               </article>

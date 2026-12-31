@@ -17,12 +17,11 @@ import {
 const approvedFixture: VerifiedPerformanceRecord = {
   id: "nfl-spread-mae-example",
   sport: "nfl",
-  season: 2024,
+  season: 2021,
   market: "spread",
   metric: "mae",
   label: "Example approved MAE",
   value: "pending-stamp",
-  n: 1,
   approved: true,
   approvedBy: "Riley Nash",
   approvedAt: "2026-12-31T00:00:00Z",

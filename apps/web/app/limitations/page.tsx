@@ -72,7 +72,7 @@ export default function LimitationsPage() {
         <h2 className="text-2xl font-bold text-kos-gold">
           {PERFORMANCE_PENDING_HEADING}
         </h2>
-        <TransparencyClaimBlocks ids={["C-PERF-1", "C-PERF-2", "C-LIM-7"]} />
+        <TransparencyClaimBlocks ids={["C-PERF-1", "C-PERF-2"]} />
         <div className="mt-4">
           <VerifiedPerformanceRecords />
         </div>

@@ -102,7 +102,6 @@ export default function MethodologyPage() {
             "C-CONF-2",
             "C-CONF-3",
             "C-CONF-4",
-            "C-CONF-5",
             "C-CONF-6",
             "C-CONF-7",
           ]}
@@ -133,7 +132,7 @@ export default function MethodologyPage() {
         <h2 className="text-2xl font-bold text-kos-gold">
           {PERFORMANCE_PENDING_HEADING}
         </h2>
-        <TransparencyClaimBlocks ids={["C-PERF-1", "C-PERF-2", "C-LIM-7"]} />
+        <TransparencyClaimBlocks ids={["C-PERF-1", "C-PERF-2"]} />
         <div className="mt-4">
           <VerifiedPerformanceRecords />
         </div>

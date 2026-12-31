@@ -41,7 +41,7 @@ describe("model transparency hub", () => {
   });
 
   it("separates Model rank from fantasy pick order", () => {
-    expect(MODEL_TRANSPARENCY_SHOW.join(" ")).toMatch(
+    expect(MODEL_TRANSPARENCY_SHOW.map((line) => line.text).join(" ")).toMatch(
       /not recommended pick order/i,
     );
   });
@@ -60,7 +60,7 @@ describe("model transparency hub", () => {
       (e) => e.id === "desk-status",
     );
     expect(desk).toBeTruthy();
-    const blob = desk!.lines.join(" ");
+    const blob = desk!.lines.map((line) => line.text).join(" ");
     expect(blob).toMatch(/PRESEASON/i);
     expect(blob).toMatch(/data stale/i);
     expect(blob).toMatch(/research-only/i);
