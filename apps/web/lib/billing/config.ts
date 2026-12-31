@@ -82,12 +82,20 @@ export function getGracePeriodDays(): number {
   return parsed;
 }
 
+function vercelEnvRequiresConfiguredOrigin(): boolean {
+  const vercelEnv = readEnv("VERCEL_ENV");
+  return vercelEnv === "production" || vercelEnv === "preview";
+}
+
 export function getBillingOrigin(): string {
   const authUrl = readEnv("AUTH_URL");
   if (authUrl) return authUrl.replace(/\/$/, "");
   const siteUrl = readEnv("SITE_URL");
   if (siteUrl) return siteUrl.replace(/\/$/, "");
-  if (process.env.NODE_ENV === "production") {
+  if (
+    process.env.NODE_ENV === "production" ||
+    vercelEnvRequiresConfiguredOrigin()
+  ) {
     throw new BillingConfigError(
       "AUTH_URL or SITE_URL is required in production",
       "ORIGIN_MISSING",

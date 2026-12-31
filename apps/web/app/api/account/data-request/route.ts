@@ -40,7 +40,7 @@ async function requireDeleteReauth(
   confirmPassword: string | undefined,
 ): Promise<void> {
   const ip = readClientIp(req);
-  if (!takeDeleteReauthAttempt(userId, ip)) {
+  if (!(await takeDeleteReauthAttempt(userId, ip))) {
     throw new ApiError(429, GENERIC_ACTION_ERROR, "RATE_LIMIT_EXCEEDED");
   }
   const user = await prisma.user.findUnique({

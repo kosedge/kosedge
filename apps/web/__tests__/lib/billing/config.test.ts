@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   BillingConfigError,
   DEFAULT_GRACE_PERIOD_DAYS,
+  getBillingOrigin,
   getGracePeriodDays,
   getStripeSecretKey,
   getStripeWebhookSecret,
@@ -20,6 +21,9 @@ const KEYS = [
   "KOS_PRO_DISPLAY_PRICE_WEEKLY",
   "KOS_PRO_DISPLAY_PRICE_MONTHLY",
   "KOS_PRO_DISPLAY_PRICE_YEARLY",
+  "AUTH_URL",
+  "SITE_URL",
+  "VERCEL_ENV",
 ] as const;
 
 const originals: Record<string, string | undefined> = {};
@@ -105,5 +109,87 @@ describe("billing config (fail-closed, env names only)", () => {
     const ready = getPublicPlans().find((p) => p.id === "monthly");
     expect(ready?.checkoutReady).toBe(true);
     expect(ready?.displayPrice).toBe("$TEST");
+  });
+});
+
+describe("getBillingOrigin", () => {
+  const originKeys = ["AUTH_URL", "SITE_URL", "VERCEL_ENV"] as const;
+  const originals: Record<string, string | undefined> = {};
+  const originalNodeEnv = process.env.NODE_ENV;
+
+  function snapshotOriginEnv() {
+    for (const key of originKeys) originals[key] = process.env[key];
+  }
+
+  function restoreOriginEnv() {
+    process.env.NODE_ENV = originalNodeEnv;
+    for (const key of originKeys) {
+      if (originals[key] === undefined) delete process.env[key];
+      else process.env[key] = originals[key];
+    }
+  }
+
+  snapshotOriginEnv();
+  afterEach(restoreOriginEnv);
+
+  it("uses AUTH_URL over SITE_URL when both are set", () => {
+    process.env.AUTH_URL = "https://www.kosedge.com/";
+    process.env.SITE_URL = "https://ignored.example";
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL_ENV = "production";
+    expect(getBillingOrigin()).toBe("https://www.kosedge.com");
+  });
+
+  it("uses SITE_URL when AUTH_URL is unset", () => {
+    delete process.env.AUTH_URL;
+    process.env.SITE_URL = "https://www.kosedge.com";
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL_ENV = "preview";
+    expect(getBillingOrigin()).toBe("https://www.kosedge.com");
+  });
+
+  it("falls back to localhost in local test/dev when VERCEL_ENV is unset", () => {
+    delete process.env.AUTH_URL;
+    delete process.env.SITE_URL;
+    delete process.env.VERCEL_ENV;
+    process.env.NODE_ENV = "test";
+    expect(getBillingOrigin()).toBe("http://localhost:3000");
+  });
+
+  it("falls back to localhost when VERCEL_ENV is development", () => {
+    delete process.env.AUTH_URL;
+    delete process.env.SITE_URL;
+    process.env.VERCEL_ENV = "development";
+    process.env.NODE_ENV = "test";
+    expect(getBillingOrigin()).toBe("http://localhost:3000");
+  });
+
+  it("fails closed when VERCEL_ENV is production even if NODE_ENV is not production", () => {
+    delete process.env.AUTH_URL;
+    delete process.env.SITE_URL;
+    process.env.NODE_ENV = "test";
+    process.env.VERCEL_ENV = "production";
+    expect(() => getBillingOrigin()).toThrow(BillingConfigError);
+    try {
+      getBillingOrigin();
+    } catch (err) {
+      expect(err).toMatchObject({ code: "ORIGIN_MISSING" });
+    }
+  });
+
+  it("fails closed when VERCEL_ENV is preview even if NODE_ENV is not production", () => {
+    delete process.env.AUTH_URL;
+    delete process.env.SITE_URL;
+    process.env.NODE_ENV = "development";
+    process.env.VERCEL_ENV = "preview";
+    expect(() => getBillingOrigin()).toThrow(/AUTH_URL or SITE_URL/);
+  });
+
+  it("fails closed when NODE_ENV is production even if VERCEL_ENV is unset", () => {
+    delete process.env.AUTH_URL;
+    delete process.env.SITE_URL;
+    delete process.env.VERCEL_ENV;
+    process.env.NODE_ENV = "production";
+    expect(() => getBillingOrigin()).toThrow(BillingConfigError);
   });
 });
