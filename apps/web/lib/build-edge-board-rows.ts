@@ -22,6 +22,10 @@ import { loadEdgeBoardFallback } from "@/lib/edge-board-fallback";
 import { applyTotalIdentityGateToRows } from "@/lib/edge-board-total-identity-gate";
 import { applyNflInactiveFairSuppressToRows } from "@/lib/nfl-inactive-fair-suppress";
 import { loadNflInactiveSuppressStore } from "@/lib/nfl-inactive-suppress-store";
+import {
+  applyNflFailClosedFromFairLines,
+  nflFailClosedProductionContract,
+} from "@/lib/nfl-assemble-fail-closed";
 import { getOddsApiKeys } from "@/lib/odds-api-keys";
 import { ALLOWED_BOOKS, fetchEdgeBoard } from "@/lib/odds-api";
 import {
@@ -51,7 +55,7 @@ import {
   isNhlPreseason,
 } from "@/lib/nhl-trusted-market";
 import { applyWnbaTrustedMarketToRows } from "@/lib/wnba-trusted-market";
-import { getKeiLines, type KeiLineGame } from "@/lib/kei-lines";
+import { type KeiLineGame } from "@/lib/kei-lines";
 import {
   keiGamesFromNflFairLines,
   resolveKeiGames,
@@ -203,19 +207,8 @@ async function assembleNflEdgeBoardRows(
     // Odds/Current may arrive after fair-lines decision graded Mkt —; sync Action.
     rows = syncEdgeBoardActionsWithCurrent(rows);
   } else {
-    // File KEI fallback — still projection-backed; never surface PRE odds-only.
-    keiGames = getKeiLines("nfl");
-    if (keiGames.length === 0) return [];
-    rows = ensureAllKeiGamesOnBoard(odds, "nfl", keiGames);
-    rows = mergeKeiIntoEdgeBoardRows(rows, "nfl", keiGames);
-    rows = filterNflProjectionBackedRows(rows);
-    // Stamp REG week from schedule pack BEFORE Week 1 filter (root-cause fix).
-    rows = stampNflEdgeBoardWeeksFromSchedule(rows);
-    // Schedule is the driver: pad any REG Week 1 game missing after KEI filter.
-    rows = ensureNflScheduleWeekOnBoard(rows, 1);
-    rows = sortNflEdgeBoardRows(rows);
-    // Live path is Week 1 only (full refused above).
-    return withMatchupEnrichment(filterNflStrictWeekRows(rows, 1));
+    // Fail closed: never fall back to the file-KEI export when fair.lines is empty.
+    return [];
   }
 
   rows = mergeKeiIntoEdgeBoardRows(rows, "nfl", keiGames);
@@ -231,7 +224,16 @@ async function assembleNflEdgeBoardRows(
   rows = applyPayloadOddsAsOfToRows(rows, payloadOddsAsOf);
 
   // Live path is Week 1 only (full refused above).
-  return withMatchupEnrichment(filterNflStrictWeekRows(rows, 1));
+  rows = withMatchupEnrichment(filterNflStrictWeekRows(rows, 1));
+  // T6: fail-closed at the real assemble boundary (display only).
+  return applyNflFailClosedFromFairLines(rows, fair.lines, {
+    contract: (line) =>
+      nflFailClosedProductionContract(line, {
+        expectedModelVersion: fair.modelVersion,
+      }),
+    overlays: odds,
+    independent: false,
+  });
 }
 
 /**

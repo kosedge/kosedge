@@ -4,6 +4,8 @@ import type {
 } from "@/lib/flat-rows-to-legacy";
 import { flatRowsToLegacy } from "@/lib/flat-rows-to-legacy";
 import { loadAssembledEdgeBoardRows } from "@/lib/build-edge-board-rows";
+import { applyNflFailClosedToAssembledBoard } from "@/lib/nfl-assemble-fail-closed";
+import { scrubEdgeBoardAssembleCustomerRows } from "@/lib/edge-board-assemble-quarantine";
 import { stampCfbEdgeBoardWeek } from "@/lib/cfb-kei-artifacts";
 import {
   resolveCfbCurrentAssembleWeek,
@@ -39,7 +41,12 @@ export async function getEdgeBoardRows(
   if (!getSport(sport)) return [];
   if (isFootballPublicNumbersDisabled(sport)) return [];
   try {
-    const rows = await loadAssembledEdgeBoardRows(sport);
+    let rows = await loadAssembledEdgeBoardRows(sport);
+    if (sport.toLowerCase() === "nfl") {
+      // No cache in this path. If a writer is added later, cache gated-unscrubbed.
+      rows = applyNflFailClosedToAssembledBoard(rows);
+      rows = scrubEdgeBoardAssembleCustomerRows(rows, "nfl");
+    }
     if (sport.toLowerCase() !== "cfb") return rows;
     const week = resolveCfbCurrentAssembleWeek();
     return scopeCfbLiveEdgeBoardRows(stampCfbEdgeBoardWeek(rows), week);
