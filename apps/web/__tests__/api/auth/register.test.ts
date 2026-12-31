@@ -116,8 +116,10 @@ describe("POST /api/auth/register", () => {
     const response = await POST(request);
     const data = await response.json();
 
-    expect(response.status).toBe(409);
-    expect(data.error).toBe("User already exists");
+    expect(response.status).toBe(500);
+    expect(data.error).toBe("Registration failed. Please try again.");
+    expect(data.code).not.toBe("CONFLICT");
+    expect(JSON.stringify(data)).not.toMatch(/already exists/i);
   });
 
   it("should handle database errors gracefully", async () => {

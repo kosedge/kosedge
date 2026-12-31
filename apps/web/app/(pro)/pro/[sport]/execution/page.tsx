@@ -1,5 +1,7 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import SportHubShell from "@/components/pro/SportHubShell";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { getTonightGames } from "@/lib/edge-board-tonight";
 import {
   fetchNflFairLines,
@@ -13,6 +15,9 @@ import {
   shouldShowModelUnreachableBanner,
 } from "@/lib/model-service-status";
 import { resolveSportKey, sportDisplayLabel } from "@/lib/sports";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
+import { isFootballPublicNumbersDisabled } from "@/lib/cfb-edge-board-public";
+import FootballNumbersUnavailable from "@/components/FootballNumbersUnavailable";
 
 export const dynamic = "force-dynamic";
 
@@ -62,11 +67,36 @@ export default async function ExecutionPage({
   const sportName = sportDisplayLabel(sportKey);
   const base = `/pro/${sportKey || "nfl"}`;
 
+  if (
+    sportKey === "nfl" &&
+    !(await evaluateNflSubscriberForecastReleaseForRequest()).allowed
+  ) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="Execution" />
+    );
+  }
+
   if (sportKey === "nfl") {
+    if (isFootballPublicNumbersDisabled("nfl")) {
+      return (
+        <SportHubShell
+          sportKey="nfl"
+          sportName="NFL"
+          base="/pro/nfl"
+          title="Execution Monitor"
+          summary="Coming soon"
+        >
+          <FootballNumbersUnavailable sport="nfl" title="NFL Execution" />
+        </SportHubShell>
+      );
+    }
     const fairLines = await fetchNflFairLines({
       season: 2026,
       daysAhead: 120,
       includePastDays: 1,
+    });
+    fairLines.lines = presentNflFailClosedFairLinesBoard(fairLines.lines, {
+      expectedModelVersion: fairLines.modelVersion,
     });
     const week = fairLines.currentWeek || 1;
     const weekRows = fairLines.lines.filter(
@@ -159,7 +189,9 @@ export default async function ExecutionPage({
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/35 p-4">
-            <h2 className="text-sm font-semibold text-kos-gold">Price Quality</h2>
+            <h2 className="text-sm font-semibold text-kos-gold">
+              Price Quality
+            </h2>
             <p className="mt-2 text-2xl font-semibold text-kos-text">
               {joined}/{rows.length}
             </p>
@@ -178,7 +210,9 @@ export default async function ExecutionPage({
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/35 p-4">
-            <h2 className="text-sm font-semibold text-kos-gold">Book Snapshot</h2>
+            <h2 className="text-sm font-semibold text-kos-gold">
+              Book Snapshot
+            </h2>
             <p className="mt-2 text-sm text-kos-text/75">
               {fairLines.diagnostics.bookmakers.slice(0, 8).join(" · ") ||
                 "No books joined yet"}
@@ -331,11 +365,15 @@ export default async function ExecutionPage({
     >
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-white/10 bg-black/35 p-4">
-          <h2 className="text-sm font-semibold text-kos-gold">Slate coverage</h2>
+          <h2 className="text-sm font-semibold text-kos-gold">
+            Slate coverage
+          </h2>
           <p className="mt-2 text-2xl font-semibold text-kos-text">
             {games.length}
           </p>
-          <p className="mt-1 text-xs text-kos-text/55">Games on the live board</p>
+          <p className="mt-1 text-xs text-kos-text/55">
+            Games on the live board
+          </p>
         </div>
         <div className="rounded-xl border border-white/10 bg-black/35 p-4">
           <h2 className="text-sm font-semibold text-kos-gold">Price quality</h2>

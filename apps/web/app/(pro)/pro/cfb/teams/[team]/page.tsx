@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import SportHubShell from "@/components/pro/SportHubShell";
+import { evaluateCfbSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { findTeamInDirectory } from "@/lib/team-research";
 import {
   cfbTeamDisplayName,
@@ -36,6 +38,11 @@ export default async function CfbTeamDetailPage({
 }: {
   params: Promise<{ team: string }>;
 }) {
+  if (!(await evaluateCfbSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="cfb" title="Team desk" />
+    );
+  }
   const resolved = await params;
   const raw = String(resolved?.team || "").trim();
   const code = raw.toUpperCase();
@@ -122,9 +129,7 @@ export default async function CfbTeamDetailPage({
           <p className="text-[11px] uppercase tracking-[0.12em] text-kos-text/45">
             QB
           </p>
-          <p className="mt-1 text-sm text-kos-text">
-            {power.qb_name || "—"}
-          </p>
+          <p className="mt-1 text-sm text-kos-text">{power.qb_name || "—"}</p>
           <p className="text-xs text-kos-text/55">
             {formatQbClassLabel(power.qb_class)}
             {power.open_qb ? " · open job" : ""}
@@ -138,14 +143,18 @@ export default async function CfbTeamDetailPage({
             Futures slice
           </p>
           <p className="mt-2 text-sm text-kos-text/80">
-            Natty {futures.natty_pct ?? "—"}% · CFP {futures.cfp_make_pct ?? "—"}%
+            Natty {futures.natty_pct ?? "—"}% · CFP{" "}
+            {futures.cfp_make_pct ?? "—"}%
             {futures.conf_title_pct != null
               ? ` · Conf title ${futures.conf_title_pct}%`
               : ""}
           </p>
           <p className="mt-1 text-xs text-kos-text/55">
             Sim-derived from our paths — not book prices.{" "}
-            <Link href="/pro/cfb/futures" className="font-semibold text-kos-gold">
+            <Link
+              href="/pro/cfb/futures"
+              className="font-semibold text-kos-gold"
+            >
               Full futures desk →
             </Link>
           </p>
@@ -170,7 +179,9 @@ export default async function CfbTeamDetailPage({
         </p>
         <p className="mt-1 text-xs text-kos-text/55">
           Efficiency {power.efficiency_fill?.replace(/_/g, " ") || "—"}
-          {power.efficiency_fill === "warehouse" ? " — warehouse fill, not silent 50/50." : ""}
+          {power.efficiency_fill === "warehouse"
+            ? " — warehouse fill, not silent 50/50."
+            : ""}
         </p>
         {power.next ? (
           <p className="mt-2">
@@ -189,7 +200,9 @@ export default async function CfbTeamDetailPage({
             )}
           </p>
         ) : (
-          <p className="mt-2 text-kos-text/55">No next-game hook on this SoT row.</p>
+          <p className="mt-2 text-kos-text/55">
+            No next-game hook on this SoT row.
+          </p>
         )}
       </section>
 

@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
+import {
+  footballForecastJsonResponse,
+  footballUncertifiedForecastHttpResponse,
+} from "@/lib/football-internal-qa";
 import { fetchSeasonEngineSurvivorPlan } from "@/lib/nfl-season-engine";
 import {
   duplicateSurvivorPlanTeams,
@@ -14,6 +18,8 @@ import {
 } from "@/lib/nfl-survivor-empty-plan-cache";
 import { overlaySurvivorPlanWithKei } from "@/lib/nfl-survivor-kei";
 import { fetchNflFairLines } from "@/lib/nfl-fair-lines";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
+import { footballPublicNumbersAssembleUnavailablePayload } from "@/lib/cfb-edge-board-public";
 import { UPSTREAM_TIMEOUT_MS } from "@/lib/upstream-fetch";
 
 export const dynamic = "force-dynamic";
@@ -26,23 +32,38 @@ function isEmptyPicks(picks: Record<string, string>): boolean {
 async function withKeiOverlay(
   payload: Record<string, unknown>,
   season: number,
-): Promise<Record<string, unknown>> {
+): Promise<Record<string, unknown> | null> {
   try {
     const board = await fetchNflFairLines({
       season,
       daysAhead: 120,
       includePastDays: 2,
     });
-    if (board.error || !board.lines.length) return payload;
-    return overlaySurvivorPlanWithKei(payload, board.lines);
+    if (board.error || !board.lines.length) return null;
+    return overlaySurvivorPlanWithKei(
+      payload,
+      presentNflFailClosedFairLinesBoard(board.lines, {
+        expectedModelVersion: board.modelVersion,
+      }),
+    );
   } catch {
-    return payload;
+    // N4: fair-lines error → unavailable, never raw engine win probabilities.
+    return null;
   }
+}
+
+function nflSurvivorUnavailable() {
+  return NextResponse.json(
+    footballPublicNumbersAssembleUnavailablePayload("nfl"),
+    { status: 503 },
+  );
 }
 
 export async function POST(req: Request) {
   const denied = await gateEntitledOrInternalSecret(req);
   if (denied) return denied;
+  const uncertified = await footballUncertifiedForecastHttpResponse("nfl");
+  if (uncertified) return uncertified;
   let raw: Record<string, unknown> = {};
   try {
     raw = (await req.json()) as Record<string, unknown>;
@@ -116,7 +137,9 @@ export async function POST(req: Request) {
       const base = includeDiagnostics
         ? (cached as Record<string, unknown>)
         : slimInteractiveSurvivorPlan(cached as Record<string, unknown>);
-      return NextResponse.json(await withKeiOverlay(base, season));
+      const overlaid = await withKeiOverlay(base, season);
+      if (!overlaid) return nflSurvivorUnavailable();
+      return footballForecastJsonResponse("nfl", overlaid);
     }
   }
 
@@ -152,12 +175,13 @@ export async function POST(req: Request) {
               "Engine warming — survivor rankings timed out. Retry in a few seconds; this is not a blank hang.",
           }
         : result;
-    return NextResponse.json(warming, { status });
+    return footballForecastJsonResponse("nfl", warming, status);
   }
   const payload = includeDiagnostics
     ? (result as unknown as Record<string, unknown>)
     : slimInteractiveSurvivorPlan(result as unknown as Record<string, unknown>);
-  const withKei = await withKeiOverlay(payload, season);
-  if (cacheKey) setEmptySurvivorPlan(cacheKey, withKei);
-  return NextResponse.json(withKei);
+  if (cacheKey) setEmptySurvivorPlan(cacheKey, payload);
+  const overlaid = await withKeiOverlay(payload, season);
+  if (!overlaid) return nflSurvivorUnavailable();
+  return footballForecastJsonResponse("nfl", overlaid);
 }

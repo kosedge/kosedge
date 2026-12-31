@@ -66,7 +66,7 @@ export default async function MlbFairLinesPage({
     firstValue(search.focus) === "run-line" ? "run-line" : "all";
 
   const board = await fetchMlbFairLines({ gameDate });
-  const lines = board.lines;
+  const lines = board.error ? [] : board.lines;
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
@@ -125,7 +125,10 @@ export default async function MlbFairLinesPage({
         error: board.error,
         hasContent: lines.length > 0,
       }) ? (
-        <section className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-5 text-sm text-amber-100">
+        <section
+          className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-5 text-sm text-amber-100"
+          data-testid="model-unavailable"
+        >
           {modelUnreachableCopy(board.error)}
         </section>
       ) : null}
@@ -158,10 +161,12 @@ export default async function MlbFairLinesPage({
               );
             })}
           </nav>
-          <p className="text-xs text-kos-text/60">
-            {lines.length} game{lines.length === 1 ? "" : "s"}
-            {board.modelVersion ? ` · ${board.modelVersion}` : ""}
-          </p>
+          {!board.error ? (
+            <p className="text-xs text-kos-text/60">
+              {lines.length} game{lines.length === 1 ? "" : "s"}
+              {board.modelVersion ? ` · ${board.modelVersion}` : ""}
+            </p>
+          ) : null}
         </div>
       </section>
 

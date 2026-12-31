@@ -2,8 +2,11 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { logError } from "@/lib/logger";
 import { EdgeBoardResponseSchema } from "@kosedge/contracts";
+import type { EdgeBoardRow } from "@kosedge/contracts";
 import { assembleEdgeBoardRows } from "@/lib/build-edge-board-rows";
 import { loadEdgeBoardFallback } from "@/lib/edge-board-fallback";
+import { applyNflFailClosedToAssembledBoard } from "@/lib/nfl-assemble-fail-closed";
+import { scrubEdgeBoardAssembleCustomerRows } from "@/lib/edge-board-assemble-quarantine";
 import { getOddsApiKeys } from "@/lib/odds-api-keys";
 import { getSport } from "@/lib/sports";
 import { fetchEdgeBoard, SPORT_KEY_MAP } from "@/lib/odds-api";
@@ -28,9 +31,41 @@ const CACHE_HEADERS = {
 };
 
 const sportCache = new Map<string, { rows: unknown[]; ts: number }>();
-/** v7: live=current week; all=odds-posted games; odds persisted via fair-lines. */
+/** v9: fail-closed re-gate on every cache hit; NFL has no stale-200 fallback. */
 const cacheKeyForSport = (sport: string, slate: string) =>
-  `edge-board:${sport}:today:v7:${slate}`;
+  `edge-board:${sport}:today:v9:${slate}`;
+
+/** Test hook so cache-hit goldens can force the redis path. */
+export function resetTodaySportCacheForTests(): void {
+  sportCache.clear();
+}
+
+function nflTodayUnavailable(requestId: string) {
+  return json(footballPublicNumbersAssembleUnavailablePayload("nfl"), 503, {
+    "x-request-id": requestId,
+  });
+}
+
+function gateTodayRows(
+  sport: string,
+  rows: unknown[],
+  nowMs: number,
+): EdgeBoardRow[] {
+  if (sport !== "nfl") return rows as EdgeBoardRow[];
+  return applyNflFailClosedToAssembledBoard(rows as EdgeBoardRow[], { nowMs });
+}
+
+/** N-C: gate then scrub internals on the customer/staff JSON only — never cache. */
+function presentTodayRows(
+  sport: string,
+  rows: unknown[],
+  nowMs: number,
+): EdgeBoardRow[] {
+  return scrubEdgeBoardAssembleCustomerRows(
+    gateTodayRows(sport, rows, nowMs),
+    sport,
+  );
+}
 
 function json(
   data: unknown,
@@ -93,7 +128,11 @@ export async function GET(
   const cacheBucket = `${sport}:${slate}`;
   const cached = sportCache.get(cacheBucket);
   if (!skipCache && cached && now - cached.ts < ODDS_CACHE_TTL_MS) {
-    return json({ rows: cached.rows }, 200, { "x-request-id": requestId });
+    return json(
+      { rows: presentTodayRows(sport, cached.rows as unknown[], now) },
+      200,
+      { "x-request-id": requestId },
+    );
   }
   if (!skipCache) {
     const distributed = await getCache<{ rows: unknown[]; ts: number }>(
@@ -101,9 +140,11 @@ export async function GET(
     );
     if (distributed && now - distributed.ts < ODDS_CACHE_TTL_MS) {
       sportCache.set(cacheBucket, distributed);
-      return json({ rows: distributed.rows }, 200, {
-        "x-request-id": requestId,
-      });
+      return json(
+        { rows: presentTodayRows(sport, distributed.rows as unknown[], now) },
+        200,
+        { "x-request-id": requestId },
+      );
     }
   }
 
@@ -123,31 +164,36 @@ export async function GET(
     }
   }
 
-  if (
-    oddsRows.length === 0 &&
-    cached &&
-    (cached.rows as unknown[]).length > 0
-  ) {
-    return json({ rows: cached.rows }, 200, { "x-request-id": requestId });
-  }
-
-  // When Odds API is empty (quota/outage), use shipped last-known snapshot.
-  if (oddsRows.length === 0) {
-    oddsRows = loadEdgeBoardFallback(sport);
+  if (sport !== "nfl") {
+    if (
+      oddsRows.length === 0 &&
+      cached &&
+      (cached.rows as unknown[]).length > 0
+    ) {
+      return json({ rows: cached.rows }, 200, { "x-request-id": requestId });
+    }
+    // When Odds API is empty (quota/outage), use shipped last-known snapshot.
+    if (oddsRows.length === 0) {
+      oddsRows = loadEdgeBoardFallback(sport);
+    }
   }
 
   try {
     const rows = await assembleEdgeBoardRows(sport, oddsRows, { slate });
-    const parsed = EdgeBoardResponseSchema.safeParse({ rows });
+    // Cache gated-unscrubbed so the next hit can re-gate. Scrub the response only.
+    const gated = gateTodayRows(sport, rows, now);
+    const presented = presentTodayRows(sport, gated, now);
+    const parsed = EdgeBoardResponseSchema.safeParse({ rows: presented });
     if (!parsed.success) {
+      if (sport === "nfl") return nflTodayUnavailable(requestId);
       if (cached)
         return json({ rows: cached.rows }, 200, { "x-request-id": requestId });
       return json({ rows: [] }, 200, { "x-request-id": requestId });
     }
-    sportCache.set(cacheBucket, { rows: parsed.data.rows, ts: now });
+    sportCache.set(cacheBucket, { rows: gated, ts: now });
     await setCache(
       cacheKeyForSport(sport, slate),
-      { rows: parsed.data.rows, ts: now },
+      { rows: gated, ts: now },
       Math.ceil(ODDS_CACHE_TTL_MS / 1000),
     );
     return json(parsed.data, 200, { "x-request-id": requestId });
@@ -156,6 +202,7 @@ export async function GET(
       sport,
       route: "edge-board/today",
     });
+    if (sport === "nfl") return nflTodayUnavailable(requestId);
     if (cached)
       return json({ rows: cached.rows }, 200, { "x-request-id": requestId });
     return json({ rows: [] }, 200, { "x-request-id": requestId });

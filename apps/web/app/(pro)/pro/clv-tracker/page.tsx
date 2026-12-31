@@ -1,7 +1,17 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import NflProShell from "@/components/pro/nfl/NflProShell";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 
-export default function CLVTrackerPage() {
+export const dynamic = "force-dynamic";
+
+export default async function CLVTrackerPage() {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="CLV Tracker" />
+    );
+  }
+
   return (
     <NflProShell
       pageTitle="CLV Tracker"

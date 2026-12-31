@@ -9,6 +9,7 @@ export const metadata = publicPageMetadata({
   index: false,
 });
 
+/** T8 exempt: official schedule grid (opponent labels only). No KEI/fair/edge. */
 export default function NflWallChart2026Page() {
   return <NflWallChart2026 />;
 }

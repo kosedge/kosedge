@@ -22,6 +22,10 @@ export default async function KeiLinesSportPage({
   // NFL live KEI board is fair-lines — never land paying subscribers on the
   // pipeline-export stub that reads missing kei_lines_nfl.json.
   if (sportKey === "nfl") redirect("/pro/nfl/fair-lines");
+  if (sportKey === "nba") redirect("/pro/nba/fair-lines");
+  if (sportKey === "nhl") redirect("/pro/nhl/fair-lines");
+  if (sportKey === "mlb") redirect("/pro/mlb/fair-lines");
+  if (sportKey === "wnba") redirect("/pro/wnba/fair-lines");
   if (isFootballPublicNumbersDisabled(sportKey)) {
     const sportName = sportDisplayLabel(sportKey);
     return (

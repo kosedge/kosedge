@@ -1,9 +1,16 @@
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import LineCurveResearchPanel from "@/components/pro/line-curve/LineCurveResearchPanel";
 import SportHubShell from "@/components/pro/SportHubShell";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 
 export const dynamic = "force-dynamic";
 
-export default function NflLineCurvePage() {
+export default async function NflLineCurvePage() {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="Line Curve" />
+    );
+  }
   return (
     <SportHubShell
       sportKey="nfl"

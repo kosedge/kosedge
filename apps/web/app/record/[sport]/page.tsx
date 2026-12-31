@@ -17,6 +17,11 @@ import {
 } from "@/lib/sports";
 import { recordSportTrackingState } from "@/lib/record-sports";
 import { publicPageMetadata } from "@/lib/seo";
+import FootballNumbersUnavailable from "@/components/FootballNumbersUnavailable";
+import {
+  evaluateCfbSubscriberForecastReleaseForRequest,
+  evaluateNflSubscriberForecastReleaseForRequest,
+} from "@/lib/football-internal-qa";
 
 export const dynamic = "force-dynamic";
 
@@ -145,6 +150,38 @@ export default async function DeskRecordPage({
   const sportKey = resolveSportKey(resolved?.sport, "cfb") as SportKey;
   const view = parseView(sp.view);
   const label = sportDisplayLabel(sportKey, "Sport");
+  // Option B: no served JSON artifact to hash. Stays closed with
+  // observed_binding_unavailable even under a valid signed cert.
+  if (
+    sportKey === "nfl" &&
+    !(await evaluateNflSubscriberForecastReleaseForRequest()).allowed
+  ) {
+    return (
+      <main className="min-h-screen bg-kos-black text-kos-text">
+        <SiteHeader />
+        <FootballNumbersUnavailable
+          sport="nfl"
+          title={`${label} desk record`}
+        />
+        <SiteFooter />
+      </main>
+    );
+  }
+  if (
+    sportKey === "cfb" &&
+    !(await evaluateCfbSubscriberForecastReleaseForRequest()).allowed
+  ) {
+    return (
+      <main className="min-h-screen bg-kos-black text-kos-text">
+        <SiteHeader />
+        <FootballNumbersUnavailable
+          sport="cfb"
+          title={`${label} desk record`}
+        />
+        <SiteFooter />
+      </main>
+    );
+  }
   const tracking = recordSportTrackingState(sportKey);
   const supported = tracking === "tracked";
   const summary = supported ? loadDeskRecord(sportKey, SEASON) : null;
