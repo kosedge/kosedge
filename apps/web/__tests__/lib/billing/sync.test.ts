@@ -4,7 +4,9 @@ import {
   mapStripeStatus,
   periodFromStripeObject,
   refundEntitlementAction,
+  refundRevokeDecision,
   refundTargetsCurrentSubscription,
+  subscriptionIdFromCharge,
   nextEventCreated,
   shouldApplyEvent,
   snapshotToUserPatch,
@@ -136,27 +138,83 @@ describe("stripe subscription sync", () => {
     expect(patch.graceUntil?.toISOString()).toBe("2027-01-03T00:00:00.000Z");
   });
 
-  it("expires a refund only when the charge belongs to the current subscription", () => {
+  it("resolves subscription from payment_intent → invoice without Charge.invoice", () => {
+    expect(
+      subscriptionIdFromCharge({
+        payment_intent: {
+          invoice: {
+            parent: {
+              subscription_details: { subscription: "sub_test_1" },
+            },
+          },
+        },
+      }),
+    ).toBe("sub_test_1");
+    expect(
+      subscriptionIdFromCharge({ invoice: { subscription: "sub_legacy" } }),
+    ).toBe("sub_legacy");
+    expect(subscriptionIdFromCharge({ invoice: "in_unexpanded" })).toBeNull();
+    expect(
+      subscriptionIdFromCharge({ payment_intent: "pi_unexpanded" }),
+    ).toBeNull();
+    expect(subscriptionIdFromCharge({ amount: 1299 })).toBeNull();
+  });
+
+  it("fail-closes a full refund when the sub cannot be resolved and the customer matches", () => {
+    const user = {
+      stripeSubscriptionId: "sub_test_1",
+      stripeCustomerId: "cus_test_1",
+    };
+    expect(
+      refundRevokeDecision(
+        {
+          customer: "cus_test_1",
+          payment_intent: {
+            invoice: {
+              parent: {
+                subscription_details: { subscription: "sub_test_1" },
+              },
+            },
+          },
+        },
+        user,
+      ),
+    ).toBe("revoke");
+    expect(
+      refundRevokeDecision(
+        {
+          customer: "cus_test_1",
+          payment_intent: {
+            invoice: {
+              parent: {
+                subscription_details: { subscription: "sub_old_1" },
+              },
+            },
+          },
+        },
+        user,
+      ),
+    ).toBe("ignore");
+    expect(
+      refundRevokeDecision(
+        { customer: "cus_test_1", payment_intent: "pi_unexpanded" },
+        user,
+      ),
+    ).toBe("revoke");
+    expect(
+      refundRevokeDecision(
+        { customer: "cus_test_1", invoice: "in_unexpanded" },
+        user,
+      ),
+    ).toBe("revoke");
+    expect(
+      refundRevokeDecision({ customer: "cus_other", amount: 1299 }, user),
+    ).toBe("ignore");
     expect(
       refundTargetsCurrentSubscription(
         { invoice: { subscription: "sub_test_1" } },
         "sub_test_1",
       ),
     ).toBe(true);
-    expect(
-      refundTargetsCurrentSubscription(
-        { invoice: { subscription: "sub_old_1" } },
-        "sub_test_1",
-      ),
-    ).toBe(false);
-    expect(
-      refundTargetsCurrentSubscription({ amount: 1299 }, "sub_test_1"),
-    ).toBe(false);
-    expect(
-      refundTargetsCurrentSubscription(
-        { invoice: { subscription: "sub_test_1" } },
-        null,
-      ),
-    ).toBe(false);
   });
 });

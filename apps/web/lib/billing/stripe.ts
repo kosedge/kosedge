@@ -1,6 +1,9 @@
 import Stripe from "stripe";
 import { getStripeSecretKey } from "@/lib/billing/config";
 
+/** Pinned to this Stripe Node SDK's LatestApiVersion. Charge.invoice is absent. */
+export const STRIPE_API_VERSION = "2026-12-16.endive" as const;
+
 /**
  * Stripe SDK client. Does not call the network until a method is invoked.
  * Tests must mock this module or use sk_test_ placeholders — never live keys.
@@ -10,6 +13,7 @@ let webhookCached: Stripe | undefined;
 
 function createClient(key: string): Stripe {
   return new Stripe(key, {
+    apiVersion: STRIPE_API_VERSION,
     typescript: true,
     appInfo: { name: "Kos Edge", url: "https://www.kosedge.com" },
   });

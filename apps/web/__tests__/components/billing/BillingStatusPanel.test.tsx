@@ -4,6 +4,7 @@ import { SubscriptionStatus, UserRole } from "#prisma";
 import { BillingStatusPanel } from "@/components/billing/BillingStatusPanel";
 import {
   isPaidSubscriptionEntitled,
+  isRoleEntitled,
   isSubscriptionEntitled,
 } from "@/lib/billing/entitlement";
 
@@ -37,21 +38,30 @@ function flags(input: PanelInput) {
   };
 }
 
+function assertNoCustomerGrace() {
+  const text = document.body.textContent ?? "";
+  expect(text).not.toMatch(/grace/i);
+  expect(text).not.toContain("2027-01-03");
+  expect(text).not.toContain("2026-12-01");
+}
+
 function renderPanel(input: PanelInput) {
   const { entitled, paidEntitled } = flags(input);
+  const role = input.role ?? UserRole.USER;
   render(
     <BillingStatusPanel
       subscriptionStatus={input.status}
       subscriptionPlan="monthly"
       subscriptionEnd={input.end}
-      graceUntil={input.grace}
       cancelAtPeriodEnd={input.cancel}
       billingDisputeOpen={input.dispute === true}
       entitled={entitled}
       paidEntitled={paidEntitled}
+      roleEntitled={isRoleEntitled(role)}
       now={now}
     />,
   );
+  assertNoCustomerGrace();
   return { entitled, paidEntitled };
 }
 
@@ -66,7 +76,6 @@ describe("BillingStatusPanel", () => {
         subscriptionStatus={SubscriptionStatus.PAST_DUE}
         subscriptionPlan="monthly"
         subscriptionEnd={future}
-        graceUntil={graceFuture}
         cancelAtPeriodEnd={false}
         billingDisputeOpen={false}
         entitled={true}
@@ -82,7 +91,7 @@ describe("BillingStatusPanel", () => {
     expect(
       screen.getByRole("link", { name: "Update payment method" }),
     ).toBeTruthy();
-    expect(screen.queryByText(/grace through/i)).toBeNull();
+    assertNoCustomerGrace();
   });
 
   it("shows cancel-at-period-end with access until the stored period-end date", () => {
@@ -91,7 +100,6 @@ describe("BillingStatusPanel", () => {
         subscriptionStatus={SubscriptionStatus.CANCELLED}
         subscriptionPlan="monthly"
         subscriptionEnd={future}
-        graceUntil={null}
         cancelAtPeriodEnd={true}
         billingDisputeOpen={false}
         entitled={true}
@@ -106,6 +114,7 @@ describe("BillingStatusPanel", () => {
       screen.getByText(/You keep Pro access until 2030-01-01/),
     ).toBeTruthy();
     expect(screen.getByText("Access until")).toBeTruthy();
+    assertNoCustomerGrace();
   });
 
   it("shows a clear renewal date for an active subscription", () => {
@@ -114,7 +123,6 @@ describe("BillingStatusPanel", () => {
         subscriptionStatus={SubscriptionStatus.ACTIVE}
         subscriptionPlan="monthly"
         subscriptionEnd={future}
-        graceUntil={null}
         cancelAtPeriodEnd={false}
         billingDisputeOpen={false}
         entitled={true}
@@ -126,6 +134,29 @@ describe("BillingStatusPanel", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Renews on 2030-01-01.",
     );
+    assertNoCustomerGrace();
+  });
+
+  it("complimentary PRO paid-cancel does not claim Pro access ends at the paid date", () => {
+    render(
+      <BillingStatusPanel
+        subscriptionStatus={SubscriptionStatus.CANCELLED}
+        subscriptionPlan="monthly"
+        subscriptionEnd={future}
+        cancelAtPeriodEnd={true}
+        billingDisputeOpen={false}
+        entitled={true}
+        paidEntitled={true}
+        roleEntitled={true}
+        now={now}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Your paid subscription is set to cancel on 2030-01-01. Your account role keeps Pro access.",
+    );
+    expect(screen.queryByText(/You keep Pro access until/)).toBeNull();
+    expect(screen.queryByText("Access until")).toBeNull();
+    assertNoCustomerGrace();
   });
 });
 
@@ -175,7 +206,6 @@ describe("BillingStatusPanel state matrix", () => {
     );
     expect(alert).toContain("to keep Pro access");
     expect(alert).not.toContain("restore Pro access");
-    expect(alert).not.toMatch(/grace through/i);
     expect(screen.queryByText(/Cancels at period end/)).toBeNull();
     expect(screen.getByText("Current period end")).toBeTruthy();
     expect(screen.getByText("Pro")).toBeTruthy();
@@ -414,7 +444,17 @@ describe.each([UserRole.PRO, UserRole.ADMIN] as const)(
         cancel: true,
       });
       expect(screen.getByText(/Cancels at period end/)).toBeTruthy();
-      expect(screen.getByText("Access until")).toBeTruthy();
+      expect(
+        screen.getByText(
+          /Your paid subscription is set to cancel on 2030-01-01/,
+        ),
+      ).toBeTruthy();
+      expect(
+        screen.getByText(/Your account role keeps Pro access/),
+      ).toBeTruthy();
+      expect(screen.queryByText(/You keep Pro access until/)).toBeNull();
+      expect(screen.queryByText("Access until")).toBeNull();
+      expect(screen.getByText("Current period end")).toBeTruthy();
       expect(screen.getByText("Pro")).toBeTruthy();
     });
 

@@ -5,7 +5,6 @@ export type BillingStatusPanelProps = {
   subscriptionStatus: SubscriptionStatus | null;
   subscriptionPlan: string | null;
   subscriptionEnd: Date | null;
-  graceUntil: Date | null;
   cancelAtPeriodEnd: boolean;
   billingDisputeOpen: boolean;
   /** Role or paid access. Complimentary PRO/ADMIN stay entitled. */
@@ -15,6 +14,8 @@ export type BillingStatusPanelProps = {
    * Ordinary cancel: future subscriptionEnd. Past-due: future graceUntil.
    */
   paidEntitled: boolean;
+  /** Desk-granted PRO/ADMIN. Role keeps access after a paid period ends. */
+  roleEntitled?: boolean;
   portalAction?: ReactNode;
   now?: Date;
 };
@@ -41,6 +42,7 @@ export function periodEndFieldLabel(input: {
   subscriptionStatus: SubscriptionStatus | null;
   cancelAtPeriodEnd: boolean;
   paidEntitled: boolean;
+  roleEntitled: boolean;
   subscriptionEnd: Date | null;
   now: Date;
 }): string {
@@ -57,7 +59,12 @@ export function periodEndFieldLabel(input: {
     (input.cancelAtPeriodEnd &&
       input.subscriptionStatus !== SubscriptionStatus.EXPIRED &&
       input.subscriptionStatus !== SubscriptionStatus.PAST_DUE);
-  if (ordinaryCancel && input.paidEntitled && futureEnd) {
+  if (
+    ordinaryCancel &&
+    input.paidEntitled &&
+    futureEnd &&
+    !input.roleEntitled
+  ) {
     return "Access until";
   }
   return "Current period end";
@@ -67,11 +74,11 @@ export function BillingStatusPanel({
   subscriptionStatus,
   subscriptionPlan,
   subscriptionEnd,
-  graceUntil,
   cancelAtPeriodEnd,
   billingDisputeOpen,
   entitled,
   paidEntitled,
+  roleEntitled = false,
   portalAction,
   now: nowProp,
 }: BillingStatusPanelProps) {
@@ -82,6 +89,7 @@ export function BillingStatusPanel({
     subscriptionStatus,
     cancelAtPeriodEnd,
     paidEntitled,
+    roleEntitled,
     subscriptionEnd,
     now,
   });
@@ -126,8 +134,18 @@ export function BillingStatusPanel({
         >
           <p className="font-semibold">Cancels at period end</p>
           <p className="mt-1">
-            Your subscription is set to cancel. You keep Pro access until{" "}
-            {formatBillingDate(subscriptionEnd)}.
+            {roleEntitled ? (
+              <>
+                Your paid subscription is set to cancel on{" "}
+                {formatBillingDate(subscriptionEnd)}. Your account role keeps
+                Pro access.
+              </>
+            ) : (
+              <>
+                Your subscription is set to cancel. You keep Pro access until{" "}
+                {formatBillingDate(subscriptionEnd)}.
+              </>
+            )}
           </p>
         </div>
       ) : null}
@@ -169,10 +187,6 @@ export function BillingStatusPanel({
         <div className="flex justify-between gap-4">
           <dt className="text-gray-400">{periodLabel}</dt>
           <dd>{formatBillingDate(subscriptionEnd)}</dd>
-        </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-gray-400">Grace until</dt>
-          <dd>{formatBillingDate(graceUntil)}</dd>
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-gray-400">Cancel at period end</dt>

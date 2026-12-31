@@ -63,7 +63,7 @@ describe("POST /api/billing/checkout", () => {
         line_items: [{ price: "price_test_monthly", quantity: 1 }],
       }),
       expect.objectContaining({
-        idempotencyKey: expect.stringMatching(/^checkout:user_1:monthly:\d+$/),
+        idempotencyKey: "checkout:user_1:monthly",
       }),
     );
   });
@@ -133,5 +133,23 @@ describe("POST /api/billing/checkout", () => {
     );
     expect(res.status).toBe(503);
     expect(sessionsCreate).not.toHaveBeenCalled();
+  });
+
+  it("returns 409 with a fixed body on Stripe idempotency conflicts", async () => {
+    sessionsCreate.mockRejectedValue({ type: "idempotency_error" });
+    const { POST } = await import("@/app/api/billing/checkout/route");
+    const res = await POST(
+      new Request("http://localhost/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "monthly" }),
+      }),
+    );
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.code).toBe("CHECKOUT_IN_PROGRESS");
+    expect(body.error).toBe(
+      "A checkout session is already in progress. Manage it from billing.",
+    );
   });
 });

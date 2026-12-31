@@ -85,12 +85,15 @@ enum StripeWebhookEventStatus {
 }
 
 /// Idempotency ledger for Stripe webhook deliveries. Primary key is Stripe event.id.
+/// Legacy rows default DONE; new claims set PROCESSING + claimToken explicitly.
 model StripeWebhookEvent {
-  id          String                     @id
+  id          String                   @id
   type        String
-  livemode    Boolean                    @default(false)
-  status      StripeWebhookEventStatus   @default(PROCESSING)
-  processedAt DateTime                   @default(now())
+  livemode    Boolean                  @default(false)
+  status      StripeWebhookEventStatus @default(DONE)
+  processedAt DateTime                 @default(now())
+  claimToken  String?
+  claimedAt   DateTime?
 
   @@index([type])
   @@index([status])

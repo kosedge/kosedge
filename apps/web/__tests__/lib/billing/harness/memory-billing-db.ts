@@ -38,6 +38,8 @@ export type MemoryWebhookEvent = {
   livemode: boolean;
   status: MemoryWebhookStatus;
   processedAt: Date;
+  claimToken: string | null;
+  claimedAt: Date | null;
 };
 
 type UniqueError = Error & { code: string };
@@ -46,6 +48,51 @@ function uniqueConstraintError(): UniqueError {
   const err = new Error("Unique constraint failed") as UniqueError;
   err.code = "P2002";
   return err;
+}
+
+function dateLt(value: Date | null, bound: Date): boolean {
+  return value instanceof Date && value.getTime() < bound.getTime();
+}
+
+function matchesDateFilter(value: Date | null, filter: unknown): boolean {
+  if (filter === null) return value == null;
+  if (filter && typeof filter === "object" && "lt" in filter) {
+    const lt = (filter as { lt?: Date }).lt;
+    return lt instanceof Date && dateLt(value, lt);
+  }
+  return true;
+}
+
+function matchesWebhookClause(
+  row: MemoryWebhookEvent,
+  clause: Record<string, unknown>,
+): boolean {
+  if (typeof clause.status === "string" && row.status !== clause.status) {
+    return false;
+  }
+  if ("claimToken" in clause && row.claimToken !== clause.claimToken) {
+    return false;
+  }
+  if (
+    "claimedAt" in clause &&
+    !matchesDateFilter(row.claimedAt, clause.claimedAt)
+  ) {
+    return false;
+  }
+  if (Array.isArray(clause.OR)) {
+    return (clause.OR as Record<string, unknown>[]).some((part) =>
+      matchesWebhookClause(row, part),
+    );
+  }
+  return true;
+}
+
+function matchesWebhookWhere(
+  row: MemoryWebhookEvent,
+  where: Record<string, unknown>,
+): boolean {
+  if (typeof where.id === "string" && row.id !== where.id) return false;
+  return matchesWebhookClause(row, where);
 }
 
 function notFoundError(): UniqueError {
@@ -126,6 +173,8 @@ export function createMemoryBillingDb() {
           livemode: data.livemode === true,
           status: data.status ?? "PROCESSING",
           processedAt: data.processedAt ?? new Date(),
+          claimToken: data.claimToken ?? null,
+          claimedAt: data.claimedAt ?? null,
         };
         events.push(row);
         return { ...row };
@@ -152,6 +201,19 @@ export function createMemoryBillingDb() {
         if (!row) throw notFoundError();
         Object.assign(row, data);
         return { ...row };
+      },
+      async updateMany({
+        where,
+        data,
+      }: {
+        where: Record<string, unknown>;
+        data: Partial<MemoryWebhookEvent>;
+      }) {
+        const row = events.find((e) => e.id === where.id);
+        if (!row) return { count: 0 };
+        if (!matchesWebhookWhere(row, where)) return { count: 0 };
+        Object.assign(row, data);
+        return { count: 1 };
       },
       async delete({ where }: { where: { id: string } }) {
         const idx = events.findIndex((e) => e.id === where.id);
@@ -271,7 +333,12 @@ export function createMemoryBillingDb() {
         where,
         data,
       }: {
-        where: { id: string; OR?: unknown };
+        where: {
+          id: string;
+          OR?: unknown;
+          stripeSubscriptionId?: string | null;
+          stripeCustomerId?: string | null;
+        };
         data: Partial<MemoryUser> & {
           lastStripeEventCreated?: number;
           lastStripeEventId?: string;
@@ -280,6 +347,20 @@ export function createMemoryBillingDb() {
         if (updateManyImpl) return updateManyImpl({ where, data });
         const row = findUser({ id: where.id });
         if (!row) return { count: 0 };
+        if (
+          "stripeSubscriptionId" in where &&
+          where.stripeSubscriptionId === null &&
+          row.stripeSubscriptionId !== null
+        ) {
+          return { count: 0 };
+        }
+        if (
+          "stripeCustomerId" in where &&
+          where.stripeCustomerId === null &&
+          row.stripeCustomerId !== null
+        ) {
+          return { count: 0 };
+        }
         if (
           typeof data.lastStripeEventCreated === "number" &&
           typeof data.lastStripeEventId === "string" &&

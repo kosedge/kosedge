@@ -11,6 +11,7 @@ import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /**
  * Stripe webhook. Signature verified against STRIPE_WEBHOOK_SECRET.

@@ -11,6 +11,8 @@ import {
 import { getStripe } from "@/lib/billing/stripe";
 import { getStripePriceId, isPlanId } from "@/lib/billing/plans";
 import { hasBlockingPaidSubscription } from "@/lib/billing/entitlement";
+import { billingLogContext } from "@/lib/billing/log";
+import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -78,32 +80,55 @@ async function checkoutHandler(req: Request): Promise<NextResponse> {
 
   const origin = getBillingOrigin();
   const stripe = getStripe();
-  const checkoutBucketMs = 60_000;
-  const idempotencyKey = `checkout:${user.id}:${plan}:${Math.floor(Date.now() / checkoutBucketMs)}`;
+  const idempotencyKey = `checkout:${user.id}:${plan}`;
 
-  const checkout = await stripe.checkout.sessions.create(
-    {
-      mode: "subscription",
-      client_reference_id: user.id,
-      customer: user.stripeCustomerId ?? undefined,
-      customer_email: user.stripeCustomerId ? undefined : user.email,
-      line_items: [{ price: priceId, quantity: 1 }],
-      success_url: `${origin}/account/billing?checkout=success`,
-      cancel_url: `${origin}/pricing?checkout=canceled`,
-      metadata: { userId: user.id, plan },
-      subscription_data: {
+  let checkout;
+  try {
+    checkout = await stripe.checkout.sessions.create(
+      {
+        mode: "subscription",
+        client_reference_id: user.id,
+        customer: user.stripeCustomerId ?? undefined,
+        customer_email: user.stripeCustomerId ? undefined : user.email,
+        line_items: [{ price: priceId, quantity: 1 }],
+        success_url: `${origin}/account/billing?checkout=success`,
+        cancel_url: `${origin}/pricing?checkout=canceled`,
         metadata: { userId: user.id, plan },
+        subscription_data: {
+          metadata: { userId: user.id, plan },
+        },
+        allow_promotion_codes: true,
       },
-      allow_promotion_codes: true,
-    },
-    { idempotencyKey },
-  );
+      { idempotencyKey },
+    );
+  } catch (err) {
+    if (isStripeIdempotencyError(err)) {
+      logger.warn(
+        billingLogContext({ code: "CHECKOUT_IDEMPOTENCY_CONFLICT" }),
+        "checkout idempotency conflict",
+      );
+      throw new ApiError(
+        409,
+        "A checkout session is already in progress. Manage it from billing.",
+        "CHECKOUT_IN_PROGRESS",
+      );
+    }
+    throw err;
+  }
 
   if (!checkout.url) {
     throw new ApiError(502, "Checkout session missing URL", "CHECKOUT_NO_URL");
   }
 
   return NextResponse.json({ url: checkout.url, id: checkout.id });
+}
+
+function isStripeIdempotencyError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const typed = err as { type?: string; rawType?: string };
+  return (
+    typed.type === "idempotency_error" || typed.rawType === "idempotency_error"
+  );
 }
 
 export const POST = withErrorHandler(checkoutHandler);

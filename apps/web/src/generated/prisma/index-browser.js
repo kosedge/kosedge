@@ -151,7 +151,9 @@ exports.Prisma.StripeWebhookEventScalarFieldEnum = {
   type: 'type',
   livemode: 'livemode',
   status: 'status',
-  processedAt: 'processedAt'
+  processedAt: 'processedAt',
+  claimToken: 'claimToken',
+  claimedAt: 'claimedAt'
 };
 
 exports.Prisma.AccountScalarFieldEnum = {

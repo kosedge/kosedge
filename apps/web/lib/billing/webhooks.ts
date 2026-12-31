@@ -1,11 +1,14 @@
+import { randomUUID } from "node:crypto";
+import { SubscriptionStatus } from "#prisma";
 import { prisma } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { billingLogContext } from "@/lib/billing/log";
 import {
   expiredPatch,
+  mapStripeStatus,
   periodFromStripeObject,
   refundEntitlementAction,
-  refundTargetsCurrentSubscription,
+  refundRevokeDecision,
   snapshotToUserPatch,
   unixToDate,
   watermarkAllows,
@@ -35,7 +38,10 @@ export type StripeEventLike = {
   data: { object: Record<string, unknown> };
 };
 
-export const WEBHOOK_PROCESSING_TIMEOUT_MS = 5 * 60 * 1000;
+/** F6: PROCESSING claims older than this lease may be reclaimed. */
+export const WEBHOOK_CLAIM_LEASE_MS = 10 * 60 * 1000;
+/** @deprecated Use WEBHOOK_CLAIM_LEASE_MS. */
+export const WEBHOOK_PROCESSING_TIMEOUT_MS = WEBHOOK_CLAIM_LEASE_MS;
 
 function asString(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
@@ -58,12 +64,39 @@ function customerIdFrom(value: unknown): string | null {
   return null;
 }
 
+function isPaidLikeStatus(status: SubscriptionStatus | null): boolean {
+  return (
+    status === SubscriptionStatus.ACTIVE ||
+    status === SubscriptionStatus.TRIAL ||
+    status === SubscriptionStatus.PAST_DUE ||
+    status === SubscriptionStatus.CANCELLED
+  );
+}
+
+function isNewActiveStatus(status: SubscriptionStatus): boolean {
+  return (
+    status === SubscriptionStatus.ACTIVE || status === SubscriptionStatus.TRIAL
+  );
+}
+
+function logDualPaidSubscription(event: StripeEventLike): void {
+  logger.warn(
+    billingLogContext({
+      eventId: event.id,
+      type: event.type,
+      code: "DUAL_PAID_SUBSCRIPTION",
+    }),
+    "dual paid subscription detected",
+  );
+}
+
 type UserLookup = {
   id: string;
   lastStripeEventCreated: number | null;
   lastStripeEventId: string | null;
   stripeCustomerId: string | null;
   stripeSubscriptionId: string | null;
+  subscriptionStatus: SubscriptionStatus | null;
   billingDisputeOpen: boolean;
   billingDisputeId: string | null;
   billingDisputeEventCreated: number | null;
@@ -75,6 +108,7 @@ const userBillingSelect = {
   lastStripeEventId: true,
   stripeCustomerId: true,
   stripeSubscriptionId: true,
+  subscriptionStatus: true,
   billingDisputeOpen: true,
   billingDisputeId: true,
   billingDisputeEventCreated: true,
@@ -156,78 +190,99 @@ function patchToUpdateData(
   return data;
 }
 
+function revocationData(patch: UserBillingPatch): Record<string, unknown> {
+  const data: Record<string, unknown> = {
+    subscriptionStatus: patch.subscriptionStatus,
+    subscriptionPlan: patch.subscriptionPlan,
+    subscriptionStart: patch.subscriptionStart,
+    subscriptionEnd: patch.subscriptionEnd,
+    stripeCustomerId: patch.stripeCustomerId,
+    stripeSubscriptionId: patch.stripeSubscriptionId,
+    stripePriceId: patch.stripePriceId,
+    cancelAtPeriodEnd: patch.cancelAtPeriodEnd,
+    graceUntil: patch.graceUntil,
+    billingDisputeOpen: patch.billingDisputeOpen,
+  };
+  if (patch.billingDisputeId !== undefined) {
+    data.billingDisputeId = patch.billingDisputeId;
+  }
+  if (patch.billingDisputeEventCreated !== undefined) {
+    data.billingDisputeEventCreated = patch.billingDisputeEventCreated;
+  }
+  return data;
+}
+
 async function applyPatch(
   userId: string,
   patch: UserBillingPatch,
   event: { id: string; created: number },
 ): Promise<"applied" | "stale"> {
-  try {
-    const result = await prisma.user.updateMany({
-      where: watermarkPrismaWhere(userId, event),
-      data: patchToUpdateData(patch, event),
-    });
-    if (result.count === 0) {
-      logger.info(
-        billingLogContext({
-          eventId: event.id,
-          type: patch.subscriptionStatus,
-          result: "STALE_IGNORED",
-        }),
-        "stripe webhook skipped stale event",
-      );
-      return "stale";
-    }
-    return "applied";
-  } catch (err) {
-    if (isUniqueConstraintError(err)) {
-      logger.info(
-        billingLogContext({
-          eventId: event.id,
-          result: "unique_conflict",
-        }),
-        "stripe webhook unique constraint handled",
-      );
-      return "stale";
-    }
-    throw err;
+  const result = await prisma.user.updateMany({
+    where: watermarkPrismaWhere(userId, event),
+    data: patchToUpdateData(patch, event),
+  });
+  if (result.count === 0) {
+    logger.info(
+      billingLogContext({
+        eventId: event.id,
+        type: patch.subscriptionStatus,
+        result: "STALE_IGNORED",
+      }),
+      "stripe webhook skipped stale event",
+    );
+    return "stale";
   }
+  return "applied";
 }
 
 async function applyWatermarkOnly(
   userId: string,
   event: { id: string; created: number },
 ): Promise<"applied" | "stale"> {
-  try {
+  const result = await prisma.user.updateMany({
+    where: watermarkPrismaWhere(userId, event),
+    data: {
+      lastStripeEventCreated: event.created,
+      lastStripeEventId: event.id,
+    },
+  });
+  if (result.count === 0) {
+    logger.info(
+      billingLogContext({
+        eventId: event.id,
+        result: "STALE_IGNORED",
+      }),
+      "stripe webhook skipped stale event",
+    );
+    return "stale";
+  }
+  return "applied";
+}
+
+/**
+ * Full refund / dispute.created: entitlement revoke is sticky and ignores
+ * watermark order. Watermark still advances only when this event wins.
+ * Retry once on write failure; never swallow P2002.
+ */
+async function applyRevocation(
+  userId: string,
+  patch: UserBillingPatch,
+  event: { id: string; created: number },
+): Promise<void> {
+  const write = async () => {
     const result = await prisma.user.updateMany({
-      where: watermarkPrismaWhere(userId, event),
-      data: {
-        lastStripeEventCreated: event.created,
-        lastStripeEventId: event.id,
-      },
+      where: { id: userId },
+      data: revocationData(patch),
     });
     if (result.count === 0) {
-      logger.info(
-        billingLogContext({
-          eventId: event.id,
-          result: "STALE_IGNORED",
-        }),
-        "stripe webhook skipped stale event",
-      );
-      return "stale";
+      throw new Error("revocation_write_missed");
     }
-    return "applied";
-  } catch (err) {
-    if (isUniqueConstraintError(err)) {
-      logger.info(
-        billingLogContext({
-          eventId: event.id,
-          result: "unique_conflict",
-        }),
-        "stripe webhook unique constraint handled",
-      );
-      return "stale";
-    }
-    throw err;
+    await applyWatermarkOnly(userId, event);
+  };
+  try {
+    await write();
+  } catch {
+    await write();
   }
 }
 
@@ -237,6 +292,13 @@ function metadataUserId(obj: Record<string, unknown>): string | null {
     return asString((metadata as { userId?: unknown }).userId);
   }
   return null;
+}
+
+function stickyRevoked(user: UserLookup): boolean {
+  return (
+    user.billingDisputeOpen === true ||
+    user.subscriptionStatus === SubscriptionStatus.EXPIRED
+  );
 }
 
 async function syncSubscriptionObject(
@@ -268,10 +330,37 @@ async function syncSubscriptionObject(
     return;
   }
 
+  if (
+    user.stripeSubscriptionId &&
+    subscriptionId &&
+    user.stripeSubscriptionId !== subscriptionId &&
+    isPaidLikeStatus(user.subscriptionStatus)
+  ) {
+    logDualPaidSubscription(event);
+  }
+
   const period = periodFromStripeObject(obj as PeriodFields);
   const status = asString(obj.status) ?? "canceled";
   const cancelAtPeriodEnd = obj.cancel_at_period_end === true;
+  const mapped = mapStripeStatus({ status, cancelAtPeriodEnd });
+  const winsWatermark = watermarkAllows(
+    user.lastStripeEventCreated,
+    user.lastStripeEventId,
+    event.created,
+    event.id,
+  );
+  const differentNewerActive =
+    Boolean(subscriptionId) &&
+    subscriptionId !== user.stripeSubscriptionId &&
+    isNewActiveStatus(mapped) &&
+    winsWatermark;
 
+  if (stickyRevoked(user) && !differentNewerActive) {
+    if (winsWatermark) await applyWatermarkOnly(user.id, event);
+    return;
+  }
+
+  const clearSticky = stickyRevoked(user) && differentNewerActive;
   const patch = snapshotToUserPatch(
     {
       stripeCustomerId: customerId,
@@ -283,8 +372,13 @@ async function syncSubscriptionObject(
       currentPeriodEnd: period.end,
       eventCreated: event.created,
     },
-    { disputeOpen: extras.disputeOpen },
+    { disputeOpen: clearSticky ? false : extras.disputeOpen },
   );
+  if (clearSticky) {
+    patch.billingDisputeId = null;
+    patch.billingDisputeEventCreated = null;
+    patch.billingDisputeOpen = false;
+  }
   await applyPatch(user.id, patch, event);
 }
 
@@ -308,6 +402,15 @@ async function handleCheckoutCompleted(
       "checkout.session.completed user not found",
     );
     return;
+  }
+
+  if (
+    user.stripeSubscriptionId &&
+    subscriptionId &&
+    user.stripeSubscriptionId !== subscriptionId &&
+    isPaidLikeStatus(user.subscriptionStatus)
+  ) {
+    logDualPaidSubscription(event);
   }
 
   const winsWatermark = watermarkAllows(
@@ -369,27 +472,19 @@ async function fillNullCheckoutIds(
   subscriptionId: string | null,
   eventId: string,
 ): Promise<void> {
-  const fill: Record<string, unknown> = {};
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      stripeCustomerId: true,
-      stripeSubscriptionId: true,
-    },
-  });
-  if (!user) return;
-  if (customerId && !user.stripeCustomerId) {
-    fill.stripeCustomerId = customerId;
-  }
-  if (subscriptionId && !user.stripeSubscriptionId) {
-    fill.stripeSubscriptionId = subscriptionId;
-  }
-  if (Object.keys(fill).length === 0) return;
   try {
-    await prisma.user.update({
-      where: { id: userId },
-      data: fill,
-    });
+    if (customerId) {
+      await prisma.user.updateMany({
+        where: { id: userId, stripeCustomerId: null },
+        data: { stripeCustomerId: customerId },
+      });
+    }
+    if (subscriptionId) {
+      await prisma.user.updateMany({
+        where: { id: userId, stripeSubscriptionId: null },
+        data: { stripeSubscriptionId: subscriptionId },
+      });
+    }
   } catch (err) {
     if (isUniqueConstraintError(err)) {
       logger.info(
@@ -488,7 +583,7 @@ async function handleDisputeCreated(
   }
 
   const disputeId = asString(obj.id);
-  await applyPatch(
+  await applyRevocation(
     user.id,
     expiredPatch(customerId, event.created, {
       stripeSubscriptionId: user.stripeSubscriptionId,
@@ -526,7 +621,12 @@ async function handleChargeRefunded(
     return;
   }
 
-  if (!refundTargetsCurrentSubscription(obj, user.stripeSubscriptionId)) {
+  if (
+    refundRevokeDecision(obj, {
+      stripeSubscriptionId: user.stripeSubscriptionId,
+      stripeCustomerId: user.stripeCustomerId,
+    }) === "ignore"
+  ) {
     logger.info(
       billingLogContext({
         eventId: event.id,
@@ -539,7 +639,7 @@ async function handleChargeRefunded(
     return;
   }
 
-  await applyPatch(
+  await applyRevocation(
     user.id,
     expiredPatch(customerId, event.created, {
       stripeSubscriptionId: user.stripeSubscriptionId,
@@ -580,38 +680,24 @@ async function handleDisputeClosed(
   }
 
   if (won) {
-    try {
-      const result = await prisma.user.updateMany({
-        where: watermarkPrismaWhere(user.id, event),
-        data: {
-          billingDisputeOpen: false,
-          billingDisputeId: null,
-          lastStripeEventCreated: event.created,
-          lastStripeEventId: event.id,
-        },
-      });
-      if (result.count === 0) {
-        logger.info(
-          billingLogContext({
-            eventId: event.id,
-            type: event.type,
-            result: "STALE_IGNORED",
-          }),
-          "stripe webhook skipped stale event",
-        );
-      }
-    } catch (err) {
-      if (isUniqueConstraintError(err)) {
-        logger.info(
-          billingLogContext({
-            eventId: event.id,
-            result: "unique_conflict",
-          }),
-          "stripe webhook unique constraint handled",
-        );
-        return;
-      }
-      throw err;
+    const result = await prisma.user.updateMany({
+      where: watermarkPrismaWhere(user.id, event),
+      data: {
+        billingDisputeOpen: false,
+        billingDisputeId: null,
+        lastStripeEventCreated: event.created,
+        lastStripeEventId: event.id,
+      },
+    });
+    if (result.count === 0) {
+      logger.info(
+        billingLogContext({
+          eventId: event.id,
+          type: event.type,
+          result: "STALE_IGNORED",
+        }),
+        "stripe webhook skipped stale event",
+      );
     }
     return;
   }
@@ -662,17 +748,24 @@ export async function dispatchStripeEvent(
 
 async function markWebhookStatus(
   eventId: string,
+  claimToken: string,
   status: "PROCESSING" | "DONE" | "FAILED",
-): Promise<void> {
-  await prisma.stripeWebhookEvent.update({
-    where: { id: eventId },
+): Promise<{ count: number }> {
+  return prisma.stripeWebhookEvent.updateMany({
+    where: { id: eventId, claimToken },
     data: { status, processedAt: new Date() },
   });
 }
 
 async function claimWebhookEvent(
   event: StripeEventLike,
-): Promise<"claimed" | "duplicate"> {
+): Promise<
+  { outcome: "claimed"; claimToken: string } | { outcome: "duplicate" }
+> {
+  const claimToken = randomUUID();
+  const now = new Date();
+  const leaseCutoff = new Date(now.getTime() - WEBHOOK_CLAIM_LEASE_MS);
+
   try {
     await prisma.stripeWebhookEvent.create({
       data: {
@@ -680,65 +773,66 @@ async function claimWebhookEvent(
         type: event.type,
         livemode: event.livemode === true,
         status: "PROCESSING",
+        claimToken,
+        claimedAt: now,
+        processedAt: now,
       },
     });
-    return "claimed";
+    return { outcome: "claimed", claimToken };
   } catch (err) {
     if (!isUniqueConstraintError(err)) throw err;
   }
 
-  const existing = await prisma.stripeWebhookEvent.findUnique({
-    where: { id: event.id },
-    select: { status: true, processedAt: true },
-  });
-  if (!existing) return "duplicate";
-
-  const status = existing.status;
-  const processedAt = existing.processedAt;
-  const age =
-    processedAt instanceof Date
-      ? Date.now() - processedAt.getTime()
-      : Number.POSITIVE_INFINITY;
-  const reprocess =
-    status === "FAILED" ||
-    (status === "PROCESSING" && age > WEBHOOK_PROCESSING_TIMEOUT_MS);
-  if (!reprocess) return "duplicate";
-
-  await prisma.stripeWebhookEvent.update({
-    where: { id: event.id },
+  const claimed = await prisma.stripeWebhookEvent.updateMany({
+    where: {
+      id: event.id,
+      OR: [
+        { status: "FAILED" },
+        {
+          status: "PROCESSING",
+          OR: [{ claimedAt: null }, { claimedAt: { lt: leaseCutoff } }],
+        },
+      ],
+    },
     data: {
       status: "PROCESSING",
       type: event.type,
-      processedAt: new Date(),
+      claimToken,
+      claimedAt: now,
+      processedAt: now,
     },
   });
-  return "claimed";
+  if (claimed.count !== 1) return { outcome: "duplicate" };
+  return { outcome: "claimed", claimToken };
 }
 
 /**
  * Record the Stripe event id first (unique PK). Duplicates of DONE (or
- * in-flight PROCESSING within the timeout) return duplicate. FAILED and
- * stuck PROCESSING rows are reprocessed.
+ * in-flight PROCESSING within the lease) return duplicate. FAILED and
+ * PROCESSING past the lease are reclaimed atomically via claimToken.
  */
 export async function processStripeEvent(
   event: StripeEventLike,
 ): Promise<"processed" | "duplicate" | "ignored"> {
   const claim = await claimWebhookEvent(event);
-  if (claim === "duplicate") return "duplicate";
+  if (claim.outcome === "duplicate") return "duplicate";
+  const { claimToken } = claim;
 
   try {
     const handled = (HANDLED_STRIPE_EVENT_TYPES as readonly string[]).includes(
       event.type,
     );
     if (!handled) {
-      await markWebhookStatus(event.id, "DONE");
+      await markWebhookStatus(event.id, claimToken, "DONE");
       return "ignored";
     }
     await dispatchStripeEvent(event);
-    await markWebhookStatus(event.id, "DONE");
+    await markWebhookStatus(event.id, claimToken, "DONE");
     return "processed";
   } catch (err) {
-    await markWebhookStatus(event.id, "FAILED").catch(() => undefined);
+    await markWebhookStatus(event.id, claimToken, "FAILED").catch(
+      () => undefined,
+    );
     throw err;
   }
 }

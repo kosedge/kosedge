@@ -197,7 +197,7 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
         line_items: [{ price: "price_test_monthly", quantity: 1 }],
       }),
       expect.objectContaining({
-        idempotencyKey: expect.stringMatching(/^checkout:user_1:monthly:\d+$/),
+        idempotencyKey: "checkout:user_1:monthly",
       }),
     );
 

@@ -8,6 +8,9 @@ import subscriptionCancelAtPeriodEnd from "./fixtures/subscription-updated-cance
 import subscriptionDeleted from "./fixtures/subscription-deleted-after-cancel.json";
 import invoiceFailed from "./fixtures/invoice-payment-failed.json";
 import chargeRefundedOldSub from "./fixtures/charge-refunded-old-subscription.json";
+import chargeRefundedFull from "./fixtures/charge-refunded-full.json";
+import chargeRefundedNoInvoice from "./fixtures/charge-refunded-no-invoice.json";
+import chargeRefundedUnexpandedInvoice from "./fixtures/charge-refunded-unexpanded-invoice.json";
 import disputeCreated from "./fixtures/charge-dispute-created.json";
 import disputeClosedWon from "./fixtures/charge-dispute-closed-won.json";
 import type { StripeEventLike } from "@/lib/billing/webhooks";
@@ -27,7 +30,7 @@ vi.mock("@/lib/logger", () => ({
   logError: vi.fn(),
 }));
 
-const { processStripeEvent, WEBHOOK_PROCESSING_TIMEOUT_MS } =
+const { processStripeEvent, WEBHOOK_CLAIM_LEASE_MS } =
   await import("@/lib/billing/webhooks");
 
 const PII_EMAIL = "pii-should-not-log@example.com";
@@ -405,12 +408,144 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
     );
     const row = db.events.find((e) => e.id === subscriptionCreated.id)!;
     row.status = "PROCESSING";
-    row.processedAt = new Date(
-      Date.now() - WEBHOOK_PROCESSING_TIMEOUT_MS - 1_000,
-    );
+    row.claimedAt = new Date(Date.now() - WEBHOOK_CLAIM_LEASE_MS - 1_000);
+    row.processedAt = new Date(Date.now() - WEBHOOK_CLAIM_LEASE_MS - 1_000);
     expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
       "processed",
     );
     expect(row.status).toBe("DONE");
+  });
+
+  it("stale full refund of the current sub still expires (sticky)", async () => {
+    await seedUser();
+    const newer = withCreated(
+      subscriptionCreated,
+      2_000_000_000,
+      "evt_newer_active",
+    );
+    expect(await processStripeEvent(newer)).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.ACTIVE,
+    );
+    const olderRefund = withCreated(
+      chargeRefundedFull,
+      1_700_000_000,
+      "evt_older_refund_current",
+    );
+    expect(await processStripeEvent(olderRefund)).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
+    expect(db.userById("user_1")?.lastStripeEventCreated).toBe(2_000_000_000);
+  });
+
+  it("same-sub subscription event does not clear a sticky refund", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(chargeRefundedFull))).toBe(
+      "processed",
+    );
+    const laterSame = withCreated(
+      subscriptionCreated,
+      subscriptionCreated.created + 50,
+      "evt_later_same_sub",
+    );
+    expect(await processStripeEvent(laterSame)).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
+  });
+
+  it("a different newer active subscription clears a sticky refund", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(chargeRefundedFull))).toBe(
+      "processed",
+    );
+    const newerOther = withCreated(
+      subscriptionCreated,
+      2_000_000_100,
+      "evt_newer_other_sub",
+    );
+    newerOther.data.object.id = "sub_new_2";
+    expect(await processStripeEvent(newerOther)).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.ACTIVE,
+    );
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_new_2");
+  });
+
+  it("stale dispute.created still revokes (sticky)", async () => {
+    await seedUser();
+    const newer = withCreated(
+      subscriptionCreated,
+      2_000_000_000,
+      "evt_newer_before_dispute",
+    );
+    expect(await processStripeEvent(newer)).toBe("processed");
+    const olderDispute = withCreated(
+      disputeCreated,
+      1_700_000_000,
+      "evt_older_dispute",
+    );
+    expect(await processStripeEvent(olderDispute)).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
+    expect(db.userById("user_1")?.billingDisputeOpen).toBe(true);
+  });
+
+  it("unresolved full refund (no invoice field) fail-closes when the customer matches", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(chargeRefundedNoInvoice))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
+  });
+
+  it("unexpanded invoice id string fail-closes when the customer matches", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(
+      await processStripeEvent(asEvent(chargeRefundedUnexpandedInvoice)),
+    ).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
+  });
+
+  it("logs DUAL_PAID_SUBSCRIPTION without PII when a second sub id arrives", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    const second = withCreated(
+      subscriptionCreated,
+      subscriptionCreated.created + 10,
+      "evt_second_paid_sub",
+    );
+    second.data.object.id = "sub_second";
+    expect(await processStripeEvent(second)).toBe("processed");
+    const payloads = warn.mock.calls.map((call) => call[0]);
+    expect(
+      payloads.some(
+        (ctx) =>
+          ctx &&
+          typeof ctx === "object" &&
+          (ctx as { code?: string }).code === "DUAL_PAID_SUBSCRIPTION",
+      ),
+    ).toBe(true);
+    expect(JSON.stringify(payloads)).not.toContain(PII_EMAIL);
   });
 });

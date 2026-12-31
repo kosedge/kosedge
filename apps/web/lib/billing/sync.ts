@@ -260,9 +260,47 @@ function asStringId(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
+function idFromExpandable(value: unknown): string | null {
+  const direct = asStringId(value);
+  if (direct) return direct;
+  if (value && typeof value === "object" && "id" in value) {
+    return asStringId((value as { id: unknown }).id);
+  }
+  return null;
+}
+
+function customerIdFromUnknown(value: unknown): string | null {
+  return idFromExpandable(value);
+}
+
 /**
- * Subscription id on a Charge (expanded invoice, invoice.subscription,
- * or metadata). Unexpanded invoice ids are not enough to prove ownership.
+ * Subscription id nested on an Invoice object (legacy `subscription`, or
+ * pinned-API `parent.subscription_details.subscription`). An unexpanded
+ * invoice id string is not a subscription id.
+ */
+export function subscriptionIdFromInvoice(invoice: unknown): string | null {
+  if (!invoice || typeof invoice !== "object") return null;
+  const rec = invoice as Record<string, unknown>;
+  const legacy = idFromExpandable(rec.subscription);
+  if (legacy) return legacy;
+  const parent = rec.parent;
+  if (parent && typeof parent === "object") {
+    const details = (parent as { subscription_details?: unknown })
+      .subscription_details;
+    if (details && typeof details === "object") {
+      return idFromExpandable(
+        (details as { subscription?: unknown }).subscription,
+      );
+    }
+  }
+  return null;
+}
+
+/**
+ * Walk Charge linkage available without Stripe HTTP:
+ * metadata / charge.subscription, expanded invoice, or
+ * payment_intent → invoice → subscription. Unexpanded invoice / PI
+ * id strings cannot be resolved locally.
  */
 export function subscriptionIdFromCharge(
   charge: Record<string, unknown>,
@@ -278,26 +316,57 @@ export function subscriptionIdFromCharge(
     if (fromMeta) return fromMeta;
   }
 
-  const invoice = charge.invoice;
-  if (invoice && typeof invoice === "object") {
-    const sub = (invoice as { subscription?: unknown }).subscription;
-    if (typeof sub === "string") return asStringId(sub);
-    if (sub && typeof sub === "object" && "id" in sub) {
-      return asStringId((sub as { id: unknown }).id);
-    }
+  const fromInvoice = subscriptionIdFromInvoice(charge.invoice);
+  if (fromInvoice) return fromInvoice;
+
+  const paymentIntent = charge.payment_intent;
+  if (paymentIntent && typeof paymentIntent === "object") {
+    const fromPi = subscriptionIdFromInvoice(
+      (paymentIntent as { invoice?: unknown }).invoice,
+    );
+    if (fromPi) return fromPi;
   }
   return null;
 }
 
+export type RefundRevokeDecision = "revoke" | "ignore";
+
 /**
- * F2 fail-closed: expire on a full refund only when the charge belongs to
- * the user's current Stripe subscription. Unknown / missing ids do not expire.
+ * Full refund: expire when the charge resolves to the current subscription.
+ * If the subscription cannot be resolved from the payload (no-invoice-field,
+ * unexpanded invoice/PI id) and the charge customer is this user, fail
+ * closed: revoke current paid access. A resolved *other* subscription is
+ * ignored.
+ */
+export function refundRevokeDecision(
+  charge: Record<string, unknown>,
+  user: {
+    stripeSubscriptionId: string | null | undefined;
+    stripeCustomerId: string | null | undefined;
+  },
+): RefundRevokeDecision {
+  const fromCharge = subscriptionIdFromCharge(charge);
+  if (fromCharge) {
+    return fromCharge === user.stripeSubscriptionId ? "revoke" : "ignore";
+  }
+  const customer = customerIdFromUnknown(charge.customer);
+  if (customer && user.stripeCustomerId && customer === user.stripeCustomerId) {
+    return "revoke";
+  }
+  return "ignore";
+}
+
+/**
+ * @deprecated Use refundRevokeDecision. Kept for call sites that only have a sub id.
  */
 export function refundTargetsCurrentSubscription(
   charge: Record<string, unknown>,
   currentSubscriptionId: string | null | undefined,
 ): boolean {
-  if (!currentSubscriptionId) return false;
-  const fromCharge = subscriptionIdFromCharge(charge);
-  return fromCharge === currentSubscriptionId;
+  return (
+    refundRevokeDecision(charge, {
+      stripeSubscriptionId: currentSubscriptionId,
+      stripeCustomerId: null,
+    }) === "revoke"
+  );
 }

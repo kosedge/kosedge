@@ -95,6 +95,11 @@ describe("POST /api/webhooks/stripe", () => {
     expect(processStripeEvent).not.toHaveBeenCalled();
   });
 
+  it("declares a 60s maxDuration so the claim lease outlives the route", async () => {
+    const route = await import("@/app/api/webhooks/stripe/route");
+    expect(route.maxDuration).toBe(60);
+  });
+
   it("rejects test-mode events when STRIPE_LIVE_ENABLED is true", async () => {
     process.env.STRIPE_LIVE_ENABLED = "true";
     const { POST } = await import("@/app/api/webhooks/stripe/route");

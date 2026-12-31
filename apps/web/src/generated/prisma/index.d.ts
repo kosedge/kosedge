@@ -21,6 +21,7 @@ export type User = $Result.DefaultSelection<Prisma.$UserPayload>
 /**
  * Model StripeWebhookEvent
  * Idempotency ledger for Stripe webhook deliveries. Primary key is Stripe event.id.
+ * Legacy rows default DONE; new claims set PROCESSING + claimToken explicitly.
  */
 export type StripeWebhookEvent = $Result.DefaultSelection<Prisma.$StripeWebhookEventPayload>
 /**
@@ -4412,6 +4413,8 @@ export namespace Prisma {
     livemode: boolean | null
     status: $Enums.StripeWebhookEventStatus | null
     processedAt: Date | null
+    claimToken: string | null
+    claimedAt: Date | null
   }
 
   export type StripeWebhookEventMaxAggregateOutputType = {
@@ -4420,6 +4423,8 @@ export namespace Prisma {
     livemode: boolean | null
     status: $Enums.StripeWebhookEventStatus | null
     processedAt: Date | null
+    claimToken: string | null
+    claimedAt: Date | null
   }
 
   export type StripeWebhookEventCountAggregateOutputType = {
@@ -4428,6 +4433,8 @@ export namespace Prisma {
     livemode: number
     status: number
     processedAt: number
+    claimToken: number
+    claimedAt: number
     _all: number
   }
 
@@ -4438,6 +4445,8 @@ export namespace Prisma {
     livemode?: true
     status?: true
     processedAt?: true
+    claimToken?: true
+    claimedAt?: true
   }
 
   export type StripeWebhookEventMaxAggregateInputType = {
@@ -4446,6 +4455,8 @@ export namespace Prisma {
     livemode?: true
     status?: true
     processedAt?: true
+    claimToken?: true
+    claimedAt?: true
   }
 
   export type StripeWebhookEventCountAggregateInputType = {
@@ -4454,6 +4465,8 @@ export namespace Prisma {
     livemode?: true
     status?: true
     processedAt?: true
+    claimToken?: true
+    claimedAt?: true
     _all?: true
   }
 
@@ -4535,6 +4548,8 @@ export namespace Prisma {
     livemode: boolean
     status: $Enums.StripeWebhookEventStatus
     processedAt: Date
+    claimToken: string | null
+    claimedAt: Date | null
     _count: StripeWebhookEventCountAggregateOutputType | null
     _min: StripeWebhookEventMinAggregateOutputType | null
     _max: StripeWebhookEventMaxAggregateOutputType | null
@@ -4560,6 +4575,8 @@ export namespace Prisma {
     livemode?: boolean
     status?: boolean
     processedAt?: boolean
+    claimToken?: boolean
+    claimedAt?: boolean
   }, ExtArgs["result"]["stripeWebhookEvent"]>
 
   export type StripeWebhookEventSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -4568,6 +4585,8 @@ export namespace Prisma {
     livemode?: boolean
     status?: boolean
     processedAt?: boolean
+    claimToken?: boolean
+    claimedAt?: boolean
   }, ExtArgs["result"]["stripeWebhookEvent"]>
 
   export type StripeWebhookEventSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -4576,6 +4595,8 @@ export namespace Prisma {
     livemode?: boolean
     status?: boolean
     processedAt?: boolean
+    claimToken?: boolean
+    claimedAt?: boolean
   }, ExtArgs["result"]["stripeWebhookEvent"]>
 
   export type StripeWebhookEventSelectScalar = {
@@ -4584,9 +4605,11 @@ export namespace Prisma {
     livemode?: boolean
     status?: boolean
     processedAt?: boolean
+    claimToken?: boolean
+    claimedAt?: boolean
   }
 
-  export type StripeWebhookEventOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "type" | "livemode" | "status" | "processedAt", ExtArgs["result"]["stripeWebhookEvent"]>
+  export type StripeWebhookEventOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "type" | "livemode" | "status" | "processedAt" | "claimToken" | "claimedAt", ExtArgs["result"]["stripeWebhookEvent"]>
 
   export type $StripeWebhookEventPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "StripeWebhookEvent"
@@ -4597,6 +4620,8 @@ export namespace Prisma {
       livemode: boolean
       status: $Enums.StripeWebhookEventStatus
       processedAt: Date
+      claimToken: string | null
+      claimedAt: Date | null
     }, ExtArgs["result"]["stripeWebhookEvent"]>
     composites: {}
   }
@@ -5025,6 +5050,8 @@ export namespace Prisma {
     readonly livemode: FieldRef<"StripeWebhookEvent", 'Boolean'>
     readonly status: FieldRef<"StripeWebhookEvent", 'StripeWebhookEventStatus'>
     readonly processedAt: FieldRef<"StripeWebhookEvent", 'DateTime'>
+    readonly claimToken: FieldRef<"StripeWebhookEvent", 'String'>
+    readonly claimedAt: FieldRef<"StripeWebhookEvent", 'DateTime'>
   }
     
 
@@ -25526,7 +25553,9 @@ export namespace Prisma {
     type: 'type',
     livemode: 'livemode',
     status: 'status',
-    processedAt: 'processedAt'
+    processedAt: 'processedAt',
+    claimToken: 'claimToken',
+    claimedAt: 'claimedAt'
   };
 
   export type StripeWebhookEventScalarFieldEnum = (typeof StripeWebhookEventScalarFieldEnum)[keyof typeof StripeWebhookEventScalarFieldEnum]
@@ -26216,6 +26245,8 @@ export namespace Prisma {
     livemode?: BoolFilter<"StripeWebhookEvent"> | boolean
     status?: EnumStripeWebhookEventStatusFilter<"StripeWebhookEvent"> | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeFilter<"StripeWebhookEvent"> | Date | string
+    claimToken?: StringNullableFilter<"StripeWebhookEvent"> | string | null
+    claimedAt?: DateTimeNullableFilter<"StripeWebhookEvent"> | Date | string | null
   }
 
   export type StripeWebhookEventOrderByWithRelationInput = {
@@ -26224,6 +26255,8 @@ export namespace Prisma {
     livemode?: SortOrder
     status?: SortOrder
     processedAt?: SortOrder
+    claimToken?: SortOrderInput | SortOrder
+    claimedAt?: SortOrderInput | SortOrder
   }
 
   export type StripeWebhookEventWhereUniqueInput = Prisma.AtLeast<{
@@ -26235,6 +26268,8 @@ export namespace Prisma {
     livemode?: BoolFilter<"StripeWebhookEvent"> | boolean
     status?: EnumStripeWebhookEventStatusFilter<"StripeWebhookEvent"> | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeFilter<"StripeWebhookEvent"> | Date | string
+    claimToken?: StringNullableFilter<"StripeWebhookEvent"> | string | null
+    claimedAt?: DateTimeNullableFilter<"StripeWebhookEvent"> | Date | string | null
   }, "id">
 
   export type StripeWebhookEventOrderByWithAggregationInput = {
@@ -26243,6 +26278,8 @@ export namespace Prisma {
     livemode?: SortOrder
     status?: SortOrder
     processedAt?: SortOrder
+    claimToken?: SortOrderInput | SortOrder
+    claimedAt?: SortOrderInput | SortOrder
     _count?: StripeWebhookEventCountOrderByAggregateInput
     _max?: StripeWebhookEventMaxOrderByAggregateInput
     _min?: StripeWebhookEventMinOrderByAggregateInput
@@ -26257,6 +26294,8 @@ export namespace Prisma {
     livemode?: BoolWithAggregatesFilter<"StripeWebhookEvent"> | boolean
     status?: EnumStripeWebhookEventStatusWithAggregatesFilter<"StripeWebhookEvent"> | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeWithAggregatesFilter<"StripeWebhookEvent"> | Date | string
+    claimToken?: StringNullableWithAggregatesFilter<"StripeWebhookEvent"> | string | null
+    claimedAt?: DateTimeNullableWithAggregatesFilter<"StripeWebhookEvent"> | Date | string | null
   }
 
   export type AccountWhereInput = {
@@ -27773,6 +27812,8 @@ export namespace Prisma {
     livemode?: boolean
     status?: $Enums.StripeWebhookEventStatus
     processedAt?: Date | string
+    claimToken?: string | null
+    claimedAt?: Date | string | null
   }
 
   export type StripeWebhookEventUncheckedCreateInput = {
@@ -27781,6 +27822,8 @@ export namespace Prisma {
     livemode?: boolean
     status?: $Enums.StripeWebhookEventStatus
     processedAt?: Date | string
+    claimToken?: string | null
+    claimedAt?: Date | string | null
   }
 
   export type StripeWebhookEventUpdateInput = {
@@ -27789,6 +27832,8 @@ export namespace Prisma {
     livemode?: BoolFieldUpdateOperationsInput | boolean
     status?: EnumStripeWebhookEventStatusFieldUpdateOperationsInput | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    claimToken?: NullableStringFieldUpdateOperationsInput | string | null
+    claimedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type StripeWebhookEventUncheckedUpdateInput = {
@@ -27797,6 +27842,8 @@ export namespace Prisma {
     livemode?: BoolFieldUpdateOperationsInput | boolean
     status?: EnumStripeWebhookEventStatusFieldUpdateOperationsInput | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    claimToken?: NullableStringFieldUpdateOperationsInput | string | null
+    claimedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type StripeWebhookEventCreateManyInput = {
@@ -27805,6 +27852,8 @@ export namespace Prisma {
     livemode?: boolean
     status?: $Enums.StripeWebhookEventStatus
     processedAt?: Date | string
+    claimToken?: string | null
+    claimedAt?: Date | string | null
   }
 
   export type StripeWebhookEventUpdateManyMutationInput = {
@@ -27813,6 +27862,8 @@ export namespace Prisma {
     livemode?: BoolFieldUpdateOperationsInput | boolean
     status?: EnumStripeWebhookEventStatusFieldUpdateOperationsInput | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    claimToken?: NullableStringFieldUpdateOperationsInput | string | null
+    claimedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type StripeWebhookEventUncheckedUpdateManyInput = {
@@ -27821,6 +27872,8 @@ export namespace Prisma {
     livemode?: BoolFieldUpdateOperationsInput | boolean
     status?: EnumStripeWebhookEventStatusFieldUpdateOperationsInput | $Enums.StripeWebhookEventStatus
     processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    claimToken?: NullableStringFieldUpdateOperationsInput | string | null
+    claimedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type AccountCreateInput = {
@@ -29582,6 +29635,8 @@ export namespace Prisma {
     livemode?: SortOrder
     status?: SortOrder
     processedAt?: SortOrder
+    claimToken?: SortOrder
+    claimedAt?: SortOrder
   }
 
   export type StripeWebhookEventMaxOrderByAggregateInput = {
@@ -29590,6 +29645,8 @@ export namespace Prisma {
     livemode?: SortOrder
     status?: SortOrder
     processedAt?: SortOrder
+    claimToken?: SortOrder
+    claimedAt?: SortOrder
   }
 
   export type StripeWebhookEventMinOrderByAggregateInput = {
@@ -29598,6 +29655,8 @@ export namespace Prisma {
     livemode?: SortOrder
     status?: SortOrder
     processedAt?: SortOrder
+    claimToken?: SortOrder
+    claimedAt?: SortOrder
   }
 
   export type EnumStripeWebhookEventStatusWithAggregatesFilter<$PrismaModel = never> = {

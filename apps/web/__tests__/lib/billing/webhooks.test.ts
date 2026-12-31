@@ -12,6 +12,7 @@ import type { StripeEventLike } from "@/lib/billing/webhooks";
 const createEvent = vi.fn();
 const findEvent = vi.fn();
 const updateEvent = vi.fn();
+const updateManyEvent = vi.fn();
 const deleteEvent = vi.fn();
 const findUnique = vi.fn();
 const updateUser = vi.fn();
@@ -23,6 +24,7 @@ vi.mock("@/lib/db", () => ({
       create: (...args: unknown[]) => createEvent(...args),
       findUnique: (...args: unknown[]) => findEvent(...args),
       update: (...args: unknown[]) => updateEvent(...args),
+      updateMany: (...args: unknown[]) => updateManyEvent(...args),
       delete: (...args: unknown[]) => deleteEvent(...args),
     },
     user: {
@@ -45,6 +47,7 @@ const userRow = {
   lastStripeEventId: null,
   stripeCustomerId: "cus_test_1",
   stripeSubscriptionId: "sub_test_1",
+  subscriptionStatus: SubscriptionStatus.ACTIVE,
   billingDisputeOpen: false,
   billingDisputeId: null,
   billingDisputeEventCreated: null,
@@ -60,6 +63,7 @@ describe("processStripeEvent", () => {
     createEvent.mockResolvedValue({ id: "evt", status: "PROCESSING" });
     findEvent.mockResolvedValue(null);
     updateEvent.mockResolvedValue({});
+    updateManyEvent.mockResolvedValue({ count: 1 });
     deleteEvent.mockResolvedValue({});
     findUnique.mockResolvedValue(userRow);
     updateUser.mockResolvedValue({});
@@ -70,13 +74,18 @@ describe("processStripeEvent", () => {
 
   it("is idempotent on duplicate Stripe event ids", async () => {
     createEvent.mockRejectedValue({ code: "P2002", message: "dup" });
-    findEvent.mockResolvedValue({
-      status: "DONE",
-      processedAt: new Date(),
-    });
+    updateManyEvent.mockResolvedValue({ count: 0 });
     const result = await processStripeEvent(asEvent(subscriptionCreated));
     expect(result).toBe("duplicate");
     expect(updateManyUser).not.toHaveBeenCalled();
+    expect(updateManyEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: "evt_test_subscription_created",
+          OR: expect.any(Array),
+        }),
+      }),
+    );
   });
 
   it("syncs subscription.created to ACTIVE", async () => {
@@ -148,8 +157,12 @@ describe("processStripeEvent", () => {
     });
     expect(result).toBe("ignored");
     expect(updateManyUser).not.toHaveBeenCalled();
-    expect(updateEvent).toHaveBeenCalledWith(
+    expect(updateManyEvent).toHaveBeenCalledWith(
       expect.objectContaining({
+        where: expect.objectContaining({
+          id: "evt_ignored",
+          claimToken: expect.any(String),
+        }),
         data: expect.objectContaining({ status: "DONE" }),
       }),
     );
@@ -160,12 +173,67 @@ describe("processStripeEvent", () => {
     await expect(
       processStripeEvent(asEvent(subscriptionCreated)),
     ).rejects.toThrow("db down");
-    expect(updateEvent).toHaveBeenCalledWith(
+    expect(updateManyEvent).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "evt_test_subscription_created" },
+        where: expect.objectContaining({
+          id: "evt_test_subscription_created",
+          claimToken: expect.any(String),
+        }),
         data: expect.objectContaining({ status: "FAILED" }),
       }),
     );
     expect(deleteEvent).not.toHaveBeenCalled();
+  });
+
+  it("does not swallow P2002 on entitlement writes; ledger stays FAILED", async () => {
+    updateManyUser.mockRejectedValue({ code: "P2002", message: "unique" });
+    await expect(
+      processStripeEvent(asEvent(subscriptionCreated)),
+    ).rejects.toMatchObject({ code: "P2002" });
+    expect(updateManyEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "FAILED" }),
+      }),
+    );
+    const statuses = updateManyEvent.mock.calls.map(
+      (call) => call[0]?.data?.status,
+    );
+    expect(statuses).not.toContain("DONE");
+  });
+
+  it("retries a revocation write once then fails the ledger", async () => {
+    updateManyUser
+      .mockRejectedValueOnce(new Error("transient"))
+      .mockRejectedValueOnce(new Error("still down"));
+    await expect(processStripeEvent(asEvent(disputeCreated))).rejects.toThrow(
+      "still down",
+    );
+    expect(updateManyUser).toHaveBeenCalledTimes(2);
+    expect(updateManyEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "FAILED" }),
+      }),
+    );
+  });
+
+  it("reclaims FAILED rows only when the atomic claim count is 1", async () => {
+    createEvent.mockRejectedValue({ code: "P2002", message: "dup" });
+    updateManyEvent.mockResolvedValueOnce({ count: 1 }).mockResolvedValue({
+      count: 1,
+    });
+    const result = await processStripeEvent(asEvent(subscriptionCreated));
+    expect(result).toBe("processed");
+    expect(updateManyEvent.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({
+        id: "evt_test_subscription_created",
+        OR: expect.any(Array),
+      }),
+    );
+    expect(updateManyEvent.mock.calls[0][0].data).toEqual(
+      expect.objectContaining({
+        status: "PROCESSING",
+        claimToken: expect.any(String),
+      }),
+    );
   });
 });

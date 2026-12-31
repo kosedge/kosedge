@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import {
   isPaidSubscriptionEntitled,
+  isRoleEntitled,
   isSubscriptionEntitled,
 } from "@/lib/billing/entitlement";
 import BillingPortalButton from "@/components/billing/BillingPortalButton";
@@ -84,11 +85,11 @@ export default async function AccountBillingPage({
           subscriptionStatus={user.subscriptionStatus}
           subscriptionPlan={user.subscriptionPlan}
           subscriptionEnd={user.subscriptionEnd}
-          graceUntil={user.graceUntil}
           cancelAtPeriodEnd={user.cancelAtPeriodEnd}
           billingDisputeOpen={user.billingDisputeOpen}
           entitled={entitled}
           paidEntitled={paidEntitled}
+          roleEntitled={isRoleEntitled(user.role)}
           portalAction={pastDue ? portalButton : null}
         />
 
