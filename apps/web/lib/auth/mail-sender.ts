@@ -34,6 +34,19 @@ export function getMailSender(): MailSender {
   return defaultNoOp;
 }
 
+export const EXISTING_ACCOUNT_NOTICE_SUBJECT = "Your Kos Edge account";
+export const EXISTING_ACCOUNT_NOTICE_TEXT =
+  "An account already exists for this email. Sign in or reset your password.";
+
+/** Queue an existing-account notice through the current (no-op) adapter. */
+export async function queueExistingAccountNotice(email: string): Promise<void> {
+  await getMailSender().send({
+    to: email,
+    subject: EXISTING_ACCOUNT_NOTICE_SUBJECT,
+    text: EXISTING_ACCOUNT_NOTICE_TEXT,
+  });
+}
+
 export function resetNoOpMailSenderForTests(): void {
   defaultNoOp.delivered.length = 0;
 }

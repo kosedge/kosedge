@@ -1,6 +1,6 @@
 import "server-only";
-import { hash } from "bcryptjs";
 import { prisma } from "@/lib/db";
+import { hashPassword } from "@/lib/auth/password";
 import {
   ACCOUNT_TOKEN_PURPOSE,
   type AccountTokenPurpose,
@@ -294,7 +294,7 @@ export class MemoryAccountLifecycleStore implements AccountLifecycleStore {
 export async function hashPasswordForAccount(
   password: string,
 ): Promise<string> {
-  return hash(password, 12);
+  return hashPassword(password);
 }
 
 export { ACCOUNT_TOKEN_PURPOSE };

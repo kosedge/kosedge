@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import {
+  AUTH_ENUMERATION_MIN_RESPONSE_MS,
+  authEnumerationPadMs,
+  isUniqueConstraintError,
+  REGISTER_ACCEPTED_BODY,
+  REGISTER_ACCEPTED_STATUS,
+  settleAuthEnumerationResponse,
+} from "@/lib/auth/enumeration";
+
+describe("auth enumeration helpers", () => {
+  it("identifies Prisma unique-constraint errors", () => {
+    expect(isUniqueConstraintError({ code: "P2002" })).toBe(true);
+    expect(isUniqueConstraintError({ code: "P2003" })).toBe(false);
+    expect(isUniqueConstraintError(new Error("nope"))).toBe(false);
+    expect(isUniqueConstraintError(null)).toBe(false);
+  });
+
+  it("skips the response pad in tests", () => {
+    expect(authEnumerationPadMs()).toBe(0);
+    expect(AUTH_ENUMERATION_MIN_RESPONSE_MS).toBeGreaterThan(0);
+  });
+
+  it("returns the value immediately when the pad is zero", async () => {
+    const started = Date.now();
+    const result = await settleAuthEnumerationResponse(
+      started,
+      { ok: true },
+      0,
+    );
+    expect(result).toEqual({ ok: true });
+    expect(Date.now() - started).toBeLessThan(50);
+  });
+
+  it("exports the public register accepted contract", () => {
+    expect(REGISTER_ACCEPTED_STATUS).toBe(202);
+    expect(REGISTER_ACCEPTED_BODY).toEqual({
+      ok: true,
+      message: "Check your email to continue.",
+    });
+  });
+});

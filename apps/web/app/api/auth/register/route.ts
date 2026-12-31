@@ -1,10 +1,17 @@
 // apps/web/app/api/auth/register/route.ts
-import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
 import { hash } from "bcryptjs";
 import { z } from "zod";
+import { prisma } from "@/lib/db";
 import { withErrorHandler, ApiError } from "@/lib/api/error-handler";
 import { requestEmailVerification } from "@/lib/auth/account-lifecycle";
+import { normalizeAccountEmail } from "@/lib/auth/account-tokens";
+import {
+  isUniqueConstraintError,
+  registerAcceptedResponse,
+  settleAuthEnumerationResponse,
+} from "@/lib/auth/enumeration";
+import { queueExistingAccountNotice } from "@/lib/auth/mail-sender";
+import { BCRYPT_COST } from "@/lib/auth/password";
 import { readClientIp } from "@/lib/auth/request-ip";
 
 const registerSchema = z.object({
@@ -13,7 +20,8 @@ const registerSchema = z.object({
   name: z.string().min(1).optional(),
 });
 
-async function registerHandler(req: Request): Promise<NextResponse> {
+async function registerHandler(req: Request) {
+  const startedAt = Date.now();
   const body = await req.json();
   const parsed = registerSchema.safeParse(body);
 
@@ -26,42 +34,59 @@ async function registerHandler(req: Request): Promise<NextResponse> {
     );
   }
 
-  const { email, password, name } = parsed.data;
+  const email = normalizeAccountEmail(parsed.data.email);
+  const { password, name } = parsed.data;
+
+  // Always hash so a duplicate email does not skip bcrypt.
+  const hashedPassword = await hash(password, BCRYPT_COST);
 
   const existingUser = await prisma.user.findUnique({
     where: { email },
+    select: { id: true },
   });
 
   if (existingUser) {
-    throw new ApiError(409, "User already exists", "CONFLICT");
+    try {
+      await queueExistingAccountNotice(email);
+    } catch {
+      // Notice is best-effort; the HTTP body stays identical.
+    }
+    return settleAuthEnumerationResponse(startedAt, registerAcceptedResponse());
   }
 
-  const hashedPassword = await hash(password, 12);
-
-  const user = await prisma.user.create({
-    data: {
-      email,
-      password: hashedPassword,
-      name: name ?? null,
-    },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      role: true,
-    },
-  });
+  try {
+    await prisma.user.create({
+      data: {
+        email,
+        password: hashedPassword,
+        name: name ?? null,
+      },
+      select: {
+        id: true,
+      },
+    });
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      try {
+        await queueExistingAccountNotice(email);
+      } catch {
+        // Notice is best-effort; a duplicate must never look like an error.
+      }
+      return settleAuthEnumerationResponse(
+        startedAt,
+        registerAcceptedResponse(),
+      );
+    }
+    throw error;
+  }
 
   try {
     await requestEmailVerification({ email, ip: readClientIp(req) });
   } catch {
-    // Draft: signup succeeds even if verification token/mail cannot be issued.
+    // Signup accepted even if verification token/mail cannot be issued.
   }
 
-  return NextResponse.json(
-    { message: "User created successfully", user },
-    { status: 201 },
-  );
+  return settleAuthEnumerationResponse(startedAt, registerAcceptedResponse());
 }
 
 export const POST = withErrorHandler(registerHandler);

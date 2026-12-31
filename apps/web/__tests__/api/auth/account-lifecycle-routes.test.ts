@@ -59,7 +59,9 @@ describe("account lifecycle HTTP routes", () => {
     const unknownBody = await unknown.json();
     expect(known.status).toBe(200);
     expect(unknown.status).toBe(200);
+    expect(known.status).toBe(unknown.status);
     expect(knownBody).toEqual(unknownBody);
+    expect(JSON.stringify(knownBody)).toBe(JSON.stringify(unknownBody));
     expect(knownBody.message).toBe(
       ENUMERATION_SAFE_MESSAGE.passwordResetRequest,
     );
@@ -76,8 +78,12 @@ describe("account lifecycle HTTP routes", () => {
         email: "missing@example.com",
       }),
     );
+    const knownBody = await known.json();
+    const unknownBody = await unknown.json();
     expect(known.status).toBe(unknown.status);
-    expect(await known.json()).toEqual(await unknown.json());
+    expect(known.status).toBe(200);
+    expect(knownBody).toEqual(unknownBody);
+    expect(JSON.stringify(knownBody)).toBe(JSON.stringify(unknownBody));
   });
 
   it("reset-password reuse returns the generic invalid message", async () => {

@@ -20,7 +20,12 @@ import {
   type AccountIssueRateLimiter,
   type AccountLifecycleStore,
 } from "@/lib/auth/account-lifecycle-store";
-import { getMailSender, type MailSender } from "@/lib/auth/mail-sender";
+import { enqueueAuthSideEffect } from "@/lib/auth/enumeration";
+import {
+  getMailSender,
+  type MailMessage,
+  type MailSender,
+} from "@/lib/auth/mail-sender";
 
 export type LifecycleJsonResult = {
   status: number;
@@ -90,6 +95,10 @@ export class AccountLifecycle {
     return origin ? `${origin}${suffix}` : suffix;
   }
 
+  private enqueueMail(message: MailMessage): void {
+    enqueueAuthSideEffect(() => this.deps.mailer.send(message));
+  }
+
   async requestPasswordReset(input: {
     email: string;
     ip: string;
@@ -126,7 +135,7 @@ export class AccountLifecycle {
         ),
         usedAt: null,
       });
-      await this.deps.mailer.send({
+      this.enqueueMail({
         to: email,
         subject: "Reset your Kos Edge password",
         text: `Use this link to reset your password:\n${this.linkFor("/auth/reset-password", raw)}\nThis link expires in 1 hour and can be used once.`,
@@ -176,7 +185,7 @@ export class AccountLifecycle {
         ),
         usedAt: null,
       });
-      await this.deps.mailer.send({
+      this.enqueueMail({
         to: email,
         subject: "Verify your Kos Edge email",
         text: `Verify your email:\n${this.linkFor("/auth/verify-email", raw)}\nThis link expires in 24 hours and can be used once.`,

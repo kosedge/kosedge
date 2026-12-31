@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { withErrorHandler, ApiError } from "@/lib/api/error-handler";
 import { requestEmailVerification } from "@/lib/auth/account-lifecycle";
+import { settleAuthEnumerationResponse } from "@/lib/auth/enumeration";
 import { readClientIp, readJsonObject } from "@/lib/auth/request-ip";
 
 const schema = z.object({
@@ -9,6 +10,7 @@ const schema = z.object({
 });
 
 async function resendVerificationHandler(req: Request): Promise<NextResponse> {
+  const startedAt = Date.now();
   const parsed = schema.safeParse(await readJsonObject(req));
   if (!parsed.success) {
     throw new ApiError(
@@ -23,9 +25,9 @@ async function resendVerificationHandler(req: Request): Promise<NextResponse> {
     email: parsed.data.email,
     ip: readClientIp(req),
   });
-  return NextResponse.json(
-    { message: result.message },
-    { status: result.status },
+  return settleAuthEnumerationResponse(
+    startedAt,
+    NextResponse.json({ message: result.message }, { status: result.status }),
   );
 }
 
