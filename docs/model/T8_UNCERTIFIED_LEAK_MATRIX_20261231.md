@@ -15,17 +15,17 @@ A public flag alone opening subscriber paint is a **FINDING**. The release must 
 
 ## Gate model (after this packet)
 
-| Gate | Default | Role |
-| --- | --- | --- |
-| `NFL_EDGE_BOARD_PUBLIC_ENABLED` | false | Master subscriber chrome |
-| Certified `run_id` + sha256 + `certifiedAt` | unbound | **Required stamp** (`evaluateNflSubscriberForecastRelease`) |
-| Independent Fair Lines market gates | false | Spread / ML / total after stamp |
-| `NFL_FAIR_LINES_PLAY_ENABLED` / `KELLY` | false | Stake chrome; separate authorization |
-| Coming Soon | ON | Customer heading on parked number surfaces |
-| C10 `PUBLIC_ALLOWLIST` | `{/health}` | Model-service default-deny |
-| Pro auth / staff auth | required on `/pro/*` and `/internal/*` | Not a substitute for cert |
-| `WAITLIST_CAPTURE_ENABLED` | false | Capture off; noop mailer |
-| `NFL_EDGE_BOARD_INTERNAL` | unset | QA override only (remaining gap) |
+| Gate                                        | Default                                | Role                                                        |
+| ------------------------------------------- | -------------------------------------- | ----------------------------------------------------------- |
+| `NFL_EDGE_BOARD_PUBLIC_ENABLED`             | false                                  | Master subscriber chrome                                    |
+| Certified `run_id` + sha256 + `certifiedAt` | unbound                                | **Required stamp** (`evaluateNflSubscriberForecastRelease`) |
+| Independent Fair Lines market gates         | false                                  | Spread / ML / total after stamp                             |
+| `NFL_FAIR_LINES_PLAY_ENABLED` / `KELLY`     | false                                  | Stake chrome; separate authorization                        |
+| Coming Soon                                 | ON                                     | Customer heading on parked number surfaces                  |
+| C10 `PUBLIC_ALLOWLIST`                      | `{/health}`                            | Model-service default-deny                                  |
+| Pro auth / staff auth                       | required on `/pro/*` and `/internal/*` | Not a substitute for cert                                   |
+| `WAITLIST_CAPTURE_ENABLED`                  | false                                  | Capture off; noop mailer                                    |
+| `NFL_EDGE_BOARD_INTERNAL`                   | unset                                  | QA override only (remaining gap)                            |
 
 Reason codes on deny: `public_flag_off`, `unbound_certified_slot`, plus cert bind codes (`run_id_mismatch`, `stale`, `rejected_practice_sha`, …). Payload also carries `cert: 0`.
 
@@ -35,50 +35,50 @@ Surfaces that already call `isFootballPublicNumbersDisabled` / `isNflFairLinesCu
 
 Owner `t6-743` = tested here, file patches belong to draft PR #743. Owner `t8` = this packet.
 
-| Surface | Path | Owner | Gate | Result |
-| --- | --- | --- | --- | --- |
-| Edge Board page | `/edge-board/nfl` | #743 | flag + cert (inherits stamp) | PASS |
-| Assemble API | `/api/edge-board/nfl/assemble` | #743 | flag + cert (inherits stamp) | PASS |
-| Today API | `/api/edge-board/nfl/today` | #743 | flag + cert (inherits stamp) | PASS |
-| Fair Lines page | `/pro/nfl/fair-lines` | #743 | Fair Lines cert + market gates | PASS |
-| Fair Lines API | `/api/nfl/fair-lines` | #743 | Fair Lines cert + market gates; Pro | PASS |
-| Edges page | `/pro/nfl/edges` | #743 | flag + cert (inherits stamp) | PASS |
-| Edges API | `/api/nfl/edges-desk` | #743 | flag + cert (inherits stamp); Pro | PASS |
-| Weekly slate | `/pro/nfl/slate/[date]` | #743 | flag + cert (inherits stamp) | PASS |
-| Pick’em | `/pro/nfl/fantasy/pickem` | #743 | flag + cert (inherits stamp) | PASS |
-| Power ratings | `/pro/power-ratings/nfl` | t8 | flag + cert (inherits stamp) | PASS |
-| KEI hub alias | `/pro/kei-lines/nfl` | t8 | flag + cert (inherits stamp) | PASS |
-| Props board | `/pro/nfl/props` | #743 | ungated NFL desk | FINDING (#743) |
-| Survivor page | `/pro/nfl/survivor` | #743 | ungated NFL desk | FINDING (#743) |
-| Prediction market | `/pro/prediction-market` | #743 | ungated NFL desk | FINDING (#743) |
-| Execution | `/pro/nfl/execution` | #743 | ungated NFL desk | FINDING (#743) |
-| resolve-kei-lines | `lib/resolve-kei-lines.ts` | #743 | ungated helper | FINDING (#743) |
-| Survivor APIs | `/api/nfl/season-engine/survivor*` | #743 | ungated NFL desk | FINDING (#743) |
-| Projections | `/pro/nfl/projections` | t8 | ungated NFL desk | FINDING (out of T8 file-fix list) |
-| DFS | `/pro/nfl/dfs` | t8 | ungated NFL desk | FINDING (out of T8 file-fix list) |
-| Game boxes | `/pro/nfl/game-boxes` + API | t8 | ungated NFL desk | FINDING (out of T8 file-fix list) |
-| Weekly fantasy | `/pro/nfl/weekly-fantasy` | t8 | ungated NFL desk | FINDING (out of T8 file-fix list) |
-| Line Curve page / API | `/pro/nfl/line-curve`, `/api/line-curve` | t8 | ungated NFL desk | FINDING (out of T8 file-fix list) |
-| Season model / True PR | `/pro/nfl/model` + APIs | t8 | ungated NFL desk | FINDING (out of T8 file-fix list) |
-| Awards | `/pro/nfl/awards` | t8 | ungated NFL desk | FINDING (out of T8 file-fix list) |
-| Fantasy desks | `/pro/nfl/fantasy/{draft,builder,guillotine,sleepers,player}` | t8 | ungated NFL desk | FINDING (out of T8 file-fix list) |
-| Pro dashboard / onboarding | `/pro`, `/pro/onboarding` | t8 | Coming Soon board status; Pro auth | PASS |
-| Pro dashboard edge slate | `/pro` (`OverviewEdgeBoardSlate`) | t8 | flag + cert (inherits stamp) | PASS |
-| Retention alerts / prefs / watchlist | `/pro/retention/*` | t8 | flag + cert skip of NFL events; Pro | PASS |
-| Retention digest | in-app report | t8 | scrub sentinels; noop delivery | PASS |
-| Waitlist / founding-member | `/api/waitlist` | t8 | `WAITLIST_CAPTURE_ENABLED = false` | PASS |
-| Free vs Pro sample preview | `/#sample-preview` | t8 | fictional college rows; not the injected forecast | PASS |
-| Limitations / methodology / transparency | `/limitations`, `/methodology`, `/pro/model-transparency` | t8 | editorial copy; no live KEI | PASS |
-| Internal ops dashboard | `/internal/ops`, `/api/internal/ops` | t8 | staff auth (`getStaffAccessState`); noindex | PASS (auth-gated) |
-| Sitemap | `/sitemap.xml` | t8 | lists `/edge-board/nfl`; page fail-closes | PASS |
-| OG / social | default logo | t8 | no forecast numbers | PASS |
-| RSS | inbound injury feeds only | t8 | no house KEI/PLAY | PASS |
-| Emails / mailers | auth, waitlist, alerts | t8 | NoOp / Noop; never sent | PASS |
-| SEO JSON-LD | `organizationJsonLd` | t8 | org/site only | PASS |
-| C10 model-service | public HTTP | t8 | `{/health}` only | PASS |
-| CFB Edge Board | `/edge-board/cfb` | t8 | `CFB_EDGE_BOARD_PUBLIC_ENABLED = false` | PASS (equivalent) |
-| CFB / NCAAF fair-lines API | `/api/cfb/fair-lines` | t8 | honest empty board; Pro | PASS (equivalent) |
-| Home preview | `/` | t8 | CFB Coming Soon; no NFL board chunk | PASS |
+| Surface                                  | Path                                                          | Owner | Gate                                              | Result                            |
+| ---------------------------------------- | ------------------------------------------------------------- | ----- | ------------------------------------------------- | --------------------------------- |
+| Edge Board page                          | `/edge-board/nfl`                                             | #743  | flag + cert (inherits stamp)                      | PASS                              |
+| Assemble API                             | `/api/edge-board/nfl/assemble`                                | #743  | flag + cert (inherits stamp)                      | PASS                              |
+| Today API                                | `/api/edge-board/nfl/today`                                   | #743  | flag + cert (inherits stamp)                      | PASS                              |
+| Fair Lines page                          | `/pro/nfl/fair-lines`                                         | #743  | Fair Lines cert + market gates                    | PASS                              |
+| Fair Lines API                           | `/api/nfl/fair-lines`                                         | #743  | Fair Lines cert + market gates; Pro               | PASS                              |
+| Edges page                               | `/pro/nfl/edges`                                              | #743  | flag + cert (inherits stamp)                      | PASS                              |
+| Edges API                                | `/api/nfl/edges-desk`                                         | #743  | flag + cert (inherits stamp); Pro                 | PASS                              |
+| Weekly slate                             | `/pro/nfl/slate/[date]`                                       | #743  | flag + cert (inherits stamp)                      | PASS                              |
+| Pick’em                                  | `/pro/nfl/fantasy/pickem`                                     | #743  | flag + cert (inherits stamp)                      | PASS                              |
+| Power ratings                            | `/pro/power-ratings/nfl`                                      | t8    | flag + cert (inherits stamp)                      | PASS                              |
+| KEI hub alias                            | `/pro/kei-lines/nfl`                                          | t8    | flag + cert (inherits stamp)                      | PASS                              |
+| Props board                              | `/pro/nfl/props`                                              | #743  | ungated NFL desk                                  | FINDING (#743)                    |
+| Survivor page                            | `/pro/nfl/survivor`                                           | #743  | ungated NFL desk                                  | FINDING (#743)                    |
+| Prediction market                        | `/pro/prediction-market`                                      | #743  | ungated NFL desk                                  | FINDING (#743)                    |
+| Execution                                | `/pro/nfl/execution`                                          | #743  | ungated NFL desk                                  | FINDING (#743)                    |
+| resolve-kei-lines                        | `lib/resolve-kei-lines.ts`                                    | #743  | ungated helper                                    | FINDING (#743)                    |
+| Survivor APIs                            | `/api/nfl/season-engine/survivor*`                            | #743  | ungated NFL desk                                  | FINDING (#743)                    |
+| Projections                              | `/pro/nfl/projections`                                        | t8    | ungated NFL desk                                  | FINDING (out of T8 file-fix list) |
+| DFS                                      | `/pro/nfl/dfs`                                                | t8    | ungated NFL desk                                  | FINDING (out of T8 file-fix list) |
+| Game boxes                               | `/pro/nfl/game-boxes` + API                                   | t8    | ungated NFL desk                                  | FINDING (out of T8 file-fix list) |
+| Weekly fantasy                           | `/pro/nfl/weekly-fantasy`                                     | t8    | ungated NFL desk                                  | FINDING (out of T8 file-fix list) |
+| Line Curve page / API                    | `/pro/nfl/line-curve`, `/api/line-curve`                      | t8    | ungated NFL desk                                  | FINDING (out of T8 file-fix list) |
+| Season model / True PR                   | `/pro/nfl/model` + APIs                                       | t8    | ungated NFL desk                                  | FINDING (out of T8 file-fix list) |
+| Awards                                   | `/pro/nfl/awards`                                             | t8    | ungated NFL desk                                  | FINDING (out of T8 file-fix list) |
+| Fantasy desks                            | `/pro/nfl/fantasy/{draft,builder,guillotine,sleepers,player}` | t8    | ungated NFL desk                                  | FINDING (out of T8 file-fix list) |
+| Pro dashboard / onboarding               | `/pro`, `/pro/onboarding`                                     | t8    | Coming Soon board status; Pro auth                | PASS                              |
+| Pro dashboard edge slate                 | `/pro` (`OverviewEdgeBoardSlate`)                             | t8    | flag + cert (inherits stamp)                      | PASS                              |
+| Retention alerts / prefs / watchlist     | `/pro/retention/*`                                            | t8    | flag + cert skip of NFL events; Pro               | PASS                              |
+| Retention digest                         | in-app report                                                 | t8    | scrub sentinels; noop delivery                    | PASS                              |
+| Waitlist / founding-member               | `/api/waitlist`                                               | t8    | `WAITLIST_CAPTURE_ENABLED = false`                | PASS                              |
+| Free vs Pro sample preview               | `/#sample-preview`                                            | t8    | fictional college rows; not the injected forecast | PASS                              |
+| Limitations / methodology / transparency | `/limitations`, `/methodology`, `/pro/model-transparency`     | t8    | editorial copy; no live KEI                       | PASS                              |
+| Internal ops dashboard                   | `/internal/ops`, `/api/internal/ops`                          | t8    | staff auth (`getStaffAccessState`); noindex       | PASS (auth-gated)                 |
+| Sitemap                                  | `/sitemap.xml`                                                | t8    | lists `/edge-board/nfl`; page fail-closes         | PASS                              |
+| OG / social                              | default logo                                                  | t8    | no forecast numbers                               | PASS                              |
+| RSS                                      | inbound injury feeds only                                     | t8    | no house KEI/PLAY                                 | PASS                              |
+| Emails / mailers                         | auth, waitlist, alerts                                        | t8    | NoOp / Noop; never sent                           | PASS                              |
+| SEO JSON-LD                              | `organizationJsonLd`                                          | t8    | org/site only                                     | PASS                              |
+| C10 model-service                        | public HTTP                                                   | t8    | `{/health}` only                                  | PASS                              |
+| CFB Edge Board                           | `/edge-board/cfb`                                             | t8    | `CFB_EDGE_BOARD_PUBLIC_ENABLED = false`           | PASS (equivalent)                 |
+| CFB / NCAAF fair-lines API               | `/api/cfb/fair-lines`                                         | t8    | honest empty board; Pro                           | PASS (equivalent)                 |
+| Home preview                             | `/`                                                           | t8    | CFB Coming Soon; no NFL board chunk               | PASS                              |
 
 **Counts:** 57 surfaces inventoried. Under both scenarios: **33 PASS**, **24 FINDING**. FINDING split: **8** attributed to draft PR #743 (ungated fair-lines-derived desks), **16** out-of-scope ungated Pro NFL desks (recorded, not patched here). Flag-without-cert on gated surfaces is **PASS** after the release-gate stamp. Not a board CLEAR.
 

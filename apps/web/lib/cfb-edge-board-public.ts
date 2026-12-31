@@ -514,14 +514,12 @@ export function nflFairLinesCertifiedBinding(): NflFairLinesCertifiedBinding {
 export function evaluateNflSubscriberForecastRelease(
   input: NflSubscriberForecastReleaseInput = {},
 ): NflSubscriberForecastReleaseDecision {
-  const internal =
-    input.internalOverride ?? isNflEdgeBoardInternalOverride();
+  const internal = input.internalOverride ?? isNflEdgeBoardInternalOverride();
   if (internal) {
     return { allowed: true, reason: "internal_qa_override", cert: 0 };
   }
 
-  const publicEnabled =
-    input.publicEnabled ?? NFL_EDGE_BOARD_PUBLIC_ENABLED;
+  const publicEnabled = input.publicEnabled ?? NFL_EDGE_BOARD_PUBLIC_ENABLED;
   if (!publicEnabled) {
     return { allowed: false, reason: "public_flag_off", cert: 0 };
   }

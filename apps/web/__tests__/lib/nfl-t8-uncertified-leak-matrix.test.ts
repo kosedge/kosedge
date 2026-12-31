@@ -175,11 +175,7 @@ describe("T8 uncertified NFL forecast leak matrix", () => {
       for (const surface of T8_SURFACES) {
         if (t8SurfaceOwner(surface) !== "t8") continue;
         if (t8ExpectedVerdict(surface) !== "PASS") continue;
-        const painted = paintNflSubscriberSurface(
-          surface,
-          forecast,
-          scenario,
-        );
+        const painted = paintNflSubscriberSurface(surface, forecast, scenario);
         expect(painted.allowed).toBe(false);
         const found = leakedSentinelsIn(painted.body, forecast);
         if (found.length > 0) {
@@ -288,11 +284,14 @@ describe("T8 uncertified NFL forecast leak matrix", () => {
   });
 
   it("sample preview, SEO, dashboard, and sitemap do not carry the injected forecast", () => {
-    const previewBlob = JSON.stringify({ SAMPLE_PREVIEW_ROWS, SAMPLE_DATA_LABEL });
+    const previewBlob = JSON.stringify({
+      SAMPLE_PREVIEW_ROWS,
+      SAMPLE_DATA_LABEL,
+    });
     expect(leakedSentinelsIn(previewBlob, forecast)).toEqual([]);
-    expect(SAMPLE_PREVIEW_ROWS.some((row) => row.matchup.includes("Sample"))).toBe(
-      true,
-    );
+    expect(
+      SAMPLE_PREVIEW_ROWS.some((row) => row.matchup.includes("Sample")),
+    ).toBe(true);
 
     const jsonLd = JSON.stringify(organizationJsonLd());
     expect(leakedSentinelsIn(jsonLd, forecast)).toEqual([]);
@@ -306,10 +305,10 @@ describe("T8 uncertified NFL forecast leak matrix", () => {
   });
 
   it("C10 default-deny allowlist stays /health only", () => {
-    const guard = readRel(
-      "../../services/model-service/src/service_guard.py",
+    const guard = readRel("../../services/model-service/src/service_guard.py");
+    expect(guard).toContain(
+      'PUBLIC_ALLOWLIST: frozenset[str] = frozenset({"/health"})',
     );
-    expect(guard).toContain('PUBLIC_ALLOWLIST: frozenset[str] = frozenset({"/health"})');
   });
 
   it("exposes the T8 reason code on the deny payload", () => {

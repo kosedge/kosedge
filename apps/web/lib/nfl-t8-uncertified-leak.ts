@@ -662,7 +662,8 @@ export const T8_SURFACES: readonly T8Surface[] = [
     kind: "api",
     gate: "C10_PUBLIC_ALLOWLIST",
     sourceFile: "../../services/model-service/src/service_guard.py",
-    requiredSourceToken: 'PUBLIC_ALLOWLIST: frozenset[str] = frozenset({"/health"})',
+    requiredSourceToken:
+      'PUBLIC_ALLOWLIST: frozenset[str] = frozenset({"/health"})',
     ownedBy: "t8",
     consultsReleaseGate: false,
   },
@@ -803,9 +804,7 @@ export function stripNflForecastLeakFields<T>(value: T): T {
   }
   const out: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    if (
-      (NFL_FORECAST_LEAK_FIELD_KEYS as readonly string[]).includes(key)
-    ) {
+    if ((NFL_FORECAST_LEAK_FIELD_KEYS as readonly string[]).includes(key)) {
       continue;
     }
     out[key] = stripNflForecastLeakFields(child);
