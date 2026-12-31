@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/auth/internal-secret", () => ({
   gateEntitledOrInternalSecret: vi.fn(async () => null),
@@ -33,6 +33,7 @@ import { fetchNflFairLines } from "@/lib/nfl-fair-lines";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
 import { footballUncertifiedForecastHttpResponse } from "@/lib/football-internal-qa";
 import { NFL_EDGE_BOARD_UNAVAILABLE_CODE } from "@/lib/cfb-edge-board-public";
+import { T6_NOW_MS } from "../../lib/nfl-t6-fail-closed-fixtures";
 
 const fairBoardOk = {
   season: 2026,
@@ -126,9 +127,16 @@ const fairBoardOk = {
 describe("POST /api/nfl/season-engine/survivor", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Fixture kickoff is 2026-12-31T21:00Z; freeze before that so wall-clock
+    // after kickoff does not strip KEI overlay as kickoff_in_play.
+    vi.useFakeTimers({ now: T6_NOW_MS, toFake: ["Date"] });
     vi.mocked(gateEntitledOrInternalSecret).mockResolvedValue(null);
     vi.mocked(footballUncertifiedForecastHttpResponse).mockResolvedValue(null);
     vi.mocked(fetchNflFairLines).mockResolvedValue(fairBoardOk as never);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("fails closed with 503 cert:0 when NFL forecasts are uncertified", async () => {
