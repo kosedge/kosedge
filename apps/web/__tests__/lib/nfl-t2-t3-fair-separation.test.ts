@@ -182,13 +182,19 @@ describe("T2 FINDING — merge / overwrite / identity fill", () => {
 
   it("FINDING: modelSpread / modelTotal fall back to KEI when model is null", () => {
     const src = readWeb("components/pro/nfl/NflFairLinesClient.tsx");
-    expect(src).toMatch(/function modelSpread[\s\S]*row\.modelSpreadHome \?\? keiSpread\(row\)/);
-    expect(src).toMatch(/function modelTotal[\s\S]*row\.modelTotal \?\? keiTotal\(row\)/);
+    expect(src).toMatch(
+      /function modelSpread[\s\S]*row\.modelSpreadHome \?\? keiSpread\(row\)/,
+    );
+    expect(src).toMatch(
+      /function modelTotal[\s\S]*row\.modelTotal \?\? keiTotal\(row\)/,
+    );
   });
 
   it("FINDING: local Edge Board decideGame fair falls back to model when handicap missing", () => {
     const src = readWeb("lib/nfl-edge-board-from-fair-lines.ts");
-    expect(src).toContain("fairSpreadHome: line.spreadHome ?? line.modelSpreadHome");
+    expect(src).toContain(
+      "fairSpreadHome: line.spreadHome ?? line.modelSpreadHome",
+    );
     expect(src).toContain("fairTotal: line.totalMean ?? line.modelTotal");
   });
 });
@@ -225,13 +231,13 @@ describe("T3 GAP — display keiReprice is not a timestamped attributed ledger",
         }),
       );
       const factor = row.keiReprice?.appliedFactors[0] as
-        | (typeof row.keiReprice.appliedFactors)[number] & {
+        | ((typeof row.keiReprice.appliedFactors)[number] & {
             timestamp?: string;
             source?: string;
             magnitude?: number;
             before?: number;
             after?: number;
-          }
+          })
         | undefined;
       expect(factor).toBeDefined();
       expect(factor?.timestamp).toBe("2026-12-31T16:00:00Z");
