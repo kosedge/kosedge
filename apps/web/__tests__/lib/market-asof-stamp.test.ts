@@ -51,6 +51,13 @@ describe("market-asof-stamp", () => {
     expect(stamp.asOfIso).toBe(asOf);
   });
 
+  it("does not throw on NaN or non-string provenance (T6 fail-closed)", () => {
+    expect(sanitizeMarketCaptureIso(Number.NaN)).toBeNull();
+    expect(sanitizeMarketCaptureIso({ when: "yesterday" })).toBeNull();
+    expect(sanitizeMarketCaptureIso(true)).toBeNull();
+    expect(sanitizeMarketCaptureIso(1_766_000_000_000)).toBeNull();
+  });
+
   it("pickLatestIso ignores blank / invalid and never invents now", () => {
     expect(pickLatestIso(null, undefined, "", "not-a-date")).toBeNull();
     expect(

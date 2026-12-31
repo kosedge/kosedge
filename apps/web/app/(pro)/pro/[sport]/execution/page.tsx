@@ -15,6 +15,9 @@ import {
   shouldShowModelUnreachableBanner,
 } from "@/lib/model-service-status";
 import { resolveSportKey, sportDisplayLabel } from "@/lib/sports";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
+import { isFootballPublicNumbersDisabled } from "@/lib/cfb-edge-board-public";
+import FootballNumbersUnavailable from "@/components/FootballNumbersUnavailable";
 
 export const dynamic = "force-dynamic";
 
@@ -74,10 +77,26 @@ export default async function ExecutionPage({
   }
 
   if (sportKey === "nfl") {
+    if (isFootballPublicNumbersDisabled("nfl")) {
+      return (
+        <SportHubShell
+          sportKey="nfl"
+          sportName="NFL"
+          base="/pro/nfl"
+          title="Execution Monitor"
+          summary="Coming soon"
+        >
+          <FootballNumbersUnavailable sport="nfl" title="NFL Execution" />
+        </SportHubShell>
+      );
+    }
     const fairLines = await fetchNflFairLines({
       season: 2026,
       daysAhead: 120,
       includePastDays: 1,
+    });
+    fairLines.lines = presentNflFailClosedFairLinesBoard(fairLines.lines, {
+      expectedModelVersion: fairLines.modelVersion,
     });
     const week = fairLines.currentWeek || 1;
     const weekRows = fairLines.lines.filter(

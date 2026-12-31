@@ -18,6 +18,8 @@ import {
 } from "@/lib/nfl-survivor-empty-plan-cache";
 import { overlaySurvivorPlanWithKei } from "@/lib/nfl-survivor-kei";
 import { fetchNflFairLines } from "@/lib/nfl-fair-lines";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
+import { footballPublicNumbersAssembleUnavailablePayload } from "@/lib/cfb-edge-board-public";
 import { UPSTREAM_TIMEOUT_MS } from "@/lib/upstream-fetch";
 
 export const dynamic = "force-dynamic";
@@ -30,18 +32,31 @@ function isEmptyPicks(picks: Record<string, string>): boolean {
 async function withKeiOverlay(
   payload: Record<string, unknown>,
   season: number,
-): Promise<Record<string, unknown>> {
+): Promise<Record<string, unknown> | null> {
   try {
     const board = await fetchNflFairLines({
       season,
       daysAhead: 120,
       includePastDays: 2,
     });
-    if (board.error || !board.lines.length) return payload;
-    return overlaySurvivorPlanWithKei(payload, board.lines);
+    if (board.error || !board.lines.length) return null;
+    return overlaySurvivorPlanWithKei(
+      payload,
+      presentNflFailClosedFairLinesBoard(board.lines, {
+        expectedModelVersion: board.modelVersion,
+      }),
+    );
   } catch {
-    return payload;
+    // N4: fair-lines error → unavailable, never raw engine win probabilities.
+    return null;
   }
+}
+
+function nflSurvivorUnavailable() {
+  return NextResponse.json(
+    footballPublicNumbersAssembleUnavailablePayload("nfl"),
+    { status: 503 },
+  );
 }
 
 export async function POST(req: Request) {
@@ -122,10 +137,9 @@ export async function POST(req: Request) {
       const base = includeDiagnostics
         ? (cached as Record<string, unknown>)
         : slimInteractiveSurvivorPlan(cached as Record<string, unknown>);
-      return footballForecastJsonResponse(
-        "nfl",
-        await withKeiOverlay(base, season),
-      );
+      const overlaid = await withKeiOverlay(base, season);
+      if (!overlaid) return nflSurvivorUnavailable();
+      return footballForecastJsonResponse("nfl", overlaid);
     }
   }
 
@@ -166,7 +180,8 @@ export async function POST(req: Request) {
   const payload = includeDiagnostics
     ? (result as unknown as Record<string, unknown>)
     : slimInteractiveSurvivorPlan(result as unknown as Record<string, unknown>);
-  const withKei = await withKeiOverlay(payload, season);
-  if (cacheKey) setEmptySurvivorPlan(cacheKey, withKei);
-  return footballForecastJsonResponse("nfl", withKei);
+  if (cacheKey) setEmptySurvivorPlan(cacheKey, payload);
+  const overlaid = await withKeiOverlay(payload, season);
+  if (!overlaid) return nflSurvivorUnavailable();
+  return footballForecastJsonResponse("nfl", overlaid);
 }

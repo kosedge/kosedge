@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useSession } from "next-auth/react";
 import { useState } from "react";
 import type { PublicPlan } from "@/lib/billing/plans";
 import {
@@ -231,7 +230,7 @@ function DisplayPricing({ openAccessPreview }: { openAccessPreview: boolean }) {
   );
 }
 
-export default function ProPricing({
+function ProPricingInner({
   openAccessPreview = false,
   plans,
   checkoutConfigured = false,
@@ -240,7 +239,6 @@ export default function ProPricing({
   plans?: PublicPlan[];
   checkoutConfigured?: boolean;
 }) {
-  const { status } = useSession();
   const [error, setError] = useState("");
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
 
@@ -256,7 +254,18 @@ export default function ProPricing({
       return;
     }
 
-    if (status !== "authenticated") {
+    let signedIn = false;
+    try {
+      const sessionRes = await fetch("/api/auth/session", {
+        credentials: "same-origin",
+      });
+      const session = (await sessionRes.json()) as { user?: unknown };
+      signedIn = Boolean(session?.user);
+    } catch {
+      signedIn = false;
+    }
+
+    if (!signedIn) {
       const callback = encodeURIComponent(`/pricing?plan=${plan.id}`);
       window.location.href = `/auth/signin?callbackUrl=${callback}`;
       return;
@@ -471,4 +480,12 @@ export default function ProPricing({
       </div>
     </section>
   );
+}
+
+export default function ProPricing(props: {
+  openAccessPreview?: boolean;
+  plans?: PublicPlan[];
+  checkoutConfigured?: boolean;
+}) {
+  return <ProPricingInner {...props} />;
 }

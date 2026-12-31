@@ -64,10 +64,11 @@ export function pickLatestIso(
  * Never returns a fabricated clock — blank/invalid → null.
  */
 export function sanitizeMarketCaptureIso(
-  iso: string | null | undefined,
+  iso: string | null | undefined | unknown,
   nowMs: number = Date.now(),
 ): string | null {
-  const raw = iso?.trim() || null;
+  if (typeof iso !== "string") return null;
+  const raw = iso.trim() || null;
   if (!raw) return null;
   const ms = Date.parse(raw);
   if (!Number.isFinite(ms)) return null;

@@ -2,7 +2,6 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ProPricing from "@/components/ProPricing";
-import { useSession } from "next-auth/react";
 import type { PublicPlan } from "@/lib/billing/plans";
 
 const monthly: PublicPlan = {
@@ -73,10 +72,10 @@ describe("ProPricing checkout start (mocked, no Stripe network)", () => {
   });
 
   it("sends a visitor to sign-in instead of Stripe when Subscribe is clicked", async () => {
-    vi.mocked(useSession).mockReturnValue({
-      data: null,
-      status: "unauthenticated",
-    } as ReturnType<typeof useSession>);
+    vi.mocked(global.fetch).mockResolvedValue({
+      ok: true,
+      json: async () => ({}),
+    } as Response);
 
     render(
       <ProPricing openAccessPreview={false} plans={plans} checkoutConfigured />,
@@ -86,27 +85,38 @@ describe("ProPricing checkout start (mocked, no Stripe network)", () => {
       screen.getAllByRole("button", { name: "Subscribe" })[0],
     );
 
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(global.fetch).toHaveBeenCalledWith(
+      "/api/auth/session",
+      expect.objectContaining({ credentials: "same-origin" }),
+    );
     expect(hrefSetter).toHaveBeenCalledWith(
       expect.stringMatching(/^\/auth\/signin\?callbackUrl=/),
     );
     expect(JSON.stringify(hrefSetter.mock.calls)).not.toContain("stripe.com");
+    expect(JSON.stringify(vi.mocked(global.fetch).mock.calls)).not.toContain(
+      "/api/billing/checkout",
+    );
   });
 
   it("starts mocked checkout for a signed-in user without a live payment call", async () => {
-    vi.mocked(useSession).mockReturnValue({
-      data: {
-        user: { id: "user_1", email: "visitor@example.com" },
-      },
-      status: "authenticated",
-    } as ReturnType<typeof useSession>);
-    vi.mocked(global.fetch).mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        url: "https://checkout.stripe.com/test-mock",
-        id: "cs_test_1",
-      }),
-    } as Response);
+    vi.mocked(global.fetch).mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/api/auth/session")) {
+        return {
+          ok: true,
+          json: async () => ({
+            user: { id: "user_1", email: "visitor@example.com" },
+          }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          url: "https://checkout.stripe.com/test-mock",
+          id: "cs_test_1",
+        }),
+      } as Response;
+    });
 
     render(
       <ProPricing openAccessPreview={false} plans={plans} checkoutConfigured />,
@@ -128,11 +138,6 @@ describe("ProPricing checkout start (mocked, no Stripe network)", () => {
   });
 
   it("does not call checkout when OPEN_ACCESS_PREVIEW is on", async () => {
-    vi.mocked(useSession).mockReturnValue({
-      data: null,
-      status: "unauthenticated",
-    } as ReturnType<typeof useSession>);
-
     render(<ProPricing openAccessPreview plans={plans} checkoutConfigured />);
 
     await userEvent.click(
@@ -148,12 +153,6 @@ describe("ProPricing checkout start (mocked, no Stripe network)", () => {
       ...p,
       checkoutReady: false,
     }));
-    vi.mocked(useSession).mockReturnValue({
-      data: {
-        user: { id: "user_1", email: "visitor@example.com" },
-      },
-      status: "authenticated",
-    } as ReturnType<typeof useSession>);
 
     render(
       <ProPricing

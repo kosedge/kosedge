@@ -58,6 +58,72 @@ const emptyFairLines = {
   error: "Unable to reach model service.",
 };
 
+/**
+ * Production NflFairLineRow fields the assemble gate reads (two-way juice,
+ * stake books, win probs, provenance). Kickoff is left as the schedule ISO.
+ * No forecastSd — production rows omit it. Kickoff is not rewritten.
+ */
+function withProductionFairLineFields(row: NflFairLineRow): NflFairLineRow {
+  const book = row.bestSpreadBook ?? "draftkings";
+  return {
+    ...row,
+    homeWinProb: row.homeWinProb ?? 0.58,
+    awayWinProb: row.awayWinProb ?? 0.42,
+    fairHomeMl: row.fairHomeMl ?? -140,
+    fairAwayMl: row.fairAwayMl ?? 120,
+    handicapSpreadHome: row.handicapSpreadHome ?? row.spreadHome,
+    handicapTotal: row.handicapTotal ?? row.totalMean,
+    handicapHomeWinProb: row.handicapHomeWinProb ?? 0.58,
+    handicapAwayWinProb: row.handicapAwayWinProb ?? 0.42,
+    handicapHomeMl: row.handicapHomeMl ?? -140,
+    handicapAwayMl: row.handicapAwayMl ?? 120,
+    modelSpreadHome: row.modelSpreadHome ?? row.spreadHome,
+    modelTotal: row.modelTotal ?? row.totalMean,
+    modelHomeWinProb: row.modelHomeWinProb ?? 0.58,
+    modelAwayWinProb: row.modelAwayWinProb ?? 0.42,
+    modelHomeMl: row.modelHomeMl ?? -140,
+    modelAwayMl: row.modelAwayMl ?? 120,
+    modelEqualsKei: row.modelEqualsKei ?? true,
+    keiReprice: row.keiReprice ?? null,
+    simulationCount: row.simulationCount ?? 1000,
+    // Fresh vs the Sept 1 2026 Date.now pin in the paint tests below.
+    projectionCreatedAt: row.projectionCreatedAt ?? "2026-09-01T11:00:00.000Z",
+    oddsCapturedAt: row.oddsCapturedAt ?? "2026-09-01T11:00:00.000Z",
+    marketHomeMl: row.marketHomeMl ?? -135,
+    marketAwayMl: row.marketAwayMl ?? 115,
+    openSpreadHome: row.openSpreadHome ?? row.marketSpreadHome,
+    openTotal: row.openTotal ?? row.marketTotal,
+    bestSpreadBook: book,
+    bestTotalBook: row.bestTotalBook ?? book,
+    bestSpreadAwayJuice: row.bestSpreadAwayJuice ?? -110,
+    bestSpreadHomeJuice: row.bestSpreadHomeJuice ?? -110,
+    bestTotalOverJuice: row.bestTotalOverJuice ?? -110,
+    bestTotalUnderJuice: row.bestTotalUnderJuice ?? -110,
+    dkSpreadHome: row.dkSpreadHome ?? row.bestSpreadHome,
+    fdSpreadHome: row.fdSpreadHome ?? row.bestSpreadHome,
+    stakeSpreadHome: row.stakeSpreadHome ?? row.bestSpreadHome,
+    stakeSpreadBook: row.stakeSpreadBook ?? book,
+    dkTotal: row.dkTotal ?? row.bestTotal,
+    fdTotal: row.fdTotal ?? row.bestTotal,
+    stakeTotal: row.stakeTotal ?? row.bestTotal,
+    stakeTotalBook: row.stakeTotalBook ?? row.bestTotalBook ?? book,
+    marketHomeProbNoVig: row.marketHomeProbNoVig ?? 0.55,
+    mlEdgeProb: row.mlEdgeProb ?? 0.03,
+    marketJoined: row.marketJoined ?? true,
+    publishTagMl: row.publishTagMl ?? null,
+    decision: row.decision ?? null,
+    actionLabelSpread: row.actionLabelSpread ?? null,
+    actionLabelTotal: row.actionLabelTotal ?? null,
+  };
+}
+
+/** Week-1 2026 kickoffs are in-play vs this agent's Dec 31 2026 clock. */
+function pinSlateNowBeforeKickoff() {
+  return vi
+    .spyOn(Date, "now")
+    .mockReturnValue(Date.parse("2026-09-01T12:00:00.000Z"));
+}
+
 describe("NFL Weekly Slate schedule vs model outage", () => {
   beforeEach(() => {
     vi.mocked(fetchNflFairLines).mockResolvedValue(emptyFairLines);
@@ -111,12 +177,13 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
   });
 
   it("does not duplicate a painted game when fair-lines uses LA for LAR", async () => {
+    const nowSpy = pinSlateNowBeforeKickoff();
     const week1 = listNflRegWeekScheduleGames(1);
     const rams = week1.find(
       (game) => game.homeAbbr === "LAR" || game.awayAbbr === "LAR",
     );
     expect(rams).toBeDefined();
-    const row = {
+    const row = withProductionFairLineFields({
       gameId: "2026-W01-SF@LA",
       season: 2026,
       week: 1,
@@ -134,7 +201,7 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
       bestSpreadHome: -3.5,
       bestTotal: 45.5,
       modelVersion: "test",
-    } as NflFairLineRow;
+    } as NflFairLineRow);
     vi.mocked(fetchNflFairLines).mockResolvedValue({
       ...emptyFairLines,
       modelVersion: "test",
@@ -154,6 +221,7 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
     expect(ramsCards).toHaveLength(1);
     expect(ramsCards[0].source).toBe("fair-lines");
     expect(ramsCards[0].modelSpread).toBe("-4.50");
+    nowSpy.mockRestore();
   });
 
   it("uses a legitimate empty state when no schedule games exist", async () => {
@@ -184,7 +252,8 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
   });
 
   it("fills missing matchups from schedule without inventing model numbers", async () => {
-    const row = {
+    const nowSpy = pinSlateNowBeforeKickoff();
+    const row = withProductionFairLineFields({
       gameId: "2026-W01-NE@SEA",
       season: 2026,
       week: 1,
@@ -206,7 +275,7 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
       spreadEdge: 1.37,
       totalEdge: -1.1,
       modelVersion: "test",
-    } as NflFairLineRow;
+    } as NflFairLineRow);
     vi.mocked(fetchNflFairLines).mockResolvedValue({
       ...emptyFairLines,
       modelVersion: "test",
@@ -237,10 +306,12 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
       expect(card.publishTagSpread).toBeNull();
       expect(card.note).toBe(MODEL_DATA_UNAVAILABLE_COPY);
     }
+    nowSpy.mockRestore();
   });
 
   it("paints model/market fields when fair-lines returns the displayed week", async () => {
-    const row = {
+    const nowSpy = pinSlateNowBeforeKickoff();
+    const row = withProductionFairLineFields({
       gameId: "2026-W01-NE@SEA",
       season: 2026,
       week: 1,
@@ -264,7 +335,7 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
       spreadEdge: 1.37,
       totalEdge: -1.1,
       modelVersion: "test",
-    } as NflFairLineRow;
+    } as NflFairLineRow);
     vi.mocked(fetchNflFairLines).mockResolvedValue({
       ...emptyFairLines,
       modelVersion: "test",
@@ -285,6 +356,7 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
     expect(card?.marketSpread).toBe("-2.50");
     expect(card?.publishTagSpread).toBe("LEAN");
     expect(card?.note).not.toBe(MODEL_DATA_UNAVAILABLE_COPY);
+    nowSpy.mockRestore();
   });
 
   it("does not fetch ESPN / Odds preseason during REG", async () => {

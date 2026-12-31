@@ -33,6 +33,7 @@ import {
   evaluateNflSubscriberForecastReleaseForRequest,
 } from "@/lib/football-internal-qa";
 import { observeForecastArtifact } from "@/lib/football-cert-manifest";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
 import { fetchWnbaFairLines } from "@/lib/wnba-fair-lines";
 import { keiGamesFromWnbaFairLines } from "@/lib/wnba-kei-from-fair-lines";
 
@@ -104,20 +105,25 @@ export async function resolveKeiGames(
         daysAhead: 120,
         includePastDays: 7,
       });
-      if (board.lines.length > 0) {
-        const observed = observeForecastArtifact(
-          board.modelVersion || null,
-          board.lines,
-        );
-        const bound =
-          await evaluateNflSubscriberForecastReleaseForRequest(observed);
-        if (!bound.allowed) return [];
-        return keiGamesFromNflFairLines(board.lines);
+      if (board.error || board.lines.length === 0) {
+        return [];
       }
+      const observed = observeForecastArtifact(
+        board.modelVersion || null,
+        board.lines,
+      );
+      const bound =
+        await evaluateNflSubscriberForecastReleaseForRequest(observed);
+      if (!bound.allowed) return [];
+      return keiGamesFromNflFairLines(
+        presentNflFailClosedFairLinesBoard(board.lines, {
+          expectedModelVersion: board.modelVersion,
+        }),
+      );
     } catch {
-      // fall through to file export
+      // NFL: never fall through to the file-KEI export.
+      return [];
     }
-    return [];
   }
 
   if (sport === "cfb" || sport === "ncaaf") {

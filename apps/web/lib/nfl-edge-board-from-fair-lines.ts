@@ -694,6 +694,18 @@ export function fairLinesToEdgeBoardRows(
       gamesPlayedHome: week === 1 ? 0 : undefined,
     };
 
+    // Fail-closed re-gate reads numeric/provenance fields, not formatted
+    // display strings. Carry them alongside kei / juice paint.
+    const failClosedStamp = {
+      modelVersion: line.modelVersion || undefined,
+      projectionCreatedAt: line.projectionCreatedAt ?? undefined,
+      oddsCapturedAt: line.oddsCapturedAt ?? undefined,
+      fairHomeMl: line.fairHomeMl ?? undefined,
+      fairAwayMl: line.fairAwayMl ?? undefined,
+      marketHomeMl: line.marketHomeMl ?? undefined,
+      marketAwayMl: line.marketAwayMl ?? undefined,
+    };
+
     rows.push({
       id: `${idBase}-spread`,
       game,
@@ -715,6 +727,12 @@ export function fairLinesToEdgeBoardRows(
       openJuiceHome: undefined,
       bestJuice: formatJuice(line.bestSpreadAwayJuice),
       bestJuiceHome: formatJuice(line.bestSpreadHomeJuice),
+      // Numeric juice + stake book alongside the formatted juice string.
+      bestSpreadAwayJuice: line.bestSpreadAwayJuice ?? undefined,
+      bestSpreadHomeJuice: line.bestSpreadHomeJuice ?? undefined,
+      stakeSpreadBook: line.stakeSpreadBook ?? undefined,
+      stakeSpreadHome: line.stakeSpreadHome ?? undefined,
+      bestSpreadBook: bestSpreadBook ?? undefined,
       kei: keiHome,
       modelKei: modelKeiHome,
       week,
@@ -751,6 +769,7 @@ export function fairLinesToEdgeBoardRows(
       keyNumberCross: spreadDecision?.keyNumberCross,
       weekRegime: decisionBundle.weekRegime,
       ...sharedMatchup,
+      ...failClosedStamp,
     } as EdgeBoardRow);
 
     rows.push({
@@ -771,6 +790,11 @@ export function fairLinesToEdgeBoardRows(
       openJuiceHome: undefined,
       bestJuice: formatJuice(line.bestTotalOverJuice),
       bestJuiceHome: formatJuice(line.bestTotalUnderJuice),
+      bestTotalOverJuice: line.bestTotalOverJuice ?? undefined,
+      bestTotalUnderJuice: line.bestTotalUnderJuice ?? undefined,
+      stakeTotalBook: line.stakeTotalBook ?? undefined,
+      stakeTotal: line.stakeTotal ?? undefined,
+      bestTotalBook: bestTotalBook ?? undefined,
       kei: keiTotal,
       modelKei: modelKeiTotal,
       week,
@@ -807,7 +831,11 @@ export function fairLinesToEdgeBoardRows(
       keyNumberCross: totalDecision?.keyNumberCross,
       weekRegime: decisionBundle.weekRegime,
       ...sharedMatchup,
+      ...failClosedStamp,
     } as EdgeBoardRow);
+    // Moneyline is not a converter board row (Chief / MVL: scope creep —
+    // overlayKind treats non-Total as spread; ML book identity is unfinished).
+    // ML fail-closed coverage is desk + fair-line present + test-only ML rows.
   }
 
   return rows;

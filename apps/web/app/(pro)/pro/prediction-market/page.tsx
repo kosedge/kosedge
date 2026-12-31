@@ -8,6 +8,7 @@ import {
   formatKickoff,
   type NflFairLineRow,
 } from "@/lib/nfl-fair-lines";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,9 @@ export default async function PredictionMarketPage({
     season: 2026,
     daysAhead: 120,
     includePastDays: 0,
+  });
+  board.lines = presentNflFailClosedFairLinesBoard(board.lines, {
+    expectedModelVersion: board.modelVersion,
   });
   const week =
     Number.isFinite(weekRaw) && weekRaw >= 1

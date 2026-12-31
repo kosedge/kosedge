@@ -34,6 +34,7 @@ import {
 } from "@/lib/cfb-edge-board-public";
 import { applyNflInactiveFairSuppressToRows } from "@/lib/nfl-inactive-fair-suppress";
 import { loadNflInactiveSuppressStore } from "@/lib/nfl-inactive-suppress-store";
+import { applyNflFailClosedToAssembledBoard } from "@/lib/nfl-assemble-fail-closed";
 
 export const dynamic = "force-dynamic";
 /** Client-fetched page-data — may wait on cold Railway beyond Overview board cap. */
@@ -143,8 +144,9 @@ export async function GET(
             store: loadNflInactiveSuppressStore(),
           },
         );
+        const gated = applyNflFailClosedToAssembledBoard(suppressed);
         return pageDataPrivateJsonResponse({
-          rows: scrubEdgeBoardAssembleCustomerRows(suppressed, "nfl"),
+          rows: scrubEdgeBoardAssembleCustomerRows(gated, "nfl"),
           week1Count: gameCount(week1Rows),
           fullCount: gameCount(assembled),
           week0Count: 0,
@@ -159,18 +161,20 @@ export async function GET(
       // Week 1 / live: narrow fair-lines window only.
       // Re-evaluate suppress after schedule pad so a late-added row cannot
       // paint stale fair on the same assemble as street refresh.
-      const assembled = applyNflInactiveFairSuppressToRows(
-        ensureNflScheduleWeekOnBoard(
-          stampNflEdgeBoardWeeksFromSchedule(
-            await loadAssembledEdgeBoardRows("nfl", {
-              slate: "week1",
-              ...assembleOpts,
-            }),
+      const assembled = applyNflFailClosedToAssembledBoard(
+        applyNflInactiveFairSuppressToRows(
+          ensureNflScheduleWeekOnBoard(
+            stampNflEdgeBoardWeeksFromSchedule(
+              await loadAssembledEdgeBoardRows("nfl", {
+                slate: "week1",
+                ...assembleOpts,
+              }),
+            ),
+            1,
           ),
-          1,
+          "nfl",
+          { store: loadNflInactiveSuppressStore() },
         ),
-        "nfl",
-        { store: loadNflInactiveSuppressStore() },
       );
       const week1Rows = filterNflStrictWeekRows(assembled, 1);
       const weeks = weeksOnBoard(week1Rows);

@@ -94,7 +94,34 @@ describe("subscription comparison rows: route exists and gate matches lib/auth",
       assertComingSoonHonesty(row);
     }
   });
+
+  it("does not sell any CFB model row as Included", () => {
+    const cfbModelRows = SUBSCRIPTION_FEATURES.filter(isCfbModelRow);
+    expect(cfbModelRows.map((row) => row.id).sort()).toEqual(
+      [
+        "cfb-pro-slate",
+        "cfb-projections",
+        "cfb-project-game",
+        "cfb-public-edge-board",
+      ].sort(),
+    );
+    for (const row of cfbModelRows) {
+      expect(row.pro, row.id).not.toBe("included");
+      expect(row.free, row.id).not.toBe("included");
+      expect(row.availability, row.id).toBe("coming_soon");
+    }
+
+    const kei = SUBSCRIPTION_FEATURES.find((row) => row.id === "kei-lines");
+    expect(kei?.href).toBe("/pro/kei-lines");
+    expect(kei?.pro).toBe("included");
+    expect(kei?.availability).toBe("live");
+    expect(kei?.description).toContain("Football KEI Coming soon");
+  });
 });
+
+function isCfbModelRow(row: SubscriptionFeature): boolean {
+  return row.id.startsWith("cfb-");
+}
 
 function underProTree(pageFile: string): boolean {
   return pageFile.startsWith("app/(pro)/");

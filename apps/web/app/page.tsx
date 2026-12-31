@@ -35,8 +35,6 @@ const pillars: Array<{ title: string; desc: string; accent: Accent }> = [
   },
 ];
 
-export const dynamic = "force-dynamic";
-
 export default function Home() {
   return (
     <div className="min-h-screen bg-[#070A0F] text-gray-100 font-inter relative overflow-hidden">
@@ -67,11 +65,11 @@ export default function Home() {
             <Image
               src="/brand/kosedge-logo.png"
               alt=""
-              width={192}
-              height={56}
+              width={128}
+              height={128}
               priority
-              sizes="(max-width: 640px) 176px, 192px"
-              className="h-11 w-auto sm:h-12"
+              sizes="48px"
+              className="h-11 w-11 sm:h-12 sm:w-12"
             />
             <div className="leading-tight">
               <div className="text-xl font-extrabold tracking-wide text-kos-text sm:text-2xl">
