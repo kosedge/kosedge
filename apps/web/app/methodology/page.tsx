@@ -66,9 +66,7 @@ export default function MethodologyPage() {
         <hr className="my-10 border-white/15" />
 
         <h2 className="text-2xl font-bold text-kos-gold">Board status</h2>
-        <TransparencyClaimBlocks
-          ids={["C-STATUS-1", "C-STATUS-2", "C-STATUS-3"]}
-        />
+        <TransparencyClaimBlocks ids={["C-STATUS-1", "C-STATUS-2"]} />
 
         <hr className="my-10 border-white/15" />
 

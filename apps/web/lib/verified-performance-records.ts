@@ -2,8 +2,13 @@
  * Verified, independently approved historical performance records.
  *
  * Public pages may render ONLY rows that pass this schema and the approval
- * gate. The shipped config is empty until Riley / CoS stamps an independent
- * validation id. Do not inline win rate, ROI, CLV, or backtest figures.
+ * gate. The shipped config is empty until an independentValidationId exists.
+ * Do not inline win rate, ROI, CLV, or backtest figures.
+ *
+ * independentValidationId: stamped only by the Model Validation Lead (the
+ * independent validator) after a ruling. Publication of that row on public
+ * pages also requires owner sign-off. Riley / CoS / writers must not mint
+ * this id.
  */
 
 import { z } from "zod";
@@ -43,6 +48,10 @@ export const VerifiedPerformanceRecordSchema = z.object({
       /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/,
       "approvedAt must be ISO-8601 with timezone",
     ),
+  /**
+   * Stamped only by the Model Validation Lead after a ruling.
+   * Publishing the row still needs owner sign-off. Do not mint this id.
+   */
   independentValidationId: z.string().min(1),
   sourceFiles: z.array(z.string().min(1)).min(1),
   notes: z.string().optional(),

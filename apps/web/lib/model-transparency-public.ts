@@ -24,8 +24,8 @@ export const TRANSPARENCY_CLAIMS: readonly TransparencyClaim[] = [
   {
     id: "C-STATUS-1",
     section: "status",
-    text: "NFL public number boards remain NO-GO, and Coming Soon stays on, while NFL_EDGE_BOARD_PUBLIC_ENABLED is false.",
-    cite: "apps/web/lib/cfb-edge-board-public.ts; docs/ops/FOOTBALL_NUMBERS_REOPENING_TRACKER.md; docs/security/CONTROLLED_RESTORATION_CHECKLIST.md",
+    text: "Our NFL model has not yet passed independent validation; NFL edges stay off until it does.",
+    cite: "apps/web/lib/cfb-edge-board-public.ts (NFL_EDGE_BOARD_PUBLIC_ENABLED); docs/ops/NFL_FAIR_LINES_PRODUCTION_CERT_PRODUCT_2026-09-17.md; docs/security/CONTROLLED_RESTORATION_CHECKLIST.md",
     pages: ["methodology", "limitations", "hub"],
   },
   {
@@ -34,13 +34,6 @@ export const TRANSPARENCY_CLAIMS: readonly TransparencyClaim[] = [
     text: "CFB public number boards stay dark independently while CFB_EDGE_BOARD_PUBLIC_ENABLED is false.",
     cite: "apps/web/lib/cfb-edge-board-public.ts; docs/ops/FOOTBALL_NUMBERS_REOPENING_TRACKER.md",
     pages: ["methodology", "limitations"],
-  },
-  {
-    id: "C-STATUS-3",
-    section: "status",
-    text: "The NFL Fair Lines certified production slot is unbound (CERT=0): no certified run_id and sha256 is bound, and no result is independently certified.",
-    cite: "apps/web/lib/cfb-edge-board-public.ts; docs/ops/NFL_FAIR_LINES_PRODUCTION_CERT_PRODUCT_2026-09-17.md; docs/security/CONTROLLED_RESTORATION_CHECKLIST.md",
-    pages: ["methodology", "limitations", "hub"],
   },
   {
     id: "C-PERF-1",
@@ -276,7 +269,7 @@ export const TRANSPARENCY_CLAIMS: readonly TransparencyClaim[] = [
   {
     id: "C-LIM-7",
     section: "limitations",
-    text: "Sealed-season results are not published on these pages.",
+    text: "Some seasons are held out and reserved for independent validation.",
     cite: "docs/security/CONTROLLED_RESTORATION_CHECKLIST.md",
     pages: ["methodology", "limitations", "hub"],
   },

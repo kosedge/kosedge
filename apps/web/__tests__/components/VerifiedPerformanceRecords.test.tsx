@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
 import VerifiedPerformanceRecords from "@/components/VerifiedPerformanceRecords";
@@ -39,6 +41,15 @@ describe("verified performance records schema", () => {
 
   it("parses the shipped JSON through the config schema", () => {
     expect(() => VerifiedPerformanceConfigSchema.parse(shipped)).not.toThrow();
+  });
+
+  it("documents that only the Model Validation Lead stamps independentValidationId", () => {
+    const src = readFileSync(
+      join(__dirname, "../../lib/verified-performance-records.ts"),
+      "utf8",
+    );
+    expect(src).toMatch(/Model Validation Lead/);
+    expect(src).toMatch(/owner sign-off/i);
   });
 
   it("rejects a row missing independent validation", () => {

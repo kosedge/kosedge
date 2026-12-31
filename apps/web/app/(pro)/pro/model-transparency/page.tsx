@@ -55,9 +55,7 @@ export default function ModelTransparencyPage() {
           >
             {PERFORMANCE_PENDING_HEADING}
           </h2>
-          <TransparencyClaimBlocks
-            ids={["C-PERF-1", "C-PERF-2", "C-STATUS-3", "C-LIM-7"]}
-          />
+          <TransparencyClaimBlocks ids={["C-PERF-1", "C-PERF-2", "C-LIM-7"]} />
           <div className="mt-4">
             <VerifiedPerformanceRecords />
           </div>

@@ -62,11 +62,9 @@ export default function LimitationsPage() {
 
         <hr className="my-10 border-white/15" />
 
-        <h2 className="text-2xl font-bold text-kos-gold">
-          Board status and certification
-        </h2>
+        <h2 className="text-2xl font-bold text-kos-gold">Board status</h2>
         <TransparencyClaimBlocks
-          ids={["C-STATUS-1", "C-STATUS-2", "C-STATUS-3", "C-LIM-4"]}
+          ids={["C-STATUS-1", "C-STATUS-2", "C-LIM-4"]}
         />
 
         <hr className="my-10 border-white/15" />

@@ -64,6 +64,15 @@ describe("public model transparency copy", () => {
     expect(blob).not.toMatch(/ROI of/i);
     expect(blob).not.toMatch(/\b\d+(\.\d+)?%\s+accurate\b/i);
     expect(blob).toMatch(/pending independent validation/i);
+    expect(blob).toContain(
+      "Our NFL model has not yet passed independent validation; NFL edges stay off until it does.",
+    );
+    expect(blob).toContain(
+      "Some seasons are held out and reserved for independent validation.",
+    );
+    expect(blob).not.toMatch(/0\/8/);
+    expect(blob).not.toMatch(/CERT\s*=\s*0/i);
+    expect(blob).not.toMatch(/2017-19|2022-23/);
   });
 
   it("pins every page claim id onto that page as data-claim", () => {
