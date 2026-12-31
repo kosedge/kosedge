@@ -130,21 +130,26 @@ class FactorLog:
     magnitude: Optional[float] = None
 
     def as_dict(self) -> Dict[str, Any]:
-        mag = round(self.spread_pts, 4)
-        before = self.before if self.before is not None else 0.0
-        after = self.after if self.after is not None else before + mag
-        return {
+        mag = float(self.spread_pts)
+        blob: Dict[str, Any] = {
             "factor": self.factor,
             "applied": self.applied,
             "spread_pts": mag,
-            "total_pts": round(self.total_pts, 4),
+            "total_pts": float(self.total_pts),
             "reason": self.reason,
             "source": self.source,
-            "timestamp": self.timestamp,
-            "before": before,
-            "after": after,
-            "magnitude": mag if self.magnitude is None else self.magnitude,
         }
+        if not self.applied:
+            return blob
+        before = self.before
+        after = self.after
+        blob["timestamp"] = self.timestamp
+        blob["before"] = before
+        blob["after"] = after if after is not None else (
+            (before + mag) if before is not None else None
+        )
+        blob["magnitude"] = mag if self.magnitude is None else self.magnitude
+        return blob
 
 
 @dataclass
@@ -535,6 +540,7 @@ def apply_rest_weather_game_card(
     card_raw: Optional[Mapping[str, Any]] = None,
     *,
     card: Optional[GameCard] = None,
+    as_of: Optional[str] = None,
 ) -> RestWeatherResult:
     """Deterministic remat modifiers from game-card fields only.
 
@@ -548,14 +554,9 @@ def apply_rest_weather_game_card(
     _weather_modifiers(parsed, out)
     out.spread_delta = round(out.spread_delta, 4)
     out.total_delta = round(out.total_delta, 4)
-    from src.services.nfl_adjustment_ledger import REMAT_LEDGER_TS, stamp_running_logs
+    from src.services.nfl_adjustment_ledger import stamp_running_logs
 
-    stamp_running_logs(out.applied, raw=0.0, timestamp=REMAT_LEDGER_TS)
-    stamp_running_logs(
-        out.considered_not_applied,
-        raw=float(out.spread_delta),
-        timestamp=REMAT_LEDGER_TS,
-    )
+    stamp_running_logs(out.applied, raw=0.0, timestamp=as_of)
     return out
 
 

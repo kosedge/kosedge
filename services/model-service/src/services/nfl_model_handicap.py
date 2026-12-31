@@ -7,8 +7,12 @@ Architecture (NFL):
 
 Honesty:
   - Missing model or KEI fields stay null. Never copy one namespace into the other.
-  - A research write (line_role=model) stamps model from the sim output (or
-    pre-blend keys when blend applied). That is not a copy of a missing side.
+  - A research write (line_role=model) recovers the model from BEFORE
+    supervised overlay and totals calibration (pre-blend when blend ran).
+    Post-overlay / post-cal values are never stamped as the model. If the
+    pre-adjustment number cannot be recovered, that key stays null.
+  - A research re-sim does not keep a stale existing model stamp — recompute
+    or clear.
   - A handicap-role reprice preserves stamped model; if model was never
     stamped it stays empty, not filled from the current KEI line.
   - Pre-blend recovers only keys the blend recorded (spread and/or total).
@@ -97,6 +101,128 @@ def pre_blend_model_markets_from_diagnostics(
     return model if diverged else None
 
 
+def _diag(projection: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    if not isinstance(projection, dict):
+        return {}
+    block = projection.get("diagnostics")
+    return block if isinstance(block, dict) else {}
+
+
+def _overlay_block(
+    markets: Dict[str, Any],
+    projection: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    overlay = markets.get("supervised_overlay") if isinstance(markets, dict) else None
+    if isinstance(overlay, dict) and overlay:
+        return overlay
+    block = _diag(projection).get("supervised_overlay")
+    return block if isinstance(block, dict) else {}
+
+
+def _cal_block(projection: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    cal = _diag(projection).get("totals_calibration")
+    if not isinstance(cal, dict):
+        return {}
+    final = cal.get("final_applied")
+    return final if isinstance(final, dict) else cal
+
+
+def post_sim_adjustments_applied(
+    markets: Dict[str, Any],
+    projection: Optional[Dict[str, Any]] = None,
+) -> bool:
+    """True when blend, supervised overlay, or totals calibration ran."""
+    blend = _diag(projection).get("market_blend")
+    blend = blend if isinstance(blend, dict) else {}
+    overlay = _overlay_block(markets, projection)
+    cal = _cal_block(projection)
+    return bool(
+        blend.get("spread_applied")
+        or blend.get("total_applied")
+        or overlay.get("applied")
+        or cal.get("applied")
+    )
+
+
+def recover_research_model_markets(
+    markets: Dict[str, Any],
+    projection: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Raw model = pre-blend, pre-overlay, pre-cal. Never post-overlay.
+
+    If a key cannot be recovered, it is omitted (null), never copied from KEI.
+    Identity with current ``markets`` is allowed only when no blend / overlay
+    / calibration has been applied — then the sim output *is* the model.
+    """
+    model: Dict[str, Any] = {}
+    blend = _diag(projection).get("market_blend")
+    blend = blend if isinstance(blend, dict) else {}
+    overlay = _overlay_block(markets, projection)
+    cal = _cal_block(projection)
+    pre_overlay = _diag(projection).get("research_pre_overlay_markets")
+    pre_overlay = pre_overlay if isinstance(pre_overlay, dict) else {}
+
+    blend_spread = bool(blend.get("spread_applied"))
+    blend_total = bool(blend.get("total_applied"))
+    overlay_on = bool(overlay.get("applied"))
+
+    from_blend = (
+        pre_blend_model_markets_from_diagnostics(
+            projection,
+            handicap_markets=markets,
+        )
+        if isinstance(projection, dict)
+        else None
+    )
+    if isinstance(from_blend, dict):
+        model.update(from_blend)
+
+    def _fill(key: str, *candidates: Any) -> None:
+        if key in model and model[key] is not None:
+            return
+        for raw in candidates:
+            val = _to_float(raw) if key in {"spread_home", "total_mean", "home_win_prob", "away_win_prob"} else raw
+            if key in {"fair_home_ml", "fair_away_ml"}:
+                if raw is None:
+                    continue
+                model[key] = raw
+                return
+            if val is not None:
+                model[key] = val
+                return
+
+    if not blend_spread:
+        _fill(
+            "spread_home",
+            pre_overlay.get("spread_home"),
+            overlay.get("base_spread_home") if overlay_on else None,
+        )
+    if not blend_total:
+        _fill(
+            "total_mean",
+            pre_overlay.get("total_mean"),
+            overlay.get("base_total_mean") if overlay_on else None,
+            None if overlay_on else cal.get("base_total") or cal.get("pre_calibration_total"),
+        )
+    # Blend shifts margins then re-counts wins — no pre-blend win sibling.
+    if not blend_spread:
+        _fill(
+            "home_win_prob",
+            pre_overlay.get("home_win_prob"),
+            overlay.get("base_home_prob") if overlay_on else None,
+        )
+        if "home_win_prob" in model and model["home_win_prob"] is not None:
+            hp = float(model["home_win_prob"])
+            model.setdefault("away_win_prob", round(1.0 - hp, 4) if hp == hp else None)
+        _fill("fair_home_ml", pre_overlay.get("fair_home_ml"))
+        _fill("fair_away_ml", pre_overlay.get("fair_away_ml"))
+
+    if not post_sim_adjustments_applied(markets, projection):
+        return snapshot_markets(markets)
+
+    return model
+
+
 def resolve_model_markets(
     markets: Dict[str, Any],
     *,
@@ -104,29 +230,33 @@ def resolve_model_markets(
     existing_model_markets: Optional[Dict[str, Any]] = None,
     projection: Optional[Dict[str, Any]] = None,
     identity_fill: bool = True,
+    keep_existing: Optional[bool] = None,
 ) -> Dict[str, Any]:
-    """Prefer existing/prior stamped model; else pre-blend; else sim snapshot.
+    """Resolve research model markets.
 
-    ``identity_fill=True`` (research write): current ``markets`` *are* the
-    model fair. ``identity_fill=False`` (handicap reprice): never copy KEI
-    into model — return empty when no stamp/pre-blend exists.
+    Handicap reprice (``keep_existing=True``, ``identity_fill=False``): prior
+    / existing stamp only — never copy KEI.
+
+    Research write (``keep_existing=False``): recover pre-overlay / pre-cal
+    (and pre-blend when recorded). A stale existing stamp does not survive a
+    re-sim. ``identity_fill`` only applies when no post-sim adjustment ran.
     """
-    for candidate in (existing_model_markets, prior_model_markets):
-        snap = _coerce_model_markets(candidate)
-        if snap is not None:
-            return snap
+    if keep_existing is None:
+        keep_existing = not identity_fill
+    if keep_existing:
+        for candidate in (existing_model_markets, prior_model_markets):
+            snap = _coerce_model_markets(candidate)
+            if snap is not None:
+                return snap
+        # Handicap reprice: never recover from current KEI / never identity-fill.
+        return {}
 
-    if isinstance(projection, dict):
-        from_blend = pre_blend_model_markets_from_diagnostics(
-            projection,
-            handicap_markets=markets,
-        )
-        if from_blend is not None:
-            return from_blend
-
-    if identity_fill:
+    recovered = recover_research_model_markets(markets, projection)
+    if recovered:
+        return recovered
+    if identity_fill and not post_sim_adjustments_applied(markets, projection):
         return snapshot_markets(markets)
-    return {}
+    return recovered or {}
 
 
 def annotate_projection_model_handicap(
@@ -134,12 +264,14 @@ def annotate_projection_model_handicap(
     *,
     prior_model_markets: Optional[Dict[str, Any]] = None,
     line_role: str = "model",
+    as_of: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Stamp model_markets + handicap_markets onto a projection dict in place.
 
     line_role:
-      - "model": full research re-sim → Model from pre-blend (or identity);
-        handicap = current published markets.
+      - "model": research re-sim → recover pre-overlay/pre-cal (pre-blend when
+        recorded). Never stamp post-overlay as the model. A stale existing
+        stamp is recomputed or cleared.
       - "handicap": later product-only reprice → preserve prior/existing Model;
         handicap = current published markets.
     """
@@ -156,15 +288,16 @@ def annotate_projection_model_handicap(
             # Do not re-derive from current blend when preserving handicap role.
             projection=None,
             identity_fill=False,
+            keep_existing=True,
         )
     else:
-        # Fresh research write: prefer already-stamped existing, else pre-blend,
-        # else the sim output itself (not a copy of a missing KEI side).
+        # Fresh research write: ignore stale existing stamp; recover pre-overlay.
         model_markets = resolve_model_markets(
             markets,
-            existing_model_markets=_coerce_model_markets(existing),
+            existing_model_markets=None,
             projection=projection,
             identity_fill=True,
+            keep_existing=False,
         )
 
     handicap_markets = snapshot_markets(markets)
@@ -195,6 +328,27 @@ def annotate_projection_model_handicap(
     projection["kei_fair_away_ml"] = handicap_markets.get("fair_away_ml")
     projection["kei_fair_home_win_prob"] = handicap_markets.get("home_win_prob")
     projection["kei_fair_away_win_prob"] = handicap_markets.get("away_win_prob")
+
+    if line_role == "model":
+        from src.services.nfl_adjustment_ledger import (
+            provenance_timestamp,
+            stamp_research_fair_ledger,
+        )
+
+        audit = projection.get("audit") if isinstance(projection.get("audit"), dict) else {}
+        ts = provenance_timestamp(
+            as_of,
+            audit.get("projection_created_at"),
+            (_diag(projection).get("fair_ledger") or {}).get("timestamp")
+            if isinstance(_diag(projection).get("fair_ledger"), dict)
+            else None,
+        )
+        stamp_research_fair_ledger(
+            projection,
+            model_markets=model_markets,
+            handicap_markets=handicap_markets,
+            timestamp=ts,
+        )
     return projection
 
 

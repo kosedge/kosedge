@@ -4243,7 +4243,7 @@ def _nfl_fair_lines_impl(
             abs_edge=abs(spread_edge) if spread_edge is not None else None,
             product_gate_status=_gate,
             season_type=_season_type,
-            model_spread_home=spread_home,
+            model_spread_home=_to_float(model_markets.get("spread_home")),
             market_spread_home=float(compare_spread_home)
             if compare_spread_home is not None
             else None,
@@ -4313,7 +4313,7 @@ def _nfl_fair_lines_impl(
             qb_clear=bool(kei_reprice_log.get("qb_clear", True)),
             conflicting_inputs=bool(
                 is_market_side_disagreement(
-                    model_spread_home=model_spread if model_spread is not None else spread_home,
+                    model_spread_home=model_spread,
                     market_spread_home=_decision_market_spread,
                 )
             )

@@ -225,16 +225,144 @@ def test_t2_handicap_role_without_prior_model_does_not_copy_kei() -> None:
     assert projection["kei_fair_spread_home"] == -2.5
 
 
-def test_t2_finding_scripts_alias_published_spread_as_model() -> None:
-    """FINDING: ops scripts treat nfl_market_projections.spread_home as model fair."""
+def test_t2_consumers_do_not_label_kei_alias_as_model() -> None:
+    """Guard: a consumer that labels spread_home / handicap as the model fails."""
     paper = (REPO_ROOT / "scripts" / "nfl" / "paper_track_2026.py").read_text(
         encoding="utf-8"
     )
     cal = (REPO_ROOT / "scripts" / "nfl" / "calibration_from_owned_projections.py").read_text(
         encoding="utf-8"
     )
-    assert '"model_spread_home": model_s' in paper
-    assert "p.spread_home AS model_spread_home" in cal
+    route = (MS_SRC / "routes" / "nfl.py").read_text(encoding="utf-8")
+    adapter = (
+        REPO_ROOT / "apps" / "web" / "lib" / "line-curve" / "model-adapter.ts"
+    ).read_text(encoding="utf-8")
+    assert "AS model_spread_home" not in cal
+    assert "p.spread_home AS kei_spread_home" in cal
+    assert 'model_s = _f(p.get("spread_home"))' not in paper
+    assert 'model_t = _f(p.get("total_mean"))' not in paper
+    assert "model_spread_home=spread_home" not in route
+    assert "model_spread if model_spread is not None else spread_home" not in route
+    fn = adapter.split("function modelFromNflFairLine")[1]
+    assert "spreadHome ??" not in fn
+    assert "handicapSpreadHome" not in fn
+    assert "totalMean ??" not in fn
+
+
+def test_t2_alias_equals_kei_fair() -> None:
+    """Deprecated top-level aliases pin to kei_fair_*, not model_fair_*."""
+    projection = _diverged_projection()
+    annotate_projection_model_handicap(projection, line_role="model")
+    fields = fair_lines_model_handicap_fields(
+        model=projection["model_markets"],
+        handicap=projection["handicap_markets"],
+    )
+    assert fields["kei_fair_spread_home"] == projection["handicap_markets"]["spread_home"]
+    assert fields["kei_fair_total"] == projection["handicap_markets"]["total_mean"]
+    assert fields["kei_fair_home_ml"] == projection["handicap_markets"]["fair_home_ml"]
+    assert fields["kei_fair_spread_home"] != fields["model_fair_spread_home"]
+    payload = {
+        "spread_home": fields["kei_fair_spread_home"],
+        "total_mean": fields["kei_fair_total"],
+        "fair_home_ml": fields["kei_fair_home_ml"],
+        **fields,
+    }
+    assert payload["spread_home"] == payload["kei_fair_spread_home"]
+    assert payload["total_mean"] == payload["kei_fair_total"]
+    assert payload["fair_home_ml"] == payload["kei_fair_home_ml"]
+
+
+def test_t2_research_write_no_blend_overlay_does_not_stamp_post_overlay_as_model() -> None:
+    """No-blend + overlay: model is overlay.base_*, never the overlaid KEI."""
+    projection = {
+        "markets": {
+            **_markets(spread=-2.0, total=47.0, win=0.52),
+            "supervised_overlay": {
+                "applied": True,
+                "base_spread_home": -6.5,
+                "base_total_mean": 43.0,
+                "base_home_prob": 0.68,
+                "spread_weight": 0.3,
+                "total_weight": 0.3,
+                "supervised_spread_home": 2.0,
+                "supervised_total_mean": 50.0,
+            },
+        },
+        "diagnostics": {
+            "market_blend": {"spread_applied": False, "total_applied": False},
+        },
+    }
+    annotate_projection_model_handicap(projection, line_role="model")
+    assert projection["model_markets"]["spread_home"] == -6.5
+    assert projection["model_markets"]["total_mean"] == 43.0
+    assert projection["handicap_markets"]["spread_home"] == -2.0
+    assert projection["model_markets"]["spread_home"] != projection["handicap_markets"]["spread_home"]
+
+
+def test_t2_research_write_resim_clears_stale_model_stamp() -> None:
+    """A stale existing stamp must not survive a research re-sim."""
+    projection = _diverged_projection()
+    projection["model_markets"] = _markets(spread=-99.0, total=99.0)
+    annotate_projection_model_handicap(projection, line_role="model")
+    assert projection["model_markets"]["spread_home"] == -4.2
+    assert projection["model_markets"]["total_mean"] == 43.1
+    assert projection["model_markets"]["spread_home"] != -99.0
+
+
+def test_t2_injury_cadence_missing_model_stays_null() -> None:
+    """Synthesize path: missing model is omitted, never copied from KEI."""
+    from src.services.nfl_injury_kei_cadence import run_injury_kei_window
+
+    game = {
+        "game_id": "NE@SEA",
+        "home_team": "SEA",
+        "away_team": "NE",
+        "kei_spread_home": -3.0,
+        "kei_total_mean": 44.0,
+        "home_win_prob": 0.58,
+        "fair_home_ml": -140,
+        "fair_away_ml": 120,
+    }
+    result = run_injury_kei_window(
+        window="midweek",
+        season=2024,
+        week=2,
+        previous_sot=[
+            {
+                "team": "SEA",
+                "player_id": "QB1",
+                "position": "QB",
+                "depth_order": 1,
+                "injury_status": "questionable",
+                "is_qb1": True,
+            }
+        ],
+        current_sot=[
+            {
+                "team": "SEA",
+                "player_id": "QB1",
+                "position": "QB",
+                "depth_order": 1,
+                "injury_status": "out",
+                "is_qb1": True,
+            }
+        ],
+        games=[game],
+        dry_run=True,
+    )
+    assert result.kei_moves, result.ops_line
+    move = result.kei_moves[0]
+    assert move.get("model_spread_before") is None
+    assert move.get("model_spread_after") is None
+    proj = move.get("projection") or {}
+    mm = proj.get("model_markets") or {}
+    assert mm.get("spread_home") is None
+    assert mm.get("total_mean") is None
+    assert mm.get("home_win_prob") is None
+    assert mm.get("fair_home_ml") is None
+    if proj.get("markets"):
+        assert proj["markets"]["spread_home"] == move["kei_spread_after"]
+        assert proj["markets"].get("home_win_prob") == 0.58
 
 
 # ---------------------------------------------------------------------------

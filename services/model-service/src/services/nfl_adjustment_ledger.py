@@ -1,30 +1,64 @@
 """Append-only T3 fair-adjustment ledger.
 
 Each entry is ``(timestamp, source, reason, magnitude, before, after)``.
-Invariant (enforced in tests): ``sum(magnitude) == adjusted - raw``.
+Optional ``market`` is ``spread`` | ``total`` | ``ml``.
 
-This module is plumbing only — it does not change spread/total math.
+Convention
+----------
+- spread: home-perspective points (negative = home favored)
+- total: points
+- ml: home win probability
+- framework ``margin_points`` convert to spread via ``magnitude = -margin``
+
+Invariant (enforced at emit): ``sum(magnitude) == adjusted - raw``
+within ``LEDGER_TOL`` (matches stored 2-dp lines / 4-dp probs).
+
+Timestamps come from input/provenance time. Never wall clock. Never a
+fixed constant. ``considered_not_applied`` rows do not receive ledger fields.
+
+This module does not change spread/total math.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Iterable, Mapping, MutableMapping, Optional, Sequence
+from typing import Any, Mapping, MutableMapping, Optional, Sequence
 
 LEDGER_FIELDS = ("timestamp", "source", "reason", "magnitude", "before", "after")
+LEDGER_MARKETS = ("spread", "total", "ml")
+# Stored lines are 2 decimal points; win probs 4. Fail closed outside that.
+LEDGER_TOL = 0.01
+LEDGER_TOL_ML = 1e-4
 
-# Remat-pure paths (framework / rest-weather) use a stable ISO so the same
-# card always emits the same ledger. Event paths (injury reprice) use utc_now.
-REMAT_LEDGER_TS = "2024-01-01T00:00:00Z"
+
+class LedgerInvariantError(ValueError):
+    """Chain does not reconstruct KEI from raw. Fail closed — do not emit it."""
 
 
-def utc_now_iso() -> str:
-    return (
-        datetime.now(timezone.utc)
-        .replace(microsecond=0)
-        .isoformat()
-        .replace("+00:00", "Z")
-    )
+def provenance_timestamp(*candidates: Any) -> Optional[str]:
+    """First parseable ISO-8601 among *candidates*. No wall-clock fallback."""
+    for raw in candidates:
+        if raw is None or raw == "":
+            continue
+        if isinstance(raw, datetime):
+            dt = raw
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return (
+                dt.astimezone(timezone.utc)
+                .replace(microsecond=0)
+                .isoformat()
+                .replace("+00:00", "Z")
+            )
+        text = str(raw).strip()
+        if not text:
+            continue
+        try:
+            datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        return text.replace("+00:00", "Z") if text.endswith("+00:00") else text
+    return None
 
 
 def ledger_entry(
@@ -35,18 +69,22 @@ def ledger_entry(
     before: float,
     after: Optional[float] = None,
     timestamp: Optional[str] = None,
+    market: Optional[str] = None,
 ) -> dict[str, Any]:
     mag = float(magnitude)
     before_f = float(before)
     after_f = float(after) if after is not None else before_f + mag
-    return {
-        "timestamp": timestamp or utc_now_iso(),
+    out: dict[str, Any] = {
+        "timestamp": timestamp,
         "source": str(source),
         "reason": str(reason),
         "magnitude": mag,
         "before": before_f,
         "after": after_f,
     }
+    if market:
+        out["market"] = str(market)
+    return out
 
 
 def append_ledger(
@@ -59,26 +97,103 @@ def append_ledger(
     return out
 
 
+def _tol_for_market(market: Optional[str]) -> float:
+    if market == "ml":
+        return LEDGER_TOL_ML
+    return LEDGER_TOL
+
+
+def assert_chain_invariant(
+    entries: Sequence[Mapping[str, Any]],
+    *,
+    raw: float,
+    adjusted: float,
+    market: Optional[str] = None,
+    tol: Optional[float] = None,
+) -> None:
+    """Raise LedgerInvariantError unless sum(magnitudes) == adjusted - raw."""
+    width = float(tol) if tol is not None else _tol_for_market(market)
+    attributed = sum(float(e.get("magnitude") or 0.0) for e in entries)
+    delta = float(adjusted) - float(raw)
+    if abs(attributed - delta) > width:
+        raise LedgerInvariantError(
+            f"fair ledger invariant failed market={market!r}: "
+            f"sum(magnitudes)={attributed!r} != adjusted-raw={delta!r} "
+            f"(raw={raw!r} adjusted={adjusted!r} tol={width})"
+        )
+    if entries:
+        first_before = float(entries[0]["before"])
+        last_after = float(entries[-1]["after"])
+        if abs(first_before - float(raw)) > width:
+            raise LedgerInvariantError(
+                f"fair ledger must start at raw model ({raw!r}), not {first_before!r}"
+            )
+        if abs(last_after - float(adjusted)) > width:
+            raise LedgerInvariantError(
+                f"fair ledger must end at published KEI ({adjusted!r}), not {last_after!r}"
+            )
+
+
+def emit_chain_or_flag(
+    store: MutableMapping[str, Any],
+    *,
+    key: str,
+    entries: Sequence[Mapping[str, Any]],
+    raw: float,
+    adjusted: float,
+    market: Optional[str] = None,
+) -> bool:
+    """Attach *entries* under *key* when the invariant holds; else flag and omit.
+
+    Fail closed: a lying chain is never stored. Returns True iff attached.
+    """
+    try:
+        assert_chain_invariant(entries, raw=raw, adjusted=adjusted, market=market)
+    except LedgerInvariantError:
+        store["fair_ledger_ok"] = False
+        store["fair_ledger_error"] = (
+            f"{market or key}: sum(magnitudes) != KEI - raw"
+        )
+        return False
+    store[key] = [dict(e) for e in entries]
+    store.setdefault("fair_ledger_ok", True)
+    return True
+
+
 def stamp_contribution_ledger(
     contributions: MutableMapping[str, Any],
     *,
-    timestamp: str = REMAT_LEDGER_TS,
+    timestamp: Optional[str] = None,
     magnitude_key: str = "margin_points",
     reason_key: str = "notes",
+    orientation: str = "spread",
 ) -> None:
-    """Stamp running before/after onto framework factor_contributions (raw=0)."""
+    """Stamp running before/after onto framework factor_contributions.
+
+    ``orientation="spread"`` converts margin-points to home-spread
+    (``magnitude = -margin``). Raw start is 0 (model-construction
+    decomposition, not the model→KEI chain).
+    """
     running = 0.0
+    ts = timestamp
     for name, block in contributions.items():
         if not isinstance(block, dict):
             continue
-        mag = float(block.get(magnitude_key) or 0.0)
+        if block.get("applied") is False:
+            for field in LEDGER_FIELDS:
+                block.pop(field, None)
+            continue
+        mag_raw = float(block.get(magnitude_key) or 0.0)
+        mag = -mag_raw if orientation == "spread" else mag_raw
         before = running
         after = before + mag
-        block["timestamp"] = timestamp
+        block["timestamp"] = ts
         block["source"] = str(name)
         block["reason"] = str(block.get(reason_key) or name)
-        block["before"] = round(before, 4)
-        block["after"] = round(after, 4)
+        block["magnitude"] = mag
+        block["before"] = before
+        block["after"] = after
+        block["market"] = "spread" if orientation == "spread" else orientation
         running = after
 
 
@@ -86,16 +201,23 @@ def stamp_running_logs(
     logs: Sequence[Any],
     *,
     raw: float = 0.0,
-    timestamp: str = REMAT_LEDGER_TS,
+    timestamp: Optional[str] = None,
     magnitude_attr: str = "spread_pts",
+    market: str = "spread",
 ) -> float:
-    """Stamp timestamp/before/after/magnitude on FactorLog-like objects.
+    """Stamp timestamp/before/after/magnitude on applied FactorLog-like objects.
 
-    Returns the running total after the last log (raw + sum(magnitudes)).
+    Rows with ``applied is False`` (considered_not_applied) get no ledger
+    fields. Returns the running total after the last applied log.
     """
     running = float(raw)
     ts = timestamp
     for log in logs:
+        if getattr(log, "applied", True) is False:
+            for field in ("timestamp", "before", "after", "magnitude"):
+                if hasattr(log, field):
+                    setattr(log, field, None)
+            continue
         mag = float(getattr(log, magnitude_attr, 0.0) or 0.0)
         setattr(log, "timestamp", getattr(log, "timestamp", None) or ts)
         if not getattr(log, "source", None):
@@ -103,5 +225,183 @@ def stamp_running_logs(
         setattr(log, "magnitude", mag)
         setattr(log, "before", running)
         setattr(log, "after", running + mag)
+        if hasattr(log, "market"):
+            setattr(log, "market", market)
         running = running + mag
     return running
+
+
+_LEDGER_ONLY_FIELDS = ("timestamp", "before", "after", "magnitude")
+
+
+def strip_ledger_fields(blob: MutableMapping[str, Any]) -> None:
+    """Remove T3 extras. Keep native factor fields (factor, reason, spread_pts)."""
+    for field in _LEDGER_ONLY_FIELDS:
+        blob.pop(field, None)
+
+
+def _to_float(value: Any) -> Optional[float]:
+    if value is None:
+        return None
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return None
+    return out if out == out else None
+
+
+def build_model_to_kei_chain(
+    *,
+    market: str,
+    raw: float,
+    kei: float,
+    projection: Mapping[str, Any],
+    timestamp: Optional[str],
+) -> list[dict[str, Any]]:
+    """One market's chain from raw model to published KEI (research write).
+
+    Steps, when applied: market blend → supervised overlay → totals
+    calibration. Injury / Week-1 append later. Does not include framework
+    construction rows (those decompose the raw model from 0).
+    """
+    diagnostics = projection.get("diagnostics")
+    diagnostics = diagnostics if isinstance(diagnostics, dict) else {}
+    markets = projection.get("markets")
+    markets = markets if isinstance(markets, dict) else {}
+    blend = diagnostics.get("market_blend")
+    blend = blend if isinstance(blend, dict) else {}
+    overlay = markets.get("supervised_overlay")
+    if not isinstance(overlay, dict):
+        overlay = diagnostics.get("supervised_overlay")
+    overlay = overlay if isinstance(overlay, dict) else {}
+    pre_overlay = diagnostics.get("research_pre_overlay_markets")
+    pre_overlay = pre_overlay if isinstance(pre_overlay, dict) else {}
+    post_overlay = diagnostics.get("research_post_overlay_markets")
+    post_overlay = post_overlay if isinstance(post_overlay, dict) else {}
+    cal = diagnostics.get("totals_calibration")
+    cal = cal if isinstance(cal, dict) else {}
+    final_cal = cal.get("final_applied") if isinstance(cal.get("final_applied"), dict) else cal
+
+    entries: list[dict[str, Any]] = []
+    running = float(raw)
+
+    def _step(source: str, reason: str, after: Any) -> None:
+        nonlocal running
+        after_f = _to_float(after)
+        if after_f is None:
+            return
+        mag = after_f - running
+        entries.append(
+            ledger_entry(
+                source=source,
+                reason=reason,
+                magnitude=mag,
+                before=running,
+                after=after_f,
+                timestamp=timestamp,
+                market=market,
+            )
+        )
+        running = after_f
+
+    if market not in LEDGER_MARKETS:
+        raise ValueError(f"unknown fair ledger market {market!r}")
+    if market == "spread":
+        if blend.get("spread_applied"):
+            post = _to_float(blend.get("post_blend_margin_mean"))
+            if post is not None:
+                _step("market_blend", "market blend spread", -post)
+        if overlay.get("applied"):
+            after_ov = post_overlay.get("spread_home")
+            if after_ov is None:
+                after_ov = markets.get("spread_home")
+            _step("supervised_overlay", "supervised overlay spread", after_ov)
+    elif market == "total":
+        if blend.get("total_applied"):
+            _step(
+                "market_blend",
+                "market blend total",
+                blend.get("post_blend_total_mean"),
+            )
+        if overlay.get("applied"):
+            after_ov = post_overlay.get("total_mean")
+            if after_ov is None:
+                after_ov = overlay.get("base_total_mean")
+                # Overlay output is the blend of base and supervised; if we
+                # only have current markets and cal has not yet been applied
+                # in this snapshot, current total is post-overlay.
+                if _to_float(after_ov) is not None and overlay.get("total_weight") is not None:
+                    w = float(overlay.get("total_weight") or 0.0)
+                    sup = _to_float(overlay.get("supervised_total_mean"))
+                    base = _to_float(overlay.get("base_total_mean"))
+                    if sup is not None and base is not None:
+                        after_ov = (1.0 - w) * base + w * sup
+            if after_ov is None:
+                after_ov = markets.get("total_mean")
+            _step("supervised_overlay", "supervised overlay total", after_ov)
+        cal_applied = bool(final_cal.get("applied"))
+        if cal_applied:
+            _step(
+                "totals_calibration",
+                "totals calibration",
+                final_cal.get("calibrated_total") or markets.get("total_mean"),
+            )
+    elif market == "ml":
+        if overlay.get("applied"):
+            after_ov = post_overlay.get("home_win_prob")
+            if after_ov is None:
+                after_ov = markets.get("home_win_prob")
+            _step("supervised_overlay", "supervised overlay win prob", after_ov)
+
+    if not entries:
+        if abs(float(kei) - float(raw)) <= _tol_for_market(market):
+            return []
+        # Unexplained gap with no attributed steps — fail closed.
+        raise LedgerInvariantError(
+            f"no attributed steps for market={market!r} but KEI {kei!r} != raw {raw!r}"
+        )
+    assert_chain_invariant(entries, raw=raw, adjusted=kei, market=market)
+    return entries
+
+
+def stamp_research_fair_ledger(
+    projection: MutableMapping[str, Any],
+    *,
+    model_markets: Mapping[str, Any],
+    handicap_markets: Mapping[str, Any],
+    timestamp: Optional[str],
+) -> None:
+    """Replace the model→KEI chain on a research write (re-sim clears stale)."""
+    diagnostics = projection.get("diagnostics")
+    if not isinstance(diagnostics, dict):
+        diagnostics = {}
+        projection["diagnostics"] = diagnostics
+    ledger: dict[str, Any] = {"fair_ledger_ok": True}
+    pairs = (
+        ("spread", "spread_home", "spread_home"),
+        ("total", "total_mean", "total_mean"),
+        ("ml", "home_win_prob", "home_win_prob"),
+    )
+    chains: dict[str, list[dict[str, Any]]] = {}
+    for market, model_key, kei_key in pairs:
+        raw = _to_float(model_markets.get(model_key))
+        kei = _to_float(handicap_markets.get(kei_key))
+        if raw is None or kei is None:
+            continue
+        try:
+            chain = build_model_to_kei_chain(
+                market=market,
+                raw=raw,
+                kei=kei,
+                projection=projection,
+                timestamp=timestamp,
+            )
+        except LedgerInvariantError as exc:
+            ledger["fair_ledger_ok"] = False
+            ledger["fair_ledger_error"] = str(exc)
+            continue
+        if chain:
+            chains[market] = chain
+    ledger["by_market"] = chains
+    diagnostics["fair_ledger"] = ledger
+    projection["fair_ledger"] = ledger

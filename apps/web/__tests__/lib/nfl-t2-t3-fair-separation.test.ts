@@ -184,6 +184,18 @@ describe("T2 — null, never copy", () => {
     expect(src).toContain("formatAmericanOdds(row.modelHomeMl)");
   });
 
+  it("line-curve model adapter reads model fields only (no KEI fallback)", () => {
+    const src = readWeb("lib/line-curve/model-adapter.ts");
+    const fn = src.split("export function modelFromNflFairLine")[1] ?? "";
+    expect(fn).toContain("modelFairSpreadHome");
+    expect(fn).toContain("modelSpreadHome");
+    expect(fn).toContain("modelFairTotal");
+    expect(fn).toContain("modelTotal");
+    expect(fn).not.toMatch(/modelSpreadHome\s*\?\?\s*args\.row\.spreadHome/);
+    expect(fn).not.toContain("handicapSpreadHome");
+    expect(fn).not.toMatch(/totalMean\s*\?\?/);
+  });
+
   it("modelSpread / modelTotal do not fall back to KEI when model is null", () => {
     const src = readWeb("components/pro/nfl/NflFairLinesClient.tsx");
     expect(src).toMatch(

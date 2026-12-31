@@ -16,7 +16,7 @@ import pytest
 
 from src.services.nfl_handicapping_framework import compute_nfl_projection_decomposition
 from src.services.nfl_injury_kei_cadence import KeiDelta, apply_kei_reprice_to_projection
-from src.services.nfl_kei_week1_reprice import FactorEntry
+from src.services.nfl_kei_week1_reprice import apply_week1_kei_reprice
 from src.services.nfl_model_handicap import annotate_projection_model_handicap
 from src.services.nfl_rest_weather_game_card import apply_rest_weather_game_card
 from src.services.nfl_season_engine.injury_paths import AvailabilityAdjustment
@@ -44,7 +44,7 @@ def _assert_t3_ledger(
     for entry in entries:
         _assert_t3_entry(entry)
     attributed = sum(float(e["magnitude"]) for e in entries)
-    assert attributed == pytest.approx(adjusted - raw, abs=1e-9)
+    assert attributed == pytest.approx(adjusted - raw, abs=1e-2)
 
 
 class SyntheticFairLedger:
@@ -130,6 +130,7 @@ def test_t3_synthetic_ledger_attributed_deltas_sum_to_adjusted_minus_raw() -> No
 
 def _framework_decomp_synthetic() -> dict:
     return compute_nfl_projection_decomposition(
+        as_of="2024-12-31T16:00:00Z",
         offense_index_home=1.08,
         offense_index_away=1.01,
         defense_index_home=0.95,
@@ -165,18 +166,20 @@ def _framework_decomp_synthetic() -> dict:
 
 
 def _ledger_from_framework(decomp: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Map factor_contributions onto the T3 ledger shape (fields often absent)."""
+    """Map factor_contributions onto the T3 ledger shape (spread orientation)."""
     contribs = decomp.get("factor_contributions") or {}
     entries = []
     for name, block in contribs.items():
         if not isinstance(block, dict):
             continue
+        if block.get("applied") is False:
+            continue
         entries.append(
             {
                 "timestamp": block.get("timestamp") or block.get("as_of"),
-                "source": name,
-                "reason": block.get("notes") or "",
-                "magnitude": block.get("margin_points"),
+                "source": block.get("source") or name,
+                "reason": block.get("reason") or block.get("notes") or "",
+                "magnitude": block.get("magnitude"),
                 "before": block.get("before"),
                 "after": block.get("after"),
             }
@@ -187,31 +190,55 @@ def _ledger_from_framework(decomp: Mapping[str, Any]) -> list[dict[str, Any]]:
 def test_t3_framework_contributions_are_a_ledger() -> None:
     decomp = _framework_decomp_synthetic()
     raw = 0.0
-    adjusted = float(decomp["predicted_margin"])
+    adjusted = -float(decomp["predicted_margin"])
     _assert_t3_ledger(_ledger_from_framework(decomp), raw=raw, adjusted=adjusted)
 
 
 def test_t3_week1_factor_entry_is_a_ledger() -> None:
-    entry = FactorEntry(
-        factor="injury",
-        applied=True,
-        team="KC",
-        direction="home_weaker",
-        spread_pts=1.5,
-        total_pts=0.0,
-        confidence_delta=0.0,
-        reason="synthetic QB OUT",
-    ).as_dict()
-    _assert_t3_entry(
-        {
-            "timestamp": entry.get("timestamp"),
-            "source": entry.get("source") or entry.get("factor"),
-            "reason": entry.get("reason"),
-            "magnitude": entry.get("spread_pts"),
-            "before": entry.get("before"),
-            "after": entry.get("after"),
-        }
+    from src.services.nfl_kei_week1_reprice import SCOPE_SEASON, SCOPE_WEEK, Week1Pack
+
+    incoming = {"spread_home": -3.0, "total_mean": 44.0, "home_win_prob": 0.58}
+    new_h, log = apply_week1_kei_reprice(
+        handicap=incoming,
+        home_abbr="PHI",
+        away_abbr="WAS",
+        week=SCOPE_WEEK,
+        season=SCOPE_SEASON,
+        season_type="REG",
+        pack=Week1Pack(loaded=True, as_of="2024-09-05T16:00:00Z"),
+        game_card={
+            "days_rest_home": 10,
+            "days_rest_away": 4,
+            "short_week": True,
+            "timezone_shift": 3,
+            "roof": "dome",
+        },
     )
+    applied = [
+        e
+        for e in (log.get("applied_factors") or [])
+        if e.get("applied") and e.get("before") is not None
+    ]
+    assert applied, log
+    _assert_t3_ledger(
+        [
+            {
+                "timestamp": e.get("timestamp"),
+                "source": e.get("source") or e.get("factor"),
+                "reason": e.get("reason"),
+                "magnitude": e.get("magnitude") if e.get("magnitude") is not None else e.get("spread_pts"),
+                "before": e.get("before"),
+                "after": e.get("after"),
+            }
+            for e in applied
+        ],
+        raw=float(incoming["spread_home"]),
+        adjusted=float(new_h["spread_home"]),
+    )
+    assert log.get("fair_ledger_ok") is True
+    for skipped in log.get("considered_not_applied") or []:
+        for key in ("timestamp", "before", "after", "magnitude"):
+            assert skipped.get(key) in (None, "")
 
 
 def test_t3_rest_weather_factor_log_is_a_ledger() -> None:
@@ -225,7 +252,8 @@ def test_t3_rest_weather_factor_log_is_a_ledger() -> None:
             "wind_mph": 22.0,
             "precip": 3.0,
             "temp_f": 15.0,
-        }
+        },
+        as_of="2024-12-31T16:00:00Z",
     )
     raw = -3.0
     adjusted = raw + float(result.spread_delta)
@@ -245,6 +273,10 @@ def test_t3_rest_weather_factor_log_is_a_ledger() -> None:
         )
         running = running + float(blob.get("spread_pts") or 0.0)
     _assert_t3_ledger(mapped, raw=raw, adjusted=adjusted)
+    for skipped in result.considered_not_applied:
+        blob = skipped.as_dict()
+        for key in ("timestamp", "before", "after", "magnitude"):
+            assert key not in blob or blob.get(key) in (None, "")
 
 
 def _synthetic_projection() -> dict:
@@ -272,6 +304,7 @@ def test_t3_injury_reprice_appends_ledger() -> None:
         team_deltas={
             "KC": KeiDelta(team="KC", spread_pts=1.5, reasons=["synthetic QB OUT"]),
         },
+        as_of="2024-12-31T16:00:00Z",
     )
     apply_kei_reprice_to_projection(
         projection,
@@ -280,6 +313,7 @@ def test_t3_injury_reprice_appends_ledger() -> None:
         team_deltas={
             "BUF": KeiDelta(team="BUF", spread_pts=0.5, reasons=["synthetic WR1 OUT"]),
         },
+        as_of="2024-12-31T17:00:00Z",
     )
     diag = (projection.get("diagnostics") or {}).get("injury_kei_reprice") or {}
     # A T3 ledger would keep both adjustments. Production keeps only the last write.
@@ -306,7 +340,11 @@ def test_t3_injury_reprice_appends_ledger() -> None:
     assert len(entries) >= 2
 
 
-def test_t3_season_engine_availability_adjustment_is_a_ledger() -> None:
+def test_t3_season_engine_availability_adjustment_is_out_of_fair_ledger() -> None:
+    """MVL: AvailabilityAdjustment is a strength-model ledger, not fair-line."""
+    params = inspect.signature(AvailabilityAdjustment.__init__).parameters
+    for key in T3_REQUIRED:
+        assert key not in params
     adj = AvailabilityAdjustment(
         player_key="synth-qb",
         player_name="Synthetic QB",
@@ -318,26 +356,10 @@ def test_t3_season_engine_availability_adjustment_is_a_ledger() -> None:
         freed_target_share=0.08,
         freed_rush_share=0.0,
         realloc_notes="synthetic QB OUT",
-        timestamp="2024-12-31T16:00:00Z",
-        source="injury",
-        reason="synthetic QB OUT",
-        magnitude=-0.12,
-        before=1.0,
-        after=0.88,
     )
-    _assert_t3_entry(
-        {
-            "timestamp": adj.timestamp,
-            "source": adj.source,
-            "reason": adj.reason,
-            "magnitude": adj.magnitude,
-            "before": adj.before,
-            "after": adj.after,
-        }
-    )
-    params = inspect.signature(AvailabilityAdjustment.__init__).parameters
-    for key in T3_REQUIRED:
-        assert key in params
+    assert adj.offense_delta == -0.12
+    assert not hasattr(adj, "before")
+    assert not hasattr(adj, "magnitude")
 
 
 @pytest.mark.xfail(
@@ -376,8 +398,138 @@ def test_t3_hfa_contribution_is_a_ledger_row() -> None:
             "timestamp": hfa.get("timestamp"),
             "source": hfa.get("source") or "home_field_advantage",
             "reason": hfa.get("notes") or hfa.get("reason"),
-            "magnitude": hfa.get("margin_points"),
+            "magnitude": hfa.get("magnitude"),
             "before": hfa.get("before"),
             "after": hfa.get("after"),
         }
     )
+    assert hfa["magnitude"] == pytest.approx(-float(hfa["margin_points"]))
+
+
+def test_t3_model_to_kei_chain_blend_overlay_cal_injury() -> None:
+    """One chained ledger: raw model → blend → overlay → cal → injury = KEI."""
+    projection = {
+        "markets": {
+            **{
+                "home_win_prob": 0.55,
+                "away_win_prob": 0.45,
+                "total_mean": 46.0,
+                "spread_home": -2.0,
+                "fair_home_ml": -120,
+                "fair_away_ml": 100,
+            },
+            "supervised_overlay": {
+                "applied": True,
+                "base_spread_home": -3.0,
+                "base_total_mean": 44.5,
+                "base_home_prob": 0.60,
+                "spread_weight": 0.5,
+                "total_weight": 0.4,
+                "supervised_spread_home": -1.0,
+                "supervised_total_mean": 48.0,
+            },
+        },
+        "diagnostics": {
+            "market_blend": {
+                "spread_applied": True,
+                "total_applied": True,
+                "pre_blend_margin_mean": 6.0,
+                "pre_blend_total_mean": 42.0,
+                "post_blend_margin_mean": 3.0,
+                "post_blend_total_mean": 44.5,
+            },
+            "research_pre_overlay_markets": {
+                "spread_home": -3.0,
+                "total_mean": 44.5,
+                "home_win_prob": 0.60,
+            },
+            "research_post_overlay_markets": {
+                "spread_home": -2.0,
+                "total_mean": 45.9,
+                "home_win_prob": 0.55,
+            },
+            "totals_calibration": {
+                "applied": True,
+                "base_total": 45.9,
+                "calibrated_total": 46.0,
+                "delta": 0.1,
+                "final_applied": {
+                    "applied": True,
+                    "calibrated_total": 46.0,
+                    "pre_calibration_total": 45.9,
+                },
+            },
+        },
+        "game_id": "synth-chain",
+    }
+    annotate_projection_model_handicap(
+        projection, line_role="model", as_of="2024-12-31T16:00:00Z"
+    )
+    assert projection["model_markets"]["spread_home"] == pytest.approx(-6.0)
+    assert projection["model_markets"]["total_mean"] == pytest.approx(42.0)
+    ledger = (projection.get("diagnostics") or {}).get("fair_ledger") or {}
+    assert ledger.get("fair_ledger_ok") is True
+    spread_chain = (ledger.get("by_market") or {}).get("spread") or []
+    total_chain = (ledger.get("by_market") or {}).get("total") or []
+    _assert_t3_ledger(
+        spread_chain,
+        raw=float(projection["model_markets"]["spread_home"]),
+        adjusted=float(projection["handicap_markets"]["spread_home"]),
+    )
+    _assert_t3_ledger(
+        total_chain,
+        raw=float(projection["model_markets"]["total_mean"]),
+        adjusted=float(projection["handicap_markets"]["total_mean"]),
+    )
+    sources_spread = {e["source"] for e in spread_chain}
+    sources_total = {e["source"] for e in total_chain}
+    assert "market_blend" in sources_spread
+    assert "supervised_overlay" in sources_spread
+    assert "market_blend" in sources_total
+    assert "totals_calibration" in sources_total
+
+    apply_kei_reprice_to_projection(
+        projection,
+        home_team="KC",
+        away_team="BUF",
+        team_deltas={
+            "KC": KeiDelta(
+                team="KC",
+                spread_pts=1.0,
+                total_pts=0.5,
+                reasons=["synthetic injury total"],
+            ),
+        },
+        as_of="2024-12-31T18:00:00Z",
+    )
+    spread_chain = (
+        (projection.get("diagnostics") or {}).get("fair_ledger") or {}
+    ).get("by_market", {}).get("spread") or []
+    _assert_t3_ledger(
+        spread_chain,
+        raw=float(projection["model_markets"]["spread_home"]),
+        adjusted=float(projection["markets"]["spread_home"]),
+    )
+    assert any(e.get("source") == "injury" for e in spread_chain)
+
+
+def test_t3_emit_time_invariant_raises_on_broken_chain() -> None:
+    from src.services.nfl_adjustment_ledger import (
+        LedgerInvariantError,
+        assert_chain_invariant,
+        ledger_entry,
+    )
+
+    broken = [
+        ledger_entry(
+            source="market_blend",
+            reason="synthetic",
+            magnitude=1.0,
+            before=-6.0,
+            after=-5.0,
+            timestamp="2024-12-31T16:00:00Z",
+            market="spread",
+        )
+    ]
+    with pytest.raises(LedgerInvariantError):
+        assert_chain_invariant(broken, raw=-6.0, adjusted=-2.0, market="spread")

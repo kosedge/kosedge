@@ -102,6 +102,7 @@ def main() -> int:
                     """
                     SELECT DISTINCT ON (mp.game_id)
                       mp.game_id, mp.spread_home, mp.total_mean, mp.model_version,
+                      mp.projection,
                       COALESCE(
                         (mp.projection->'audit'->>'pipeline_run_at')::timestamptz,
                         mp.created_at
@@ -156,9 +157,26 @@ def main() -> int:
         p = proj.get(gid)
         if not p:
             continue
-        model_s = _f(p.get("spread_home"))
-        model_t = _f(p.get("total_mean"))
-        if model_s is None:
+        proj_blob = p.get("projection") or {}
+        if isinstance(proj_blob, str):
+            try:
+                proj_blob = json.loads(proj_blob)
+            except Exception:
+                proj_blob = {}
+        if not isinstance(proj_blob, dict):
+            proj_blob = {}
+        mm = proj_blob.get("model_markets") if isinstance(proj_blob.get("model_markets"), dict) else {}
+        model_s = _f(mm.get("spread_home")) or _f(proj_blob.get("model_spread_home")) or _f(
+            proj_blob.get("model_fair_spread_home")
+        )
+        model_t = _f(mm.get("total_mean")) or _f(proj_blob.get("model_total_mean")) or _f(
+            proj_blob.get("model_fair_total")
+        )
+        kei_s = _f(p.get("spread_home"))
+        kei_t = _f(p.get("total_mean"))
+        line_s = model_s if model_s is not None else kei_s
+        line_t = model_t if model_t is not None else kei_t
+        if line_s is None:
             continue
         o = oc.get(gid) or {}
         close_s = _f(o.get("close_spread"))
@@ -169,15 +187,15 @@ def main() -> int:
         if close_s is None:
             # Paper without a market line — skip edge tagging
             continue
-        abs_spread = abs(model_s - close_s)
+        abs_spread = abs(line_s - close_s)
         tag_s = candidate_tag("spread", abs_spread)
         close_t = _f(o.get("close_total"))
         if close_t is None:
             close_t = _f(g.get("total_line"))
         tag_t = "PASS"
         abs_total = None
-        if model_t is not None and close_t is not None:
-            abs_total = abs(model_t - close_t)
+        if line_t is not None and close_t is not None:
+            abs_total = abs(line_t - close_t)
             tag_t = candidate_tag("total", abs_total)
 
         row = {
@@ -188,10 +206,12 @@ def main() -> int:
             "home_team": g.get("home_team"),
             "away_team": g.get("away_team"),
             "model_spread_home": model_s,
+            "kei_spread_home": kei_s,
             "market_spread_home": close_s,
             "abs_edge_spread": round(abs_spread, 3),
             "spread_tag": tag_s,
             "model_total": model_t,
+            "kei_total": kei_t,
             "market_total": close_t,
             "abs_edge_total": round(abs_total, 3) if abs_total is not None else None,
             "total_tag": tag_t,
@@ -202,7 +222,7 @@ def main() -> int:
 
         if row["settled"] and tag_s == "PLAY":
             hm = float(g["home_score"]) - float(g["away_score"])
-            lean_home = (model_s - close_s) < 0
+            lean_home = (line_s - close_s) < 0
             diff = hm + close_s
             if lean_home:
                 won = True if diff > 1e-9 else False if diff < -1e-9 else None

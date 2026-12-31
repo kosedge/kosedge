@@ -149,7 +149,15 @@ def test_qb1_out_preserves_model_and_can_downgrade_tag() -> None:
     )
     # Edge shrinks → tag can downgrade (STRONG → PLAY/LEAN/PASS)
     assert after_tag["edge_magnitude"] < before_tag["edge_magnitude"]
-    rank = {"PASS": 0, "LEAN": 1, "PLAY": 2, "STRONG PLAY": 3, "EXCEPTIONAL": 4}
+    rank = {
+        "PASS": 0,
+        "ALERT": 0,
+        "STAY AWAY": 0,
+        "LEAN": 1,
+        "PLAY": 2,
+        "STRONG PLAY": 3,
+        "EXCEPTIONAL": 4,
+    }
     assert rank[after_tag["action_label"]] <= rank[before_tag["action_label"]]
 
 

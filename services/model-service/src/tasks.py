@@ -122,7 +122,10 @@ from .services.nfl_handicapping_framework import (
 )
 from .services.nfl_decomposition_drift import summarize_decomposition_drift
 from .services.nfl_framework_tuning import TuningThresholds, build_tuning_candidates, evaluate_tuning_grid
-from .services.nfl_model_handicap import annotate_projection_model_handicap
+from .services.nfl_model_handicap import (
+    annotate_projection_model_handicap,
+    snapshot_markets,
+)
 from .services.nfl_matchup_features import (
     fetch_latest_matchup_feature_pack,
     matchup_pack_to_sim_input_kwargs,
@@ -4976,6 +4979,11 @@ def run_nfl_market_simulations(
                 market_total=market_lines.get("market_total"),
             )
             markets = projection.get("markets") if isinstance(projection.get("markets"), dict) else {}
+            _diag_snap = projection.get("diagnostics")
+            if not isinstance(_diag_snap, dict):
+                _diag_snap = {}
+                projection["diagnostics"] = _diag_snap
+            _diag_snap["research_pre_overlay_markets"] = snapshot_markets(markets)
             # Skip supervised overlay until the season has real in-sample
             # REG games. High-trust / saved-fit blends were dominating the
             # simulator and flipping market sides on the 2026 preseason board
@@ -5116,6 +5124,13 @@ def run_nfl_market_simulations(
                     use_validated_weights=use_validated_weights,
                 )
                 projection["markets"] = blended_markets
+                _post_ov = projection.get("diagnostics")
+                if not isinstance(_post_ov, dict):
+                    _post_ov = {}
+                    projection["diagnostics"] = _post_ov
+                _post_ov["research_post_overlay_markets"] = snapshot_markets(
+                    blended_markets if isinstance(blended_markets, dict) else {}
+                )
                 supervised_applied = bool(
                     isinstance(blended_markets, dict)
                     and isinstance(blended_markets.get("supervised_overlay"), dict)
@@ -5222,11 +5237,18 @@ def run_nfl_market_simulations(
                     }
                     projection["diagnostics"] = diagnostics
             projection_for_storage = dict(projection)
-            # Stamp Model (pre-blend research) vs KEI handicap (published product)
-            # after final totals calibration so handicap matches denormalized columns.
+            # Stamp Model (pre-blend / pre-overlay / pre-cal research) vs KEI
+            # handicap (published product) after final totals calibration so
+            # handicap matches denormalized columns. Never stamp post-overlay
+            # as the model. Re-sim clears any stale existing stamp.
             annotate_projection_model_handicap(
                 projection_for_storage,
                 line_role="model",
+                as_of=(
+                    projection_created_at.isoformat()
+                    if projection_created_at is not None
+                    else None
+                ),
             )
             audit_block = projection_for_storage.get("audit")
             if not isinstance(audit_block, dict):
