@@ -6,7 +6,7 @@ import {
   logger,
   redactLogText,
 } from "@/lib/logger";
-import { redactTokenLikeInText } from "@/lib/sentry-scrub";
+import { redactEmailsInText, redactTokenLikeInText } from "@/lib/sentry-scrub";
 
 const AUTHJS_LOG_CLASS = "AuthJsError";
 
@@ -50,7 +50,8 @@ function authJsError(error: unknown, metadata?: unknown): void {
 }
 
 function redactAuthJsLine(value: string): string {
-  let out = redactLogText(value);
+  let out = redactEmailsInText(value);
+  out = redactLogText(out);
   out = out.replace(/\{[^{}]*\}/g, "[redacted]");
   out = out.replace(
     /(password|token|secret|body)\s*[:=]\s*\S+/gi,

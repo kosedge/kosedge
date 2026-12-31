@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  containsEmail,
+  isTokenLikeSegment,
+  redactEmailsInText,
+  redactTokenLikeInText,
   sentryBeforeBreadcrumb,
   sentryBeforeSend,
   sentryBeforeSendTransaction,
@@ -234,6 +238,92 @@ describe("P14 residual-3", () => {
     expect(event.request?.url).toBe("[redacted]");
     expect(event.extra).toEqual({ surface: "api" });
     assertNoLeak(JSON.stringify(event));
+  });
+});
+
+describe("P14 residual-4", () => {
+  const jwt =
+    "eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6InBhdEBleGFtcGxlLmNvbSJ9.signature";
+
+  it("redacts JWT and email in long synthetic inputs without truncation leaks", () => {
+    const pad = "z".repeat(50_000);
+    const hay = `${pad} ${jwt} ${EMAIL} ${pad}`;
+    const out = redactTokenLikeInText(redactEmailsInText(hay));
+    expect(out).not.toContain(jwt);
+    expect(out).not.toContain(EMAIL);
+    expect(out.startsWith(pad)).toBe(true);
+    expect(out.endsWith(pad)).toBe(true);
+    expect(isTokenLikeSegment(`a.${"b".repeat(40_000)}`)).toBe(false);
+    expect(containsEmail("a".repeat(40_000))).toBe(false);
+    expect(containsEmail(`${pad}${EMAIL}${pad}`)).toBe(true);
+  });
+
+  it("scrubs token-like segments in lowercase, trailing-text, and bare-path transaction names", () => {
+    expect(
+      sentryBeforeSendTransaction({ transaction: `get /reset/${jwt}` })
+        .transaction,
+    ).toBe("get /reset/[redacted]");
+    expect(
+      sentryBeforeSendTransaction({
+        transaction: `GET /reset/${jwt} with extra`,
+      }).transaction,
+    ).toBe("GET /reset/[redacted] with extra");
+    expect(
+      sentryBeforeSendTransaction({ transaction: `reset/${jwt}` }).transaction,
+    ).toBe("reset/[redacted]");
+    expect(
+      sentryBeforeSendTransaction({ transaction: "GET /api/users/[id]" })
+        .transaction,
+    ).toBe("GET /api/users/[id]");
+  });
+
+  it("scrubs unlabeled token-like strings in contexts.trace without wiping hex ids", () => {
+    const traceId = "a".repeat(32);
+    const event = sentryBeforeSend({
+      contexts: {
+        trace: {
+          trace_id: traceId,
+          op: "http.server",
+          extra: `reset ${jwt}`,
+        },
+      },
+    });
+    expect((event.contexts?.trace as { trace_id?: string }).trace_id).toBe(
+      traceId,
+    );
+    expect(JSON.stringify(event.contexts?.trace)).not.toContain(jwt);
+    expect(JSON.stringify(event.contexts?.trace)).toContain("[redacted]");
+  });
+
+  it("scrubs connection-error text and arguments on console breadcrumbs", () => {
+    const crumb = sentryBeforeBreadcrumb({
+      category: "console",
+      message: "connect ECONNRESET 10.1.2.3:5432",
+      data: {
+        arguments: [
+          "connect ECONNRESET 10.1.2.3:5432",
+          `login ${EMAIL} ${TOKEN}`,
+        ],
+      },
+    });
+    expect(crumb.message).toBe("ECONNRESET");
+    expect(crumb.data?.arguments?.[0]).toBe("ECONNRESET");
+    expect(String(crumb.data?.arguments?.[1])).not.toContain(EMAIL);
+    expect(String(crumb.data?.arguments?.[1])).not.toContain(TOKEN);
+    const dumped = JSON.stringify(crumb);
+    expect(dumped).not.toContain("10.1.2.3");
+    assertNoLeak(dumped);
+  });
+
+  it("does not collapse ERROR loading config at 10:30 to ERROR", () => {
+    const event = sentryBeforeSend({
+      exception: {
+        values: [{ type: "Error", value: "ERROR loading config at 10:30" }],
+      },
+    });
+    expect(event.exception?.values?.[0]?.value).toBe(
+      "ERROR loading config at 10:30",
+    );
   });
 });
 

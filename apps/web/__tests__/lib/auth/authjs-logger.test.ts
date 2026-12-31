@@ -89,6 +89,26 @@ describe("authJsLogger", () => {
     debugSpy.mockRestore();
   });
 
+  it("redacts a plain Bearer token with no other recognizable prefix", () => {
+    const opaque = "n0tPrefixOpaqueValue_XYZ-12345678";
+    const warnSpy = vi.spyOn(logger, "warn");
+    authJsLogger.warn(`Authorization Bearer ${opaque}`);
+    const dumped = JSON.stringify(warnSpy.mock.calls);
+    expect(dumped).not.toContain(opaque);
+    expect(dumped).toContain("Bearer [redacted]");
+    warnSpy.mockRestore();
+  });
+
+  it("redacts a lowercase bearer token with no other recognizable prefix", () => {
+    const opaque = "n0tPrefixOpaqueValue_XYZ-87654321";
+    const debugSpy = vi.spyOn(logger, "debug");
+    authJsLogger.debug(`authorization bearer ${opaque}`);
+    const dumped = JSON.stringify(debugSpy.mock.calls);
+    expect(dumped).not.toContain(opaque);
+    expect(dumped).toContain("Bearer [redacted]");
+    debugSpy.mockRestore();
+  });
+
   it("redacts a nested connection error to code only", () => {
     const nested = Object.assign(
       new Error(
