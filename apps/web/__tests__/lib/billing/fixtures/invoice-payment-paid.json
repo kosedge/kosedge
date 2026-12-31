@@ -12,7 +12,6 @@
       "invoice": "in_test_1",
       "payment": {
         "type": "payment_intent",
-        "charge": "ch_test_1",
         "payment_intent": "pi_test_1"
       },
       "status": "paid"

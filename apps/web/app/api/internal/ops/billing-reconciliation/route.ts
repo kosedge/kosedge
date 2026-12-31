@@ -5,6 +5,7 @@ import { INTERNAL_OPS_HEADERS } from "@/lib/ops-dashboard/headers";
 import { sanitizeOpsPayload } from "@/lib/ops-dashboard/sanitize";
 import { loadOfflineStripeSubscriptions } from "@/lib/billing/offline-stripe";
 import { reconcileEntitlements } from "@/lib/billing/reconciliation";
+import { pendingDisputesOlderThanOneHour } from "@/lib/billing/payment-mapping";
 import { logger } from "@/lib/logger";
 import { billingLogContext } from "@/lib/billing/log";
 
@@ -28,7 +29,7 @@ export async function GET() {
     return json({ error: "Forbidden" }, 403);
   }
 
-  const [stored, stripeSubs] = await Promise.all([
+  const [stored, stripeSubs, pendingDisputes] = await Promise.all([
     prisma.user.findMany({
       select: {
         id: true,
@@ -40,9 +41,12 @@ export async function GET() {
       },
     }),
     loadOfflineStripeSubscriptions(),
+    prisma.stripePendingDispute.findMany({
+      select: { disputeId: true, createdAt: true },
+    }),
   ]);
 
-  const report = reconcileEntitlements(
+  const entitlements = reconcileEntitlements(
     stored.map((row) => ({
       userId: row.id,
       stripeCustomerId: row.stripeCustomerId,
@@ -53,6 +57,11 @@ export async function GET() {
     })),
     stripeSubs,
   );
+  const report = {
+    ...entitlements,
+    pendingUnresolvedDisputesOlderThanOneHour:
+      pendingDisputesOlderThanOneHour(pendingDisputes),
+  };
 
   logger.info(
     billingLogContext({

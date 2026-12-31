@@ -24,7 +24,17 @@ export async function claimPendingCheckout(
     return { idempotencyKey: existing.idempotencyKey, id: existing.id };
   }
   if (existing) {
-    await prisma.stripePendingCheckout.delete({ where: { id: existing.id } });
+    const deleted = await prisma.stripePendingCheckout.deleteMany({
+      where: { id: existing.id, expiresAt: { lte: now } },
+    });
+    if (deleted.count === 0) {
+      const raced = await prisma.stripePendingCheckout.findUnique({
+        where: { userId_plan: { userId, plan } },
+      });
+      if (raced && raced.expiresAt.getTime() > now.getTime()) {
+        return { idempotencyKey: raced.idempotencyKey, id: raced.id };
+      }
+    }
   }
   const idempotencyKey = `checkout:${userId}:${plan}:${randomUUID()}`;
   try {
@@ -53,10 +63,14 @@ export async function claimPendingCheckout(
 export async function attachPendingCheckoutSession(
   pendingId: string,
   sessionId: string,
+  stripeExpiresAt?: Date | null,
 ): Promise<void> {
-  await prisma.stripePendingCheckout.update({
+  await prisma.stripePendingCheckout.updateMany({
     where: { id: pendingId },
-    data: { sessionId },
+    data: {
+      sessionId,
+      ...(stripeExpiresAt ? { stripeExpiresAt } : {}),
+    },
   });
 }
 

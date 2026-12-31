@@ -15,6 +15,7 @@ import {
   attachPendingCheckoutSession,
   claimPendingCheckout,
 } from "@/lib/billing/pending-checkout";
+import { unixToDate } from "@/lib/billing/sync";
 import { billingLogContext } from "@/lib/billing/log";
 import { logger } from "@/lib/logger";
 
@@ -124,7 +125,13 @@ async function checkoutHandler(req: Request): Promise<NextResponse> {
     throw new ApiError(502, "Checkout session missing URL", "CHECKOUT_NO_URL");
   }
 
-  await attachPendingCheckoutSession(pending.id, checkout.id);
+  await attachPendingCheckoutSession(
+    pending.id,
+    checkout.id,
+    unixToDate(
+      typeof checkout.expires_at === "number" ? checkout.expires_at : null,
+    ),
+  );
   return NextResponse.json({ url: checkout.url, id: checkout.id });
 }
 

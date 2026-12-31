@@ -17,10 +17,15 @@ const deleteEvent = vi.fn();
 const findUnique = vi.fn();
 const updateUser = vi.fn();
 const updateManyUser = vi.fn();
-const findMapping = vi.fn();
-const upsertMapping = vi.fn();
-const createMapping = vi.fn();
-const updateMapping = vi.fn();
+const findInvoiceMap = vi.fn();
+const upsertInvoiceMap = vi.fn();
+const findPiMap = vi.fn();
+const upsertPiMap = vi.fn();
+const findChargeMap = vi.fn();
+const upsertChargeMap = vi.fn();
+const findPendingDisputes = vi.fn();
+const upsertPendingDispute = vi.fn();
+const deletePendingDisputes = vi.fn();
 const deletePending = vi.fn();
 
 vi.mock("@/lib/db", () => ({
@@ -37,11 +42,22 @@ vi.mock("@/lib/db", () => ({
       update: (...args: unknown[]) => updateUser(...args),
       updateMany: (...args: unknown[]) => updateManyUser(...args),
     },
-    stripePaymentMapping: {
-      findUnique: (...args: unknown[]) => findMapping(...args),
-      upsert: (...args: unknown[]) => upsertMapping(...args),
-      create: (...args: unknown[]) => createMapping(...args),
-      update: (...args: unknown[]) => updateMapping(...args),
+    stripeInvoiceMap: {
+      findUnique: (...args: unknown[]) => findInvoiceMap(...args),
+      upsert: (...args: unknown[]) => upsertInvoiceMap(...args),
+    },
+    stripePaymentIntentMap: {
+      findUnique: (...args: unknown[]) => findPiMap(...args),
+      upsert: (...args: unknown[]) => upsertPiMap(...args),
+    },
+    stripeChargeMap: {
+      findUnique: (...args: unknown[]) => findChargeMap(...args),
+      upsert: (...args: unknown[]) => upsertChargeMap(...args),
+    },
+    stripePendingDispute: {
+      findMany: (...args: unknown[]) => findPendingDisputes(...args),
+      upsert: (...args: unknown[]) => upsertPendingDispute(...args),
+      deleteMany: (...args: unknown[]) => deletePendingDisputes(...args),
     },
     stripePendingCheckout: {
       deleteMany: (...args: unknown[]) => deletePending(...args),
@@ -83,13 +99,26 @@ describe("processStripeEvent", () => {
     findUnique.mockResolvedValue(userRow);
     updateUser.mockResolvedValue({});
     updateManyUser.mockResolvedValue({ count: 1 });
-    findMapping.mockResolvedValue({
-      userId: "user_1",
+    findInvoiceMap.mockResolvedValue({
+      invoiceId: "in_test_1",
+      customerId: "cus_test_1",
       subscriptionId: "sub_test_1",
+      userId: "user_1",
     });
-    upsertMapping.mockResolvedValue({});
-    createMapping.mockResolvedValue({});
-    updateMapping.mockResolvedValue({});
+    findPiMap.mockResolvedValue({
+      paymentIntentId: "pi_test_1",
+      invoiceId: "in_test_1",
+    });
+    findChargeMap.mockResolvedValue({
+      chargeId: "ch_test_1",
+      paymentIntentId: "pi_test_1",
+    });
+    upsertInvoiceMap.mockResolvedValue({});
+    upsertPiMap.mockResolvedValue({});
+    upsertChargeMap.mockResolvedValue({});
+    findPendingDisputes.mockResolvedValue([]);
+    upsertPendingDispute.mockResolvedValue({});
+    deletePendingDisputes.mockResolvedValue({ count: 0 });
     deletePending.mockResolvedValue({ count: 0 });
     process.env.STRIPE_GRACE_PERIOD_DAYS = "3";
     process.env.STRIPE_PRICE_MONTHLY = "price_test_monthly";
@@ -160,11 +189,14 @@ describe("processStripeEvent", () => {
   });
 
   it("fails closed on an unmapped dispute (UNRESOLVED_DISPUTE)", async () => {
-    findMapping.mockResolvedValue(null);
+    findInvoiceMap.mockResolvedValue(null);
+    findPiMap.mockResolvedValue(null);
+    findChargeMap.mockResolvedValue(null);
     await expect(
       processStripeEvent(asEvent(disputeCreated)),
     ).rejects.toMatchObject({ code: "UNRESOLVED_DISPUTE" });
     expect(updateManyUser).not.toHaveBeenCalled();
+    expect(upsertPendingDispute).toHaveBeenCalled();
     expect(updateManyEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: "FAILED" }),

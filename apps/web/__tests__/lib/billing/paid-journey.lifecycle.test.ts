@@ -7,6 +7,8 @@ import subscriptionCancelAtPeriodEnd from "./fixtures/subscription-updated-cance
 import subscriptionDeleted from "./fixtures/subscription-deleted-after-cancel.json";
 import invoiceFailed from "./fixtures/invoice-payment-failed.json";
 import invoicePaid from "./fixtures/invoice-paid.json";
+import invoicePaymentPaid from "./fixtures/invoice-payment-paid.json";
+import chargeSucceeded from "./fixtures/charge-succeeded.json";
 import disputeCreated from "./fixtures/charge-dispute-created.json";
 import chargeRefundedFull from "./fixtures/charge-refunded-full.json";
 import chargeRefundedPartial from "./fixtures/charge-refunded-partial.json";
@@ -42,8 +44,11 @@ vi.mock("bcryptjs", () => ({
   hash: vi.fn(async () => "hashed-password-placeholder"),
 }));
 
-const { processStripeEvent, HANDLED_STRIPE_EVENT_TYPES } =
-  await import("@/lib/billing/webhooks");
+const {
+  processStripeEvent,
+  HANDLED_STRIPE_EVENT_TYPES,
+  MAPPING_ONLY_STRIPE_EVENT_TYPES,
+} = await import("@/lib/billing/webhooks");
 const {
   getProAccessState,
   getEntitledProAccessState,
@@ -129,9 +134,16 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
       "invoice.payment_succeeded",
       "invoice_payment.paid",
       "invoice.payment_failed",
+      "charge.succeeded",
       "charge.dispute.created",
       "charge.dispute.closed",
       "charge.refunded",
+    ]);
+    expect(MAPPING_ONLY_STRIPE_EVENT_TYPES).toEqual([
+      "invoice.paid",
+      "invoice.payment_succeeded",
+      "invoice_payment.paid",
+      "charge.succeeded",
     ]);
   });
 
@@ -377,6 +389,8 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
     expect(await getProAccessState()).toBe("authorized");
 
     await processStripeEvent(asEvent(invoicePaid));
+    await processStripeEvent(asEvent(invoicePaymentPaid));
+    await processStripeEvent(asEvent(chargeSucceeded));
 
     expect(await processStripeEvent(asEvent(invoiceFailed))).toBe("processed");
     const pastDue = db.userById("user_1")!;

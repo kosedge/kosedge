@@ -25,6 +25,31 @@ export type User = $Result.DefaultSelection<Prisma.$UserPayload>
  */
 export type StripeWebhookEvent = $Result.DefaultSelection<Prisma.$StripeWebhookEventPayload>
 /**
+ * Model StripeInvoiceMap
+ * invoice.paid / invoice.payment_succeeded: invoice id → customer + sub + user.
+ */
+export type StripeInvoiceMap = $Result.DefaultSelection<Prisma.$StripeInvoiceMapPayload>
+/**
+ * Model StripePaymentIntentMap
+ * invoice_payment.paid: PaymentIntent id → invoice id.
+ */
+export type StripePaymentIntentMap = $Result.DefaultSelection<Prisma.$StripePaymentIntentMapPayload>
+/**
+ * Model StripeChargeMap
+ * charge.succeeded: charge id → PaymentIntent id.
+ */
+export type StripeChargeMap = $Result.DefaultSelection<Prisma.$StripeChargeMapPayload>
+/**
+ * Model StripePendingDispute
+ * Unresolved charge.dispute.created until the join completes.
+ */
+export type StripePendingDispute = $Result.DefaultSelection<Prisma.$StripePendingDisputePayload>
+/**
+ * Model StripePendingCheckout
+ * Open Checkout Session for Stripe idempotency (30-minute lease).
+ */
+export type StripePendingCheckout = $Result.DefaultSelection<Prisma.$StripePendingCheckoutPayload>
+/**
  * Model Account
  * 
  */
@@ -421,6 +446,56 @@ export class PrismaClient<
     * ```
     */
   get stripeWebhookEvent(): Prisma.StripeWebhookEventDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stripeInvoiceMap`: Exposes CRUD operations for the **StripeInvoiceMap** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StripeInvoiceMaps
+    * const stripeInvoiceMaps = await prisma.stripeInvoiceMap.findMany()
+    * ```
+    */
+  get stripeInvoiceMap(): Prisma.StripeInvoiceMapDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stripePaymentIntentMap`: Exposes CRUD operations for the **StripePaymentIntentMap** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StripePaymentIntentMaps
+    * const stripePaymentIntentMaps = await prisma.stripePaymentIntentMap.findMany()
+    * ```
+    */
+  get stripePaymentIntentMap(): Prisma.StripePaymentIntentMapDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stripeChargeMap`: Exposes CRUD operations for the **StripeChargeMap** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StripeChargeMaps
+    * const stripeChargeMaps = await prisma.stripeChargeMap.findMany()
+    * ```
+    */
+  get stripeChargeMap(): Prisma.StripeChargeMapDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stripePendingDispute`: Exposes CRUD operations for the **StripePendingDispute** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StripePendingDisputes
+    * const stripePendingDisputes = await prisma.stripePendingDispute.findMany()
+    * ```
+    */
+  get stripePendingDispute(): Prisma.StripePendingDisputeDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stripePendingCheckout`: Exposes CRUD operations for the **StripePendingCheckout** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StripePendingCheckouts
+    * const stripePendingCheckouts = await prisma.stripePendingCheckout.findMany()
+    * ```
+    */
+  get stripePendingCheckout(): Prisma.StripePendingCheckoutDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.account`: Exposes CRUD operations for the **Account** model.
@@ -1037,6 +1112,11 @@ export namespace Prisma {
   export const ModelName: {
     User: 'User',
     StripeWebhookEvent: 'StripeWebhookEvent',
+    StripeInvoiceMap: 'StripeInvoiceMap',
+    StripePaymentIntentMap: 'StripePaymentIntentMap',
+    StripeChargeMap: 'StripeChargeMap',
+    StripePendingDispute: 'StripePendingDispute',
+    StripePendingCheckout: 'StripePendingCheckout',
     Account: 'Account',
     Session: 'Session',
     VerificationToken: 'VerificationToken',
@@ -1070,7 +1150,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "stripeWebhookEvent" | "account" | "session" | "verificationToken" | "accountLifecycleToken" | "accountDataRequest" | "userPreference" | "sport" | "team" | "game" | "marketSnapshot" | "bookLine" | "modelProjection" | "writeup" | "injury" | "teamProfileWeekly" | "retentionWatchlistItem" | "retentionAlertRule" | "userRetentionPrefs"
+      modelProps: "user" | "stripeWebhookEvent" | "stripeInvoiceMap" | "stripePaymentIntentMap" | "stripeChargeMap" | "stripePendingDispute" | "stripePendingCheckout" | "account" | "session" | "verificationToken" | "accountLifecycleToken" | "accountDataRequest" | "userPreference" | "sport" | "team" | "game" | "marketSnapshot" | "bookLine" | "modelProjection" | "writeup" | "injury" | "teamProfileWeekly" | "retentionWatchlistItem" | "retentionAlertRule" | "userRetentionPrefs"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1219,6 +1299,376 @@ export namespace Prisma {
           count: {
             args: Prisma.StripeWebhookEventCountArgs<ExtArgs>
             result: $Utils.Optional<StripeWebhookEventCountAggregateOutputType> | number
+          }
+        }
+      }
+      StripeInvoiceMap: {
+        payload: Prisma.$StripeInvoiceMapPayload<ExtArgs>
+        fields: Prisma.StripeInvoiceMapFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StripeInvoiceMapFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StripeInvoiceMapFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>
+          }
+          findFirst: {
+            args: Prisma.StripeInvoiceMapFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StripeInvoiceMapFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>
+          }
+          findMany: {
+            args: Prisma.StripeInvoiceMapFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>[]
+          }
+          create: {
+            args: Prisma.StripeInvoiceMapCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>
+          }
+          createMany: {
+            args: Prisma.StripeInvoiceMapCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StripeInvoiceMapCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>[]
+          }
+          delete: {
+            args: Prisma.StripeInvoiceMapDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>
+          }
+          update: {
+            args: Prisma.StripeInvoiceMapUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>
+          }
+          deleteMany: {
+            args: Prisma.StripeInvoiceMapDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StripeInvoiceMapUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StripeInvoiceMapUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>[]
+          }
+          upsert: {
+            args: Prisma.StripeInvoiceMapUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>
+          }
+          aggregate: {
+            args: Prisma.StripeInvoiceMapAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStripeInvoiceMap>
+          }
+          groupBy: {
+            args: Prisma.StripeInvoiceMapGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StripeInvoiceMapGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StripeInvoiceMapCountArgs<ExtArgs>
+            result: $Utils.Optional<StripeInvoiceMapCountAggregateOutputType> | number
+          }
+        }
+      }
+      StripePaymentIntentMap: {
+        payload: Prisma.$StripePaymentIntentMapPayload<ExtArgs>
+        fields: Prisma.StripePaymentIntentMapFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StripePaymentIntentMapFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StripePaymentIntentMapFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>
+          }
+          findFirst: {
+            args: Prisma.StripePaymentIntentMapFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StripePaymentIntentMapFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>
+          }
+          findMany: {
+            args: Prisma.StripePaymentIntentMapFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>[]
+          }
+          create: {
+            args: Prisma.StripePaymentIntentMapCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>
+          }
+          createMany: {
+            args: Prisma.StripePaymentIntentMapCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StripePaymentIntentMapCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>[]
+          }
+          delete: {
+            args: Prisma.StripePaymentIntentMapDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>
+          }
+          update: {
+            args: Prisma.StripePaymentIntentMapUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>
+          }
+          deleteMany: {
+            args: Prisma.StripePaymentIntentMapDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StripePaymentIntentMapUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StripePaymentIntentMapUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>[]
+          }
+          upsert: {
+            args: Prisma.StripePaymentIntentMapUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>
+          }
+          aggregate: {
+            args: Prisma.StripePaymentIntentMapAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStripePaymentIntentMap>
+          }
+          groupBy: {
+            args: Prisma.StripePaymentIntentMapGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StripePaymentIntentMapGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StripePaymentIntentMapCountArgs<ExtArgs>
+            result: $Utils.Optional<StripePaymentIntentMapCountAggregateOutputType> | number
+          }
+        }
+      }
+      StripeChargeMap: {
+        payload: Prisma.$StripeChargeMapPayload<ExtArgs>
+        fields: Prisma.StripeChargeMapFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StripeChargeMapFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StripeChargeMapFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>
+          }
+          findFirst: {
+            args: Prisma.StripeChargeMapFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StripeChargeMapFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>
+          }
+          findMany: {
+            args: Prisma.StripeChargeMapFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>[]
+          }
+          create: {
+            args: Prisma.StripeChargeMapCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>
+          }
+          createMany: {
+            args: Prisma.StripeChargeMapCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StripeChargeMapCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>[]
+          }
+          delete: {
+            args: Prisma.StripeChargeMapDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>
+          }
+          update: {
+            args: Prisma.StripeChargeMapUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>
+          }
+          deleteMany: {
+            args: Prisma.StripeChargeMapDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StripeChargeMapUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StripeChargeMapUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>[]
+          }
+          upsert: {
+            args: Prisma.StripeChargeMapUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>
+          }
+          aggregate: {
+            args: Prisma.StripeChargeMapAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStripeChargeMap>
+          }
+          groupBy: {
+            args: Prisma.StripeChargeMapGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StripeChargeMapGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StripeChargeMapCountArgs<ExtArgs>
+            result: $Utils.Optional<StripeChargeMapCountAggregateOutputType> | number
+          }
+        }
+      }
+      StripePendingDispute: {
+        payload: Prisma.$StripePendingDisputePayload<ExtArgs>
+        fields: Prisma.StripePendingDisputeFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StripePendingDisputeFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StripePendingDisputeFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>
+          }
+          findFirst: {
+            args: Prisma.StripePendingDisputeFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StripePendingDisputeFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>
+          }
+          findMany: {
+            args: Prisma.StripePendingDisputeFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>[]
+          }
+          create: {
+            args: Prisma.StripePendingDisputeCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>
+          }
+          createMany: {
+            args: Prisma.StripePendingDisputeCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StripePendingDisputeCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>[]
+          }
+          delete: {
+            args: Prisma.StripePendingDisputeDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>
+          }
+          update: {
+            args: Prisma.StripePendingDisputeUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>
+          }
+          deleteMany: {
+            args: Prisma.StripePendingDisputeDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StripePendingDisputeUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StripePendingDisputeUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>[]
+          }
+          upsert: {
+            args: Prisma.StripePendingDisputeUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>
+          }
+          aggregate: {
+            args: Prisma.StripePendingDisputeAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStripePendingDispute>
+          }
+          groupBy: {
+            args: Prisma.StripePendingDisputeGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StripePendingDisputeGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StripePendingDisputeCountArgs<ExtArgs>
+            result: $Utils.Optional<StripePendingDisputeCountAggregateOutputType> | number
+          }
+        }
+      }
+      StripePendingCheckout: {
+        payload: Prisma.$StripePendingCheckoutPayload<ExtArgs>
+        fields: Prisma.StripePendingCheckoutFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StripePendingCheckoutFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StripePendingCheckoutFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>
+          }
+          findFirst: {
+            args: Prisma.StripePendingCheckoutFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StripePendingCheckoutFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>
+          }
+          findMany: {
+            args: Prisma.StripePendingCheckoutFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>[]
+          }
+          create: {
+            args: Prisma.StripePendingCheckoutCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>
+          }
+          createMany: {
+            args: Prisma.StripePendingCheckoutCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StripePendingCheckoutCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>[]
+          }
+          delete: {
+            args: Prisma.StripePendingCheckoutDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>
+          }
+          update: {
+            args: Prisma.StripePendingCheckoutUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>
+          }
+          deleteMany: {
+            args: Prisma.StripePendingCheckoutDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StripePendingCheckoutUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StripePendingCheckoutUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>[]
+          }
+          upsert: {
+            args: Prisma.StripePendingCheckoutUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>
+          }
+          aggregate: {
+            args: Prisma.StripePendingCheckoutAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStripePendingCheckout>
+          }
+          groupBy: {
+            args: Prisma.StripePendingCheckoutGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StripePendingCheckoutGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StripePendingCheckoutCountArgs<ExtArgs>
+            result: $Utils.Optional<StripePendingCheckoutCountAggregateOutputType> | number
           }
         }
       }
@@ -2664,6 +3114,11 @@ export namespace Prisma {
   export type GlobalOmitConfig = {
     user?: UserOmit
     stripeWebhookEvent?: StripeWebhookEventOmit
+    stripeInvoiceMap?: StripeInvoiceMapOmit
+    stripePaymentIntentMap?: StripePaymentIntentMapOmit
+    stripeChargeMap?: StripeChargeMapOmit
+    stripePendingDispute?: StripePendingDisputeOmit
+    stripePendingCheckout?: StripePendingCheckoutOmit
     account?: AccountOmit
     session?: SessionOmit
     verificationToken?: VerificationTokenOmit
@@ -2766,6 +3221,8 @@ export namespace Prisma {
     sessions: number
     lifecycleTokens: number
     dataRequests: number
+    invoiceMaps: number
+    pendingCheckouts: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2773,6 +3230,8 @@ export namespace Prisma {
     sessions?: boolean | UserCountOutputTypeCountSessionsArgs
     lifecycleTokens?: boolean | UserCountOutputTypeCountLifecycleTokensArgs
     dataRequests?: boolean | UserCountOutputTypeCountDataRequestsArgs
+    invoiceMaps?: boolean | UserCountOutputTypeCountInvoiceMapsArgs
+    pendingCheckouts?: boolean | UserCountOutputTypeCountPendingCheckoutsArgs
   }
 
   // Custom InputTypes
@@ -2812,6 +3271,20 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountDataRequestsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: AccountDataRequestWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountInvoiceMapsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripeInvoiceMapWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountPendingCheckoutsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripePendingCheckoutWhereInput
   }
 
 
@@ -2992,6 +3465,7 @@ export namespace Prisma {
     lastStripeEventId: string | null
     billingDisputeId: string | null
     billingDisputeEventCreated: number | null
+    refundRevokedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -3018,6 +3492,7 @@ export namespace Prisma {
     lastStripeEventId: string | null
     billingDisputeId: string | null
     billingDisputeEventCreated: number | null
+    refundRevokedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -3044,6 +3519,7 @@ export namespace Prisma {
     lastStripeEventId: number
     billingDisputeId: number
     billingDisputeEventCreated: number
+    refundRevokedAt: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -3082,6 +3558,7 @@ export namespace Prisma {
     lastStripeEventId?: true
     billingDisputeId?: true
     billingDisputeEventCreated?: true
+    refundRevokedAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -3108,6 +3585,7 @@ export namespace Prisma {
     lastStripeEventId?: true
     billingDisputeId?: true
     billingDisputeEventCreated?: true
+    refundRevokedAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -3134,6 +3612,7 @@ export namespace Prisma {
     lastStripeEventId?: true
     billingDisputeId?: true
     billingDisputeEventCreated?: true
+    refundRevokedAt?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -3247,6 +3726,7 @@ export namespace Prisma {
     lastStripeEventId: string | null
     billingDisputeId: string | null
     billingDisputeEventCreated: number | null
+    refundRevokedAt: Date | null
     createdAt: Date
     updatedAt: Date
     _count: UserCountAggregateOutputType | null
@@ -3292,12 +3772,15 @@ export namespace Prisma {
     lastStripeEventId?: boolean
     billingDisputeId?: boolean
     billingDisputeEventCreated?: boolean
+    refundRevokedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     accounts?: boolean | User$accountsArgs<ExtArgs>
     sessions?: boolean | User$sessionsArgs<ExtArgs>
     lifecycleTokens?: boolean | User$lifecycleTokensArgs<ExtArgs>
     dataRequests?: boolean | User$dataRequestsArgs<ExtArgs>
+    invoiceMaps?: boolean | User$invoiceMapsArgs<ExtArgs>
+    pendingCheckouts?: boolean | User$pendingCheckoutsArgs<ExtArgs>
     preferences?: boolean | User$preferencesArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
@@ -3324,6 +3807,7 @@ export namespace Prisma {
     lastStripeEventId?: boolean
     billingDisputeId?: boolean
     billingDisputeEventCreated?: boolean
+    refundRevokedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["user"]>
@@ -3350,6 +3834,7 @@ export namespace Prisma {
     lastStripeEventId?: boolean
     billingDisputeId?: boolean
     billingDisputeEventCreated?: boolean
+    refundRevokedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["user"]>
@@ -3376,16 +3861,19 @@ export namespace Prisma {
     lastStripeEventId?: boolean
     billingDisputeId?: boolean
     billingDisputeEventCreated?: boolean
+    refundRevokedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "emailVerified" | "name" | "password" | "image" | "role" | "subscriptionStatus" | "subscriptionPlan" | "subscriptionStart" | "subscriptionEnd" | "stripeCustomerId" | "stripeSubscriptionId" | "stripePriceId" | "cancelAtPeriodEnd" | "graceUntil" | "billingDisputeOpen" | "lastStripeEventCreated" | "lastStripeEventId" | "billingDisputeId" | "billingDisputeEventCreated" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "emailVerified" | "name" | "password" | "image" | "role" | "subscriptionStatus" | "subscriptionPlan" | "subscriptionStart" | "subscriptionEnd" | "stripeCustomerId" | "stripeSubscriptionId" | "stripePriceId" | "cancelAtPeriodEnd" | "graceUntil" | "billingDisputeOpen" | "lastStripeEventCreated" | "lastStripeEventId" | "billingDisputeId" | "billingDisputeEventCreated" | "refundRevokedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     accounts?: boolean | User$accountsArgs<ExtArgs>
     sessions?: boolean | User$sessionsArgs<ExtArgs>
     lifecycleTokens?: boolean | User$lifecycleTokensArgs<ExtArgs>
     dataRequests?: boolean | User$dataRequestsArgs<ExtArgs>
+    invoiceMaps?: boolean | User$invoiceMapsArgs<ExtArgs>
+    pendingCheckouts?: boolean | User$pendingCheckoutsArgs<ExtArgs>
     preferences?: boolean | User$preferencesArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
@@ -3399,6 +3887,8 @@ export namespace Prisma {
       sessions: Prisma.$SessionPayload<ExtArgs>[]
       lifecycleTokens: Prisma.$AccountLifecycleTokenPayload<ExtArgs>[]
       dataRequests: Prisma.$AccountDataRequestPayload<ExtArgs>[]
+      invoiceMaps: Prisma.$StripeInvoiceMapPayload<ExtArgs>[]
+      pendingCheckouts: Prisma.$StripePendingCheckoutPayload<ExtArgs>[]
       preferences: Prisma.$UserPreferencePayload<ExtArgs> | null
     }
     scalars: $Extensions.GetPayloadResult<{
@@ -3423,6 +3913,10 @@ export namespace Prisma {
       lastStripeEventId: string | null
       billingDisputeId: string | null
       billingDisputeEventCreated: number | null
+      /**
+       * Set on full-refund revoke; granting writes require this NULL (B2).
+       */
+      refundRevokedAt: Date | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["user"]>
@@ -3823,6 +4317,8 @@ export namespace Prisma {
     sessions<T extends User$sessionsArgs<ExtArgs> = {}>(args?: Subset<T, User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     lifecycleTokens<T extends User$lifecycleTokensArgs<ExtArgs> = {}>(args?: Subset<T, User$lifecycleTokensArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     dataRequests<T extends User$dataRequestsArgs<ExtArgs> = {}>(args?: Subset<T, User$dataRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    invoiceMaps<T extends User$invoiceMapsArgs<ExtArgs> = {}>(args?: Subset<T, User$invoiceMapsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    pendingCheckouts<T extends User$pendingCheckoutsArgs<ExtArgs> = {}>(args?: Subset<T, User$pendingCheckoutsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     preferences<T extends User$preferencesArgs<ExtArgs> = {}>(args?: Subset<T, User$preferencesArgs<ExtArgs>>): Prisma__UserPreferenceClient<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -3874,6 +4370,7 @@ export namespace Prisma {
     readonly lastStripeEventId: FieldRef<"User", 'String'>
     readonly billingDisputeId: FieldRef<"User", 'String'>
     readonly billingDisputeEventCreated: FieldRef<"User", 'Int'>
+    readonly refundRevokedAt: FieldRef<"User", 'DateTime'>
     readonly createdAt: FieldRef<"User", 'DateTime'>
     readonly updatedAt: FieldRef<"User", 'DateTime'>
   }
@@ -4357,6 +4854,54 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: AccountDataRequestScalarFieldEnum | AccountDataRequestScalarFieldEnum[]
+  }
+
+  /**
+   * User.invoiceMaps
+   */
+  export type User$invoiceMapsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    where?: StripeInvoiceMapWhereInput
+    orderBy?: StripeInvoiceMapOrderByWithRelationInput | StripeInvoiceMapOrderByWithRelationInput[]
+    cursor?: StripeInvoiceMapWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StripeInvoiceMapScalarFieldEnum | StripeInvoiceMapScalarFieldEnum[]
+  }
+
+  /**
+   * User.pendingCheckouts
+   */
+  export type User$pendingCheckoutsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    where?: StripePendingCheckoutWhereInput
+    orderBy?: StripePendingCheckoutOrderByWithRelationInput | StripePendingCheckoutOrderByWithRelationInput[]
+    cursor?: StripePendingCheckoutWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StripePendingCheckoutScalarFieldEnum | StripePendingCheckoutScalarFieldEnum[]
   }
 
   /**
@@ -5415,6 +5960,5189 @@ export namespace Prisma {
      * Omit specific fields from the StripeWebhookEvent
      */
     omit?: StripeWebhookEventOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StripeInvoiceMap
+   */
+
+  export type AggregateStripeInvoiceMap = {
+    _count: StripeInvoiceMapCountAggregateOutputType | null
+    _min: StripeInvoiceMapMinAggregateOutputType | null
+    _max: StripeInvoiceMapMaxAggregateOutputType | null
+  }
+
+  export type StripeInvoiceMapMinAggregateOutputType = {
+    invoiceId: string | null
+    customerId: string | null
+    subscriptionId: string | null
+    userId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StripeInvoiceMapMaxAggregateOutputType = {
+    invoiceId: string | null
+    customerId: string | null
+    subscriptionId: string | null
+    userId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StripeInvoiceMapCountAggregateOutputType = {
+    invoiceId: number
+    customerId: number
+    subscriptionId: number
+    userId: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type StripeInvoiceMapMinAggregateInputType = {
+    invoiceId?: true
+    customerId?: true
+    subscriptionId?: true
+    userId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StripeInvoiceMapMaxAggregateInputType = {
+    invoiceId?: true
+    customerId?: true
+    subscriptionId?: true
+    userId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StripeInvoiceMapCountAggregateInputType = {
+    invoiceId?: true
+    customerId?: true
+    subscriptionId?: true
+    userId?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type StripeInvoiceMapAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeInvoiceMap to aggregate.
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeInvoiceMaps to fetch.
+     */
+    orderBy?: StripeInvoiceMapOrderByWithRelationInput | StripeInvoiceMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StripeInvoiceMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeInvoiceMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeInvoiceMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StripeInvoiceMaps
+    **/
+    _count?: true | StripeInvoiceMapCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StripeInvoiceMapMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StripeInvoiceMapMaxAggregateInputType
+  }
+
+  export type GetStripeInvoiceMapAggregateType<T extends StripeInvoiceMapAggregateArgs> = {
+        [P in keyof T & keyof AggregateStripeInvoiceMap]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStripeInvoiceMap[P]>
+      : GetScalarType<T[P], AggregateStripeInvoiceMap[P]>
+  }
+
+
+
+
+  export type StripeInvoiceMapGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripeInvoiceMapWhereInput
+    orderBy?: StripeInvoiceMapOrderByWithAggregationInput | StripeInvoiceMapOrderByWithAggregationInput[]
+    by: StripeInvoiceMapScalarFieldEnum[] | StripeInvoiceMapScalarFieldEnum
+    having?: StripeInvoiceMapScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StripeInvoiceMapCountAggregateInputType | true
+    _min?: StripeInvoiceMapMinAggregateInputType
+    _max?: StripeInvoiceMapMaxAggregateInputType
+  }
+
+  export type StripeInvoiceMapGroupByOutputType = {
+    invoiceId: string
+    customerId: string | null
+    subscriptionId: string | null
+    userId: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: StripeInvoiceMapCountAggregateOutputType | null
+    _min: StripeInvoiceMapMinAggregateOutputType | null
+    _max: StripeInvoiceMapMaxAggregateOutputType | null
+  }
+
+  type GetStripeInvoiceMapGroupByPayload<T extends StripeInvoiceMapGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StripeInvoiceMapGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StripeInvoiceMapGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StripeInvoiceMapGroupByOutputType[P]>
+            : GetScalarType<T[P], StripeInvoiceMapGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StripeInvoiceMapSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    invoiceId?: boolean
+    customerId?: boolean
+    subscriptionId?: boolean
+    userId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | StripeInvoiceMap$userArgs<ExtArgs>
+  }, ExtArgs["result"]["stripeInvoiceMap"]>
+
+  export type StripeInvoiceMapSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    invoiceId?: boolean
+    customerId?: boolean
+    subscriptionId?: boolean
+    userId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | StripeInvoiceMap$userArgs<ExtArgs>
+  }, ExtArgs["result"]["stripeInvoiceMap"]>
+
+  export type StripeInvoiceMapSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    invoiceId?: boolean
+    customerId?: boolean
+    subscriptionId?: boolean
+    userId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | StripeInvoiceMap$userArgs<ExtArgs>
+  }, ExtArgs["result"]["stripeInvoiceMap"]>
+
+  export type StripeInvoiceMapSelectScalar = {
+    invoiceId?: boolean
+    customerId?: boolean
+    subscriptionId?: boolean
+    userId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type StripeInvoiceMapOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"invoiceId" | "customerId" | "subscriptionId" | "userId" | "createdAt" | "updatedAt", ExtArgs["result"]["stripeInvoiceMap"]>
+  export type StripeInvoiceMapInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | StripeInvoiceMap$userArgs<ExtArgs>
+  }
+  export type StripeInvoiceMapIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | StripeInvoiceMap$userArgs<ExtArgs>
+  }
+  export type StripeInvoiceMapIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | StripeInvoiceMap$userArgs<ExtArgs>
+  }
+
+  export type $StripeInvoiceMapPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StripeInvoiceMap"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      invoiceId: string
+      customerId: string | null
+      subscriptionId: string | null
+      userId: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["stripeInvoiceMap"]>
+    composites: {}
+  }
+
+  type StripeInvoiceMapGetPayload<S extends boolean | null | undefined | StripeInvoiceMapDefaultArgs> = $Result.GetResult<Prisma.$StripeInvoiceMapPayload, S>
+
+  type StripeInvoiceMapCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StripeInvoiceMapFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StripeInvoiceMapCountAggregateInputType | true
+    }
+
+  export interface StripeInvoiceMapDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StripeInvoiceMap'], meta: { name: 'StripeInvoiceMap' } }
+    /**
+     * Find zero or one StripeInvoiceMap that matches the filter.
+     * @param {StripeInvoiceMapFindUniqueArgs} args - Arguments to find a StripeInvoiceMap
+     * @example
+     * // Get one StripeInvoiceMap
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StripeInvoiceMapFindUniqueArgs>(args: SelectSubset<T, StripeInvoiceMapFindUniqueArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StripeInvoiceMap that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StripeInvoiceMapFindUniqueOrThrowArgs} args - Arguments to find a StripeInvoiceMap
+     * @example
+     * // Get one StripeInvoiceMap
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StripeInvoiceMapFindUniqueOrThrowArgs>(args: SelectSubset<T, StripeInvoiceMapFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeInvoiceMap that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapFindFirstArgs} args - Arguments to find a StripeInvoiceMap
+     * @example
+     * // Get one StripeInvoiceMap
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StripeInvoiceMapFindFirstArgs>(args?: SelectSubset<T, StripeInvoiceMapFindFirstArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeInvoiceMap that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapFindFirstOrThrowArgs} args - Arguments to find a StripeInvoiceMap
+     * @example
+     * // Get one StripeInvoiceMap
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StripeInvoiceMapFindFirstOrThrowArgs>(args?: SelectSubset<T, StripeInvoiceMapFindFirstOrThrowArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StripeInvoiceMaps that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StripeInvoiceMaps
+     * const stripeInvoiceMaps = await prisma.stripeInvoiceMap.findMany()
+     * 
+     * // Get first 10 StripeInvoiceMaps
+     * const stripeInvoiceMaps = await prisma.stripeInvoiceMap.findMany({ take: 10 })
+     * 
+     * // Only select the `invoiceId`
+     * const stripeInvoiceMapWithInvoiceIdOnly = await prisma.stripeInvoiceMap.findMany({ select: { invoiceId: true } })
+     * 
+     */
+    findMany<T extends StripeInvoiceMapFindManyArgs>(args?: SelectSubset<T, StripeInvoiceMapFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StripeInvoiceMap.
+     * @param {StripeInvoiceMapCreateArgs} args - Arguments to create a StripeInvoiceMap.
+     * @example
+     * // Create one StripeInvoiceMap
+     * const StripeInvoiceMap = await prisma.stripeInvoiceMap.create({
+     *   data: {
+     *     // ... data to create a StripeInvoiceMap
+     *   }
+     * })
+     * 
+     */
+    create<T extends StripeInvoiceMapCreateArgs>(args: SelectSubset<T, StripeInvoiceMapCreateArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StripeInvoiceMaps.
+     * @param {StripeInvoiceMapCreateManyArgs} args - Arguments to create many StripeInvoiceMaps.
+     * @example
+     * // Create many StripeInvoiceMaps
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StripeInvoiceMapCreateManyArgs>(args?: SelectSubset<T, StripeInvoiceMapCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StripeInvoiceMaps and returns the data saved in the database.
+     * @param {StripeInvoiceMapCreateManyAndReturnArgs} args - Arguments to create many StripeInvoiceMaps.
+     * @example
+     * // Create many StripeInvoiceMaps
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StripeInvoiceMaps and only return the `invoiceId`
+     * const stripeInvoiceMapWithInvoiceIdOnly = await prisma.stripeInvoiceMap.createManyAndReturn({
+     *   select: { invoiceId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StripeInvoiceMapCreateManyAndReturnArgs>(args?: SelectSubset<T, StripeInvoiceMapCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StripeInvoiceMap.
+     * @param {StripeInvoiceMapDeleteArgs} args - Arguments to delete one StripeInvoiceMap.
+     * @example
+     * // Delete one StripeInvoiceMap
+     * const StripeInvoiceMap = await prisma.stripeInvoiceMap.delete({
+     *   where: {
+     *     // ... filter to delete one StripeInvoiceMap
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StripeInvoiceMapDeleteArgs>(args: SelectSubset<T, StripeInvoiceMapDeleteArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StripeInvoiceMap.
+     * @param {StripeInvoiceMapUpdateArgs} args - Arguments to update one StripeInvoiceMap.
+     * @example
+     * // Update one StripeInvoiceMap
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StripeInvoiceMapUpdateArgs>(args: SelectSubset<T, StripeInvoiceMapUpdateArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StripeInvoiceMaps.
+     * @param {StripeInvoiceMapDeleteManyArgs} args - Arguments to filter StripeInvoiceMaps to delete.
+     * @example
+     * // Delete a few StripeInvoiceMaps
+     * const { count } = await prisma.stripeInvoiceMap.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StripeInvoiceMapDeleteManyArgs>(args?: SelectSubset<T, StripeInvoiceMapDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeInvoiceMaps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StripeInvoiceMaps
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StripeInvoiceMapUpdateManyArgs>(args: SelectSubset<T, StripeInvoiceMapUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeInvoiceMaps and returns the data updated in the database.
+     * @param {StripeInvoiceMapUpdateManyAndReturnArgs} args - Arguments to update many StripeInvoiceMaps.
+     * @example
+     * // Update many StripeInvoiceMaps
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StripeInvoiceMaps and only return the `invoiceId`
+     * const stripeInvoiceMapWithInvoiceIdOnly = await prisma.stripeInvoiceMap.updateManyAndReturn({
+     *   select: { invoiceId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StripeInvoiceMapUpdateManyAndReturnArgs>(args: SelectSubset<T, StripeInvoiceMapUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StripeInvoiceMap.
+     * @param {StripeInvoiceMapUpsertArgs} args - Arguments to update or create a StripeInvoiceMap.
+     * @example
+     * // Update or create a StripeInvoiceMap
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.upsert({
+     *   create: {
+     *     // ... data to create a StripeInvoiceMap
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StripeInvoiceMap we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StripeInvoiceMapUpsertArgs>(args: SelectSubset<T, StripeInvoiceMapUpsertArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StripeInvoiceMaps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapCountArgs} args - Arguments to filter StripeInvoiceMaps to count.
+     * @example
+     * // Count the number of StripeInvoiceMaps
+     * const count = await prisma.stripeInvoiceMap.count({
+     *   where: {
+     *     // ... the filter for the StripeInvoiceMaps we want to count
+     *   }
+     * })
+    **/
+    count<T extends StripeInvoiceMapCountArgs>(
+      args?: Subset<T, StripeInvoiceMapCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StripeInvoiceMapCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StripeInvoiceMap.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StripeInvoiceMapAggregateArgs>(args: Subset<T, StripeInvoiceMapAggregateArgs>): Prisma.PrismaPromise<GetStripeInvoiceMapAggregateType<T>>
+
+    /**
+     * Group by StripeInvoiceMap.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StripeInvoiceMapGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StripeInvoiceMapGroupByArgs['orderBy'] }
+        : { orderBy?: StripeInvoiceMapGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StripeInvoiceMapGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStripeInvoiceMapGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StripeInvoiceMap model
+   */
+  readonly fields: StripeInvoiceMapFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StripeInvoiceMap.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StripeInvoiceMapClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends StripeInvoiceMap$userArgs<ExtArgs> = {}>(args?: Subset<T, StripeInvoiceMap$userArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StripeInvoiceMap model
+   */
+  interface StripeInvoiceMapFieldRefs {
+    readonly invoiceId: FieldRef<"StripeInvoiceMap", 'String'>
+    readonly customerId: FieldRef<"StripeInvoiceMap", 'String'>
+    readonly subscriptionId: FieldRef<"StripeInvoiceMap", 'String'>
+    readonly userId: FieldRef<"StripeInvoiceMap", 'String'>
+    readonly createdAt: FieldRef<"StripeInvoiceMap", 'DateTime'>
+    readonly updatedAt: FieldRef<"StripeInvoiceMap", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StripeInvoiceMap findUnique
+   */
+  export type StripeInvoiceMapFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * Filter, which StripeInvoiceMap to fetch.
+     */
+    where: StripeInvoiceMapWhereUniqueInput
+  }
+
+  /**
+   * StripeInvoiceMap findUniqueOrThrow
+   */
+  export type StripeInvoiceMapFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * Filter, which StripeInvoiceMap to fetch.
+     */
+    where: StripeInvoiceMapWhereUniqueInput
+  }
+
+  /**
+   * StripeInvoiceMap findFirst
+   */
+  export type StripeInvoiceMapFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * Filter, which StripeInvoiceMap to fetch.
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeInvoiceMaps to fetch.
+     */
+    orderBy?: StripeInvoiceMapOrderByWithRelationInput | StripeInvoiceMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeInvoiceMaps.
+     */
+    cursor?: StripeInvoiceMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeInvoiceMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeInvoiceMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeInvoiceMaps.
+     */
+    distinct?: StripeInvoiceMapScalarFieldEnum | StripeInvoiceMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripeInvoiceMap findFirstOrThrow
+   */
+  export type StripeInvoiceMapFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * Filter, which StripeInvoiceMap to fetch.
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeInvoiceMaps to fetch.
+     */
+    orderBy?: StripeInvoiceMapOrderByWithRelationInput | StripeInvoiceMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeInvoiceMaps.
+     */
+    cursor?: StripeInvoiceMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeInvoiceMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeInvoiceMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeInvoiceMaps.
+     */
+    distinct?: StripeInvoiceMapScalarFieldEnum | StripeInvoiceMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripeInvoiceMap findMany
+   */
+  export type StripeInvoiceMapFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * Filter, which StripeInvoiceMaps to fetch.
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeInvoiceMaps to fetch.
+     */
+    orderBy?: StripeInvoiceMapOrderByWithRelationInput | StripeInvoiceMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StripeInvoiceMaps.
+     */
+    cursor?: StripeInvoiceMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeInvoiceMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeInvoiceMaps.
+     */
+    skip?: number
+    distinct?: StripeInvoiceMapScalarFieldEnum | StripeInvoiceMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripeInvoiceMap create
+   */
+  export type StripeInvoiceMapCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * The data needed to create a StripeInvoiceMap.
+     */
+    data: XOR<StripeInvoiceMapCreateInput, StripeInvoiceMapUncheckedCreateInput>
+  }
+
+  /**
+   * StripeInvoiceMap createMany
+   */
+  export type StripeInvoiceMapCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StripeInvoiceMaps.
+     */
+    data: StripeInvoiceMapCreateManyInput | StripeInvoiceMapCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripeInvoiceMap createManyAndReturn
+   */
+  export type StripeInvoiceMapCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * The data used to create many StripeInvoiceMaps.
+     */
+    data: StripeInvoiceMapCreateManyInput | StripeInvoiceMapCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StripeInvoiceMap update
+   */
+  export type StripeInvoiceMapUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * The data needed to update a StripeInvoiceMap.
+     */
+    data: XOR<StripeInvoiceMapUpdateInput, StripeInvoiceMapUncheckedUpdateInput>
+    /**
+     * Choose, which StripeInvoiceMap to update.
+     */
+    where: StripeInvoiceMapWhereUniqueInput
+  }
+
+  /**
+   * StripeInvoiceMap updateMany
+   */
+  export type StripeInvoiceMapUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StripeInvoiceMaps.
+     */
+    data: XOR<StripeInvoiceMapUpdateManyMutationInput, StripeInvoiceMapUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeInvoiceMaps to update
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * Limit how many StripeInvoiceMaps to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeInvoiceMap updateManyAndReturn
+   */
+  export type StripeInvoiceMapUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * The data used to update StripeInvoiceMaps.
+     */
+    data: XOR<StripeInvoiceMapUpdateManyMutationInput, StripeInvoiceMapUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeInvoiceMaps to update
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * Limit how many StripeInvoiceMaps to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StripeInvoiceMap upsert
+   */
+  export type StripeInvoiceMapUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * The filter to search for the StripeInvoiceMap to update in case it exists.
+     */
+    where: StripeInvoiceMapWhereUniqueInput
+    /**
+     * In case the StripeInvoiceMap found by the `where` argument doesn't exist, create a new StripeInvoiceMap with this data.
+     */
+    create: XOR<StripeInvoiceMapCreateInput, StripeInvoiceMapUncheckedCreateInput>
+    /**
+     * In case the StripeInvoiceMap was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StripeInvoiceMapUpdateInput, StripeInvoiceMapUncheckedUpdateInput>
+  }
+
+  /**
+   * StripeInvoiceMap delete
+   */
+  export type StripeInvoiceMapDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * Filter which StripeInvoiceMap to delete.
+     */
+    where: StripeInvoiceMapWhereUniqueInput
+  }
+
+  /**
+   * StripeInvoiceMap deleteMany
+   */
+  export type StripeInvoiceMapDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeInvoiceMaps to delete
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * Limit how many StripeInvoiceMaps to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeInvoiceMap.user
+   */
+  export type StripeInvoiceMap$userArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+  }
+
+  /**
+   * StripeInvoiceMap without action
+   */
+  export type StripeInvoiceMapDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StripePaymentIntentMap
+   */
+
+  export type AggregateStripePaymentIntentMap = {
+    _count: StripePaymentIntentMapCountAggregateOutputType | null
+    _min: StripePaymentIntentMapMinAggregateOutputType | null
+    _max: StripePaymentIntentMapMaxAggregateOutputType | null
+  }
+
+  export type StripePaymentIntentMapMinAggregateOutputType = {
+    paymentIntentId: string | null
+    invoiceId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StripePaymentIntentMapMaxAggregateOutputType = {
+    paymentIntentId: string | null
+    invoiceId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StripePaymentIntentMapCountAggregateOutputType = {
+    paymentIntentId: number
+    invoiceId: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type StripePaymentIntentMapMinAggregateInputType = {
+    paymentIntentId?: true
+    invoiceId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StripePaymentIntentMapMaxAggregateInputType = {
+    paymentIntentId?: true
+    invoiceId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StripePaymentIntentMapCountAggregateInputType = {
+    paymentIntentId?: true
+    invoiceId?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type StripePaymentIntentMapAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripePaymentIntentMap to aggregate.
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePaymentIntentMaps to fetch.
+     */
+    orderBy?: StripePaymentIntentMapOrderByWithRelationInput | StripePaymentIntentMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StripePaymentIntentMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePaymentIntentMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePaymentIntentMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StripePaymentIntentMaps
+    **/
+    _count?: true | StripePaymentIntentMapCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StripePaymentIntentMapMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StripePaymentIntentMapMaxAggregateInputType
+  }
+
+  export type GetStripePaymentIntentMapAggregateType<T extends StripePaymentIntentMapAggregateArgs> = {
+        [P in keyof T & keyof AggregateStripePaymentIntentMap]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStripePaymentIntentMap[P]>
+      : GetScalarType<T[P], AggregateStripePaymentIntentMap[P]>
+  }
+
+
+
+
+  export type StripePaymentIntentMapGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripePaymentIntentMapWhereInput
+    orderBy?: StripePaymentIntentMapOrderByWithAggregationInput | StripePaymentIntentMapOrderByWithAggregationInput[]
+    by: StripePaymentIntentMapScalarFieldEnum[] | StripePaymentIntentMapScalarFieldEnum
+    having?: StripePaymentIntentMapScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StripePaymentIntentMapCountAggregateInputType | true
+    _min?: StripePaymentIntentMapMinAggregateInputType
+    _max?: StripePaymentIntentMapMaxAggregateInputType
+  }
+
+  export type StripePaymentIntentMapGroupByOutputType = {
+    paymentIntentId: string
+    invoiceId: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: StripePaymentIntentMapCountAggregateOutputType | null
+    _min: StripePaymentIntentMapMinAggregateOutputType | null
+    _max: StripePaymentIntentMapMaxAggregateOutputType | null
+  }
+
+  type GetStripePaymentIntentMapGroupByPayload<T extends StripePaymentIntentMapGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StripePaymentIntentMapGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StripePaymentIntentMapGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StripePaymentIntentMapGroupByOutputType[P]>
+            : GetScalarType<T[P], StripePaymentIntentMapGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StripePaymentIntentMapSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    paymentIntentId?: boolean
+    invoiceId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["stripePaymentIntentMap"]>
+
+  export type StripePaymentIntentMapSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    paymentIntentId?: boolean
+    invoiceId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["stripePaymentIntentMap"]>
+
+  export type StripePaymentIntentMapSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    paymentIntentId?: boolean
+    invoiceId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["stripePaymentIntentMap"]>
+
+  export type StripePaymentIntentMapSelectScalar = {
+    paymentIntentId?: boolean
+    invoiceId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type StripePaymentIntentMapOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"paymentIntentId" | "invoiceId" | "createdAt" | "updatedAt", ExtArgs["result"]["stripePaymentIntentMap"]>
+
+  export type $StripePaymentIntentMapPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StripePaymentIntentMap"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      paymentIntentId: string
+      invoiceId: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["stripePaymentIntentMap"]>
+    composites: {}
+  }
+
+  type StripePaymentIntentMapGetPayload<S extends boolean | null | undefined | StripePaymentIntentMapDefaultArgs> = $Result.GetResult<Prisma.$StripePaymentIntentMapPayload, S>
+
+  type StripePaymentIntentMapCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StripePaymentIntentMapFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StripePaymentIntentMapCountAggregateInputType | true
+    }
+
+  export interface StripePaymentIntentMapDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StripePaymentIntentMap'], meta: { name: 'StripePaymentIntentMap' } }
+    /**
+     * Find zero or one StripePaymentIntentMap that matches the filter.
+     * @param {StripePaymentIntentMapFindUniqueArgs} args - Arguments to find a StripePaymentIntentMap
+     * @example
+     * // Get one StripePaymentIntentMap
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StripePaymentIntentMapFindUniqueArgs>(args: SelectSubset<T, StripePaymentIntentMapFindUniqueArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StripePaymentIntentMap that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StripePaymentIntentMapFindUniqueOrThrowArgs} args - Arguments to find a StripePaymentIntentMap
+     * @example
+     * // Get one StripePaymentIntentMap
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StripePaymentIntentMapFindUniqueOrThrowArgs>(args: SelectSubset<T, StripePaymentIntentMapFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripePaymentIntentMap that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapFindFirstArgs} args - Arguments to find a StripePaymentIntentMap
+     * @example
+     * // Get one StripePaymentIntentMap
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StripePaymentIntentMapFindFirstArgs>(args?: SelectSubset<T, StripePaymentIntentMapFindFirstArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripePaymentIntentMap that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapFindFirstOrThrowArgs} args - Arguments to find a StripePaymentIntentMap
+     * @example
+     * // Get one StripePaymentIntentMap
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StripePaymentIntentMapFindFirstOrThrowArgs>(args?: SelectSubset<T, StripePaymentIntentMapFindFirstOrThrowArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StripePaymentIntentMaps that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StripePaymentIntentMaps
+     * const stripePaymentIntentMaps = await prisma.stripePaymentIntentMap.findMany()
+     * 
+     * // Get first 10 StripePaymentIntentMaps
+     * const stripePaymentIntentMaps = await prisma.stripePaymentIntentMap.findMany({ take: 10 })
+     * 
+     * // Only select the `paymentIntentId`
+     * const stripePaymentIntentMapWithPaymentIntentIdOnly = await prisma.stripePaymentIntentMap.findMany({ select: { paymentIntentId: true } })
+     * 
+     */
+    findMany<T extends StripePaymentIntentMapFindManyArgs>(args?: SelectSubset<T, StripePaymentIntentMapFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StripePaymentIntentMap.
+     * @param {StripePaymentIntentMapCreateArgs} args - Arguments to create a StripePaymentIntentMap.
+     * @example
+     * // Create one StripePaymentIntentMap
+     * const StripePaymentIntentMap = await prisma.stripePaymentIntentMap.create({
+     *   data: {
+     *     // ... data to create a StripePaymentIntentMap
+     *   }
+     * })
+     * 
+     */
+    create<T extends StripePaymentIntentMapCreateArgs>(args: SelectSubset<T, StripePaymentIntentMapCreateArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StripePaymentIntentMaps.
+     * @param {StripePaymentIntentMapCreateManyArgs} args - Arguments to create many StripePaymentIntentMaps.
+     * @example
+     * // Create many StripePaymentIntentMaps
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StripePaymentIntentMapCreateManyArgs>(args?: SelectSubset<T, StripePaymentIntentMapCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StripePaymentIntentMaps and returns the data saved in the database.
+     * @param {StripePaymentIntentMapCreateManyAndReturnArgs} args - Arguments to create many StripePaymentIntentMaps.
+     * @example
+     * // Create many StripePaymentIntentMaps
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StripePaymentIntentMaps and only return the `paymentIntentId`
+     * const stripePaymentIntentMapWithPaymentIntentIdOnly = await prisma.stripePaymentIntentMap.createManyAndReturn({
+     *   select: { paymentIntentId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StripePaymentIntentMapCreateManyAndReturnArgs>(args?: SelectSubset<T, StripePaymentIntentMapCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StripePaymentIntentMap.
+     * @param {StripePaymentIntentMapDeleteArgs} args - Arguments to delete one StripePaymentIntentMap.
+     * @example
+     * // Delete one StripePaymentIntentMap
+     * const StripePaymentIntentMap = await prisma.stripePaymentIntentMap.delete({
+     *   where: {
+     *     // ... filter to delete one StripePaymentIntentMap
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StripePaymentIntentMapDeleteArgs>(args: SelectSubset<T, StripePaymentIntentMapDeleteArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StripePaymentIntentMap.
+     * @param {StripePaymentIntentMapUpdateArgs} args - Arguments to update one StripePaymentIntentMap.
+     * @example
+     * // Update one StripePaymentIntentMap
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StripePaymentIntentMapUpdateArgs>(args: SelectSubset<T, StripePaymentIntentMapUpdateArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StripePaymentIntentMaps.
+     * @param {StripePaymentIntentMapDeleteManyArgs} args - Arguments to filter StripePaymentIntentMaps to delete.
+     * @example
+     * // Delete a few StripePaymentIntentMaps
+     * const { count } = await prisma.stripePaymentIntentMap.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StripePaymentIntentMapDeleteManyArgs>(args?: SelectSubset<T, StripePaymentIntentMapDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripePaymentIntentMaps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StripePaymentIntentMaps
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StripePaymentIntentMapUpdateManyArgs>(args: SelectSubset<T, StripePaymentIntentMapUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripePaymentIntentMaps and returns the data updated in the database.
+     * @param {StripePaymentIntentMapUpdateManyAndReturnArgs} args - Arguments to update many StripePaymentIntentMaps.
+     * @example
+     * // Update many StripePaymentIntentMaps
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StripePaymentIntentMaps and only return the `paymentIntentId`
+     * const stripePaymentIntentMapWithPaymentIntentIdOnly = await prisma.stripePaymentIntentMap.updateManyAndReturn({
+     *   select: { paymentIntentId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StripePaymentIntentMapUpdateManyAndReturnArgs>(args: SelectSubset<T, StripePaymentIntentMapUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StripePaymentIntentMap.
+     * @param {StripePaymentIntentMapUpsertArgs} args - Arguments to update or create a StripePaymentIntentMap.
+     * @example
+     * // Update or create a StripePaymentIntentMap
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.upsert({
+     *   create: {
+     *     // ... data to create a StripePaymentIntentMap
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StripePaymentIntentMap we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StripePaymentIntentMapUpsertArgs>(args: SelectSubset<T, StripePaymentIntentMapUpsertArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StripePaymentIntentMaps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapCountArgs} args - Arguments to filter StripePaymentIntentMaps to count.
+     * @example
+     * // Count the number of StripePaymentIntentMaps
+     * const count = await prisma.stripePaymentIntentMap.count({
+     *   where: {
+     *     // ... the filter for the StripePaymentIntentMaps we want to count
+     *   }
+     * })
+    **/
+    count<T extends StripePaymentIntentMapCountArgs>(
+      args?: Subset<T, StripePaymentIntentMapCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StripePaymentIntentMapCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StripePaymentIntentMap.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StripePaymentIntentMapAggregateArgs>(args: Subset<T, StripePaymentIntentMapAggregateArgs>): Prisma.PrismaPromise<GetStripePaymentIntentMapAggregateType<T>>
+
+    /**
+     * Group by StripePaymentIntentMap.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StripePaymentIntentMapGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StripePaymentIntentMapGroupByArgs['orderBy'] }
+        : { orderBy?: StripePaymentIntentMapGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StripePaymentIntentMapGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStripePaymentIntentMapGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StripePaymentIntentMap model
+   */
+  readonly fields: StripePaymentIntentMapFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StripePaymentIntentMap.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StripePaymentIntentMapClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StripePaymentIntentMap model
+   */
+  interface StripePaymentIntentMapFieldRefs {
+    readonly paymentIntentId: FieldRef<"StripePaymentIntentMap", 'String'>
+    readonly invoiceId: FieldRef<"StripePaymentIntentMap", 'String'>
+    readonly createdAt: FieldRef<"StripePaymentIntentMap", 'DateTime'>
+    readonly updatedAt: FieldRef<"StripePaymentIntentMap", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StripePaymentIntentMap findUnique
+   */
+  export type StripePaymentIntentMapFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePaymentIntentMap to fetch.
+     */
+    where: StripePaymentIntentMapWhereUniqueInput
+  }
+
+  /**
+   * StripePaymentIntentMap findUniqueOrThrow
+   */
+  export type StripePaymentIntentMapFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePaymentIntentMap to fetch.
+     */
+    where: StripePaymentIntentMapWhereUniqueInput
+  }
+
+  /**
+   * StripePaymentIntentMap findFirst
+   */
+  export type StripePaymentIntentMapFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePaymentIntentMap to fetch.
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePaymentIntentMaps to fetch.
+     */
+    orderBy?: StripePaymentIntentMapOrderByWithRelationInput | StripePaymentIntentMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripePaymentIntentMaps.
+     */
+    cursor?: StripePaymentIntentMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePaymentIntentMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePaymentIntentMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripePaymentIntentMaps.
+     */
+    distinct?: StripePaymentIntentMapScalarFieldEnum | StripePaymentIntentMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripePaymentIntentMap findFirstOrThrow
+   */
+  export type StripePaymentIntentMapFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePaymentIntentMap to fetch.
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePaymentIntentMaps to fetch.
+     */
+    orderBy?: StripePaymentIntentMapOrderByWithRelationInput | StripePaymentIntentMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripePaymentIntentMaps.
+     */
+    cursor?: StripePaymentIntentMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePaymentIntentMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePaymentIntentMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripePaymentIntentMaps.
+     */
+    distinct?: StripePaymentIntentMapScalarFieldEnum | StripePaymentIntentMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripePaymentIntentMap findMany
+   */
+  export type StripePaymentIntentMapFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePaymentIntentMaps to fetch.
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePaymentIntentMaps to fetch.
+     */
+    orderBy?: StripePaymentIntentMapOrderByWithRelationInput | StripePaymentIntentMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StripePaymentIntentMaps.
+     */
+    cursor?: StripePaymentIntentMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePaymentIntentMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePaymentIntentMaps.
+     */
+    skip?: number
+    distinct?: StripePaymentIntentMapScalarFieldEnum | StripePaymentIntentMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripePaymentIntentMap create
+   */
+  export type StripePaymentIntentMapCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * The data needed to create a StripePaymentIntentMap.
+     */
+    data: XOR<StripePaymentIntentMapCreateInput, StripePaymentIntentMapUncheckedCreateInput>
+  }
+
+  /**
+   * StripePaymentIntentMap createMany
+   */
+  export type StripePaymentIntentMapCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StripePaymentIntentMaps.
+     */
+    data: StripePaymentIntentMapCreateManyInput | StripePaymentIntentMapCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripePaymentIntentMap createManyAndReturn
+   */
+  export type StripePaymentIntentMapCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * The data used to create many StripePaymentIntentMaps.
+     */
+    data: StripePaymentIntentMapCreateManyInput | StripePaymentIntentMapCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripePaymentIntentMap update
+   */
+  export type StripePaymentIntentMapUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * The data needed to update a StripePaymentIntentMap.
+     */
+    data: XOR<StripePaymentIntentMapUpdateInput, StripePaymentIntentMapUncheckedUpdateInput>
+    /**
+     * Choose, which StripePaymentIntentMap to update.
+     */
+    where: StripePaymentIntentMapWhereUniqueInput
+  }
+
+  /**
+   * StripePaymentIntentMap updateMany
+   */
+  export type StripePaymentIntentMapUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StripePaymentIntentMaps.
+     */
+    data: XOR<StripePaymentIntentMapUpdateManyMutationInput, StripePaymentIntentMapUncheckedUpdateManyInput>
+    /**
+     * Filter which StripePaymentIntentMaps to update
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * Limit how many StripePaymentIntentMaps to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePaymentIntentMap updateManyAndReturn
+   */
+  export type StripePaymentIntentMapUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * The data used to update StripePaymentIntentMaps.
+     */
+    data: XOR<StripePaymentIntentMapUpdateManyMutationInput, StripePaymentIntentMapUncheckedUpdateManyInput>
+    /**
+     * Filter which StripePaymentIntentMaps to update
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * Limit how many StripePaymentIntentMaps to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePaymentIntentMap upsert
+   */
+  export type StripePaymentIntentMapUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * The filter to search for the StripePaymentIntentMap to update in case it exists.
+     */
+    where: StripePaymentIntentMapWhereUniqueInput
+    /**
+     * In case the StripePaymentIntentMap found by the `where` argument doesn't exist, create a new StripePaymentIntentMap with this data.
+     */
+    create: XOR<StripePaymentIntentMapCreateInput, StripePaymentIntentMapUncheckedCreateInput>
+    /**
+     * In case the StripePaymentIntentMap was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StripePaymentIntentMapUpdateInput, StripePaymentIntentMapUncheckedUpdateInput>
+  }
+
+  /**
+   * StripePaymentIntentMap delete
+   */
+  export type StripePaymentIntentMapDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * Filter which StripePaymentIntentMap to delete.
+     */
+    where: StripePaymentIntentMapWhereUniqueInput
+  }
+
+  /**
+   * StripePaymentIntentMap deleteMany
+   */
+  export type StripePaymentIntentMapDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripePaymentIntentMaps to delete
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * Limit how many StripePaymentIntentMaps to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePaymentIntentMap without action
+   */
+  export type StripePaymentIntentMapDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StripeChargeMap
+   */
+
+  export type AggregateStripeChargeMap = {
+    _count: StripeChargeMapCountAggregateOutputType | null
+    _min: StripeChargeMapMinAggregateOutputType | null
+    _max: StripeChargeMapMaxAggregateOutputType | null
+  }
+
+  export type StripeChargeMapMinAggregateOutputType = {
+    chargeId: string | null
+    paymentIntentId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StripeChargeMapMaxAggregateOutputType = {
+    chargeId: string | null
+    paymentIntentId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StripeChargeMapCountAggregateOutputType = {
+    chargeId: number
+    paymentIntentId: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type StripeChargeMapMinAggregateInputType = {
+    chargeId?: true
+    paymentIntentId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StripeChargeMapMaxAggregateInputType = {
+    chargeId?: true
+    paymentIntentId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StripeChargeMapCountAggregateInputType = {
+    chargeId?: true
+    paymentIntentId?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type StripeChargeMapAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeChargeMap to aggregate.
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeChargeMaps to fetch.
+     */
+    orderBy?: StripeChargeMapOrderByWithRelationInput | StripeChargeMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StripeChargeMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeChargeMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeChargeMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StripeChargeMaps
+    **/
+    _count?: true | StripeChargeMapCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StripeChargeMapMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StripeChargeMapMaxAggregateInputType
+  }
+
+  export type GetStripeChargeMapAggregateType<T extends StripeChargeMapAggregateArgs> = {
+        [P in keyof T & keyof AggregateStripeChargeMap]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStripeChargeMap[P]>
+      : GetScalarType<T[P], AggregateStripeChargeMap[P]>
+  }
+
+
+
+
+  export type StripeChargeMapGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripeChargeMapWhereInput
+    orderBy?: StripeChargeMapOrderByWithAggregationInput | StripeChargeMapOrderByWithAggregationInput[]
+    by: StripeChargeMapScalarFieldEnum[] | StripeChargeMapScalarFieldEnum
+    having?: StripeChargeMapScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StripeChargeMapCountAggregateInputType | true
+    _min?: StripeChargeMapMinAggregateInputType
+    _max?: StripeChargeMapMaxAggregateInputType
+  }
+
+  export type StripeChargeMapGroupByOutputType = {
+    chargeId: string
+    paymentIntentId: string
+    createdAt: Date
+    updatedAt: Date
+    _count: StripeChargeMapCountAggregateOutputType | null
+    _min: StripeChargeMapMinAggregateOutputType | null
+    _max: StripeChargeMapMaxAggregateOutputType | null
+  }
+
+  type GetStripeChargeMapGroupByPayload<T extends StripeChargeMapGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StripeChargeMapGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StripeChargeMapGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StripeChargeMapGroupByOutputType[P]>
+            : GetScalarType<T[P], StripeChargeMapGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StripeChargeMapSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["stripeChargeMap"]>
+
+  export type StripeChargeMapSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["stripeChargeMap"]>
+
+  export type StripeChargeMapSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["stripeChargeMap"]>
+
+  export type StripeChargeMapSelectScalar = {
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type StripeChargeMapOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"chargeId" | "paymentIntentId" | "createdAt" | "updatedAt", ExtArgs["result"]["stripeChargeMap"]>
+
+  export type $StripeChargeMapPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StripeChargeMap"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      chargeId: string
+      paymentIntentId: string
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["stripeChargeMap"]>
+    composites: {}
+  }
+
+  type StripeChargeMapGetPayload<S extends boolean | null | undefined | StripeChargeMapDefaultArgs> = $Result.GetResult<Prisma.$StripeChargeMapPayload, S>
+
+  type StripeChargeMapCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StripeChargeMapFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StripeChargeMapCountAggregateInputType | true
+    }
+
+  export interface StripeChargeMapDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StripeChargeMap'], meta: { name: 'StripeChargeMap' } }
+    /**
+     * Find zero or one StripeChargeMap that matches the filter.
+     * @param {StripeChargeMapFindUniqueArgs} args - Arguments to find a StripeChargeMap
+     * @example
+     * // Get one StripeChargeMap
+     * const stripeChargeMap = await prisma.stripeChargeMap.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StripeChargeMapFindUniqueArgs>(args: SelectSubset<T, StripeChargeMapFindUniqueArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StripeChargeMap that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StripeChargeMapFindUniqueOrThrowArgs} args - Arguments to find a StripeChargeMap
+     * @example
+     * // Get one StripeChargeMap
+     * const stripeChargeMap = await prisma.stripeChargeMap.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StripeChargeMapFindUniqueOrThrowArgs>(args: SelectSubset<T, StripeChargeMapFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeChargeMap that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapFindFirstArgs} args - Arguments to find a StripeChargeMap
+     * @example
+     * // Get one StripeChargeMap
+     * const stripeChargeMap = await prisma.stripeChargeMap.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StripeChargeMapFindFirstArgs>(args?: SelectSubset<T, StripeChargeMapFindFirstArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeChargeMap that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapFindFirstOrThrowArgs} args - Arguments to find a StripeChargeMap
+     * @example
+     * // Get one StripeChargeMap
+     * const stripeChargeMap = await prisma.stripeChargeMap.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StripeChargeMapFindFirstOrThrowArgs>(args?: SelectSubset<T, StripeChargeMapFindFirstOrThrowArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StripeChargeMaps that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StripeChargeMaps
+     * const stripeChargeMaps = await prisma.stripeChargeMap.findMany()
+     * 
+     * // Get first 10 StripeChargeMaps
+     * const stripeChargeMaps = await prisma.stripeChargeMap.findMany({ take: 10 })
+     * 
+     * // Only select the `chargeId`
+     * const stripeChargeMapWithChargeIdOnly = await prisma.stripeChargeMap.findMany({ select: { chargeId: true } })
+     * 
+     */
+    findMany<T extends StripeChargeMapFindManyArgs>(args?: SelectSubset<T, StripeChargeMapFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StripeChargeMap.
+     * @param {StripeChargeMapCreateArgs} args - Arguments to create a StripeChargeMap.
+     * @example
+     * // Create one StripeChargeMap
+     * const StripeChargeMap = await prisma.stripeChargeMap.create({
+     *   data: {
+     *     // ... data to create a StripeChargeMap
+     *   }
+     * })
+     * 
+     */
+    create<T extends StripeChargeMapCreateArgs>(args: SelectSubset<T, StripeChargeMapCreateArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StripeChargeMaps.
+     * @param {StripeChargeMapCreateManyArgs} args - Arguments to create many StripeChargeMaps.
+     * @example
+     * // Create many StripeChargeMaps
+     * const stripeChargeMap = await prisma.stripeChargeMap.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StripeChargeMapCreateManyArgs>(args?: SelectSubset<T, StripeChargeMapCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StripeChargeMaps and returns the data saved in the database.
+     * @param {StripeChargeMapCreateManyAndReturnArgs} args - Arguments to create many StripeChargeMaps.
+     * @example
+     * // Create many StripeChargeMaps
+     * const stripeChargeMap = await prisma.stripeChargeMap.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StripeChargeMaps and only return the `chargeId`
+     * const stripeChargeMapWithChargeIdOnly = await prisma.stripeChargeMap.createManyAndReturn({
+     *   select: { chargeId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StripeChargeMapCreateManyAndReturnArgs>(args?: SelectSubset<T, StripeChargeMapCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StripeChargeMap.
+     * @param {StripeChargeMapDeleteArgs} args - Arguments to delete one StripeChargeMap.
+     * @example
+     * // Delete one StripeChargeMap
+     * const StripeChargeMap = await prisma.stripeChargeMap.delete({
+     *   where: {
+     *     // ... filter to delete one StripeChargeMap
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StripeChargeMapDeleteArgs>(args: SelectSubset<T, StripeChargeMapDeleteArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StripeChargeMap.
+     * @param {StripeChargeMapUpdateArgs} args - Arguments to update one StripeChargeMap.
+     * @example
+     * // Update one StripeChargeMap
+     * const stripeChargeMap = await prisma.stripeChargeMap.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StripeChargeMapUpdateArgs>(args: SelectSubset<T, StripeChargeMapUpdateArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StripeChargeMaps.
+     * @param {StripeChargeMapDeleteManyArgs} args - Arguments to filter StripeChargeMaps to delete.
+     * @example
+     * // Delete a few StripeChargeMaps
+     * const { count } = await prisma.stripeChargeMap.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StripeChargeMapDeleteManyArgs>(args?: SelectSubset<T, StripeChargeMapDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeChargeMaps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StripeChargeMaps
+     * const stripeChargeMap = await prisma.stripeChargeMap.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StripeChargeMapUpdateManyArgs>(args: SelectSubset<T, StripeChargeMapUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeChargeMaps and returns the data updated in the database.
+     * @param {StripeChargeMapUpdateManyAndReturnArgs} args - Arguments to update many StripeChargeMaps.
+     * @example
+     * // Update many StripeChargeMaps
+     * const stripeChargeMap = await prisma.stripeChargeMap.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StripeChargeMaps and only return the `chargeId`
+     * const stripeChargeMapWithChargeIdOnly = await prisma.stripeChargeMap.updateManyAndReturn({
+     *   select: { chargeId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StripeChargeMapUpdateManyAndReturnArgs>(args: SelectSubset<T, StripeChargeMapUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StripeChargeMap.
+     * @param {StripeChargeMapUpsertArgs} args - Arguments to update or create a StripeChargeMap.
+     * @example
+     * // Update or create a StripeChargeMap
+     * const stripeChargeMap = await prisma.stripeChargeMap.upsert({
+     *   create: {
+     *     // ... data to create a StripeChargeMap
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StripeChargeMap we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StripeChargeMapUpsertArgs>(args: SelectSubset<T, StripeChargeMapUpsertArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StripeChargeMaps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapCountArgs} args - Arguments to filter StripeChargeMaps to count.
+     * @example
+     * // Count the number of StripeChargeMaps
+     * const count = await prisma.stripeChargeMap.count({
+     *   where: {
+     *     // ... the filter for the StripeChargeMaps we want to count
+     *   }
+     * })
+    **/
+    count<T extends StripeChargeMapCountArgs>(
+      args?: Subset<T, StripeChargeMapCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StripeChargeMapCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StripeChargeMap.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StripeChargeMapAggregateArgs>(args: Subset<T, StripeChargeMapAggregateArgs>): Prisma.PrismaPromise<GetStripeChargeMapAggregateType<T>>
+
+    /**
+     * Group by StripeChargeMap.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StripeChargeMapGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StripeChargeMapGroupByArgs['orderBy'] }
+        : { orderBy?: StripeChargeMapGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StripeChargeMapGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStripeChargeMapGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StripeChargeMap model
+   */
+  readonly fields: StripeChargeMapFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StripeChargeMap.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StripeChargeMapClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StripeChargeMap model
+   */
+  interface StripeChargeMapFieldRefs {
+    readonly chargeId: FieldRef<"StripeChargeMap", 'String'>
+    readonly paymentIntentId: FieldRef<"StripeChargeMap", 'String'>
+    readonly createdAt: FieldRef<"StripeChargeMap", 'DateTime'>
+    readonly updatedAt: FieldRef<"StripeChargeMap", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StripeChargeMap findUnique
+   */
+  export type StripeChargeMapFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeChargeMap to fetch.
+     */
+    where: StripeChargeMapWhereUniqueInput
+  }
+
+  /**
+   * StripeChargeMap findUniqueOrThrow
+   */
+  export type StripeChargeMapFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeChargeMap to fetch.
+     */
+    where: StripeChargeMapWhereUniqueInput
+  }
+
+  /**
+   * StripeChargeMap findFirst
+   */
+  export type StripeChargeMapFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeChargeMap to fetch.
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeChargeMaps to fetch.
+     */
+    orderBy?: StripeChargeMapOrderByWithRelationInput | StripeChargeMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeChargeMaps.
+     */
+    cursor?: StripeChargeMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeChargeMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeChargeMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeChargeMaps.
+     */
+    distinct?: StripeChargeMapScalarFieldEnum | StripeChargeMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripeChargeMap findFirstOrThrow
+   */
+  export type StripeChargeMapFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeChargeMap to fetch.
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeChargeMaps to fetch.
+     */
+    orderBy?: StripeChargeMapOrderByWithRelationInput | StripeChargeMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeChargeMaps.
+     */
+    cursor?: StripeChargeMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeChargeMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeChargeMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeChargeMaps.
+     */
+    distinct?: StripeChargeMapScalarFieldEnum | StripeChargeMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripeChargeMap findMany
+   */
+  export type StripeChargeMapFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeChargeMaps to fetch.
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeChargeMaps to fetch.
+     */
+    orderBy?: StripeChargeMapOrderByWithRelationInput | StripeChargeMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StripeChargeMaps.
+     */
+    cursor?: StripeChargeMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeChargeMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeChargeMaps.
+     */
+    skip?: number
+    distinct?: StripeChargeMapScalarFieldEnum | StripeChargeMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripeChargeMap create
+   */
+  export type StripeChargeMapCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * The data needed to create a StripeChargeMap.
+     */
+    data: XOR<StripeChargeMapCreateInput, StripeChargeMapUncheckedCreateInput>
+  }
+
+  /**
+   * StripeChargeMap createMany
+   */
+  export type StripeChargeMapCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StripeChargeMaps.
+     */
+    data: StripeChargeMapCreateManyInput | StripeChargeMapCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripeChargeMap createManyAndReturn
+   */
+  export type StripeChargeMapCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * The data used to create many StripeChargeMaps.
+     */
+    data: StripeChargeMapCreateManyInput | StripeChargeMapCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripeChargeMap update
+   */
+  export type StripeChargeMapUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * The data needed to update a StripeChargeMap.
+     */
+    data: XOR<StripeChargeMapUpdateInput, StripeChargeMapUncheckedUpdateInput>
+    /**
+     * Choose, which StripeChargeMap to update.
+     */
+    where: StripeChargeMapWhereUniqueInput
+  }
+
+  /**
+   * StripeChargeMap updateMany
+   */
+  export type StripeChargeMapUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StripeChargeMaps.
+     */
+    data: XOR<StripeChargeMapUpdateManyMutationInput, StripeChargeMapUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeChargeMaps to update
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * Limit how many StripeChargeMaps to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeChargeMap updateManyAndReturn
+   */
+  export type StripeChargeMapUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * The data used to update StripeChargeMaps.
+     */
+    data: XOR<StripeChargeMapUpdateManyMutationInput, StripeChargeMapUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeChargeMaps to update
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * Limit how many StripeChargeMaps to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeChargeMap upsert
+   */
+  export type StripeChargeMapUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * The filter to search for the StripeChargeMap to update in case it exists.
+     */
+    where: StripeChargeMapWhereUniqueInput
+    /**
+     * In case the StripeChargeMap found by the `where` argument doesn't exist, create a new StripeChargeMap with this data.
+     */
+    create: XOR<StripeChargeMapCreateInput, StripeChargeMapUncheckedCreateInput>
+    /**
+     * In case the StripeChargeMap was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StripeChargeMapUpdateInput, StripeChargeMapUncheckedUpdateInput>
+  }
+
+  /**
+   * StripeChargeMap delete
+   */
+  export type StripeChargeMapDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * Filter which StripeChargeMap to delete.
+     */
+    where: StripeChargeMapWhereUniqueInput
+  }
+
+  /**
+   * StripeChargeMap deleteMany
+   */
+  export type StripeChargeMapDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeChargeMaps to delete
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * Limit how many StripeChargeMaps to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeChargeMap without action
+   */
+  export type StripeChargeMapDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StripePendingDispute
+   */
+
+  export type AggregateStripePendingDispute = {
+    _count: StripePendingDisputeCountAggregateOutputType | null
+    _avg: StripePendingDisputeAvgAggregateOutputType | null
+    _sum: StripePendingDisputeSumAggregateOutputType | null
+    _min: StripePendingDisputeMinAggregateOutputType | null
+    _max: StripePendingDisputeMaxAggregateOutputType | null
+  }
+
+  export type StripePendingDisputeAvgAggregateOutputType = {
+    eventCreated: number | null
+  }
+
+  export type StripePendingDisputeSumAggregateOutputType = {
+    eventCreated: number | null
+  }
+
+  export type StripePendingDisputeMinAggregateOutputType = {
+    disputeId: string | null
+    chargeId: string | null
+    paymentIntentId: string | null
+    eventCreated: number | null
+    createdAt: Date | null
+  }
+
+  export type StripePendingDisputeMaxAggregateOutputType = {
+    disputeId: string | null
+    chargeId: string | null
+    paymentIntentId: string | null
+    eventCreated: number | null
+    createdAt: Date | null
+  }
+
+  export type StripePendingDisputeCountAggregateOutputType = {
+    disputeId: number
+    chargeId: number
+    paymentIntentId: number
+    eventCreated: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type StripePendingDisputeAvgAggregateInputType = {
+    eventCreated?: true
+  }
+
+  export type StripePendingDisputeSumAggregateInputType = {
+    eventCreated?: true
+  }
+
+  export type StripePendingDisputeMinAggregateInputType = {
+    disputeId?: true
+    chargeId?: true
+    paymentIntentId?: true
+    eventCreated?: true
+    createdAt?: true
+  }
+
+  export type StripePendingDisputeMaxAggregateInputType = {
+    disputeId?: true
+    chargeId?: true
+    paymentIntentId?: true
+    eventCreated?: true
+    createdAt?: true
+  }
+
+  export type StripePendingDisputeCountAggregateInputType = {
+    disputeId?: true
+    chargeId?: true
+    paymentIntentId?: true
+    eventCreated?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type StripePendingDisputeAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripePendingDispute to aggregate.
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingDisputes to fetch.
+     */
+    orderBy?: StripePendingDisputeOrderByWithRelationInput | StripePendingDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StripePendingDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingDisputes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StripePendingDisputes
+    **/
+    _count?: true | StripePendingDisputeCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: StripePendingDisputeAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: StripePendingDisputeSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StripePendingDisputeMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StripePendingDisputeMaxAggregateInputType
+  }
+
+  export type GetStripePendingDisputeAggregateType<T extends StripePendingDisputeAggregateArgs> = {
+        [P in keyof T & keyof AggregateStripePendingDispute]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStripePendingDispute[P]>
+      : GetScalarType<T[P], AggregateStripePendingDispute[P]>
+  }
+
+
+
+
+  export type StripePendingDisputeGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripePendingDisputeWhereInput
+    orderBy?: StripePendingDisputeOrderByWithAggregationInput | StripePendingDisputeOrderByWithAggregationInput[]
+    by: StripePendingDisputeScalarFieldEnum[] | StripePendingDisputeScalarFieldEnum
+    having?: StripePendingDisputeScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StripePendingDisputeCountAggregateInputType | true
+    _avg?: StripePendingDisputeAvgAggregateInputType
+    _sum?: StripePendingDisputeSumAggregateInputType
+    _min?: StripePendingDisputeMinAggregateInputType
+    _max?: StripePendingDisputeMaxAggregateInputType
+  }
+
+  export type StripePendingDisputeGroupByOutputType = {
+    disputeId: string
+    chargeId: string | null
+    paymentIntentId: string | null
+    eventCreated: number
+    createdAt: Date
+    _count: StripePendingDisputeCountAggregateOutputType | null
+    _avg: StripePendingDisputeAvgAggregateOutputType | null
+    _sum: StripePendingDisputeSumAggregateOutputType | null
+    _min: StripePendingDisputeMinAggregateOutputType | null
+    _max: StripePendingDisputeMaxAggregateOutputType | null
+  }
+
+  type GetStripePendingDisputeGroupByPayload<T extends StripePendingDisputeGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StripePendingDisputeGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StripePendingDisputeGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StripePendingDisputeGroupByOutputType[P]>
+            : GetScalarType<T[P], StripePendingDisputeGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StripePendingDisputeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    disputeId?: boolean
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    eventCreated?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["stripePendingDispute"]>
+
+  export type StripePendingDisputeSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    disputeId?: boolean
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    eventCreated?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["stripePendingDispute"]>
+
+  export type StripePendingDisputeSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    disputeId?: boolean
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    eventCreated?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["stripePendingDispute"]>
+
+  export type StripePendingDisputeSelectScalar = {
+    disputeId?: boolean
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    eventCreated?: boolean
+    createdAt?: boolean
+  }
+
+  export type StripePendingDisputeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"disputeId" | "chargeId" | "paymentIntentId" | "eventCreated" | "createdAt", ExtArgs["result"]["stripePendingDispute"]>
+
+  export type $StripePendingDisputePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StripePendingDispute"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      disputeId: string
+      chargeId: string | null
+      paymentIntentId: string | null
+      eventCreated: number
+      createdAt: Date
+    }, ExtArgs["result"]["stripePendingDispute"]>
+    composites: {}
+  }
+
+  type StripePendingDisputeGetPayload<S extends boolean | null | undefined | StripePendingDisputeDefaultArgs> = $Result.GetResult<Prisma.$StripePendingDisputePayload, S>
+
+  type StripePendingDisputeCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StripePendingDisputeFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StripePendingDisputeCountAggregateInputType | true
+    }
+
+  export interface StripePendingDisputeDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StripePendingDispute'], meta: { name: 'StripePendingDispute' } }
+    /**
+     * Find zero or one StripePendingDispute that matches the filter.
+     * @param {StripePendingDisputeFindUniqueArgs} args - Arguments to find a StripePendingDispute
+     * @example
+     * // Get one StripePendingDispute
+     * const stripePendingDispute = await prisma.stripePendingDispute.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StripePendingDisputeFindUniqueArgs>(args: SelectSubset<T, StripePendingDisputeFindUniqueArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StripePendingDispute that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StripePendingDisputeFindUniqueOrThrowArgs} args - Arguments to find a StripePendingDispute
+     * @example
+     * // Get one StripePendingDispute
+     * const stripePendingDispute = await prisma.stripePendingDispute.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StripePendingDisputeFindUniqueOrThrowArgs>(args: SelectSubset<T, StripePendingDisputeFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripePendingDispute that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeFindFirstArgs} args - Arguments to find a StripePendingDispute
+     * @example
+     * // Get one StripePendingDispute
+     * const stripePendingDispute = await prisma.stripePendingDispute.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StripePendingDisputeFindFirstArgs>(args?: SelectSubset<T, StripePendingDisputeFindFirstArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripePendingDispute that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeFindFirstOrThrowArgs} args - Arguments to find a StripePendingDispute
+     * @example
+     * // Get one StripePendingDispute
+     * const stripePendingDispute = await prisma.stripePendingDispute.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StripePendingDisputeFindFirstOrThrowArgs>(args?: SelectSubset<T, StripePendingDisputeFindFirstOrThrowArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StripePendingDisputes that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StripePendingDisputes
+     * const stripePendingDisputes = await prisma.stripePendingDispute.findMany()
+     * 
+     * // Get first 10 StripePendingDisputes
+     * const stripePendingDisputes = await prisma.stripePendingDispute.findMany({ take: 10 })
+     * 
+     * // Only select the `disputeId`
+     * const stripePendingDisputeWithDisputeIdOnly = await prisma.stripePendingDispute.findMany({ select: { disputeId: true } })
+     * 
+     */
+    findMany<T extends StripePendingDisputeFindManyArgs>(args?: SelectSubset<T, StripePendingDisputeFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StripePendingDispute.
+     * @param {StripePendingDisputeCreateArgs} args - Arguments to create a StripePendingDispute.
+     * @example
+     * // Create one StripePendingDispute
+     * const StripePendingDispute = await prisma.stripePendingDispute.create({
+     *   data: {
+     *     // ... data to create a StripePendingDispute
+     *   }
+     * })
+     * 
+     */
+    create<T extends StripePendingDisputeCreateArgs>(args: SelectSubset<T, StripePendingDisputeCreateArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StripePendingDisputes.
+     * @param {StripePendingDisputeCreateManyArgs} args - Arguments to create many StripePendingDisputes.
+     * @example
+     * // Create many StripePendingDisputes
+     * const stripePendingDispute = await prisma.stripePendingDispute.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StripePendingDisputeCreateManyArgs>(args?: SelectSubset<T, StripePendingDisputeCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StripePendingDisputes and returns the data saved in the database.
+     * @param {StripePendingDisputeCreateManyAndReturnArgs} args - Arguments to create many StripePendingDisputes.
+     * @example
+     * // Create many StripePendingDisputes
+     * const stripePendingDispute = await prisma.stripePendingDispute.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StripePendingDisputes and only return the `disputeId`
+     * const stripePendingDisputeWithDisputeIdOnly = await prisma.stripePendingDispute.createManyAndReturn({
+     *   select: { disputeId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StripePendingDisputeCreateManyAndReturnArgs>(args?: SelectSubset<T, StripePendingDisputeCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StripePendingDispute.
+     * @param {StripePendingDisputeDeleteArgs} args - Arguments to delete one StripePendingDispute.
+     * @example
+     * // Delete one StripePendingDispute
+     * const StripePendingDispute = await prisma.stripePendingDispute.delete({
+     *   where: {
+     *     // ... filter to delete one StripePendingDispute
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StripePendingDisputeDeleteArgs>(args: SelectSubset<T, StripePendingDisputeDeleteArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StripePendingDispute.
+     * @param {StripePendingDisputeUpdateArgs} args - Arguments to update one StripePendingDispute.
+     * @example
+     * // Update one StripePendingDispute
+     * const stripePendingDispute = await prisma.stripePendingDispute.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StripePendingDisputeUpdateArgs>(args: SelectSubset<T, StripePendingDisputeUpdateArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StripePendingDisputes.
+     * @param {StripePendingDisputeDeleteManyArgs} args - Arguments to filter StripePendingDisputes to delete.
+     * @example
+     * // Delete a few StripePendingDisputes
+     * const { count } = await prisma.stripePendingDispute.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StripePendingDisputeDeleteManyArgs>(args?: SelectSubset<T, StripePendingDisputeDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripePendingDisputes.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StripePendingDisputes
+     * const stripePendingDispute = await prisma.stripePendingDispute.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StripePendingDisputeUpdateManyArgs>(args: SelectSubset<T, StripePendingDisputeUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripePendingDisputes and returns the data updated in the database.
+     * @param {StripePendingDisputeUpdateManyAndReturnArgs} args - Arguments to update many StripePendingDisputes.
+     * @example
+     * // Update many StripePendingDisputes
+     * const stripePendingDispute = await prisma.stripePendingDispute.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StripePendingDisputes and only return the `disputeId`
+     * const stripePendingDisputeWithDisputeIdOnly = await prisma.stripePendingDispute.updateManyAndReturn({
+     *   select: { disputeId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StripePendingDisputeUpdateManyAndReturnArgs>(args: SelectSubset<T, StripePendingDisputeUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StripePendingDispute.
+     * @param {StripePendingDisputeUpsertArgs} args - Arguments to update or create a StripePendingDispute.
+     * @example
+     * // Update or create a StripePendingDispute
+     * const stripePendingDispute = await prisma.stripePendingDispute.upsert({
+     *   create: {
+     *     // ... data to create a StripePendingDispute
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StripePendingDispute we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StripePendingDisputeUpsertArgs>(args: SelectSubset<T, StripePendingDisputeUpsertArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StripePendingDisputes.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeCountArgs} args - Arguments to filter StripePendingDisputes to count.
+     * @example
+     * // Count the number of StripePendingDisputes
+     * const count = await prisma.stripePendingDispute.count({
+     *   where: {
+     *     // ... the filter for the StripePendingDisputes we want to count
+     *   }
+     * })
+    **/
+    count<T extends StripePendingDisputeCountArgs>(
+      args?: Subset<T, StripePendingDisputeCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StripePendingDisputeCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StripePendingDispute.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StripePendingDisputeAggregateArgs>(args: Subset<T, StripePendingDisputeAggregateArgs>): Prisma.PrismaPromise<GetStripePendingDisputeAggregateType<T>>
+
+    /**
+     * Group by StripePendingDispute.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StripePendingDisputeGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StripePendingDisputeGroupByArgs['orderBy'] }
+        : { orderBy?: StripePendingDisputeGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StripePendingDisputeGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStripePendingDisputeGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StripePendingDispute model
+   */
+  readonly fields: StripePendingDisputeFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StripePendingDispute.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StripePendingDisputeClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StripePendingDispute model
+   */
+  interface StripePendingDisputeFieldRefs {
+    readonly disputeId: FieldRef<"StripePendingDispute", 'String'>
+    readonly chargeId: FieldRef<"StripePendingDispute", 'String'>
+    readonly paymentIntentId: FieldRef<"StripePendingDispute", 'String'>
+    readonly eventCreated: FieldRef<"StripePendingDispute", 'Int'>
+    readonly createdAt: FieldRef<"StripePendingDispute", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StripePendingDispute findUnique
+   */
+  export type StripePendingDisputeFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePendingDispute to fetch.
+     */
+    where: StripePendingDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripePendingDispute findUniqueOrThrow
+   */
+  export type StripePendingDisputeFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePendingDispute to fetch.
+     */
+    where: StripePendingDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripePendingDispute findFirst
+   */
+  export type StripePendingDisputeFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePendingDispute to fetch.
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingDisputes to fetch.
+     */
+    orderBy?: StripePendingDisputeOrderByWithRelationInput | StripePendingDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripePendingDisputes.
+     */
+    cursor?: StripePendingDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingDisputes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripePendingDisputes.
+     */
+    distinct?: StripePendingDisputeScalarFieldEnum | StripePendingDisputeScalarFieldEnum[]
+  }
+
+  /**
+   * StripePendingDispute findFirstOrThrow
+   */
+  export type StripePendingDisputeFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePendingDispute to fetch.
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingDisputes to fetch.
+     */
+    orderBy?: StripePendingDisputeOrderByWithRelationInput | StripePendingDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripePendingDisputes.
+     */
+    cursor?: StripePendingDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingDisputes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripePendingDisputes.
+     */
+    distinct?: StripePendingDisputeScalarFieldEnum | StripePendingDisputeScalarFieldEnum[]
+  }
+
+  /**
+   * StripePendingDispute findMany
+   */
+  export type StripePendingDisputeFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePendingDisputes to fetch.
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingDisputes to fetch.
+     */
+    orderBy?: StripePendingDisputeOrderByWithRelationInput | StripePendingDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StripePendingDisputes.
+     */
+    cursor?: StripePendingDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingDisputes.
+     */
+    skip?: number
+    distinct?: StripePendingDisputeScalarFieldEnum | StripePendingDisputeScalarFieldEnum[]
+  }
+
+  /**
+   * StripePendingDispute create
+   */
+  export type StripePendingDisputeCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * The data needed to create a StripePendingDispute.
+     */
+    data: XOR<StripePendingDisputeCreateInput, StripePendingDisputeUncheckedCreateInput>
+  }
+
+  /**
+   * StripePendingDispute createMany
+   */
+  export type StripePendingDisputeCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StripePendingDisputes.
+     */
+    data: StripePendingDisputeCreateManyInput | StripePendingDisputeCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripePendingDispute createManyAndReturn
+   */
+  export type StripePendingDisputeCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * The data used to create many StripePendingDisputes.
+     */
+    data: StripePendingDisputeCreateManyInput | StripePendingDisputeCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripePendingDispute update
+   */
+  export type StripePendingDisputeUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * The data needed to update a StripePendingDispute.
+     */
+    data: XOR<StripePendingDisputeUpdateInput, StripePendingDisputeUncheckedUpdateInput>
+    /**
+     * Choose, which StripePendingDispute to update.
+     */
+    where: StripePendingDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripePendingDispute updateMany
+   */
+  export type StripePendingDisputeUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StripePendingDisputes.
+     */
+    data: XOR<StripePendingDisputeUpdateManyMutationInput, StripePendingDisputeUncheckedUpdateManyInput>
+    /**
+     * Filter which StripePendingDisputes to update
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * Limit how many StripePendingDisputes to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePendingDispute updateManyAndReturn
+   */
+  export type StripePendingDisputeUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * The data used to update StripePendingDisputes.
+     */
+    data: XOR<StripePendingDisputeUpdateManyMutationInput, StripePendingDisputeUncheckedUpdateManyInput>
+    /**
+     * Filter which StripePendingDisputes to update
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * Limit how many StripePendingDisputes to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePendingDispute upsert
+   */
+  export type StripePendingDisputeUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * The filter to search for the StripePendingDispute to update in case it exists.
+     */
+    where: StripePendingDisputeWhereUniqueInput
+    /**
+     * In case the StripePendingDispute found by the `where` argument doesn't exist, create a new StripePendingDispute with this data.
+     */
+    create: XOR<StripePendingDisputeCreateInput, StripePendingDisputeUncheckedCreateInput>
+    /**
+     * In case the StripePendingDispute was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StripePendingDisputeUpdateInput, StripePendingDisputeUncheckedUpdateInput>
+  }
+
+  /**
+   * StripePendingDispute delete
+   */
+  export type StripePendingDisputeDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * Filter which StripePendingDispute to delete.
+     */
+    where: StripePendingDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripePendingDispute deleteMany
+   */
+  export type StripePendingDisputeDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripePendingDisputes to delete
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * Limit how many StripePendingDisputes to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePendingDispute without action
+   */
+  export type StripePendingDisputeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StripePendingCheckout
+   */
+
+  export type AggregateStripePendingCheckout = {
+    _count: StripePendingCheckoutCountAggregateOutputType | null
+    _min: StripePendingCheckoutMinAggregateOutputType | null
+    _max: StripePendingCheckoutMaxAggregateOutputType | null
+  }
+
+  export type StripePendingCheckoutMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    plan: string | null
+    sessionId: string | null
+    stripeExpiresAt: Date | null
+    idempotencyKey: string | null
+    expiresAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type StripePendingCheckoutMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    plan: string | null
+    sessionId: string | null
+    stripeExpiresAt: Date | null
+    idempotencyKey: string | null
+    expiresAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type StripePendingCheckoutCountAggregateOutputType = {
+    id: number
+    userId: number
+    plan: number
+    sessionId: number
+    stripeExpiresAt: number
+    idempotencyKey: number
+    expiresAt: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type StripePendingCheckoutMinAggregateInputType = {
+    id?: true
+    userId?: true
+    plan?: true
+    sessionId?: true
+    stripeExpiresAt?: true
+    idempotencyKey?: true
+    expiresAt?: true
+    createdAt?: true
+  }
+
+  export type StripePendingCheckoutMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    plan?: true
+    sessionId?: true
+    stripeExpiresAt?: true
+    idempotencyKey?: true
+    expiresAt?: true
+    createdAt?: true
+  }
+
+  export type StripePendingCheckoutCountAggregateInputType = {
+    id?: true
+    userId?: true
+    plan?: true
+    sessionId?: true
+    stripeExpiresAt?: true
+    idempotencyKey?: true
+    expiresAt?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type StripePendingCheckoutAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripePendingCheckout to aggregate.
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingCheckouts to fetch.
+     */
+    orderBy?: StripePendingCheckoutOrderByWithRelationInput | StripePendingCheckoutOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StripePendingCheckoutWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingCheckouts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingCheckouts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StripePendingCheckouts
+    **/
+    _count?: true | StripePendingCheckoutCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StripePendingCheckoutMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StripePendingCheckoutMaxAggregateInputType
+  }
+
+  export type GetStripePendingCheckoutAggregateType<T extends StripePendingCheckoutAggregateArgs> = {
+        [P in keyof T & keyof AggregateStripePendingCheckout]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStripePendingCheckout[P]>
+      : GetScalarType<T[P], AggregateStripePendingCheckout[P]>
+  }
+
+
+
+
+  export type StripePendingCheckoutGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripePendingCheckoutWhereInput
+    orderBy?: StripePendingCheckoutOrderByWithAggregationInput | StripePendingCheckoutOrderByWithAggregationInput[]
+    by: StripePendingCheckoutScalarFieldEnum[] | StripePendingCheckoutScalarFieldEnum
+    having?: StripePendingCheckoutScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StripePendingCheckoutCountAggregateInputType | true
+    _min?: StripePendingCheckoutMinAggregateInputType
+    _max?: StripePendingCheckoutMaxAggregateInputType
+  }
+
+  export type StripePendingCheckoutGroupByOutputType = {
+    id: string
+    userId: string
+    plan: string
+    sessionId: string | null
+    stripeExpiresAt: Date | null
+    idempotencyKey: string
+    expiresAt: Date
+    createdAt: Date
+    _count: StripePendingCheckoutCountAggregateOutputType | null
+    _min: StripePendingCheckoutMinAggregateOutputType | null
+    _max: StripePendingCheckoutMaxAggregateOutputType | null
+  }
+
+  type GetStripePendingCheckoutGroupByPayload<T extends StripePendingCheckoutGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StripePendingCheckoutGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StripePendingCheckoutGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StripePendingCheckoutGroupByOutputType[P]>
+            : GetScalarType<T[P], StripePendingCheckoutGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StripePendingCheckoutSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    plan?: boolean
+    sessionId?: boolean
+    stripeExpiresAt?: boolean
+    idempotencyKey?: boolean
+    expiresAt?: boolean
+    createdAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["stripePendingCheckout"]>
+
+  export type StripePendingCheckoutSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    plan?: boolean
+    sessionId?: boolean
+    stripeExpiresAt?: boolean
+    idempotencyKey?: boolean
+    expiresAt?: boolean
+    createdAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["stripePendingCheckout"]>
+
+  export type StripePendingCheckoutSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    plan?: boolean
+    sessionId?: boolean
+    stripeExpiresAt?: boolean
+    idempotencyKey?: boolean
+    expiresAt?: boolean
+    createdAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["stripePendingCheckout"]>
+
+  export type StripePendingCheckoutSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    plan?: boolean
+    sessionId?: boolean
+    stripeExpiresAt?: boolean
+    idempotencyKey?: boolean
+    expiresAt?: boolean
+    createdAt?: boolean
+  }
+
+  export type StripePendingCheckoutOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "plan" | "sessionId" | "stripeExpiresAt" | "idempotencyKey" | "expiresAt" | "createdAt", ExtArgs["result"]["stripePendingCheckout"]>
+  export type StripePendingCheckoutInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type StripePendingCheckoutIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type StripePendingCheckoutIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $StripePendingCheckoutPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StripePendingCheckout"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      plan: string
+      sessionId: string | null
+      /**
+       * Stripe Checkout Session.expires_at (unix seconds → Date).
+       */
+      stripeExpiresAt: Date | null
+      idempotencyKey: string
+      expiresAt: Date
+      createdAt: Date
+    }, ExtArgs["result"]["stripePendingCheckout"]>
+    composites: {}
+  }
+
+  type StripePendingCheckoutGetPayload<S extends boolean | null | undefined | StripePendingCheckoutDefaultArgs> = $Result.GetResult<Prisma.$StripePendingCheckoutPayload, S>
+
+  type StripePendingCheckoutCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StripePendingCheckoutFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StripePendingCheckoutCountAggregateInputType | true
+    }
+
+  export interface StripePendingCheckoutDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StripePendingCheckout'], meta: { name: 'StripePendingCheckout' } }
+    /**
+     * Find zero or one StripePendingCheckout that matches the filter.
+     * @param {StripePendingCheckoutFindUniqueArgs} args - Arguments to find a StripePendingCheckout
+     * @example
+     * // Get one StripePendingCheckout
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StripePendingCheckoutFindUniqueArgs>(args: SelectSubset<T, StripePendingCheckoutFindUniqueArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StripePendingCheckout that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StripePendingCheckoutFindUniqueOrThrowArgs} args - Arguments to find a StripePendingCheckout
+     * @example
+     * // Get one StripePendingCheckout
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StripePendingCheckoutFindUniqueOrThrowArgs>(args: SelectSubset<T, StripePendingCheckoutFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripePendingCheckout that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutFindFirstArgs} args - Arguments to find a StripePendingCheckout
+     * @example
+     * // Get one StripePendingCheckout
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StripePendingCheckoutFindFirstArgs>(args?: SelectSubset<T, StripePendingCheckoutFindFirstArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripePendingCheckout that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutFindFirstOrThrowArgs} args - Arguments to find a StripePendingCheckout
+     * @example
+     * // Get one StripePendingCheckout
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StripePendingCheckoutFindFirstOrThrowArgs>(args?: SelectSubset<T, StripePendingCheckoutFindFirstOrThrowArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StripePendingCheckouts that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StripePendingCheckouts
+     * const stripePendingCheckouts = await prisma.stripePendingCheckout.findMany()
+     * 
+     * // Get first 10 StripePendingCheckouts
+     * const stripePendingCheckouts = await prisma.stripePendingCheckout.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const stripePendingCheckoutWithIdOnly = await prisma.stripePendingCheckout.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends StripePendingCheckoutFindManyArgs>(args?: SelectSubset<T, StripePendingCheckoutFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StripePendingCheckout.
+     * @param {StripePendingCheckoutCreateArgs} args - Arguments to create a StripePendingCheckout.
+     * @example
+     * // Create one StripePendingCheckout
+     * const StripePendingCheckout = await prisma.stripePendingCheckout.create({
+     *   data: {
+     *     // ... data to create a StripePendingCheckout
+     *   }
+     * })
+     * 
+     */
+    create<T extends StripePendingCheckoutCreateArgs>(args: SelectSubset<T, StripePendingCheckoutCreateArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StripePendingCheckouts.
+     * @param {StripePendingCheckoutCreateManyArgs} args - Arguments to create many StripePendingCheckouts.
+     * @example
+     * // Create many StripePendingCheckouts
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StripePendingCheckoutCreateManyArgs>(args?: SelectSubset<T, StripePendingCheckoutCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StripePendingCheckouts and returns the data saved in the database.
+     * @param {StripePendingCheckoutCreateManyAndReturnArgs} args - Arguments to create many StripePendingCheckouts.
+     * @example
+     * // Create many StripePendingCheckouts
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StripePendingCheckouts and only return the `id`
+     * const stripePendingCheckoutWithIdOnly = await prisma.stripePendingCheckout.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StripePendingCheckoutCreateManyAndReturnArgs>(args?: SelectSubset<T, StripePendingCheckoutCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StripePendingCheckout.
+     * @param {StripePendingCheckoutDeleteArgs} args - Arguments to delete one StripePendingCheckout.
+     * @example
+     * // Delete one StripePendingCheckout
+     * const StripePendingCheckout = await prisma.stripePendingCheckout.delete({
+     *   where: {
+     *     // ... filter to delete one StripePendingCheckout
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StripePendingCheckoutDeleteArgs>(args: SelectSubset<T, StripePendingCheckoutDeleteArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StripePendingCheckout.
+     * @param {StripePendingCheckoutUpdateArgs} args - Arguments to update one StripePendingCheckout.
+     * @example
+     * // Update one StripePendingCheckout
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StripePendingCheckoutUpdateArgs>(args: SelectSubset<T, StripePendingCheckoutUpdateArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StripePendingCheckouts.
+     * @param {StripePendingCheckoutDeleteManyArgs} args - Arguments to filter StripePendingCheckouts to delete.
+     * @example
+     * // Delete a few StripePendingCheckouts
+     * const { count } = await prisma.stripePendingCheckout.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StripePendingCheckoutDeleteManyArgs>(args?: SelectSubset<T, StripePendingCheckoutDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripePendingCheckouts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StripePendingCheckouts
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StripePendingCheckoutUpdateManyArgs>(args: SelectSubset<T, StripePendingCheckoutUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripePendingCheckouts and returns the data updated in the database.
+     * @param {StripePendingCheckoutUpdateManyAndReturnArgs} args - Arguments to update many StripePendingCheckouts.
+     * @example
+     * // Update many StripePendingCheckouts
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StripePendingCheckouts and only return the `id`
+     * const stripePendingCheckoutWithIdOnly = await prisma.stripePendingCheckout.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StripePendingCheckoutUpdateManyAndReturnArgs>(args: SelectSubset<T, StripePendingCheckoutUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StripePendingCheckout.
+     * @param {StripePendingCheckoutUpsertArgs} args - Arguments to update or create a StripePendingCheckout.
+     * @example
+     * // Update or create a StripePendingCheckout
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.upsert({
+     *   create: {
+     *     // ... data to create a StripePendingCheckout
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StripePendingCheckout we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StripePendingCheckoutUpsertArgs>(args: SelectSubset<T, StripePendingCheckoutUpsertArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StripePendingCheckouts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutCountArgs} args - Arguments to filter StripePendingCheckouts to count.
+     * @example
+     * // Count the number of StripePendingCheckouts
+     * const count = await prisma.stripePendingCheckout.count({
+     *   where: {
+     *     // ... the filter for the StripePendingCheckouts we want to count
+     *   }
+     * })
+    **/
+    count<T extends StripePendingCheckoutCountArgs>(
+      args?: Subset<T, StripePendingCheckoutCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StripePendingCheckoutCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StripePendingCheckout.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StripePendingCheckoutAggregateArgs>(args: Subset<T, StripePendingCheckoutAggregateArgs>): Prisma.PrismaPromise<GetStripePendingCheckoutAggregateType<T>>
+
+    /**
+     * Group by StripePendingCheckout.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StripePendingCheckoutGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StripePendingCheckoutGroupByArgs['orderBy'] }
+        : { orderBy?: StripePendingCheckoutGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StripePendingCheckoutGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStripePendingCheckoutGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StripePendingCheckout model
+   */
+  readonly fields: StripePendingCheckoutFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StripePendingCheckout.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StripePendingCheckoutClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StripePendingCheckout model
+   */
+  interface StripePendingCheckoutFieldRefs {
+    readonly id: FieldRef<"StripePendingCheckout", 'String'>
+    readonly userId: FieldRef<"StripePendingCheckout", 'String'>
+    readonly plan: FieldRef<"StripePendingCheckout", 'String'>
+    readonly sessionId: FieldRef<"StripePendingCheckout", 'String'>
+    readonly stripeExpiresAt: FieldRef<"StripePendingCheckout", 'DateTime'>
+    readonly idempotencyKey: FieldRef<"StripePendingCheckout", 'String'>
+    readonly expiresAt: FieldRef<"StripePendingCheckout", 'DateTime'>
+    readonly createdAt: FieldRef<"StripePendingCheckout", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StripePendingCheckout findUnique
+   */
+  export type StripePendingCheckoutFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which StripePendingCheckout to fetch.
+     */
+    where: StripePendingCheckoutWhereUniqueInput
+  }
+
+  /**
+   * StripePendingCheckout findUniqueOrThrow
+   */
+  export type StripePendingCheckoutFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which StripePendingCheckout to fetch.
+     */
+    where: StripePendingCheckoutWhereUniqueInput
+  }
+
+  /**
+   * StripePendingCheckout findFirst
+   */
+  export type StripePendingCheckoutFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which StripePendingCheckout to fetch.
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingCheckouts to fetch.
+     */
+    orderBy?: StripePendingCheckoutOrderByWithRelationInput | StripePendingCheckoutOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripePendingCheckouts.
+     */
+    cursor?: StripePendingCheckoutWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingCheckouts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingCheckouts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripePendingCheckouts.
+     */
+    distinct?: StripePendingCheckoutScalarFieldEnum | StripePendingCheckoutScalarFieldEnum[]
+  }
+
+  /**
+   * StripePendingCheckout findFirstOrThrow
+   */
+  export type StripePendingCheckoutFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which StripePendingCheckout to fetch.
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingCheckouts to fetch.
+     */
+    orderBy?: StripePendingCheckoutOrderByWithRelationInput | StripePendingCheckoutOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripePendingCheckouts.
+     */
+    cursor?: StripePendingCheckoutWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingCheckouts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingCheckouts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripePendingCheckouts.
+     */
+    distinct?: StripePendingCheckoutScalarFieldEnum | StripePendingCheckoutScalarFieldEnum[]
+  }
+
+  /**
+   * StripePendingCheckout findMany
+   */
+  export type StripePendingCheckoutFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which StripePendingCheckouts to fetch.
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingCheckouts to fetch.
+     */
+    orderBy?: StripePendingCheckoutOrderByWithRelationInput | StripePendingCheckoutOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StripePendingCheckouts.
+     */
+    cursor?: StripePendingCheckoutWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingCheckouts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingCheckouts.
+     */
+    skip?: number
+    distinct?: StripePendingCheckoutScalarFieldEnum | StripePendingCheckoutScalarFieldEnum[]
+  }
+
+  /**
+   * StripePendingCheckout create
+   */
+  export type StripePendingCheckoutCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * The data needed to create a StripePendingCheckout.
+     */
+    data: XOR<StripePendingCheckoutCreateInput, StripePendingCheckoutUncheckedCreateInput>
+  }
+
+  /**
+   * StripePendingCheckout createMany
+   */
+  export type StripePendingCheckoutCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StripePendingCheckouts.
+     */
+    data: StripePendingCheckoutCreateManyInput | StripePendingCheckoutCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripePendingCheckout createManyAndReturn
+   */
+  export type StripePendingCheckoutCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * The data used to create many StripePendingCheckouts.
+     */
+    data: StripePendingCheckoutCreateManyInput | StripePendingCheckoutCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StripePendingCheckout update
+   */
+  export type StripePendingCheckoutUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * The data needed to update a StripePendingCheckout.
+     */
+    data: XOR<StripePendingCheckoutUpdateInput, StripePendingCheckoutUncheckedUpdateInput>
+    /**
+     * Choose, which StripePendingCheckout to update.
+     */
+    where: StripePendingCheckoutWhereUniqueInput
+  }
+
+  /**
+   * StripePendingCheckout updateMany
+   */
+  export type StripePendingCheckoutUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StripePendingCheckouts.
+     */
+    data: XOR<StripePendingCheckoutUpdateManyMutationInput, StripePendingCheckoutUncheckedUpdateManyInput>
+    /**
+     * Filter which StripePendingCheckouts to update
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * Limit how many StripePendingCheckouts to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePendingCheckout updateManyAndReturn
+   */
+  export type StripePendingCheckoutUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * The data used to update StripePendingCheckouts.
+     */
+    data: XOR<StripePendingCheckoutUpdateManyMutationInput, StripePendingCheckoutUncheckedUpdateManyInput>
+    /**
+     * Filter which StripePendingCheckouts to update
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * Limit how many StripePendingCheckouts to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StripePendingCheckout upsert
+   */
+  export type StripePendingCheckoutUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * The filter to search for the StripePendingCheckout to update in case it exists.
+     */
+    where: StripePendingCheckoutWhereUniqueInput
+    /**
+     * In case the StripePendingCheckout found by the `where` argument doesn't exist, create a new StripePendingCheckout with this data.
+     */
+    create: XOR<StripePendingCheckoutCreateInput, StripePendingCheckoutUncheckedCreateInput>
+    /**
+     * In case the StripePendingCheckout was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StripePendingCheckoutUpdateInput, StripePendingCheckoutUncheckedUpdateInput>
+  }
+
+  /**
+   * StripePendingCheckout delete
+   */
+  export type StripePendingCheckoutDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter which StripePendingCheckout to delete.
+     */
+    where: StripePendingCheckoutWhereUniqueInput
+  }
+
+  /**
+   * StripePendingCheckout deleteMany
+   */
+  export type StripePendingCheckoutDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripePendingCheckouts to delete
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * Limit how many StripePendingCheckouts to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePendingCheckout without action
+   */
+  export type StripePendingCheckoutDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
   }
 
 
@@ -25541,6 +31269,7 @@ export namespace Prisma {
     lastStripeEventId: 'lastStripeEventId',
     billingDisputeId: 'billingDisputeId',
     billingDisputeEventCreated: 'billingDisputeEventCreated',
+    refundRevokedAt: 'refundRevokedAt',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -25559,6 +31288,63 @@ export namespace Prisma {
   };
 
   export type StripeWebhookEventScalarFieldEnum = (typeof StripeWebhookEventScalarFieldEnum)[keyof typeof StripeWebhookEventScalarFieldEnum]
+
+
+  export const StripeInvoiceMapScalarFieldEnum: {
+    invoiceId: 'invoiceId',
+    customerId: 'customerId',
+    subscriptionId: 'subscriptionId',
+    userId: 'userId',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type StripeInvoiceMapScalarFieldEnum = (typeof StripeInvoiceMapScalarFieldEnum)[keyof typeof StripeInvoiceMapScalarFieldEnum]
+
+
+  export const StripePaymentIntentMapScalarFieldEnum: {
+    paymentIntentId: 'paymentIntentId',
+    invoiceId: 'invoiceId',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type StripePaymentIntentMapScalarFieldEnum = (typeof StripePaymentIntentMapScalarFieldEnum)[keyof typeof StripePaymentIntentMapScalarFieldEnum]
+
+
+  export const StripeChargeMapScalarFieldEnum: {
+    chargeId: 'chargeId',
+    paymentIntentId: 'paymentIntentId',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type StripeChargeMapScalarFieldEnum = (typeof StripeChargeMapScalarFieldEnum)[keyof typeof StripeChargeMapScalarFieldEnum]
+
+
+  export const StripePendingDisputeScalarFieldEnum: {
+    disputeId: 'disputeId',
+    chargeId: 'chargeId',
+    paymentIntentId: 'paymentIntentId',
+    eventCreated: 'eventCreated',
+    createdAt: 'createdAt'
+  };
+
+  export type StripePendingDisputeScalarFieldEnum = (typeof StripePendingDisputeScalarFieldEnum)[keyof typeof StripePendingDisputeScalarFieldEnum]
+
+
+  export const StripePendingCheckoutScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    plan: 'plan',
+    sessionId: 'sessionId',
+    stripeExpiresAt: 'stripeExpiresAt',
+    idempotencyKey: 'idempotencyKey',
+    expiresAt: 'expiresAt',
+    createdAt: 'createdAt'
+  };
+
+  export type StripePendingCheckoutScalarFieldEnum = (typeof StripePendingCheckoutScalarFieldEnum)[keyof typeof StripePendingCheckoutScalarFieldEnum]
 
 
   export const AccountScalarFieldEnum: {
@@ -26102,12 +31888,15 @@ export namespace Prisma {
     lastStripeEventId?: StringNullableFilter<"User"> | string | null
     billingDisputeId?: StringNullableFilter<"User"> | string | null
     billingDisputeEventCreated?: IntNullableFilter<"User"> | number | null
+    refundRevokedAt?: DateTimeNullableFilter<"User"> | Date | string | null
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     accounts?: AccountListRelationFilter
     sessions?: SessionListRelationFilter
     lifecycleTokens?: AccountLifecycleTokenListRelationFilter
     dataRequests?: AccountDataRequestListRelationFilter
+    invoiceMaps?: StripeInvoiceMapListRelationFilter
+    pendingCheckouts?: StripePendingCheckoutListRelationFilter
     preferences?: XOR<UserPreferenceNullableScalarRelationFilter, UserPreferenceWhereInput> | null
   }
 
@@ -26133,12 +31922,15 @@ export namespace Prisma {
     lastStripeEventId?: SortOrderInput | SortOrder
     billingDisputeId?: SortOrderInput | SortOrder
     billingDisputeEventCreated?: SortOrderInput | SortOrder
+    refundRevokedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     accounts?: AccountOrderByRelationAggregateInput
     sessions?: SessionOrderByRelationAggregateInput
     lifecycleTokens?: AccountLifecycleTokenOrderByRelationAggregateInput
     dataRequests?: AccountDataRequestOrderByRelationAggregateInput
+    invoiceMaps?: StripeInvoiceMapOrderByRelationAggregateInput
+    pendingCheckouts?: StripePendingCheckoutOrderByRelationAggregateInput
     preferences?: UserPreferenceOrderByWithRelationInput
   }
 
@@ -26167,12 +31959,15 @@ export namespace Prisma {
     lastStripeEventId?: StringNullableFilter<"User"> | string | null
     billingDisputeId?: StringNullableFilter<"User"> | string | null
     billingDisputeEventCreated?: IntNullableFilter<"User"> | number | null
+    refundRevokedAt?: DateTimeNullableFilter<"User"> | Date | string | null
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     accounts?: AccountListRelationFilter
     sessions?: SessionListRelationFilter
     lifecycleTokens?: AccountLifecycleTokenListRelationFilter
     dataRequests?: AccountDataRequestListRelationFilter
+    invoiceMaps?: StripeInvoiceMapListRelationFilter
+    pendingCheckouts?: StripePendingCheckoutListRelationFilter
     preferences?: XOR<UserPreferenceNullableScalarRelationFilter, UserPreferenceWhereInput> | null
   }, "id" | "email" | "stripeCustomerId" | "stripeSubscriptionId">
 
@@ -26198,6 +31993,7 @@ export namespace Prisma {
     lastStripeEventId?: SortOrderInput | SortOrder
     billingDisputeId?: SortOrderInput | SortOrder
     billingDisputeEventCreated?: SortOrderInput | SortOrder
+    refundRevokedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: UserCountOrderByAggregateInput
@@ -26232,6 +32028,7 @@ export namespace Prisma {
     lastStripeEventId?: StringNullableWithAggregatesFilter<"User"> | string | null
     billingDisputeId?: StringNullableWithAggregatesFilter<"User"> | string | null
     billingDisputeEventCreated?: IntNullableWithAggregatesFilter<"User"> | number | null
+    refundRevokedAt?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
   }
@@ -26296,6 +32093,285 @@ export namespace Prisma {
     processedAt?: DateTimeWithAggregatesFilter<"StripeWebhookEvent"> | Date | string
     claimToken?: StringNullableWithAggregatesFilter<"StripeWebhookEvent"> | string | null
     claimedAt?: DateTimeNullableWithAggregatesFilter<"StripeWebhookEvent"> | Date | string | null
+  }
+
+  export type StripeInvoiceMapWhereInput = {
+    AND?: StripeInvoiceMapWhereInput | StripeInvoiceMapWhereInput[]
+    OR?: StripeInvoiceMapWhereInput[]
+    NOT?: StripeInvoiceMapWhereInput | StripeInvoiceMapWhereInput[]
+    invoiceId?: StringFilter<"StripeInvoiceMap"> | string
+    customerId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    subscriptionId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    userId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    createdAt?: DateTimeFilter<"StripeInvoiceMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripeInvoiceMap"> | Date | string
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }
+
+  export type StripeInvoiceMapOrderByWithRelationInput = {
+    invoiceId?: SortOrder
+    customerId?: SortOrderInput | SortOrder
+    subscriptionId?: SortOrderInput | SortOrder
+    userId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type StripeInvoiceMapWhereUniqueInput = Prisma.AtLeast<{
+    invoiceId?: string
+    AND?: StripeInvoiceMapWhereInput | StripeInvoiceMapWhereInput[]
+    OR?: StripeInvoiceMapWhereInput[]
+    NOT?: StripeInvoiceMapWhereInput | StripeInvoiceMapWhereInput[]
+    customerId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    subscriptionId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    userId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    createdAt?: DateTimeFilter<"StripeInvoiceMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripeInvoiceMap"> | Date | string
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }, "invoiceId">
+
+  export type StripeInvoiceMapOrderByWithAggregationInput = {
+    invoiceId?: SortOrder
+    customerId?: SortOrderInput | SortOrder
+    subscriptionId?: SortOrderInput | SortOrder
+    userId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: StripeInvoiceMapCountOrderByAggregateInput
+    _max?: StripeInvoiceMapMaxOrderByAggregateInput
+    _min?: StripeInvoiceMapMinOrderByAggregateInput
+  }
+
+  export type StripeInvoiceMapScalarWhereWithAggregatesInput = {
+    AND?: StripeInvoiceMapScalarWhereWithAggregatesInput | StripeInvoiceMapScalarWhereWithAggregatesInput[]
+    OR?: StripeInvoiceMapScalarWhereWithAggregatesInput[]
+    NOT?: StripeInvoiceMapScalarWhereWithAggregatesInput | StripeInvoiceMapScalarWhereWithAggregatesInput[]
+    invoiceId?: StringWithAggregatesFilter<"StripeInvoiceMap"> | string
+    customerId?: StringNullableWithAggregatesFilter<"StripeInvoiceMap"> | string | null
+    subscriptionId?: StringNullableWithAggregatesFilter<"StripeInvoiceMap"> | string | null
+    userId?: StringNullableWithAggregatesFilter<"StripeInvoiceMap"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"StripeInvoiceMap"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"StripeInvoiceMap"> | Date | string
+  }
+
+  export type StripePaymentIntentMapWhereInput = {
+    AND?: StripePaymentIntentMapWhereInput | StripePaymentIntentMapWhereInput[]
+    OR?: StripePaymentIntentMapWhereInput[]
+    NOT?: StripePaymentIntentMapWhereInput | StripePaymentIntentMapWhereInput[]
+    paymentIntentId?: StringFilter<"StripePaymentIntentMap"> | string
+    invoiceId?: StringNullableFilter<"StripePaymentIntentMap"> | string | null
+    createdAt?: DateTimeFilter<"StripePaymentIntentMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripePaymentIntentMap"> | Date | string
+  }
+
+  export type StripePaymentIntentMapOrderByWithRelationInput = {
+    paymentIntentId?: SortOrder
+    invoiceId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripePaymentIntentMapWhereUniqueInput = Prisma.AtLeast<{
+    paymentIntentId?: string
+    AND?: StripePaymentIntentMapWhereInput | StripePaymentIntentMapWhereInput[]
+    OR?: StripePaymentIntentMapWhereInput[]
+    NOT?: StripePaymentIntentMapWhereInput | StripePaymentIntentMapWhereInput[]
+    invoiceId?: StringNullableFilter<"StripePaymentIntentMap"> | string | null
+    createdAt?: DateTimeFilter<"StripePaymentIntentMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripePaymentIntentMap"> | Date | string
+  }, "paymentIntentId">
+
+  export type StripePaymentIntentMapOrderByWithAggregationInput = {
+    paymentIntentId?: SortOrder
+    invoiceId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: StripePaymentIntentMapCountOrderByAggregateInput
+    _max?: StripePaymentIntentMapMaxOrderByAggregateInput
+    _min?: StripePaymentIntentMapMinOrderByAggregateInput
+  }
+
+  export type StripePaymentIntentMapScalarWhereWithAggregatesInput = {
+    AND?: StripePaymentIntentMapScalarWhereWithAggregatesInput | StripePaymentIntentMapScalarWhereWithAggregatesInput[]
+    OR?: StripePaymentIntentMapScalarWhereWithAggregatesInput[]
+    NOT?: StripePaymentIntentMapScalarWhereWithAggregatesInput | StripePaymentIntentMapScalarWhereWithAggregatesInput[]
+    paymentIntentId?: StringWithAggregatesFilter<"StripePaymentIntentMap"> | string
+    invoiceId?: StringNullableWithAggregatesFilter<"StripePaymentIntentMap"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"StripePaymentIntentMap"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"StripePaymentIntentMap"> | Date | string
+  }
+
+  export type StripeChargeMapWhereInput = {
+    AND?: StripeChargeMapWhereInput | StripeChargeMapWhereInput[]
+    OR?: StripeChargeMapWhereInput[]
+    NOT?: StripeChargeMapWhereInput | StripeChargeMapWhereInput[]
+    chargeId?: StringFilter<"StripeChargeMap"> | string
+    paymentIntentId?: StringFilter<"StripeChargeMap"> | string
+    createdAt?: DateTimeFilter<"StripeChargeMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripeChargeMap"> | Date | string
+  }
+
+  export type StripeChargeMapOrderByWithRelationInput = {
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripeChargeMapWhereUniqueInput = Prisma.AtLeast<{
+    chargeId?: string
+    AND?: StripeChargeMapWhereInput | StripeChargeMapWhereInput[]
+    OR?: StripeChargeMapWhereInput[]
+    NOT?: StripeChargeMapWhereInput | StripeChargeMapWhereInput[]
+    paymentIntentId?: StringFilter<"StripeChargeMap"> | string
+    createdAt?: DateTimeFilter<"StripeChargeMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripeChargeMap"> | Date | string
+  }, "chargeId">
+
+  export type StripeChargeMapOrderByWithAggregationInput = {
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: StripeChargeMapCountOrderByAggregateInput
+    _max?: StripeChargeMapMaxOrderByAggregateInput
+    _min?: StripeChargeMapMinOrderByAggregateInput
+  }
+
+  export type StripeChargeMapScalarWhereWithAggregatesInput = {
+    AND?: StripeChargeMapScalarWhereWithAggregatesInput | StripeChargeMapScalarWhereWithAggregatesInput[]
+    OR?: StripeChargeMapScalarWhereWithAggregatesInput[]
+    NOT?: StripeChargeMapScalarWhereWithAggregatesInput | StripeChargeMapScalarWhereWithAggregatesInput[]
+    chargeId?: StringWithAggregatesFilter<"StripeChargeMap"> | string
+    paymentIntentId?: StringWithAggregatesFilter<"StripeChargeMap"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"StripeChargeMap"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"StripeChargeMap"> | Date | string
+  }
+
+  export type StripePendingDisputeWhereInput = {
+    AND?: StripePendingDisputeWhereInput | StripePendingDisputeWhereInput[]
+    OR?: StripePendingDisputeWhereInput[]
+    NOT?: StripePendingDisputeWhereInput | StripePendingDisputeWhereInput[]
+    disputeId?: StringFilter<"StripePendingDispute"> | string
+    chargeId?: StringNullableFilter<"StripePendingDispute"> | string | null
+    paymentIntentId?: StringNullableFilter<"StripePendingDispute"> | string | null
+    eventCreated?: IntFilter<"StripePendingDispute"> | number
+    createdAt?: DateTimeFilter<"StripePendingDispute"> | Date | string
+  }
+
+  export type StripePendingDisputeOrderByWithRelationInput = {
+    disputeId?: SortOrder
+    chargeId?: SortOrderInput | SortOrder
+    paymentIntentId?: SortOrderInput | SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripePendingDisputeWhereUniqueInput = Prisma.AtLeast<{
+    disputeId?: string
+    AND?: StripePendingDisputeWhereInput | StripePendingDisputeWhereInput[]
+    OR?: StripePendingDisputeWhereInput[]
+    NOT?: StripePendingDisputeWhereInput | StripePendingDisputeWhereInput[]
+    chargeId?: StringNullableFilter<"StripePendingDispute"> | string | null
+    paymentIntentId?: StringNullableFilter<"StripePendingDispute"> | string | null
+    eventCreated?: IntFilter<"StripePendingDispute"> | number
+    createdAt?: DateTimeFilter<"StripePendingDispute"> | Date | string
+  }, "disputeId">
+
+  export type StripePendingDisputeOrderByWithAggregationInput = {
+    disputeId?: SortOrder
+    chargeId?: SortOrderInput | SortOrder
+    paymentIntentId?: SortOrderInput | SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+    _count?: StripePendingDisputeCountOrderByAggregateInput
+    _avg?: StripePendingDisputeAvgOrderByAggregateInput
+    _max?: StripePendingDisputeMaxOrderByAggregateInput
+    _min?: StripePendingDisputeMinOrderByAggregateInput
+    _sum?: StripePendingDisputeSumOrderByAggregateInput
+  }
+
+  export type StripePendingDisputeScalarWhereWithAggregatesInput = {
+    AND?: StripePendingDisputeScalarWhereWithAggregatesInput | StripePendingDisputeScalarWhereWithAggregatesInput[]
+    OR?: StripePendingDisputeScalarWhereWithAggregatesInput[]
+    NOT?: StripePendingDisputeScalarWhereWithAggregatesInput | StripePendingDisputeScalarWhereWithAggregatesInput[]
+    disputeId?: StringWithAggregatesFilter<"StripePendingDispute"> | string
+    chargeId?: StringNullableWithAggregatesFilter<"StripePendingDispute"> | string | null
+    paymentIntentId?: StringNullableWithAggregatesFilter<"StripePendingDispute"> | string | null
+    eventCreated?: IntWithAggregatesFilter<"StripePendingDispute"> | number
+    createdAt?: DateTimeWithAggregatesFilter<"StripePendingDispute"> | Date | string
+  }
+
+  export type StripePendingCheckoutWhereInput = {
+    AND?: StripePendingCheckoutWhereInput | StripePendingCheckoutWhereInput[]
+    OR?: StripePendingCheckoutWhereInput[]
+    NOT?: StripePendingCheckoutWhereInput | StripePendingCheckoutWhereInput[]
+    id?: StringFilter<"StripePendingCheckout"> | string
+    userId?: StringFilter<"StripePendingCheckout"> | string
+    plan?: StringFilter<"StripePendingCheckout"> | string
+    sessionId?: StringNullableFilter<"StripePendingCheckout"> | string | null
+    stripeExpiresAt?: DateTimeNullableFilter<"StripePendingCheckout"> | Date | string | null
+    idempotencyKey?: StringFilter<"StripePendingCheckout"> | string
+    expiresAt?: DateTimeFilter<"StripePendingCheckout"> | Date | string
+    createdAt?: DateTimeFilter<"StripePendingCheckout"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type StripePendingCheckoutOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    plan?: SortOrder
+    sessionId?: SortOrderInput | SortOrder
+    stripeExpiresAt?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type StripePendingCheckoutWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    idempotencyKey?: string
+    userId_plan?: StripePendingCheckoutUserIdPlanCompoundUniqueInput
+    AND?: StripePendingCheckoutWhereInput | StripePendingCheckoutWhereInput[]
+    OR?: StripePendingCheckoutWhereInput[]
+    NOT?: StripePendingCheckoutWhereInput | StripePendingCheckoutWhereInput[]
+    userId?: StringFilter<"StripePendingCheckout"> | string
+    plan?: StringFilter<"StripePendingCheckout"> | string
+    sessionId?: StringNullableFilter<"StripePendingCheckout"> | string | null
+    stripeExpiresAt?: DateTimeNullableFilter<"StripePendingCheckout"> | Date | string | null
+    expiresAt?: DateTimeFilter<"StripePendingCheckout"> | Date | string
+    createdAt?: DateTimeFilter<"StripePendingCheckout"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "id" | "idempotencyKey" | "userId_plan">
+
+  export type StripePendingCheckoutOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    plan?: SortOrder
+    sessionId?: SortOrderInput | SortOrder
+    stripeExpiresAt?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
+    _count?: StripePendingCheckoutCountOrderByAggregateInput
+    _max?: StripePendingCheckoutMaxOrderByAggregateInput
+    _min?: StripePendingCheckoutMinOrderByAggregateInput
+  }
+
+  export type StripePendingCheckoutScalarWhereWithAggregatesInput = {
+    AND?: StripePendingCheckoutScalarWhereWithAggregatesInput | StripePendingCheckoutScalarWhereWithAggregatesInput[]
+    OR?: StripePendingCheckoutScalarWhereWithAggregatesInput[]
+    NOT?: StripePendingCheckoutScalarWhereWithAggregatesInput | StripePendingCheckoutScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"StripePendingCheckout"> | string
+    userId?: StringWithAggregatesFilter<"StripePendingCheckout"> | string
+    plan?: StringWithAggregatesFilter<"StripePendingCheckout"> | string
+    sessionId?: StringNullableWithAggregatesFilter<"StripePendingCheckout"> | string | null
+    stripeExpiresAt?: DateTimeNullableWithAggregatesFilter<"StripePendingCheckout"> | Date | string | null
+    idempotencyKey?: StringWithAggregatesFilter<"StripePendingCheckout"> | string
+    expiresAt?: DateTimeWithAggregatesFilter<"StripePendingCheckout"> | Date | string
+    createdAt?: DateTimeWithAggregatesFilter<"StripePendingCheckout"> | Date | string
   }
 
   export type AccountWhereInput = {
@@ -27626,12 +33702,15 @@ export namespace Prisma {
     lastStripeEventId?: string | null
     billingDisputeId?: string | null
     billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
     lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
     dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceCreateNestedOneWithoutUserInput
   }
 
@@ -27657,12 +33736,15 @@ export namespace Prisma {
     lastStripeEventId?: string | null
     billingDisputeId?: string | null
     billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
     dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
   }
 
@@ -27688,12 +33770,15 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
     lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
     dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
   }
 
@@ -27719,12 +33804,15 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
     dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
   }
 
@@ -27750,6 +33838,7 @@ export namespace Prisma {
     lastStripeEventId?: string | null
     billingDisputeId?: string | null
     billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -27776,6 +33865,7 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -27802,6 +33892,7 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -27874,6 +33965,298 @@ export namespace Prisma {
     processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     claimToken?: NullableStringFieldUpdateOperationsInput | string | null
     claimedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type StripeInvoiceMapCreateInput = {
+    invoiceId: string
+    customerId?: string | null
+    subscriptionId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user?: UserCreateNestedOneWithoutInvoiceMapsInput
+  }
+
+  export type StripeInvoiceMapUncheckedCreateInput = {
+    invoiceId: string
+    customerId?: string | null
+    subscriptionId?: string | null
+    userId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeInvoiceMapUpdateInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneWithoutInvoiceMapsNestedInput
+  }
+
+  export type StripeInvoiceMapUncheckedUpdateInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeInvoiceMapCreateManyInput = {
+    invoiceId: string
+    customerId?: string | null
+    subscriptionId?: string | null
+    userId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeInvoiceMapUpdateManyMutationInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeInvoiceMapUncheckedUpdateManyInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePaymentIntentMapCreateInput = {
+    paymentIntentId: string
+    invoiceId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripePaymentIntentMapUncheckedCreateInput = {
+    paymentIntentId: string
+    invoiceId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripePaymentIntentMapUpdateInput = {
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    invoiceId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePaymentIntentMapUncheckedUpdateInput = {
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    invoiceId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePaymentIntentMapCreateManyInput = {
+    paymentIntentId: string
+    invoiceId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripePaymentIntentMapUpdateManyMutationInput = {
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    invoiceId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePaymentIntentMapUncheckedUpdateManyInput = {
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    invoiceId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeChargeMapCreateInput = {
+    chargeId: string
+    paymentIntentId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeChargeMapUncheckedCreateInput = {
+    chargeId: string
+    paymentIntentId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeChargeMapUpdateInput = {
+    chargeId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeChargeMapUncheckedUpdateInput = {
+    chargeId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeChargeMapCreateManyInput = {
+    chargeId: string
+    paymentIntentId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeChargeMapUpdateManyMutationInput = {
+    chargeId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeChargeMapUncheckedUpdateManyInput = {
+    chargeId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingDisputeCreateInput = {
+    disputeId: string
+    chargeId?: string | null
+    paymentIntentId?: string | null
+    eventCreated: number
+    createdAt?: Date | string
+  }
+
+  export type StripePendingDisputeUncheckedCreateInput = {
+    disputeId: string
+    chargeId?: string | null
+    paymentIntentId?: string | null
+    eventCreated: number
+    createdAt?: Date | string
+  }
+
+  export type StripePendingDisputeUpdateInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    chargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingDisputeUncheckedUpdateInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    chargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingDisputeCreateManyInput = {
+    disputeId: string
+    chargeId?: string | null
+    paymentIntentId?: string | null
+    eventCreated: number
+    createdAt?: Date | string
+  }
+
+  export type StripePendingDisputeUpdateManyMutationInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    chargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingDisputeUncheckedUpdateManyInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    chargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingCheckoutCreateInput = {
+    id?: string
+    plan: string
+    sessionId?: string | null
+    stripeExpiresAt?: Date | string | null
+    idempotencyKey: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+    user: UserCreateNestedOneWithoutPendingCheckoutsInput
+  }
+
+  export type StripePendingCheckoutUncheckedCreateInput = {
+    id?: string
+    userId: string
+    plan: string
+    sessionId?: string | null
+    stripeExpiresAt?: Date | string | null
+    idempotencyKey: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type StripePendingCheckoutUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutPendingCheckoutsNestedInput
+  }
+
+  export type StripePendingCheckoutUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingCheckoutCreateManyInput = {
+    id?: string
+    userId: string
+    plan: string
+    sessionId?: string | null
+    stripeExpiresAt?: Date | string | null
+    idempotencyKey: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type StripePendingCheckoutUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingCheckoutUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type AccountCreateInput = {
@@ -29400,6 +35783,18 @@ export namespace Prisma {
     none?: AccountDataRequestWhereInput
   }
 
+  export type StripeInvoiceMapListRelationFilter = {
+    every?: StripeInvoiceMapWhereInput
+    some?: StripeInvoiceMapWhereInput
+    none?: StripeInvoiceMapWhereInput
+  }
+
+  export type StripePendingCheckoutListRelationFilter = {
+    every?: StripePendingCheckoutWhereInput
+    some?: StripePendingCheckoutWhereInput
+    none?: StripePendingCheckoutWhereInput
+  }
+
   export type UserPreferenceNullableScalarRelationFilter = {
     is?: UserPreferenceWhereInput | null
     isNot?: UserPreferenceWhereInput | null
@@ -29426,6 +35821,14 @@ export namespace Prisma {
     _count?: SortOrder
   }
 
+  export type StripeInvoiceMapOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type StripePendingCheckoutOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
   export type UserCountOrderByAggregateInput = {
     id?: SortOrder
     email?: SortOrder
@@ -29448,6 +35851,7 @@ export namespace Prisma {
     lastStripeEventId?: SortOrder
     billingDisputeId?: SortOrder
     billingDisputeEventCreated?: SortOrder
+    refundRevokedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -29479,6 +35883,7 @@ export namespace Prisma {
     lastStripeEventId?: SortOrder
     billingDisputeId?: SortOrder
     billingDisputeEventCreated?: SortOrder
+    refundRevokedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -29505,6 +35910,7 @@ export namespace Prisma {
     lastStripeEventId?: SortOrder
     billingDisputeId?: SortOrder
     billingDisputeEventCreated?: SortOrder
+    refundRevokedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -29669,9 +36075,180 @@ export namespace Prisma {
     _max?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel>
   }
 
+  export type UserNullableScalarRelationFilter = {
+    is?: UserWhereInput | null
+    isNot?: UserWhereInput | null
+  }
+
+  export type StripeInvoiceMapCountOrderByAggregateInput = {
+    invoiceId?: SortOrder
+    customerId?: SortOrder
+    subscriptionId?: SortOrder
+    userId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripeInvoiceMapMaxOrderByAggregateInput = {
+    invoiceId?: SortOrder
+    customerId?: SortOrder
+    subscriptionId?: SortOrder
+    userId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripeInvoiceMapMinOrderByAggregateInput = {
+    invoiceId?: SortOrder
+    customerId?: SortOrder
+    subscriptionId?: SortOrder
+    userId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripePaymentIntentMapCountOrderByAggregateInput = {
+    paymentIntentId?: SortOrder
+    invoiceId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripePaymentIntentMapMaxOrderByAggregateInput = {
+    paymentIntentId?: SortOrder
+    invoiceId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripePaymentIntentMapMinOrderByAggregateInput = {
+    paymentIntentId?: SortOrder
+    invoiceId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripeChargeMapCountOrderByAggregateInput = {
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripeChargeMapMaxOrderByAggregateInput = {
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripeChargeMapMinOrderByAggregateInput = {
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type IntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
+  export type StripePendingDisputeCountOrderByAggregateInput = {
+    disputeId?: SortOrder
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripePendingDisputeAvgOrderByAggregateInput = {
+    eventCreated?: SortOrder
+  }
+
+  export type StripePendingDisputeMaxOrderByAggregateInput = {
+    disputeId?: SortOrder
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripePendingDisputeMinOrderByAggregateInput = {
+    disputeId?: SortOrder
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripePendingDisputeSumOrderByAggregateInput = {
+    eventCreated?: SortOrder
+  }
+
+  export type IntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
   export type UserScalarRelationFilter = {
     is?: UserWhereInput
     isNot?: UserWhereInput
+  }
+
+  export type StripePendingCheckoutUserIdPlanCompoundUniqueInput = {
+    userId: string
+    plan: string
+  }
+
+  export type StripePendingCheckoutCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    plan?: SortOrder
+    sessionId?: SortOrder
+    stripeExpiresAt?: SortOrder
+    idempotencyKey?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripePendingCheckoutMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    plan?: SortOrder
+    sessionId?: SortOrder
+    stripeExpiresAt?: SortOrder
+    idempotencyKey?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripePendingCheckoutMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    plan?: SortOrder
+    sessionId?: SortOrder
+    stripeExpiresAt?: SortOrder
+    idempotencyKey?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
   }
 
   export type AccountProviderProviderAccountIdCompoundUniqueInput = {
@@ -29781,11 +36358,6 @@ export namespace Prisma {
     in?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
     notIn?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
     not?: NestedEnumAccountTokenPurposeFilter<$PrismaModel> | $Enums.AccountTokenPurpose
-  }
-
-  export type UserNullableScalarRelationFilter = {
-    is?: UserWhereInput | null
-    isNot?: UserWhereInput | null
   }
 
   export type AccountLifecycleTokenCountOrderByAggregateInput = {
@@ -30639,17 +37211,6 @@ export namespace Prisma {
     _max?: NestedEnumRetentionAlertKindFilter<$PrismaModel>
   }
 
-  export type IntFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
-  }
-
   export type UserRetentionPrefsCountOrderByAggregateInput = {
     id?: SortOrder
     userId?: SortOrder
@@ -30700,22 +37261,6 @@ export namespace Prisma {
     weeklyDigestHour?: SortOrder
   }
 
-  export type IntWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedFloatFilter<$PrismaModel>
-    _sum?: NestedIntFilter<$PrismaModel>
-    _min?: NestedIntFilter<$PrismaModel>
-    _max?: NestedIntFilter<$PrismaModel>
-  }
-
   export type AccountCreateNestedManyWithoutUserInput = {
     create?: XOR<AccountCreateWithoutUserInput, AccountUncheckedCreateWithoutUserInput> | AccountCreateWithoutUserInput[] | AccountUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
@@ -30742,6 +37287,20 @@ export namespace Prisma {
     connectOrCreate?: AccountDataRequestCreateOrConnectWithoutUserInput | AccountDataRequestCreateOrConnectWithoutUserInput[]
     createMany?: AccountDataRequestCreateManyUserInputEnvelope
     connect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+  }
+
+  export type StripeInvoiceMapCreateNestedManyWithoutUserInput = {
+    create?: XOR<StripeInvoiceMapCreateWithoutUserInput, StripeInvoiceMapUncheckedCreateWithoutUserInput> | StripeInvoiceMapCreateWithoutUserInput[] | StripeInvoiceMapUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripeInvoiceMapCreateOrConnectWithoutUserInput | StripeInvoiceMapCreateOrConnectWithoutUserInput[]
+    createMany?: StripeInvoiceMapCreateManyUserInputEnvelope
+    connect?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+  }
+
+  export type StripePendingCheckoutCreateNestedManyWithoutUserInput = {
+    create?: XOR<StripePendingCheckoutCreateWithoutUserInput, StripePendingCheckoutUncheckedCreateWithoutUserInput> | StripePendingCheckoutCreateWithoutUserInput[] | StripePendingCheckoutUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripePendingCheckoutCreateOrConnectWithoutUserInput | StripePendingCheckoutCreateOrConnectWithoutUserInput[]
+    createMany?: StripePendingCheckoutCreateManyUserInputEnvelope
+    connect?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
   }
 
   export type UserPreferenceCreateNestedOneWithoutUserInput = {
@@ -30776,6 +37335,20 @@ export namespace Prisma {
     connectOrCreate?: AccountDataRequestCreateOrConnectWithoutUserInput | AccountDataRequestCreateOrConnectWithoutUserInput[]
     createMany?: AccountDataRequestCreateManyUserInputEnvelope
     connect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+  }
+
+  export type StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<StripeInvoiceMapCreateWithoutUserInput, StripeInvoiceMapUncheckedCreateWithoutUserInput> | StripeInvoiceMapCreateWithoutUserInput[] | StripeInvoiceMapUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripeInvoiceMapCreateOrConnectWithoutUserInput | StripeInvoiceMapCreateOrConnectWithoutUserInput[]
+    createMany?: StripeInvoiceMapCreateManyUserInputEnvelope
+    connect?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+  }
+
+  export type StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<StripePendingCheckoutCreateWithoutUserInput, StripePendingCheckoutUncheckedCreateWithoutUserInput> | StripePendingCheckoutCreateWithoutUserInput[] | StripePendingCheckoutUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripePendingCheckoutCreateOrConnectWithoutUserInput | StripePendingCheckoutCreateOrConnectWithoutUserInput[]
+    createMany?: StripePendingCheckoutCreateManyUserInputEnvelope
+    connect?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
   }
 
   export type UserPreferenceUncheckedCreateNestedOneWithoutUserInput = {
@@ -30876,6 +37449,34 @@ export namespace Prisma {
     deleteMany?: AccountDataRequestScalarWhereInput | AccountDataRequestScalarWhereInput[]
   }
 
+  export type StripeInvoiceMapUpdateManyWithoutUserNestedInput = {
+    create?: XOR<StripeInvoiceMapCreateWithoutUserInput, StripeInvoiceMapUncheckedCreateWithoutUserInput> | StripeInvoiceMapCreateWithoutUserInput[] | StripeInvoiceMapUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripeInvoiceMapCreateOrConnectWithoutUserInput | StripeInvoiceMapCreateOrConnectWithoutUserInput[]
+    upsert?: StripeInvoiceMapUpsertWithWhereUniqueWithoutUserInput | StripeInvoiceMapUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: StripeInvoiceMapCreateManyUserInputEnvelope
+    set?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    disconnect?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    delete?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    connect?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    update?: StripeInvoiceMapUpdateWithWhereUniqueWithoutUserInput | StripeInvoiceMapUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: StripeInvoiceMapUpdateManyWithWhereWithoutUserInput | StripeInvoiceMapUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: StripeInvoiceMapScalarWhereInput | StripeInvoiceMapScalarWhereInput[]
+  }
+
+  export type StripePendingCheckoutUpdateManyWithoutUserNestedInput = {
+    create?: XOR<StripePendingCheckoutCreateWithoutUserInput, StripePendingCheckoutUncheckedCreateWithoutUserInput> | StripePendingCheckoutCreateWithoutUserInput[] | StripePendingCheckoutUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripePendingCheckoutCreateOrConnectWithoutUserInput | StripePendingCheckoutCreateOrConnectWithoutUserInput[]
+    upsert?: StripePendingCheckoutUpsertWithWhereUniqueWithoutUserInput | StripePendingCheckoutUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: StripePendingCheckoutCreateManyUserInputEnvelope
+    set?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    disconnect?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    delete?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    connect?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    update?: StripePendingCheckoutUpdateWithWhereUniqueWithoutUserInput | StripePendingCheckoutUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: StripePendingCheckoutUpdateManyWithWhereWithoutUserInput | StripePendingCheckoutUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: StripePendingCheckoutScalarWhereInput | StripePendingCheckoutScalarWhereInput[]
+  }
+
   export type UserPreferenceUpdateOneWithoutUserNestedInput = {
     create?: XOR<UserPreferenceCreateWithoutUserInput, UserPreferenceUncheckedCreateWithoutUserInput>
     connectOrCreate?: UserPreferenceCreateOrConnectWithoutUserInput
@@ -30942,6 +37543,34 @@ export namespace Prisma {
     deleteMany?: AccountDataRequestScalarWhereInput | AccountDataRequestScalarWhereInput[]
   }
 
+  export type StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<StripeInvoiceMapCreateWithoutUserInput, StripeInvoiceMapUncheckedCreateWithoutUserInput> | StripeInvoiceMapCreateWithoutUserInput[] | StripeInvoiceMapUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripeInvoiceMapCreateOrConnectWithoutUserInput | StripeInvoiceMapCreateOrConnectWithoutUserInput[]
+    upsert?: StripeInvoiceMapUpsertWithWhereUniqueWithoutUserInput | StripeInvoiceMapUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: StripeInvoiceMapCreateManyUserInputEnvelope
+    set?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    disconnect?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    delete?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    connect?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    update?: StripeInvoiceMapUpdateWithWhereUniqueWithoutUserInput | StripeInvoiceMapUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: StripeInvoiceMapUpdateManyWithWhereWithoutUserInput | StripeInvoiceMapUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: StripeInvoiceMapScalarWhereInput | StripeInvoiceMapScalarWhereInput[]
+  }
+
+  export type StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<StripePendingCheckoutCreateWithoutUserInput, StripePendingCheckoutUncheckedCreateWithoutUserInput> | StripePendingCheckoutCreateWithoutUserInput[] | StripePendingCheckoutUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripePendingCheckoutCreateOrConnectWithoutUserInput | StripePendingCheckoutCreateOrConnectWithoutUserInput[]
+    upsert?: StripePendingCheckoutUpsertWithWhereUniqueWithoutUserInput | StripePendingCheckoutUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: StripePendingCheckoutCreateManyUserInputEnvelope
+    set?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    disconnect?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    delete?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    connect?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    update?: StripePendingCheckoutUpdateWithWhereUniqueWithoutUserInput | StripePendingCheckoutUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: StripePendingCheckoutUpdateManyWithWhereWithoutUserInput | StripePendingCheckoutUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: StripePendingCheckoutScalarWhereInput | StripePendingCheckoutScalarWhereInput[]
+  }
+
   export type UserPreferenceUncheckedUpdateOneWithoutUserNestedInput = {
     create?: XOR<UserPreferenceCreateWithoutUserInput, UserPreferenceUncheckedCreateWithoutUserInput>
     connectOrCreate?: UserPreferenceCreateOrConnectWithoutUserInput
@@ -30954,6 +37583,44 @@ export namespace Prisma {
 
   export type EnumStripeWebhookEventStatusFieldUpdateOperationsInput = {
     set?: $Enums.StripeWebhookEventStatus
+  }
+
+  export type UserCreateNestedOneWithoutInvoiceMapsInput = {
+    create?: XOR<UserCreateWithoutInvoiceMapsInput, UserUncheckedCreateWithoutInvoiceMapsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutInvoiceMapsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type UserUpdateOneWithoutInvoiceMapsNestedInput = {
+    create?: XOR<UserCreateWithoutInvoiceMapsInput, UserUncheckedCreateWithoutInvoiceMapsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutInvoiceMapsInput
+    upsert?: UserUpsertWithoutInvoiceMapsInput
+    disconnect?: UserWhereInput | boolean
+    delete?: UserWhereInput | boolean
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutInvoiceMapsInput, UserUpdateWithoutInvoiceMapsInput>, UserUncheckedUpdateWithoutInvoiceMapsInput>
+  }
+
+  export type IntFieldUpdateOperationsInput = {
+    set?: number
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
+  export type UserCreateNestedOneWithoutPendingCheckoutsInput = {
+    create?: XOR<UserCreateWithoutPendingCheckoutsInput, UserUncheckedCreateWithoutPendingCheckoutsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutPendingCheckoutsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type UserUpdateOneRequiredWithoutPendingCheckoutsNestedInput = {
+    create?: XOR<UserCreateWithoutPendingCheckoutsInput, UserUncheckedCreateWithoutPendingCheckoutsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutPendingCheckoutsInput
+    upsert?: UserUpsertWithoutPendingCheckoutsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutPendingCheckoutsInput, UserUpdateWithoutPendingCheckoutsInput>, UserUncheckedUpdateWithoutPendingCheckoutsInput>
   }
 
   export type UserCreateNestedOneWithoutAccountsInput = {
@@ -31619,14 +38286,6 @@ export namespace Prisma {
     set?: $Enums.RetentionAlertKind
   }
 
-  export type IntFieldUpdateOperationsInput = {
-    set?: number
-    increment?: number
-    decrement?: number
-    multiply?: number
-    divide?: number
-  }
-
   export type NestedStringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -31852,6 +38511,33 @@ export namespace Prisma {
     _max?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel>
   }
 
+  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type NestedFloatFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel>
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatFilter<$PrismaModel> | number
+  }
+
   export type NestedEnumAccountTokenPurposeFilter<$PrismaModel = never> = {
     equals?: $Enums.AccountTokenPurpose | EnumAccountTokenPurposeFieldRefInput<$PrismaModel>
     in?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
@@ -31934,17 +38620,6 @@ export namespace Prisma {
     _sum?: NestedFloatNullableFilter<$PrismaModel>
     _min?: NestedFloatNullableFilter<$PrismaModel>
     _max?: NestedFloatNullableFilter<$PrismaModel>
-  }
-
-  export type NestedFloatFilter<$PrismaModel = never> = {
-    equals?: number | FloatFieldRefInput<$PrismaModel>
-    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
-    lt?: number | FloatFieldRefInput<$PrismaModel>
-    lte?: number | FloatFieldRefInput<$PrismaModel>
-    gt?: number | FloatFieldRefInput<$PrismaModel>
-    gte?: number | FloatFieldRefInput<$PrismaModel>
-    not?: NestedFloatFilter<$PrismaModel> | number
   }
 
   export type NestedFloatWithAggregatesFilter<$PrismaModel = never> = {
@@ -32046,22 +38721,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumRetentionAlertKindFilter<$PrismaModel>
     _max?: NestedEnumRetentionAlertKindFilter<$PrismaModel>
-  }
-
-  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedFloatFilter<$PrismaModel>
-    _sum?: NestedIntFilter<$PrismaModel>
-    _min?: NestedIntFilter<$PrismaModel>
-    _max?: NestedIntFilter<$PrismaModel>
   }
 
   export type AccountCreateWithoutUserInput = {
@@ -32179,6 +38838,62 @@ export namespace Prisma {
 
   export type AccountDataRequestCreateManyUserInputEnvelope = {
     data: AccountDataRequestCreateManyUserInput | AccountDataRequestCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type StripeInvoiceMapCreateWithoutUserInput = {
+    invoiceId: string
+    customerId?: string | null
+    subscriptionId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeInvoiceMapUncheckedCreateWithoutUserInput = {
+    invoiceId: string
+    customerId?: string | null
+    subscriptionId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeInvoiceMapCreateOrConnectWithoutUserInput = {
+    where: StripeInvoiceMapWhereUniqueInput
+    create: XOR<StripeInvoiceMapCreateWithoutUserInput, StripeInvoiceMapUncheckedCreateWithoutUserInput>
+  }
+
+  export type StripeInvoiceMapCreateManyUserInputEnvelope = {
+    data: StripeInvoiceMapCreateManyUserInput | StripeInvoiceMapCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type StripePendingCheckoutCreateWithoutUserInput = {
+    id?: string
+    plan: string
+    sessionId?: string | null
+    stripeExpiresAt?: Date | string | null
+    idempotencyKey: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type StripePendingCheckoutUncheckedCreateWithoutUserInput = {
+    id?: string
+    plan: string
+    sessionId?: string | null
+    stripeExpiresAt?: Date | string | null
+    idempotencyKey: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type StripePendingCheckoutCreateOrConnectWithoutUserInput = {
+    where: StripePendingCheckoutWhereUniqueInput
+    create: XOR<StripePendingCheckoutCreateWithoutUserInput, StripePendingCheckoutUncheckedCreateWithoutUserInput>
+  }
+
+  export type StripePendingCheckoutCreateManyUserInputEnvelope = {
+    data: StripePendingCheckoutCreateManyUserInput | StripePendingCheckoutCreateManyUserInput[]
     skipDuplicates?: boolean
   }
 
@@ -32326,6 +39041,64 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"AccountDataRequest"> | Date | string
   }
 
+  export type StripeInvoiceMapUpsertWithWhereUniqueWithoutUserInput = {
+    where: StripeInvoiceMapWhereUniqueInput
+    update: XOR<StripeInvoiceMapUpdateWithoutUserInput, StripeInvoiceMapUncheckedUpdateWithoutUserInput>
+    create: XOR<StripeInvoiceMapCreateWithoutUserInput, StripeInvoiceMapUncheckedCreateWithoutUserInput>
+  }
+
+  export type StripeInvoiceMapUpdateWithWhereUniqueWithoutUserInput = {
+    where: StripeInvoiceMapWhereUniqueInput
+    data: XOR<StripeInvoiceMapUpdateWithoutUserInput, StripeInvoiceMapUncheckedUpdateWithoutUserInput>
+  }
+
+  export type StripeInvoiceMapUpdateManyWithWhereWithoutUserInput = {
+    where: StripeInvoiceMapScalarWhereInput
+    data: XOR<StripeInvoiceMapUpdateManyMutationInput, StripeInvoiceMapUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type StripeInvoiceMapScalarWhereInput = {
+    AND?: StripeInvoiceMapScalarWhereInput | StripeInvoiceMapScalarWhereInput[]
+    OR?: StripeInvoiceMapScalarWhereInput[]
+    NOT?: StripeInvoiceMapScalarWhereInput | StripeInvoiceMapScalarWhereInput[]
+    invoiceId?: StringFilter<"StripeInvoiceMap"> | string
+    customerId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    subscriptionId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    userId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    createdAt?: DateTimeFilter<"StripeInvoiceMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripeInvoiceMap"> | Date | string
+  }
+
+  export type StripePendingCheckoutUpsertWithWhereUniqueWithoutUserInput = {
+    where: StripePendingCheckoutWhereUniqueInput
+    update: XOR<StripePendingCheckoutUpdateWithoutUserInput, StripePendingCheckoutUncheckedUpdateWithoutUserInput>
+    create: XOR<StripePendingCheckoutCreateWithoutUserInput, StripePendingCheckoutUncheckedCreateWithoutUserInput>
+  }
+
+  export type StripePendingCheckoutUpdateWithWhereUniqueWithoutUserInput = {
+    where: StripePendingCheckoutWhereUniqueInput
+    data: XOR<StripePendingCheckoutUpdateWithoutUserInput, StripePendingCheckoutUncheckedUpdateWithoutUserInput>
+  }
+
+  export type StripePendingCheckoutUpdateManyWithWhereWithoutUserInput = {
+    where: StripePendingCheckoutScalarWhereInput
+    data: XOR<StripePendingCheckoutUpdateManyMutationInput, StripePendingCheckoutUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type StripePendingCheckoutScalarWhereInput = {
+    AND?: StripePendingCheckoutScalarWhereInput | StripePendingCheckoutScalarWhereInput[]
+    OR?: StripePendingCheckoutScalarWhereInput[]
+    NOT?: StripePendingCheckoutScalarWhereInput | StripePendingCheckoutScalarWhereInput[]
+    id?: StringFilter<"StripePendingCheckout"> | string
+    userId?: StringFilter<"StripePendingCheckout"> | string
+    plan?: StringFilter<"StripePendingCheckout"> | string
+    sessionId?: StringNullableFilter<"StripePendingCheckout"> | string | null
+    stripeExpiresAt?: DateTimeNullableFilter<"StripePendingCheckout"> | Date | string | null
+    idempotencyKey?: StringFilter<"StripePendingCheckout"> | string
+    expiresAt?: DateTimeFilter<"StripePendingCheckout"> | Date | string
+    createdAt?: DateTimeFilter<"StripePendingCheckout"> | Date | string
+  }
+
   export type UserPreferenceUpsertWithoutUserInput = {
     update: XOR<UserPreferenceUpdateWithoutUserInput, UserPreferenceUncheckedUpdateWithoutUserInput>
     create: XOR<UserPreferenceCreateWithoutUserInput, UserPreferenceUncheckedCreateWithoutUserInput>
@@ -32357,6 +39130,302 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type UserCreateWithoutInvoiceMapsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutInvoiceMapsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutInvoiceMapsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutInvoiceMapsInput, UserUncheckedCreateWithoutInvoiceMapsInput>
+  }
+
+  export type UserUpsertWithoutInvoiceMapsInput = {
+    update: XOR<UserUpdateWithoutInvoiceMapsInput, UserUncheckedUpdateWithoutInvoiceMapsInput>
+    create: XOR<UserCreateWithoutInvoiceMapsInput, UserUncheckedCreateWithoutInvoiceMapsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutInvoiceMapsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutInvoiceMapsInput, UserUncheckedUpdateWithoutInvoiceMapsInput>
+  }
+
+  export type UserUpdateWithoutInvoiceMapsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutInvoiceMapsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutPendingCheckoutsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutPendingCheckoutsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutPendingCheckoutsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutPendingCheckoutsInput, UserUncheckedCreateWithoutPendingCheckoutsInput>
+  }
+
+  export type UserUpsertWithoutPendingCheckoutsInput = {
+    update: XOR<UserUpdateWithoutPendingCheckoutsInput, UserUncheckedUpdateWithoutPendingCheckoutsInput>
+    create: XOR<UserCreateWithoutPendingCheckoutsInput, UserUncheckedCreateWithoutPendingCheckoutsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutPendingCheckoutsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutPendingCheckoutsInput, UserUncheckedUpdateWithoutPendingCheckoutsInput>
+  }
+
+  export type UserUpdateWithoutPendingCheckoutsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutPendingCheckoutsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  }
+
   export type UserCreateWithoutAccountsInput = {
     id?: string
     email: string
@@ -32379,11 +39448,14 @@ export namespace Prisma {
     lastStripeEventId?: string | null
     billingDisputeId?: string | null
     billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionCreateNestedManyWithoutUserInput
     lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
     dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceCreateNestedOneWithoutUserInput
   }
 
@@ -32409,11 +39481,14 @@ export namespace Prisma {
     lastStripeEventId?: string | null
     billingDisputeId?: string | null
     billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
     dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
   }
 
@@ -32455,11 +39530,14 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUpdateManyWithoutUserNestedInput
     lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
     dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
   }
 
@@ -32485,11 +39563,14 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
     dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
   }
 
@@ -32515,11 +39596,14 @@ export namespace Prisma {
     lastStripeEventId?: string | null
     billingDisputeId?: string | null
     billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
     lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
     dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceCreateNestedOneWithoutUserInput
   }
 
@@ -32545,11 +39629,14 @@ export namespace Prisma {
     lastStripeEventId?: string | null
     billingDisputeId?: string | null
     billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
     lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
     dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
   }
 
@@ -32591,11 +39678,14 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
     lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
     dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
   }
 
@@ -32621,11 +39711,14 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
     lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
     dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
   }
 
@@ -32651,11 +39744,14 @@ export namespace Prisma {
     lastStripeEventId?: string | null
     billingDisputeId?: string | null
     billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
     dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceCreateNestedOneWithoutUserInput
   }
 
@@ -32681,11 +39777,14 @@ export namespace Prisma {
     lastStripeEventId?: string | null
     billingDisputeId?: string | null
     billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
   }
 
@@ -32727,11 +39826,14 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
     dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
   }
 
@@ -32757,11 +39859,14 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
   }
 
@@ -32787,11 +39892,14 @@ export namespace Prisma {
     lastStripeEventId?: string | null
     billingDisputeId?: string | null
     billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
     lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceCreateNestedOneWithoutUserInput
   }
 
@@ -32817,11 +39925,14 @@ export namespace Prisma {
     lastStripeEventId?: string | null
     billingDisputeId?: string | null
     billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
   }
 
@@ -32863,11 +39974,14 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
     lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
   }
 
@@ -32893,11 +40007,14 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
   }
 
@@ -32923,12 +40040,15 @@ export namespace Prisma {
     lastStripeEventId?: string | null
     billingDisputeId?: string | null
     billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
     lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
     dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutPreferencesInput = {
@@ -32953,12 +40073,15 @@ export namespace Prisma {
     lastStripeEventId?: string | null
     billingDisputeId?: string | null
     billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
     dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutPreferencesInput = {
@@ -32999,12 +40122,15 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
     lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
     dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutPreferencesInput = {
@@ -33029,12 +40155,15 @@ export namespace Prisma {
     lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
     billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
     dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type TeamCreateWithoutSportInput = {
@@ -34376,6 +41505,24 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type StripeInvoiceMapCreateManyUserInput = {
+    invoiceId: string
+    customerId?: string | null
+    subscriptionId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripePendingCheckoutCreateManyUserInput = {
+    id?: string
+    plan: string
+    sessionId?: string | null
+    stripeExpiresAt?: Date | string | null
+    idempotencyKey: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
   export type AccountUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     type?: StringFieldUpdateOperationsInput | string
@@ -34491,6 +41638,60 @@ export namespace Prisma {
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeInvoiceMapUpdateWithoutUserInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeInvoiceMapUncheckedUpdateWithoutUserInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeInvoiceMapUncheckedUpdateManyWithoutUserInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingCheckoutUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingCheckoutUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingCheckoutUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type TeamCreateManySportInput = {

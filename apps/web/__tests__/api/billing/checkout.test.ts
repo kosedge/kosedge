@@ -81,13 +81,36 @@ vi.mock("@/lib/db", () => ({
         Object.assign(row, data);
         return row;
       },
-      deleteMany: async ({ where }: { where: { userId: string } }) => {
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: Partial<PendingRow> & { stripeExpiresAt?: Date | null };
+      }) => {
+        const row = pendingRows.find((item) => item.id === where.id);
+        if (!row) return { count: 0 };
+        Object.assign(row, data);
+        return { count: 1 };
+      },
+      deleteMany: async ({
+        where,
+      }: {
+        where: { userId?: string; id?: string; expiresAt?: { lte?: Date } };
+      }) => {
         let count = 0;
         for (let i = pendingRows.length - 1; i >= 0; i -= 1) {
-          if (pendingRows[i].userId === where.userId) {
-            pendingRows.splice(i, 1);
-            count += 1;
+          const row = pendingRows[i];
+          if (where.userId && row.userId !== where.userId) continue;
+          if (where.id && row.id !== where.id) continue;
+          if (
+            where.expiresAt?.lte &&
+            row.expiresAt.getTime() > where.expiresAt.lte.getTime()
+          ) {
+            continue;
           }
+          pendingRows.splice(i, 1);
+          count += 1;
         }
         return { count };
       },

@@ -4,6 +4,7 @@ import { logPayloadContainsEmail } from "@/lib/billing/log";
 
 const getStaffAccessState = vi.fn();
 const findMany = vi.fn();
+const findPendingDisputes = vi.fn();
 const loadOfflineStripeSubscriptions = vi.fn();
 
 vi.mock("@/lib/auth/staff", () => ({
@@ -14,6 +15,9 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     user: {
       findMany: (...args: unknown[]) => findMany(...args),
+    },
+    stripePendingDispute: {
+      findMany: (...args: unknown[]) => findPendingDisputes(...args),
     },
   },
 }));
@@ -34,6 +38,7 @@ describe("GET /api/internal/ops/billing-reconciliation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     findMany.mockResolvedValue([]);
+    findPendingDisputes.mockResolvedValue([]);
     loadOfflineStripeSubscriptions.mockResolvedValue([]);
   });
 
@@ -89,6 +94,7 @@ describe("GET /api/internal/ops/billing-reconciliation", () => {
     expect(body.stripeSource).toBe("offline-mock");
     expect(body.readOnly).toBe(true);
     expect(body.counts.matched).toBe(1);
+    expect(body.pendingUnresolvedDisputesOlderThanOneHour).toEqual([]);
     expect(JSON.stringify(body)).not.toContain("must-not-select@example.com");
     expect(logPayloadContainsEmail(body)).toBe(false);
     expect(findMany).toHaveBeenCalledWith({
@@ -101,5 +107,22 @@ describe("GET /api/internal/ops/billing-reconciliation", () => {
         cancelAtPeriodEnd: true,
       },
     });
+  });
+
+  it("lists pending unresolved disputes older than one hour", async () => {
+    getStaffAccessState.mockResolvedValue("authorized");
+    const stale = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    findPendingDisputes.mockResolvedValue([
+      { disputeId: "dp_stale_recon", createdAt: stale },
+    ]);
+    const res = await GET();
+    const body = await res.json();
+    expect(body.pendingUnresolvedDisputesOlderThanOneHour).toEqual([
+      {
+        disputeId: "dp_stale_recon",
+        createdAt: stale.toISOString(),
+      },
+    ]);
+    expect(JSON.stringify(body)).not.toContain("must-not-select");
   });
 });

@@ -1,44 +1,85 @@
 -- FILE ONLY. Do not apply. Not a prisma migrate deploy revision.
--- Additive payment mapping, refundRevokedAt, pending checkout (P14 delta-2).
+-- Additive join maps, pending dispute, refundRevokedAt, pending checkout (P14 delta-3).
 -- refundRevokedAt is the grant-write predicate (B2).
--- StripePaymentMapping resolves unexpanded charge / PI ids (B3).
+-- Join: invoice id → user/sub; PI id → invoice; charge id → PI.
 -- StripePendingCheckout holds a 30-minute checkout idempotency lease.
 
 ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "refundRevokedAt" TIMESTAMPTZ;
 
-CREATE TABLE IF NOT EXISTS "StripePaymentMapping" (
-  "id" TEXT NOT NULL,
-  "chargeId" TEXT,
-  "paymentIntentId" TEXT,
-  "userId" TEXT NOT NULL,
+-- Legacy EXPIRED rows that predate refundRevokedAt: treat as refund-revoked so
+-- checkout/subscription cannot silently re-grant without a newer different sub.
+UPDATE "User"
+SET "refundRevokedAt" = COALESCE("refundRevokedAt", "updatedAt", NOW())
+WHERE "subscriptionStatus" = 'EXPIRED'
+  AND "refundRevokedAt" IS NULL;
+
+CREATE TABLE IF NOT EXISTS "StripeInvoiceMap" (
+  "invoiceId" TEXT NOT NULL,
+  "customerId" TEXT,
   "subscriptionId" TEXT,
+  "userId" TEXT,
   "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT "StripePaymentMapping_pkey" PRIMARY KEY ("id")
+  CONSTRAINT "StripeInvoiceMap_pkey" PRIMARY KEY ("invoiceId")
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS "StripePaymentMapping_chargeId_key"
-  ON "StripePaymentMapping"("chargeId");
-CREATE UNIQUE INDEX IF NOT EXISTS "StripePaymentMapping_paymentIntentId_key"
-  ON "StripePaymentMapping"("paymentIntentId");
-CREATE INDEX IF NOT EXISTS "StripePaymentMapping_userId_idx"
-  ON "StripePaymentMapping"("userId");
-CREATE INDEX IF NOT EXISTS "StripePaymentMapping_subscriptionId_idx"
-  ON "StripePaymentMapping"("subscriptionId");
+CREATE INDEX IF NOT EXISTS "StripeInvoiceMap_userId_idx"
+  ON "StripeInvoiceMap"("userId");
+CREATE INDEX IF NOT EXISTS "StripeInvoiceMap_customerId_idx"
+  ON "StripeInvoiceMap"("customerId");
 
 DO $$ BEGIN
-  ALTER TABLE "StripePaymentMapping"
-    ADD CONSTRAINT "StripePaymentMapping_userId_fkey"
-    FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  ALTER TABLE "StripeInvoiceMap"
+    ADD CONSTRAINT "StripeInvoiceMap_userId_fkey"
+    FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 EXCEPTION
   WHEN duplicate_object THEN NULL;
 END $$;
+
+CREATE TABLE IF NOT EXISTS "StripePaymentIntentMap" (
+  "paymentIntentId" TEXT NOT NULL,
+  "invoiceId" TEXT,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "StripePaymentIntentMap_pkey" PRIMARY KEY ("paymentIntentId")
+);
+
+CREATE INDEX IF NOT EXISTS "StripePaymentIntentMap_invoiceId_idx"
+  ON "StripePaymentIntentMap"("invoiceId");
+
+CREATE TABLE IF NOT EXISTS "StripeChargeMap" (
+  "chargeId" TEXT NOT NULL,
+  "paymentIntentId" TEXT NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "StripeChargeMap_pkey" PRIMARY KEY ("chargeId")
+);
+
+CREATE INDEX IF NOT EXISTS "StripeChargeMap_paymentIntentId_idx"
+  ON "StripeChargeMap"("paymentIntentId");
+
+CREATE TABLE IF NOT EXISTS "StripePendingDispute" (
+  "disputeId" TEXT NOT NULL,
+  "chargeId" TEXT,
+  "paymentIntentId" TEXT,
+  "eventCreated" INTEGER NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "StripePendingDispute_pkey" PRIMARY KEY ("disputeId")
+);
+
+CREATE INDEX IF NOT EXISTS "StripePendingDispute_chargeId_idx"
+  ON "StripePendingDispute"("chargeId");
+CREATE INDEX IF NOT EXISTS "StripePendingDispute_paymentIntentId_idx"
+  ON "StripePendingDispute"("paymentIntentId");
+CREATE INDEX IF NOT EXISTS "StripePendingDispute_createdAt_idx"
+  ON "StripePendingDispute"("createdAt");
 
 CREATE TABLE IF NOT EXISTS "StripePendingCheckout" (
   "id" TEXT NOT NULL,
   "userId" TEXT NOT NULL,
   "plan" TEXT NOT NULL,
   "sessionId" TEXT,
+  "stripeExpiresAt" TIMESTAMPTZ,
   "idempotencyKey" TEXT NOT NULL,
   "expiresAt" TIMESTAMPTZ NOT NULL,
   "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,

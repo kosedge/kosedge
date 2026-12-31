@@ -4,6 +4,7 @@ import { getStaffAccessState } from "@/lib/auth/staff";
 import { prisma } from "@/lib/db";
 import { loadOfflineStripeSubscriptions } from "@/lib/billing/offline-stripe";
 import { reconcileEntitlements } from "@/lib/billing/reconciliation";
+import { pendingDisputesOlderThanOneHour } from "@/lib/billing/payment-mapping";
 import { sanitizeOpsPayload } from "@/lib/ops-dashboard/sanitize";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export default async function BillingReconciliationPage() {
     forbidden();
   }
 
-  const [stored, stripeSubs] = await Promise.all([
+  const [stored, stripeSubs, pendingDisputes] = await Promise.all([
     prisma.user.findMany({
       select: {
         id: true,
@@ -29,10 +30,13 @@ export default async function BillingReconciliationPage() {
       },
     }),
     loadOfflineStripeSubscriptions(),
+    prisma.stripePendingDispute.findMany({
+      select: { disputeId: true, createdAt: true },
+    }),
   ]);
 
-  const report = sanitizeOpsPayload(
-    reconcileEntitlements(
+  const report = sanitizeOpsPayload({
+    ...reconcileEntitlements(
       stored.map((row) => ({
         userId: row.id,
         stripeCustomerId: row.stripeCustomerId,
@@ -43,7 +47,9 @@ export default async function BillingReconciliationPage() {
       })),
       stripeSubs,
     ),
-  );
+    pendingUnresolvedDisputesOlderThanOneHour:
+      pendingDisputesOlderThanOneHour(pendingDisputes),
+  });
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-10">
@@ -93,6 +99,23 @@ export default async function BillingReconciliationPage() {
           </dd>
         </div>
       </dl>
+
+      <section className="mt-8">
+        <h2 className="text-lg font-semibold text-kos-text">
+          Pending unresolved disputes older than 1 hour
+        </h2>
+        {report.pendingUnresolvedDisputesOlderThanOneHour.length === 0 ? (
+          <p className="mt-2 text-sm text-white/65">None.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-white/10 rounded-2xl border border-kos-border">
+            {report.pendingUnresolvedDisputesOlderThanOneHour.map((row) => (
+              <li key={row.disputeId} className="px-4 py-3 font-mono text-xs">
+                dispute={row.disputeId} created={row.createdAt}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {report.findings.length === 0 ? (
         <p className="mt-6 text-sm text-white/65">No drift findings.</p>

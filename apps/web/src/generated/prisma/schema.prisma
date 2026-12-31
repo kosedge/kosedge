@@ -62,16 +62,20 @@ model User {
   lastStripeEventId          String?
   billingDisputeId           String?
   billingDisputeEventCreated Int?
+  /// Set on full-refund revoke; granting writes require this NULL (B2).
+  refundRevokedAt            DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  accounts        Account[]
-  sessions        Session[]
-  lifecycleTokens AccountLifecycleToken[]
-  dataRequests    AccountDataRequest[]
+  accounts         Account[]
+  sessions         Session[]
+  lifecycleTokens  AccountLifecycleToken[]
+  dataRequests     AccountDataRequest[]
+  invoiceMaps      StripeInvoiceMap[]
+  pendingCheckouts StripePendingCheckout[]
   // Additive — runtime Pro preferences use the in-memory store, not this table.
-  preferences     UserPreference?
+  preferences      UserPreference?
 
   @@index([email])
   @@index([role])
@@ -97,6 +101,71 @@ model StripeWebhookEvent {
 
   @@index([type])
   @@index([status])
+}
+
+/// invoice.paid / invoice.payment_succeeded: invoice id → customer + sub + user.
+model StripeInvoiceMap {
+  invoiceId      String   @id
+  customerId     String?
+  subscriptionId String?
+  userId         String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([customerId])
+}
+
+/// invoice_payment.paid: PaymentIntent id → invoice id.
+model StripePaymentIntentMap {
+  paymentIntentId String   @id
+  invoiceId       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([invoiceId])
+}
+
+/// charge.succeeded: charge id → PaymentIntent id.
+model StripeChargeMap {
+  chargeId        String   @id
+  paymentIntentId String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([paymentIntentId])
+}
+
+/// Unresolved charge.dispute.created until the join completes.
+model StripePendingDispute {
+  disputeId       String   @id
+  chargeId        String?
+  paymentIntentId String?
+  eventCreated    Int
+  createdAt       DateTime @default(now())
+
+  @@index([chargeId])
+  @@index([paymentIntentId])
+  @@index([createdAt])
+}
+
+/// Open Checkout Session for Stripe idempotency (30-minute lease).
+model StripePendingCheckout {
+  id              String    @id @default(cuid())
+  userId          String
+  plan            String
+  sessionId       String?
+  /// Stripe Checkout Session.expires_at (unix seconds → Date).
+  stripeExpiresAt DateTime?
+  idempotencyKey  String    @unique
+  expiresAt       DateTime
+  createdAt       DateTime  @default(now())
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, plan])
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Account {

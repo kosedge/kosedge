@@ -15,7 +15,12 @@ import disputeCreated from "./fixtures/charge-dispute-created.json";
 import disputeClosedWon from "./fixtures/charge-dispute-closed-won.json";
 import invoicePaid from "./fixtures/invoice-paid.json";
 import invoicePaidOld from "./fixtures/invoice-paid-old-subscription.json";
+import invoicePaymentPaid from "./fixtures/invoice-payment-paid.json";
+import invoicePaymentPaidOld from "./fixtures/invoice-payment-paid-old-subscription.json";
+import chargeSucceeded from "./fixtures/charge-succeeded.json";
+import chargeSucceededOld from "./fixtures/charge-succeeded-old-subscription.json";
 import checkoutNewSub from "./fixtures/checkout-session-completed-new-sub.json";
+import checkoutUnpaid from "./fixtures/checkout-session-completed-unpaid.json";
 import invoicePaymentSucceeded from "./fixtures/invoice-payment-succeeded.json";
 import type { StripeEventLike } from "@/lib/billing/webhooks";
 import { logPayloadContainsEmail } from "@/lib/billing/log";
@@ -79,12 +84,47 @@ async function seedUser() {
   });
 }
 
+async function seedPaymentJoin() {
+  expect(await processStripeEvent(asEvent(invoicePaid))).toBe("processed");
+  expect(await processStripeEvent(asEvent(invoicePaymentPaid))).toBe(
+    "processed",
+  );
+  expect(await processStripeEvent(asEvent(chargeSucceeded))).toBe("processed");
+}
+
 async function seedMappedSubscription() {
   await seedUser();
   expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
     "processed",
   );
-  expect(await processStripeEvent(asEvent(invoicePaid))).toBe("processed");
+  await seedPaymentJoin();
+}
+
+async function processMaybeUnresolved(
+  event: StripeEventLike,
+): Promise<"processed" | "duplicate" | "ignored" | "unresolved"> {
+  try {
+    return await processStripeEvent(event);
+  } catch (err) {
+    if (
+      err &&
+      typeof err === "object" &&
+      "code" in err &&
+      (err as { code?: string }).code === UNRESOLVED_DISPUTE_CODE
+    ) {
+      return "unresolved";
+    }
+    throw err;
+  }
+}
+
+function permutations<T>(items: T[]): T[][] {
+  if (items.length <= 1) return [items];
+  return items.flatMap((item, index) =>
+    permutations([...items.slice(0, index), ...items.slice(index + 1)]).map(
+      (rest) => [item, ...rest],
+    ),
+  );
 }
 
 describe("stripe webhook event ordering (synthetic fixtures)", () => {
@@ -300,6 +340,12 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
       SubscriptionStatus.ACTIVE,
     );
     expect(await processStripeEvent(asEvent(invoicePaidOld))).toBe("processed");
+    expect(await processStripeEvent(asEvent(invoicePaymentPaidOld))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(chargeSucceededOld))).toBe(
+      "processed",
+    );
     expect(await processStripeEvent(asEvent(chargeRefundedOldSub))).toBe(
       "processed",
     );
@@ -492,7 +538,7 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
       "evt_newer_before_dispute",
     );
     expect(await processStripeEvent(newer)).toBe("processed");
-    expect(await processStripeEvent(asEvent(invoicePaid))).toBe("processed");
+    await seedPaymentJoin();
     const olderDispute = withCreated(
       disputeCreated,
       1_700_000_000,
@@ -572,6 +618,9 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
     expect(db.events.find((e) => e.id === disputeCreated.id)?.status).toBe(
       "FAILED",
     );
+    expect(
+      db.pendingDisputes.some((row) => row.disputeId === "dp_test_1"),
+    ).toBe(true);
   });
 
   it("invoice.paid stores a mapping and does not grant while revoked", async () => {
@@ -585,18 +634,22 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
     expect(db.userById("user_1")?.subscriptionStatus).toBe(
       SubscriptionStatus.EXPIRED,
     );
+    const watermarkAfterRefund = db.userById("user_1")!.lastStripeEventCreated;
     expect(await processStripeEvent(asEvent(invoicePaymentSucceeded))).toBe(
       "processed",
     );
     expect(db.userById("user_1")?.subscriptionStatus).toBe(
       SubscriptionStatus.EXPIRED,
     );
-    expect(db.mappings.some((m) => m.chargeId === "ch_test_succeeded")).toBe(
-      true,
+    expect(db.userById("user_1")?.lastStripeEventCreated).toBe(
+      watermarkAfterRefund,
     );
+    expect(
+      db.invoiceMaps.some((m) => m.invoiceId === "in_test_succeeded"),
+    ).toBe(true);
   });
 
-  it("a newer different checkout.session.completed clears a refund revocation", async () => {
+  it("a newer different checkout.session.completed clears refundRevokedAt without granting", async () => {
     await seedUser();
     expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
       "processed",
@@ -605,12 +658,44 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
       "processed",
     );
     expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
+    const watermarkAfterRefund = db.userById("user_1")!.lastStripeEventCreated;
     expect(await processStripeEvent(asEvent(checkoutNewSub))).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_test_1");
+    expect(db.userById("user_1")?.refundRevokedAt).toBeNull();
+    expect(db.userById("user_1")?.lastStripeEventCreated).toBe(
+      watermarkAfterRefund,
+    );
+    expect(db.userById("user_1")?.subscriptionEnd).toBeInstanceOf(Date);
+
+    const newerOther = withCreated(
+      subscriptionCreated,
+      2_000_000_200,
+      "evt_sub_after_checkout_clear",
+    );
+    newerOther.data.object.id = "sub_new_2";
+    expect(await processStripeEvent(newerOther)).toBe("processed");
     expect(db.userById("user_1")?.subscriptionStatus).toBe(
       SubscriptionStatus.ACTIVE,
     );
     expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_new_2");
-    expect(db.userById("user_1")?.refundRevokedAt).toBeNull();
+  });
+
+  it("unpaid checkout.session.completed does not clear a refund revocation", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(chargeRefundedFull))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(checkoutUnpaid))).toBe("processed");
+    expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
   });
 
   it("B2 interleaving: grant updateMany loses when refundRevokedAt is set concurrently", async () => {
@@ -696,4 +781,121 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
       );
     }
   });
+
+  it("mapping-only events do not advance the watermark so a later-delivered earlier subscription.created still applies", async () => {
+    await seedUser();
+    const lateInvoice = withCreated(
+      invoicePaid,
+      2_000_000_000,
+      "evt_late_invoice_paid",
+    );
+    const latePayment = withCreated(
+      invoicePaymentPaid,
+      2_000_000_001,
+      "evt_late_invoice_payment_paid",
+    );
+    const lateCharge = withCreated(
+      chargeSucceeded,
+      2_000_000_002,
+      "evt_late_charge_succeeded",
+    );
+    expect(await processStripeEvent(lateInvoice)).toBe("processed");
+    expect(await processStripeEvent(latePayment)).toBe("processed");
+    expect(await processStripeEvent(lateCharge)).toBe("processed");
+    expect(db.userById("user_1")?.lastStripeEventCreated).toBeNull();
+    expect(db.userById("user_1")?.subscriptionStatus).toBeNull();
+
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.ACTIVE,
+    );
+    expect(db.userById("user_1")?.lastStripeEventCreated).toBe(
+      subscriptionCreated.created,
+    );
+    expect(db.userById("user_1")?.lastStripeEventId).toBe(
+      subscriptionCreated.id,
+    );
+  });
+
+  it("charge.succeeded upserts by charge id after a PI-only invoice_payment.paid row", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(invoicePaid))).toBe("processed");
+    expect(await processStripeEvent(asEvent(invoicePaymentPaid))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(chargeSucceeded))).toBe(
+      "processed",
+    );
+    const chargeRetry = asEvent(chargeSucceeded);
+    chargeRetry.id = "evt_test_charge_succeeded_upsert";
+    expect(await processStripeEvent(chargeRetry)).toBe("processed");
+    expect(db.chargeMaps).toHaveLength(1);
+    expect(db.chargeMaps[0]).toMatchObject({
+      chargeId: "ch_test_1",
+      paymentIntentId: "pi_test_1",
+    });
+    expect(db.paymentIntentMaps).toHaveLength(1);
+  });
+
+  it("a later mapping event applies a pending unresolved dispute immediately", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    await expect(
+      processStripeEvent(asEvent(disputeCreated)),
+    ).rejects.toMatchObject({ code: UNRESOLVED_DISPUTE_CODE });
+    expect(db.pendingDisputes).toHaveLength(1);
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.ACTIVE,
+    );
+
+    expect(await processStripeEvent(asEvent(invoicePaid))).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.ACTIVE,
+    );
+    expect(await processStripeEvent(asEvent(invoicePaymentPaid))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
+    expect(db.userById("user_1")?.billingDisputeOpen).toBe(true);
+    expect(db.userById("user_1")?.billingDisputeId).toBe("dp_test_1");
+    expect(db.pendingDisputes).toHaveLength(0);
+    expect(db.userById("user_1")?.lastStripeEventCreated).toBe(
+      subscriptionCreated.created,
+    );
+  });
+
+  const joinEvents = [
+    { name: "invoice.paid", raw: invoicePaid },
+    { name: "invoice_payment.paid", raw: invoicePaymentPaid },
+    { name: "charge.succeeded", raw: chargeSucceeded },
+    { name: "charge.dispute.created", raw: disputeCreated },
+  ] as const;
+
+  for (const order of permutations([...joinEvents])) {
+    const label = order.map((step) => step.name).join(" → ");
+    it(`arrival order ${label} completes dispute revocation`, async () => {
+      await seedUser();
+      expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+        "processed",
+      );
+      for (const step of order) {
+        const result = await processMaybeUnresolved(asEvent(step.raw));
+        expect(["processed", "unresolved"]).toContain(result);
+      }
+      const user = db.userById("user_1");
+      expect(user?.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
+      expect(user?.billingDisputeOpen).toBe(true);
+      expect(user?.billingDisputeId).toBe("dp_test_1");
+      expect(db.pendingDisputes).toHaveLength(0);
+    });
+  }
 });

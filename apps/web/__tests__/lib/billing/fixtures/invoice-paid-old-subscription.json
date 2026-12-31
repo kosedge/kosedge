@@ -18,20 +18,6 @@
           "metadata": { "userId": "user_1" }
         }
       },
-      "payments": {
-        "object": "list",
-        "data": [
-          {
-            "id": "inpay_test_old",
-            "object": "invoice_payment",
-            "payment": {
-              "type": "payment_intent",
-              "charge": "ch_test_refund_old",
-              "payment_intent": "pi_test_refund_old"
-            }
-          }
-        ]
-      },
       "metadata": { "userId": "user_1" }
     }
   }

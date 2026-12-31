@@ -1,6 +1,19 @@
 import { prisma } from "@/lib/db";
 import { subscriptionIdFromInvoice } from "@/lib/billing/sync";
 
+/**
+ * Order-independent join from fields actually delivered on 2026-12-16.endive
+ * (stripe 23.4.0). Invoice.payments is includable, not delivered
+ * (Invoices.d.ts payments?: ApiList<InvoicePayment>). Checkout.Session.payment_intent
+ * is for payment mode only (Checkout/Sessions.d.ts). InvoicePayment.payment.charge
+ * is only surfaced when the charge has no PaymentIntent (InvoicePayments.d.ts).
+ *
+ *   invoice.paid / invoice.payment_succeeded → invoice id → customer + sub + user
+ *   invoice_payment.paid → payment_intent id → invoice id
+ *   charge.succeeded → charge id → payment_intent id
+ *   dispute → payment_intent (or charge → PI) → invoice → sub/user
+ */
+
 function asString(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
@@ -14,129 +27,208 @@ function idFromExpandable(value: unknown): string | null {
   return null;
 }
 
-export type PaymentMappingLookup = {
+export type PaymentJoinLookup = {
   userId: string;
   subscriptionId: string | null;
 };
 
-/**
- * Pinned API 2026-12-16.endive Invoice: subscription lives at
- * parent.subscription_details.subscription (Invoice.Parent.SubscriptionDetails).
- * Charge / PaymentIntent ids come from Invoice.payments[].payment.
- */
-export function paymentIdsFromInvoice(obj: Record<string, unknown>): {
+export type PendingDisputeRow = {
+  disputeId: string;
   chargeId: string | null;
   paymentIntentId: string | null;
-  subscriptionId: string | null;
-} {
-  const subscriptionId = subscriptionIdFromInvoice(obj);
-  let chargeId: string | null = null;
-  let paymentIntentId: string | null = null;
-  const payments = obj.payments;
-  const list =
-    payments && typeof payments === "object" && "data" in payments
-      ? (payments as { data?: unknown }).data
-      : null;
-  if (Array.isArray(list)) {
-    for (const row of list) {
-      if (!row || typeof row !== "object") continue;
-      const payment = (row as { payment?: unknown }).payment;
-      if (!payment || typeof payment !== "object") continue;
-      const rec = payment as {
-        charge?: unknown;
-        payment_intent?: unknown;
-      };
-      chargeId = chargeId ?? idFromExpandable(rec.charge);
-      paymentIntentId = paymentIntentId ?? idFromExpandable(rec.payment_intent);
-    }
-  }
-  return { chargeId, paymentIntentId, subscriptionId };
+  eventCreated: number;
+  createdAt: Date;
+};
+
+export function invoiceIdFromObject(
+  obj: Record<string, unknown>,
+): string | null {
+  return asString(obj.id);
 }
 
-export function paymentIdsFromInvoicePayment(obj: Record<string, unknown>): {
-  chargeId: string | null;
+export function customerIdFromInvoice(
+  obj: Record<string, unknown>,
+): string | null {
+  return idFromExpandable(obj.customer);
+}
+
+export function subscriptionFromInvoiceObject(
+  obj: Record<string, unknown>,
+): string | null {
+  return subscriptionIdFromInvoice(obj);
+}
+
+export function paymentIntentFromInvoicePayment(obj: Record<string, unknown>): {
   paymentIntentId: string | null;
   invoiceId: string | null;
 } {
   const payment = obj.payment;
   const rec =
     payment && typeof payment === "object"
-      ? (payment as { charge?: unknown; payment_intent?: unknown })
+      ? (payment as { payment_intent?: unknown })
       : {};
   return {
-    chargeId: idFromExpandable(rec.charge),
     paymentIntentId: idFromExpandable(rec.payment_intent),
     invoiceId: idFromExpandable(obj.invoice),
   };
 }
 
-export async function upsertPaymentMapping(input: {
-  userId: string;
-  subscriptionId: string | null;
+export function idsFromCharge(obj: Record<string, unknown>): {
   chargeId: string | null;
   paymentIntentId: string | null;
-}): Promise<void> {
-  if (!input.chargeId && !input.paymentIntentId) return;
-  if (input.chargeId) {
-    await prisma.stripePaymentMapping.upsert({
-      where: { chargeId: input.chargeId },
-      create: {
-        chargeId: input.chargeId,
-        paymentIntentId: input.paymentIntentId,
-        userId: input.userId,
-        subscriptionId: input.subscriptionId,
-      },
-      update: {
-        userId: input.userId,
-        subscriptionId: input.subscriptionId,
-        paymentIntentId: input.paymentIntentId ?? undefined,
-      },
-    });
-  }
-  if (input.paymentIntentId) {
-    const existing = await prisma.stripePaymentMapping.findUnique({
-      where: { paymentIntentId: input.paymentIntentId },
-    });
-    if (existing) {
-      await prisma.stripePaymentMapping.update({
-        where: { id: existing.id },
-        data: {
-          userId: input.userId,
-          subscriptionId: input.subscriptionId,
-          chargeId: input.chargeId ?? existing.chargeId,
-        },
-      });
-      return;
-    }
-    if (!input.chargeId) {
-      await prisma.stripePaymentMapping.create({
-        data: {
-          paymentIntentId: input.paymentIntentId,
-          userId: input.userId,
-          subscriptionId: input.subscriptionId,
-        },
-      });
-    }
-  }
+} {
+  return {
+    chargeId: asString(obj.id),
+    paymentIntentId: idFromExpandable(obj.payment_intent),
+  };
 }
 
-export async function lookupPaymentMapping(input: {
+export async function upsertInvoiceMap(input: {
+  invoiceId: string;
+  customerId: string | null;
+  subscriptionId: string | null;
+}): Promise<void> {
+  let userId: string | null = null;
+  if (input.customerId) {
+    const user = await prisma.user.findUnique({
+      where: { stripeCustomerId: input.customerId },
+      select: { id: true },
+    });
+    userId = user?.id ?? null;
+  }
+  await prisma.stripeInvoiceMap.upsert({
+    where: { invoiceId: input.invoiceId },
+    create: {
+      invoiceId: input.invoiceId,
+      customerId: input.customerId,
+      subscriptionId: input.subscriptionId,
+      userId,
+    },
+    update: {
+      customerId: input.customerId ?? undefined,
+      subscriptionId: input.subscriptionId ?? undefined,
+      userId: userId ?? undefined,
+    },
+  });
+}
+
+export async function upsertPaymentIntentMap(input: {
+  paymentIntentId: string;
+  invoiceId: string | null;
+}): Promise<void> {
+  await prisma.stripePaymentIntentMap.upsert({
+    where: { paymentIntentId: input.paymentIntentId },
+    create: {
+      paymentIntentId: input.paymentIntentId,
+      invoiceId: input.invoiceId,
+    },
+    update: {
+      invoiceId: input.invoiceId ?? undefined,
+    },
+  });
+}
+
+export async function upsertChargeMap(input: {
+  chargeId: string;
+  paymentIntentId: string;
+}): Promise<void> {
+  await prisma.stripeChargeMap.upsert({
+    where: { chargeId: input.chargeId },
+    create: {
+      chargeId: input.chargeId,
+      paymentIntentId: input.paymentIntentId,
+    },
+    update: {
+      paymentIntentId: input.paymentIntentId,
+    },
+  });
+}
+
+export async function lookupPaymentJoin(input: {
   chargeId?: string | null;
   paymentIntentId?: string | null;
-}): Promise<PaymentMappingLookup | null> {
-  if (input.chargeId) {
-    const byCharge = await prisma.stripePaymentMapping.findUnique({
+}): Promise<PaymentJoinLookup | null> {
+  let paymentIntentId = input.paymentIntentId ?? null;
+  if (!paymentIntentId && input.chargeId) {
+    const charge = await prisma.stripeChargeMap.findUnique({
       where: { chargeId: input.chargeId },
-      select: { userId: true, subscriptionId: true },
+      select: { paymentIntentId: true },
     });
-    if (byCharge) return byCharge;
+    paymentIntentId = charge?.paymentIntentId ?? null;
   }
-  if (input.paymentIntentId) {
-    const byPi = await prisma.stripePaymentMapping.findUnique({
-      where: { paymentIntentId: input.paymentIntentId },
-      select: { userId: true, subscriptionId: true },
+  if (!paymentIntentId) return null;
+
+  const piRow = await prisma.stripePaymentIntentMap.findUnique({
+    where: { paymentIntentId },
+    select: { invoiceId: true },
+  });
+  if (!piRow?.invoiceId) return null;
+
+  const invoice = await prisma.stripeInvoiceMap.findUnique({
+    where: { invoiceId: piRow.invoiceId },
+  });
+  if (!invoice) return null;
+
+  let userId = invoice.userId;
+  if (!userId && invoice.customerId) {
+    const user = await prisma.user.findUnique({
+      where: { stripeCustomerId: invoice.customerId },
+      select: { id: true },
     });
-    if (byPi) return byPi;
+    userId = user?.id ?? null;
   }
-  return null;
+  if (!userId) return null;
+  return { userId, subscriptionId: invoice.subscriptionId };
+}
+
+export async function persistPendingDispute(input: {
+  disputeId: string;
+  chargeId: string | null;
+  paymentIntentId: string | null;
+  eventCreated: number;
+}): Promise<void> {
+  await prisma.stripePendingDispute.upsert({
+    where: { disputeId: input.disputeId },
+    create: {
+      disputeId: input.disputeId,
+      chargeId: input.chargeId,
+      paymentIntentId: input.paymentIntentId,
+      eventCreated: input.eventCreated,
+    },
+    update: {
+      chargeId: input.chargeId ?? undefined,
+      paymentIntentId: input.paymentIntentId ?? undefined,
+      eventCreated: input.eventCreated,
+    },
+  });
+}
+
+export async function listPendingDisputes(): Promise<PendingDisputeRow[]> {
+  return prisma.stripePendingDispute.findMany();
+}
+
+export async function deletePendingDispute(disputeId: string): Promise<void> {
+  await prisma.stripePendingDispute.deleteMany({ where: { disputeId } });
+}
+
+export const PENDING_DISPUTE_ALERT_MS = 60 * 60 * 1000;
+
+export type PendingDisputeAlert = {
+  disputeId: string;
+  createdAt: string;
+};
+
+export function pendingDisputesOlderThanOneHour(
+  rows: { disputeId: string; createdAt: Date }[],
+  now = new Date(),
+): PendingDisputeAlert[] {
+  return rows
+    .filter(
+      (row) =>
+        now.getTime() - row.createdAt.getTime() > PENDING_DISPUTE_ALERT_MS,
+    )
+    .map((row) => ({
+      disputeId: row.disputeId,
+      createdAt: row.createdAt.toISOString(),
+    }));
 }

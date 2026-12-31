@@ -142,6 +142,7 @@ exports.Prisma.UserScalarFieldEnum = {
   lastStripeEventId: 'lastStripeEventId',
   billingDisputeId: 'billingDisputeId',
   billingDisputeEventCreated: 'billingDisputeEventCreated',
+  refundRevokedAt: 'refundRevokedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -154,6 +155,48 @@ exports.Prisma.StripeWebhookEventScalarFieldEnum = {
   processedAt: 'processedAt',
   claimToken: 'claimToken',
   claimedAt: 'claimedAt'
+};
+
+exports.Prisma.StripeInvoiceMapScalarFieldEnum = {
+  invoiceId: 'invoiceId',
+  customerId: 'customerId',
+  subscriptionId: 'subscriptionId',
+  userId: 'userId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.StripePaymentIntentMapScalarFieldEnum = {
+  paymentIntentId: 'paymentIntentId',
+  invoiceId: 'invoiceId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.StripeChargeMapScalarFieldEnum = {
+  chargeId: 'chargeId',
+  paymentIntentId: 'paymentIntentId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.StripePendingDisputeScalarFieldEnum = {
+  disputeId: 'disputeId',
+  chargeId: 'chargeId',
+  paymentIntentId: 'paymentIntentId',
+  eventCreated: 'eventCreated',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.StripePendingCheckoutScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  plan: 'plan',
+  sessionId: 'sessionId',
+  stripeExpiresAt: 'stripeExpiresAt',
+  idempotencyKey: 'idempotencyKey',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt'
 };
 
 exports.Prisma.AccountScalarFieldEnum = {
@@ -445,6 +488,11 @@ exports.RetentionAlertKind = exports.$Enums.RetentionAlertKind = {
 exports.Prisma.ModelName = {
   User: 'User',
   StripeWebhookEvent: 'StripeWebhookEvent',
+  StripeInvoiceMap: 'StripeInvoiceMap',
+  StripePaymentIntentMap: 'StripePaymentIntentMap',
+  StripeChargeMap: 'StripeChargeMap',
+  StripePendingDispute: 'StripePendingDispute',
+  StripePendingCheckout: 'StripePendingCheckout',
   Account: 'Account',
   Session: 'Session',
   VerificationToken: 'VerificationToken',

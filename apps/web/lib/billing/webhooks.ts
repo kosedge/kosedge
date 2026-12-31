@@ -17,10 +17,18 @@ import {
   type UserBillingPatch,
 } from "@/lib/billing/sync";
 import {
-  lookupPaymentMapping,
-  paymentIdsFromInvoice,
-  paymentIdsFromInvoicePayment,
-  upsertPaymentMapping,
+  customerIdFromInvoice,
+  deletePendingDispute,
+  idsFromCharge,
+  invoiceIdFromObject,
+  listPendingDisputes,
+  lookupPaymentJoin,
+  paymentIntentFromInvoicePayment,
+  persistPendingDispute,
+  subscriptionFromInvoiceObject,
+  upsertChargeMap,
+  upsertInvoiceMap,
+  upsertPaymentIntentMap,
 } from "@/lib/billing/payment-mapping";
 import { clearPendingCheckoutsForUser } from "@/lib/billing/pending-checkout";
 
@@ -33,9 +41,18 @@ export const HANDLED_STRIPE_EVENT_TYPES = [
   "invoice.payment_succeeded",
   "invoice_payment.paid",
   "invoice.payment_failed",
+  "charge.succeeded",
   "charge.dispute.created",
   "charge.dispute.closed",
   "charge.refunded",
+] as const;
+
+/** Mapping-only events must not write lastStripeEventCreated / lastStripeEventId. */
+export const MAPPING_ONLY_STRIPE_EVENT_TYPES = [
+  "invoice.paid",
+  "invoice.payment_succeeded",
+  "invoice_payment.paid",
+  "charge.succeeded",
 ] as const;
 
 export const UNRESOLVED_DISPUTE_CODE = "UNRESOLVED_DISPUTE";
@@ -310,6 +327,7 @@ async function applyRevocation(
   userId: string,
   patch: UserBillingPatch,
   event: { id: string; created: number },
+  opts: { advanceWatermark?: boolean } = {},
 ): Promise<void> {
   const write = async () => {
     const result = await prisma.user.updateMany({
@@ -319,7 +337,9 @@ async function applyRevocation(
     if (result.count === 0) {
       throw new Error("revocation_write_missed");
     }
-    await applyWatermarkOnly(userId, event);
+    if (opts.advanceWatermark !== false) {
+      await applyWatermarkOnly(userId, event);
+    }
   };
   try {
     await write();
@@ -554,67 +574,39 @@ async function handleCheckoutCompleted(
   }
 
   const winsWatermark = winsWatermarkFor(user, event);
-  const paymentIntentId = customerIdFrom(obj.payment_intent);
+  const paymentStatus = asString(obj.payment_status);
+  const paidLike =
+    paymentStatus === "paid" || paymentStatus === "no_payment_required";
 
   if (stickyRevoked(user)) {
-    if (canClearRefundViaCheckout(user, subscriptionId, winsWatermark)) {
-      const patch = snapshotToUserPatch(
-        {
-          stripeCustomerId: customerId ?? user.stripeCustomerId ?? "",
-          stripeSubscriptionId: subscriptionId,
-          stripePriceId: null,
-          status: "active",
-          cancelAtPeriodEnd: false,
-          currentPeriodStart: null,
-          currentPeriodEnd: null,
-          eventCreated: event.created,
+    if (
+      paidLike &&
+      canClearRefundViaCheckout(user, subscriptionId, winsWatermark)
+    ) {
+      await prisma.user.updateMany({
+        where: {
+          id: user.id,
+          billingDisputeOpen: false,
+          refundRevokedAt: { not: null },
         },
-        { disputeOpen: false, clearRefund: true },
-      );
-      await applyPatch(user.id, patch, event, { allowRefundRevoked: true });
-      await upsertPaymentMapping({
-        userId: user.id,
-        subscriptionId,
-        chargeId: null,
-        paymentIntentId,
+        data: { refundRevokedAt: null },
       });
+      await fillNullCheckoutIds(user.id, customerId, subscriptionId, event.id);
       await clearPendingCheckoutsForUser(user.id);
       return;
     }
-    await holdStickyRevocation(user, event);
+    logger.info(
+      billingLogContext({
+        eventId: event.id,
+        type: event.type,
+        result: "STICKY_REVOKE_HELD",
+      }),
+      "stripe webhook held sticky revocation",
+    );
     return;
   }
 
-  const data: Record<string, unknown> = {};
-  if (customerId && (!user.stripeCustomerId || winsWatermark)) {
-    data.stripeCustomerId = customerId;
-  }
-  if (subscriptionId) {
-    if (!user.stripeSubscriptionId || winsWatermark) {
-      data.stripeSubscriptionId = subscriptionId;
-    }
-  }
-
-  if (winsWatermark) {
-    data.lastStripeEventCreated = event.created;
-    data.lastStripeEventId = event.id;
-    const result = await prisma.user.updateMany({
-      where: grantingWhere(user.id, event),
-      data,
-    });
-    if (result.count === 0 && (customerId || subscriptionId)) {
-      await fillNullCheckoutIds(user.id, customerId, subscriptionId, event.id);
-    }
-  } else {
-    await fillNullCheckoutIds(user.id, customerId, subscriptionId, event.id);
-  }
-
-  await upsertPaymentMapping({
-    userId: user.id,
-    subscriptionId,
-    chargeId: null,
-    paymentIntentId,
-  });
+  await fillNullCheckoutIds(user.id, customerId, subscriptionId, event.id);
   await clearPendingCheckoutsForUser(user.id);
 }
 
@@ -734,67 +726,70 @@ async function handleInvoicePaymentFailed(
   await applyPatch(user.id, patch, event);
 }
 
-async function recordInvoicePaymentMapping(
-  event: StripeEventLike,
-  obj: Record<string, unknown>,
-): Promise<void> {
-  const ids = paymentIdsFromInvoice(obj);
-  const customerId = customerIdFrom(obj.customer);
-  const user = await findUserForEvent({
-    userId: metadataUserId(obj),
-    customerId,
-    subscriptionId: ids.subscriptionId,
-  });
-  if (!user) return;
-
-  await upsertPaymentMapping({
-    userId: user.id,
-    subscriptionId: ids.subscriptionId ?? user.stripeSubscriptionId,
-    chargeId: ids.chargeId,
-    paymentIntentId: ids.paymentIntentId,
-  });
-
-  if (stickyRevoked(user)) {
-    await holdStickyRevocation(user, event);
-    return;
-  }
-  if (winsWatermarkFor(user, event)) {
-    await applyWatermarkOnly(user.id, event);
+async function applyPendingDisputeRevocations(): Promise<void> {
+  const pending = await listPendingDisputes();
+  for (const row of pending) {
+    const mapping = await lookupPaymentJoin({
+      chargeId: row.chargeId,
+      paymentIntentId: row.paymentIntentId,
+    });
+    if (!mapping) continue;
+    const user = await findUserForEvent({ userId: mapping.userId });
+    if (!user) continue;
+    if (!mappingTargetsCurrentSubscription(mapping, user)) {
+      await deletePendingDispute(row.disputeId);
+      continue;
+    }
+    await applyRevocation(
+      user.id,
+      expiredPatch(user.stripeCustomerId ?? "", row.eventCreated, {
+        stripeSubscriptionId: user.stripeSubscriptionId,
+        billingDisputeOpen: true,
+        billingDisputeId: row.disputeId,
+        billingDisputeEventCreated: row.eventCreated,
+      }),
+      { id: `pending:${row.disputeId}`, created: row.eventCreated },
+      { advanceWatermark: false },
+    );
+    await deletePendingDispute(row.disputeId);
   }
 }
 
-async function handleInvoicePaymentPaid(
-  event: StripeEventLike,
+async function recordInvoicePaidMap(
   obj: Record<string, unknown>,
 ): Promise<void> {
-  const ids = paymentIdsFromInvoicePayment(obj);
-  const customerId = customerIdFrom(obj.customer);
-  let user = await findUserForEvent({
-    userId: metadataUserId(obj),
-    customerId,
+  const invoiceId = invoiceIdFromObject(obj);
+  if (!invoiceId) return;
+  await upsertInvoiceMap({
+    invoiceId,
+    customerId: customerIdFromInvoice(obj),
+    subscriptionId: subscriptionFromInvoiceObject(obj),
   });
-  if (!user) {
-    const mapping = await lookupPaymentMapping(ids);
-    if (mapping) {
-      user = await findUserForEvent({ userId: mapping.userId });
-    }
-  }
-  if (!user) return;
+  await applyPendingDisputeRevocations();
+}
 
-  await upsertPaymentMapping({
-    userId: user.id,
-    subscriptionId: user.stripeSubscriptionId,
+async function handleInvoicePaymentPaid(
+  obj: Record<string, unknown>,
+): Promise<void> {
+  const ids = paymentIntentFromInvoicePayment(obj);
+  if (!ids.paymentIntentId) return;
+  await upsertPaymentIntentMap({
+    paymentIntentId: ids.paymentIntentId,
+    invoiceId: ids.invoiceId,
+  });
+  await applyPendingDisputeRevocations();
+}
+
+async function handleChargeSucceeded(
+  obj: Record<string, unknown>,
+): Promise<void> {
+  const ids = idsFromCharge(obj);
+  if (!ids.chargeId || !ids.paymentIntentId) return;
+  await upsertChargeMap({
     chargeId: ids.chargeId,
     paymentIntentId: ids.paymentIntentId,
   });
-
-  if (stickyRevoked(user)) {
-    await holdStickyRevocation(user, event);
-    return;
-  }
-  if (winsWatermarkFor(user, event)) {
-    await applyWatermarkOnly(user.id, event);
-  }
+  await applyPendingDisputeRevocations();
 }
 
 async function resolveMappedUser(input: {
@@ -804,7 +799,7 @@ async function resolveMappedUser(input: {
   user: UserLookup;
   mapping: { userId: string; subscriptionId: string | null };
 } | null> {
-  const mapping = await lookupPaymentMapping(input);
+  const mapping = await lookupPaymentJoin(input);
   if (!mapping) return null;
   const user = await findUserForEvent({ userId: mapping.userId });
   if (!user) return null;
@@ -837,8 +832,17 @@ async function handleDisputeCreated(
 ): Promise<void> {
   const chargeId = customerIdFrom(obj.charge);
   const paymentIntentId = customerIdFrom(obj.payment_intent);
+  const disputeId = asString(obj.id);
   const resolved = await resolveMappedUser({ chargeId, paymentIntentId });
   if (!resolved) {
+    if (disputeId) {
+      await persistPendingDispute({
+        disputeId,
+        chargeId,
+        paymentIntentId,
+        eventCreated: event.created,
+      });
+    }
     return await failUnresolvedDispute(event);
   }
   const { user, mapping } = resolved;
@@ -853,10 +857,10 @@ async function handleDisputeCreated(
       "charge.dispute.created ignored; charge is not on the current subscription",
     );
     await applyWatermarkOnly(user.id, event);
+    if (disputeId) await deletePendingDispute(disputeId);
     return;
   }
 
-  const disputeId = asString(obj.id);
   await applyRevocation(
     user.id,
     expiredPatch(user.stripeCustomerId ?? "", event.created, {
@@ -867,6 +871,7 @@ async function handleDisputeCreated(
     }),
     event,
   );
+  if (disputeId) await deletePendingDispute(disputeId);
 }
 
 async function handleChargeRefunded(
@@ -884,7 +889,7 @@ async function handleChargeRefunded(
 
   const chargeId = asString(obj.id);
   const paymentIntentId = customerIdFrom(obj.payment_intent);
-  const mapping = await lookupPaymentMapping({ chargeId, paymentIntentId });
+  const mapping = await lookupPaymentJoin({ chargeId, paymentIntentId });
 
   if (mapping) {
     const user = await findUserForEvent({ userId: mapping.userId });
@@ -999,7 +1004,11 @@ async function handleDisputeClosed(
 
   if (won) {
     const result = await prisma.user.updateMany({
-      where: watermarkPrismaWhere(user.id, event),
+      where: {
+        ...watermarkPrismaWhere(user.id, event),
+        billingDisputeId: disputeId,
+        billingDisputeOpen: true,
+      },
       data: {
         billingDisputeOpen: false,
         billingDisputeId: null,
@@ -1049,13 +1058,16 @@ export async function dispatchStripeEvent(
       return;
     case "invoice.paid":
     case "invoice.payment_succeeded":
-      await recordInvoicePaymentMapping(event, obj);
+      await recordInvoicePaidMap(obj);
       return;
     case "invoice_payment.paid":
-      await handleInvoicePaymentPaid(event, obj);
+      await handleInvoicePaymentPaid(obj);
       return;
     case "invoice.payment_failed":
       await handleInvoicePaymentFailed(event, obj);
+      return;
+    case "charge.succeeded":
+      await handleChargeSucceeded(obj);
       return;
     case "charge.dispute.created":
       await handleDisputeCreated(event, obj);
