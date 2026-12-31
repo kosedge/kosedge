@@ -10,12 +10,12 @@ Honesty:
     ESPN ``game_id`` + null crosswalk stubs for a future E hybrid; do not invent
     Odds↔ESPN links without evidence.
 
-CR7 — 2024–25 holdout season is a **holdout consumer** of the active release:
-  ``load_official_schedule_blob("2024-25")`` resolves the pack through the
-  sealed holdout ``CURRENT`` pointer when present. The static
-  ``DATA_DIR/ncaam_official_schedule_2024_25.json`` path is **not** the
-  recovered canonical pack after Path B promote; do not describe it as such.
-  Other seasons continue to use packaged ``DATA_DIR`` JSON.
+CR7 — protected evaluation data is a consumer of the active release:
+  ``load_official_schedule_blob`` for that season key resolves the pack through
+  the protected evaluation ``CURRENT`` pointer when present. The static
+  ``DATA_DIR`` JSON path is **not** the recovered canonical pack after Path B
+  promote; do not describe it as such. Other seasons continue to use packaged
+  ``DATA_DIR`` JSON.
 
 CR8 — when ``CURRENT`` exists, it is the authoritative fork: resolve only
   ``CURRENT/<canonical-pack>``. Missing pack or a broken ``CURRENT`` symlink
@@ -34,7 +34,7 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 
 # Season key = academic year label (start_year-end_year), e.g. "2022-23".
 DEFAULT_SEASON_KEY = "2022-23"
-# Sealed holdout season — active-release consumer (Phase 2.6F CR7 / CR8).
+# Protected evaluation season — active-release consumer (Phase 2.6F CR7 / CR8).
 HOLDOUT_SEASON_KEY = "2024-25"
 HOLDOUT_PACK_BASENAME = "ncaam_official_schedule_2024_25.json"
 
@@ -150,9 +150,9 @@ def resolve_holdout_pack_via_current(
 def schedule_path_for_season(season_key: str = DEFAULT_SEASON_KEY) -> Path:
     """Resolve schedule path for an academic season key (``2022-23``).
 
-    For ``2024-25``: if CURRENT exists, always resolve ``CURRENT/<canonical-pack>``
-    (CR8) — never static DATA_DIR while the pointer is set. Static ``DATA_DIR``
-    is the pre-CURRENT fallback only.
+    For the protected evaluation season key: if CURRENT exists, always resolve
+    ``CURRENT/<canonical-pack>`` (CR8) — never static DATA_DIR while the pointer
+    is set. Static ``DATA_DIR`` is the pre-CURRENT fallback only.
     """
     safe = str(season_key).strip().replace("/", "-")
     if safe == HOLDOUT_SEASON_KEY:
@@ -370,7 +370,7 @@ def documentation(blob: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         "lab_join_note": (
             "Schedule SoT LOCKED Option A (ESPN). Lab interim joins still use Odds "
             "event_id (D). odds_event_id on rows stays null until evidenced E hybrid. "
-            "2024–25 sealed holdout pack resolves via holdout CURRENT when set (CR7/CR8); "
+            "Protected evaluation pack resolves via CURRENT when set (CR7/CR8); "
             "static DATA_DIR fallback only when CURRENT is absent."
         ),
         **cov,

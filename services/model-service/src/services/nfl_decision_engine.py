@@ -613,7 +613,7 @@ def _major_uncertainty(conf: ConfidenceAssessment) -> bool:
 
 
 def _spread_edge_in_play_band(abs_edge: float) -> bool:
-    """Locked holdout band spread_play_v2_cap7: 2.5 ≤ |edge| < 7.0."""
+    """Locked spread PLAY band spread_play_v2_cap7: 2.5 ≤ |edge| < 7.0."""
     e = abs(float(abs_edge))
     return SPREAD_PLAY_MIN <= e < SPREAD_PLAY_MAX
 
@@ -621,7 +621,7 @@ def _spread_edge_in_play_band(abs_edge: float) -> bool:
 def _apply_spread_play_holdout_band(
     label: ActionLabel, abs_edge: float, reason: str
 ) -> Tuple[ActionLabel, str, bool]:
-    """Never emit PLAY/BEST VALUE outside the locked holdout band.
+    """Never emit PLAY/BEST VALUE outside the locked spread PLAY band.
 
     See NFL_SPREAD_PLAY_LOCKED.md (Ryan Kos 2026-09-03).
     """
@@ -641,7 +641,7 @@ def _apply_spread_play_holdout_band(
 def _apply_totals_play_sat(
     label: ActionLabel, reason: str
 ) -> Tuple[ActionLabel, str, bool]:
-    """Totals PLAY stays sat until a new unused holdout greens."""
+    """Totals PLAY stays sat until unused protected evaluation data greens."""
     if TOTAL_PLAY_ENABLED:
         return label, reason, label == "BEST VALUE"
     if label not in ("PLAY", "BEST VALUE"):
