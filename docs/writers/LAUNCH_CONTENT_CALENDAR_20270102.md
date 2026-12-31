@@ -12,17 +12,17 @@ Companion packets: `content/writers/launch-2027/`.
 
 ## Locks (apply to every slot)
 
-| Lock                  | Rule                                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Publish               | No. This calendar schedules **drafts and desk work**, not live `/pro/desk` files.                             |
-| Edge boards           | `NFL_EDGE_BOARD_PUBLIC_ENABLED` and `CFB_EDGE_BOARD_PUBLIC_ENABLED` stay **false**. Coming Soon stays **ON**. |
-| NFL                   | **NO-GO.** Playoff copy is **editorial / process only** — not model picks, not PLAY/LEAN, not KEI stamps.     |
-| KEI                   | Never mint KEI / KEICMB / KEINFL / KEINBA / KEINHL. No live print → **no house print**.                       |
-| Performance           | No ROI, ATS, win-rate, or “beat the close X%” claims in launch copy.                                          |
-| Railway / live boards | Do not pull. Railway is deliberately offline. Educational chrome stays n/a.                                   |
-| Sealed seasons        | Do not touch 2017–19, 2022–23, 2025, 2026 data or `data/`.                                                    |
-| Stake tags            | No prop PLAY. No totals PLAY. Do not ungate NFL spread PLAY in editorial.                                     |
-| Voice                 | UNLOCKED. Riley gates facts only.                                                                             |
+| Lock                  | Rule                                                                                                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Publish               | No. This calendar schedules **drafts and desk work**, not live `/pro/desk` files.                                                                                                       |
+| Edge boards           | `NFL_EDGE_BOARD_PUBLIC_ENABLED` and `CFB_EDGE_BOARD_PUBLIC_ENABLED` stay **false**. Coming Soon stays **ON**.                                                                           |
+| NFL                   | **NO-GO.** Playoff copy is **editorial / process only** — not model picks, not PLAY/LEAN, not KEI stamps. The NFL model is not independently validated; NFL edges stay off until it is. |
+| KEI                   | Never mint KEI / KEICMB / KEINFL / KEINBA / KEINHL. No live print → **no house print**.                                                                                                 |
+| Performance           | No ROI, ATS, win-rate, or “beat the close X%” claims in launch copy.                                                                                                                    |
+| Railway / live boards | Do not pull. Railway is deliberately offline. Educational chrome stays n/a.                                                                                                             |
+| Data access           | Do not read or add data from data/.                                                                                                                                                     |
+| Stake tags            | No prop PLAY. No totals PLAY. Do not ungate NFL spread PLAY in editorial.                                                                                                               |
+| Voice                 | UNLOCKED. Riley gates facts only.                                                                                                                                                       |
 
 If a slot cannot fill Fair / Market / Lean-or-Pass / Confidence / Key risk with a **real** house and street pull, the writer **sits**. Educational evergreen already sits on purpose.
 
@@ -34,13 +34,13 @@ Paid-subscription launch needs a public desk that sounds like a desk before any 
 
 Four sport tracks run in parallel. One evergreen track ships process language so new subscribers learn the house rules without being handed a pick sheet.
 
-| Track              | Jan–Feb job                                                                                         | Pick policy                                                                                                                                                                                                                             |
-| ------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **CFB postseason** | Championship window + leftover bowl context. Then sit.                                              | No model picks on this calendar. Jordan Ellison (P4 + ND) / Sam Reyes (G5 / Pac-12 / independents) file **process notes** only until CoS restamps with a live KEI pack **and** Riley CLEAR.                                             |
-| **CBB season**     | Conference play → late-Feb tournament preview language.                                             | No KEICMB mint. Editorial on rest, availability, tempo, and how to read a number. Sit on sides.                                                                                                                                         |
-| **NBA**            | Schedule density, rest, injury cascades. All-Star / trade-deadline **windows**, not invented dates. | Reese primary (Northwest). Also-covers stay in matrix. No KEINBA mint. Process + matchup context. Sit on PLAY/LEAN.                                                                                                                     |
-| **NFL playoffs**   | Wild Card → Super Bowl **week windows**.                                                            | **Editorial only.** Not model picks. Coverage matrix still assigns the club. Chrome = **no house print**. Lean = **Pass** unless a later owner lock flips NFL GO **and** a live house/street pull exists. That flip is **not** this PR. |
-| **Evergreen**      | Six desk-format explainers already drafted.                                                         | Pass. Educational. Riley SIT until a publish PR is separately authorized.                                                                                                                                                               |
+| Track              | Jan–Feb job                                                                                         | Pick policy                                                                                                                                                                                                                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **CFB postseason** | Championship window + leftover bowl context. Then sit.                                              | No model picks on this calendar. Jordan Ellison (P4 + ND) / Sam Reyes (G5 / Pac-12 / independents) file **process notes** only until CoS restamps with a live KEI pack **and** Riley CLEAR.                                                                                                                           |
+| **CBB season**     | Conference play → late-Feb tournament preview language.                                             | No KEICMB mint. Editorial on rest, availability, tempo, and how to read a number. Sit on sides.                                                                                                                                                                                                                       |
+| **NBA**            | Schedule density, rest, injury cascades. All-Star / trade-deadline **windows**, not invented dates. | Reese primary (Northwest). Also-covers stay in matrix. No KEINBA mint. Process + matchup context. Sit on PLAY/LEAN.                                                                                                                                                                                                   |
+| **NFL playoffs**   | Wild Card → Super Bowl **week windows**.                                                            | **Editorial only.** Not model picks. The NFL model is not independently validated; NFL edges stay off until it is. Coverage matrix still assigns the club. Chrome = **no house print**. Lean = **Pass** unless a later owner lock flips NFL GO **and** a live house/street pull exists. That flip is **not** this PR. |
+| **Evergreen**      | Six desk-format explainers already drafted.                                                         | Pass. Educational. Riley SIT until a publish PR is separately authorized.                                                                                                                                                                                                                                             |
 
 ---
 
@@ -59,7 +59,7 @@ Ship order is **editorial sequence**, not a live CMS schedule. Riley SIT on all 
 
 Each file includes a Riley A–F checklist and a claim table traced to `/methodology`, `/pro/model-transparency`, and `/insights/doctrine/*`. See `content/writers/launch-2027/RILEY_PACKET.md`.
 
-**Do not** add a seventh evergreen that cites holdout ATS/CLV, lab scorecards, or `data/ops/` rates.
+**Do not** add a seventh evergreen that cites performance figures, lab scorecards, or `data/ops/` rates.
 
 ---
 
@@ -72,7 +72,7 @@ Windows below are **assignment buckets**. Writers research **at assign** if a la
 | Window                                | Editorial job                                                                                                                                                                                                       | Forbidden                                                                                                 |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | Early January — CFP championship week | How a playoff number differs from a November number: information tiers, roster attrition, short prep, market respect without minting KEICFB. Recap language is process (“what the close asked”), not a graded brag. | No PLAY/LEAN. No minted house. No leftover Week 1 packet restack. No 0.00 E[wins] overlay as a win total. |
-| Mid-January — post-championship sit   | One “season closed / what the desk learned about process” note **without invented grades**. Point at institutional-memory SOP; leave cards `open`.                                                                  | Do not invent 2026 right/wrong grades. `no prior grades` still holds until CoS closes real cards.         |
+| Mid-January — post-championship sit   | One “season closed / what the desk learned about process” note **without invented grades**. Point at institutional-memory SOP; leave cards `open`.                                                                  | Do not invent right/wrong grades. `no prior grades` still holds until CoS closes real cards.              |
 | Late January–February                 | Sit the CFB desk unless a real offseason transaction meets research-standards hierarchy. Quiet skip is correct.                                                                                                     | No fake bowl leftovers. No recruiting-class “locks.”                                                      |
 
 ### CBB season (desk TBD at assign; do not invent a CBB beat beyond the live matrix)
@@ -97,14 +97,14 @@ Club assignment follows the locked coverage matrix (PR #330). Do not reassign be
 
 ### NFL playoffs — editorial, not model picks (matrix writers)
 
-NFL remains **NO-GO**. These slots exist so the desk has something true to say during the biggest weeks of the year **without** implying the Edge Board is live.
+NFL remains **NO-GO**. The NFL model is not independently validated; NFL edges stay off until it is. These slots exist so the desk has something true to say during the biggest weeks of the year **without** implying the Edge Board is live. Cite `docs/security/CONTROLLED_RESTORATION_CHECKLIST.md` and `apps/web/lib/cfb-edge-board-public.ts`.
 
-| Window                                | Editorial job                                                                                                      | Assigned how                                                                                                                   | Forbidden                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| Wild Card week                        | How a playoff number differs: rest, short week, information tiers, price still matters. Pass-as-position reminder. | Coverage matrix by club (Casey NFC North, Reese AFC North/West, Morgan NFC West, Taylor AFC East/South, Avery NFC East/South). | No spread/total/prop PLAY or LEAN. No KEI. No “take the points.” No survivor lock. |
-| Divisional weekend                    | Injury / inactive hierarchy. Official > named beat > noise. Reprice logic without a minted house.                  | Same matrix. Quiet skip clubs with no real news.                                                                               | Never a 12- or 32-card dump. Daily ≠ essays.                                       |
-| Conference championship week          | Threshold still applies when the public wants a side. Empty card allowed.                                          | Same matrix.                                                                                                                   | No “must-play championship” narrative.                                             |
-| Super Bowl week (mid-February window) | Process over spectacle. Line shopping + bankroll evergreen may be **linked**, not restated as a pick.              | One desk pulse, not a second pricing engine.                                                                                   | No Super Bowl side/total. No invented host/date claims. No prop PLAY.              |
+| Window                                | Editorial job                                                                                                                                                                                    | Assigned how                                                                                                                   | Forbidden                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Wild Card week                        | How a playoff number differs: rest, short week, information tiers, price still matters. Pass-as-position reminder. The NFL model is not independently validated; NFL edges stay off until it is. | Coverage matrix by club (Casey NFC North, Reese AFC North/West, Morgan NFC West, Taylor AFC East/South, Avery NFC East/South). | No spread/total/prop PLAY or LEAN. No KEI. No “take the points.” No survivor lock. |
+| Divisional weekend                    | Injury / inactive hierarchy. Official > named beat > noise. Reprice logic without a minted house. The NFL model is not independently validated; NFL edges stay off until it is.                  | Same matrix. Quiet skip clubs with no real news.                                                                               | Never a 12- or 32-card dump. Daily ≠ essays.                                       |
+| Conference championship week          | Threshold still applies when the public wants a side. Empty card allowed.                                                                                                                        | Same matrix.                                                                                                                   | No “must-play championship” narrative.                                             |
+| Super Bowl week (mid-February window) | Process over spectacle. Line shopping + bankroll evergreen may be **linked**, not restated as a pick.                                                                                            | One desk pulse, not a second pricing engine.                                                                                   | No Super Bowl side/total. No invented host/date claims. No prop PLAY.              |
 
 If a writer cannot name a live street **and** a live house print, chrome stays **no house print** / street n/a and Lean **Pass** — or the writer sits entirely.
 
@@ -138,6 +138,7 @@ Before any piece leaves DRAFT:
 3. Trace every factual claim to an approved class or a **live** Kos Edge pull.
 4. Kick back unverified market / KEI / model / status / injury / transaction / attribution / date claims. Do not invent. Do not fix quietly.
 5. Voice stays untouched.
+6. Wherever the NFL model is described, state: The NFL model is not independently validated; NFL edges stay off until it is. Cite `docs/security/CONTROLLED_RESTORATION_CHECKLIST.md` and `apps/web/lib/cfb-edge-board-public.ts`.
 
 Evergreen SoT for this packet is **methodology pages**, not ops reports:
 
@@ -163,7 +164,7 @@ Monday market-numbers pass (`EDITOR_WEEKLY_FACTCHECK.md`) stays nested under the
 - Playoff or CFP sides dressed as house numbers.
 - Invented Circa / Bet365 / Betr / unauthorized theScore lines.
 - Non-NFL trusted-X lists.
-- Backfilled 2026 grades.
+- Backfilled grades.
 - Coming Soon off. Board flags flipped. Railway “just this once” pulls.
 - Copy/paste of `desk-2026` Week 1 CFB PLAY cards into January.
 

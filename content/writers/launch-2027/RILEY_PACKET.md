@@ -20,6 +20,7 @@ These six filings are educational. Chrome is honest: **no house print**, **no st
 | `CFB_EDGE_BOARD_PUBLIC_ENABLED`     | stays false                               |
 | Coming Soon                         | stays ON                                  |
 | NFL NO-GO                           | holds                                     |
+| NFL model validation                | Not independently validated               |
 | PLAY / LEAN stake tags              | not used                                  |
 | Performance / ROI / win-rate claims | none in copy                              |
 | KEI / KEICMB / KEINHL mint          | none                                      |
@@ -54,7 +55,7 @@ These six filings are educational. Chrome is honest: **no house print**, **no st
 | Street                     | not used (educational)                                                       |
 | Status / injury            | not used                                                                     |
 
-Internal `data/ops/` reports, holdout ATS/CLV rates, and lab scorecards are **not** SoT for this packet. Do not paste them into evergreen copy.
+Internal `data/ops/` reports, performance rates, and lab scorecards are **not** SoT for this packet. Do not paste them into evergreen copy.
 
 ## Kickback triggers (loud)
 
@@ -63,6 +64,8 @@ Internal `data/ops/` reports, holdout ATS/CLV rates, and lab scorecards are **no
 3. Any playoff or CFP side, total, or PLAY/LEAN.
 4. Any “current” juice or spread without an as-of and a live board.
 5. Voice edits dressed as fact fixes — out of scope.
+
+The NFL model is not independently validated; NFL edges stay off until it is. Cite `docs/security/CONTROLLED_RESTORATION_CHECKLIST.md` and `apps/web/lib/cfb-edge-board-public.ts`.
 
 Voice stays UNLOCKED. Riley does not homogenize Casey / Reese / Morgan / Taylor / Avery.
 
