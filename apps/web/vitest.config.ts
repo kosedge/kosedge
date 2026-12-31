@@ -10,7 +10,14 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
-    exclude: ["node_modules", ".next", "dist", "build", "e2e/**"],
+    exclude: [
+      "node_modules",
+      ".next",
+      "dist",
+      "build",
+      "e2e/**",
+      "**/*.pg.test.ts",
+    ],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

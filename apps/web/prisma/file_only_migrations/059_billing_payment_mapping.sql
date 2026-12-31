@@ -4,7 +4,7 @@
 -- Join: invoice id → user/sub; PI id → invoice; charge id → PI.
 -- StripePendingCheckout holds a 30-minute checkout idempotency lease.
 
-ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "refundRevokedAt" TIMESTAMPTZ;
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "refundRevokedAt" TIMESTAMP(3);
 
 -- Legacy EXPIRED rows that predate refundRevokedAt: treat as refund-revoked so
 -- checkout/subscription cannot silently re-grant without a newer different sub.
@@ -18,8 +18,8 @@ CREATE TABLE IF NOT EXISTS "StripeInvoiceMap" (
   "customerId" TEXT,
   "subscriptionId" TEXT,
   "userId" TEXT,
-  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "StripeInvoiceMap_pkey" PRIMARY KEY ("invoiceId")
 );
 
@@ -39,8 +39,8 @@ END $$;
 CREATE TABLE IF NOT EXISTS "StripePaymentIntentMap" (
   "paymentIntentId" TEXT NOT NULL,
   "invoiceId" TEXT,
-  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "StripePaymentIntentMap_pkey" PRIMARY KEY ("paymentIntentId")
 );
 
@@ -50,8 +50,8 @@ CREATE INDEX IF NOT EXISTS "StripePaymentIntentMap_invoiceId_idx"
 CREATE TABLE IF NOT EXISTS "StripeChargeMap" (
   "chargeId" TEXT NOT NULL,
   "paymentIntentId" TEXT NOT NULL,
-  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "StripeChargeMap_pkey" PRIMARY KEY ("chargeId")
 );
 
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS "StripePendingDispute" (
   "chargeId" TEXT,
   "paymentIntentId" TEXT,
   "eventCreated" INTEGER NOT NULL,
-  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "StripePendingDispute_pkey" PRIMARY KEY ("disputeId")
 );
 
@@ -79,10 +79,10 @@ CREATE TABLE IF NOT EXISTS "StripePendingCheckout" (
   "userId" TEXT NOT NULL,
   "plan" TEXT NOT NULL,
   "sessionId" TEXT,
-  "stripeExpiresAt" TIMESTAMPTZ,
+  "stripeExpiresAt" TIMESTAMP(3),
   "idempotencyKey" TEXT NOT NULL,
-  "expiresAt" TIMESTAMPTZ NOT NULL,
-  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "expiresAt" TIMESTAMP(3) NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "StripePendingCheckout_pkey" PRIMARY KEY ("id")
 );
 

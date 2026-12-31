@@ -10,6 +10,6 @@ CREATE TABLE IF NOT EXISTS "StripeClosedDispute" (
   "disputeId" TEXT NOT NULL,
   "status" TEXT NOT NULL,
   "eventCreated" INTEGER NOT NULL,
-  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "StripeClosedDispute_pkey" PRIMARY KEY ("disputeId")
 );
