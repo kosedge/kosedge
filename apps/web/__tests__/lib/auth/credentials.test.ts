@@ -179,4 +179,18 @@ describe("authorizeCredentials", () => {
     expect(compare).toHaveBeenCalledWith("password123", DUMMY_PASSWORD_HASH);
     expectCaseFoldedEmailSql(vi.mocked(prisma.$queryRaw).mock.calls[0] ?? []);
   });
+
+  it("does not treat a database outage as invalid credentials", async () => {
+    vi.mocked(prisma.$queryRaw).mockRejectedValue(
+      new Error("Can't reach database server at localhost:5432"),
+    );
+
+    await expect(
+      authorizeCredentials({
+        email: "known@example.com",
+        password: "password123",
+      }),
+    ).rejects.toThrow(/can't reach database server/i);
+    expect(compare).not.toHaveBeenCalled();
+  });
 });

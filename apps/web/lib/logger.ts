@@ -25,18 +25,59 @@ export const logger = pino({
   },
 });
 
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+
+function redactEmails(value: string): string {
+  return value.replace(EMAIL_RE, "[redacted]");
+}
+
+function prismaCodeOf(error: Error): string | undefined {
+  if (!("code" in error) || typeof error.code !== "string") return undefined;
+  return /^P\d{4}$/.test(error.code) ? error.code : undefined;
+}
+
+function isPrismaOrDbTransportError(error: Error): boolean {
+  if (prismaCodeOf(error)) return true;
+  const message = error.message;
+  if (
+    message.includes(
+      "DATABASE_URL is required at runtime for Prisma operations.",
+    )
+  ) {
+    return true;
+  }
+  if (/can't reach database server/i.test(message)) return true;
+  if (/connection terminated unexpectedly/i.test(message)) return true;
+  if (/server has closed the connection/i.test(message)) return true;
+  return false;
+}
+
+/** Fields safe to emit. Prisma/DB transport errors: code + class only. */
+export function errorFieldsForLog(error: Error): Record<string, unknown> {
+  if (isPrismaOrDbTransportError(error)) {
+    return {
+      name: error.name,
+      class: "AccountDatabaseUnavailable",
+      ...(prismaCodeOf(error) ? { code: prismaCodeOf(error) } : {}),
+    };
+  }
+  return {
+    name: error.name,
+    message: redactEmails(error.message),
+    ...(error.stack ? { stack: redactEmails(error.stack) } : {}),
+  };
+}
+
 // Helper functions for structured logging
 export const logError = (error: Error, context?: Record<string, unknown>) => {
   logger.error(
     {
-      err: {
-        message: error.message,
-        stack: error.stack,
-        name: error.name,
-      },
+      err: errorFieldsForLog(error),
       ...context,
     },
-    error.message,
+    isPrismaOrDbTransportError(error)
+      ? error.name
+      : redactEmails(error.message),
   );
 };
 

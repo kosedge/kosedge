@@ -3,13 +3,16 @@ import Link from "next/link";
 import ProMobileNav, {
   type ProNavLink,
 } from "@/components/pro/nav/ProMobileNav";
+import PublicAccountNav from "@/components/layout/PublicAccountNav";
 import { PRO_BILLING_HREF } from "@/lib/pro/billing-href";
 
 const DESKTOP_LINKS: ProNavLink[] = [
   { href: "/pro", label: "Home" },
   { href: "/insights", label: "Insights" },
   { href: "/pro/onboarding", label: "Preferences" },
+  { href: "/account", label: "Account" },
   { href: PRO_BILLING_HREF, label: "Billing" },
+  { href: "/support", label: "Support" },
 ];
 
 export default function ProAppChrome({
@@ -62,7 +65,13 @@ export default function ProAppChrome({
             ))}
           </nav>
 
-          <ProMobileNav activeSport={activeSport} extraLinks={DESKTOP_LINKS} />
+          <div className="flex items-center gap-2">
+            <PublicAccountNav className="hidden sm:block" />
+            <ProMobileNav
+              activeSport={activeSport}
+              extraLinks={DESKTOP_LINKS}
+            />
+          </div>
         </div>
       </header>
       {children}

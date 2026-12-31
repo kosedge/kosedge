@@ -15,8 +15,12 @@ import {
 } from "@/lib/config/pricing";
 
 function goToUpgradeFlow(plan: PricingPlan, openAccessPreview: boolean) {
-  if (openAccessPreview || plan.id === "free") {
-    window.location.href = "/pro/welcome";
+  if (openAccessPreview) {
+    window.location.href = "/pro";
+    return;
+  }
+  if (plan.id === "free") {
+    window.location.href = "/edge-board";
     return;
   }
   // Display-only path (no plans from the server): do not call a payment
@@ -250,7 +254,7 @@ function ProPricingInner({
 
   async function startCheckout(plan: PublicPlan) {
     if (openAccessPreview) {
-      window.location.href = "/pro/welcome";
+      window.location.href = "/pro";
       return;
     }
 
@@ -363,7 +367,7 @@ function ProPricingInner({
                 limited weekly notes. No card required.
               </div>
               <Link
-                href="/pro/welcome"
+                href="/edge-board"
                 className="mt-6 block w-full px-4 py-3 rounded-2xl font-semibold text-center bg-white/5 border border-white/12 hover:border-kos-gold/35 hover:bg-white/10 transition"
               >
                 Go to Hub

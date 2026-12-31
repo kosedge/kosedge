@@ -5,6 +5,9 @@ import FeatureComparisonTable from "@/components/subscription/FeatureComparisonT
 import ProductPreview from "@/components/subscription/ProductPreview";
 import HomeEdgePreview from "@/components/layout/HomeEdgePreview";
 import SiteFooter from "@/components/layout/SiteFooter";
+import PublicAccountNav from "@/components/layout/PublicAccountNav";
+import ProMobileNav from "@/components/pro/nav/ProMobileNav";
+import { PUBLIC_MOBILE_NAV_LINKS } from "@/lib/customer-journey";
 import { FunnelPageView } from "@/lib/analytics/FunnelPageView";
 import { publicPageMetadata } from "@/lib/seo";
 
@@ -106,6 +109,12 @@ export default function Home() {
             <Link href="/disclaimer" className="hover:text-kos-gold transition">
               Disclaimer
             </Link>
+            <Link href="/pricing" className="hover:text-kos-gold transition">
+              Pricing
+            </Link>
+            <Link href="/faq" className="hover:text-kos-gold transition">
+              FAQ
+            </Link>
           </nav>
 
           <div className="flex items-center gap-3 sm:gap-4">
@@ -122,43 +131,20 @@ export default function Home() {
               Compare Odds
             </Link>
 
+            <PublicAccountNav className="hidden md:block" />
             <Link
-              href="/pro/nfl/overview"
+              href="/pro"
               className="px-4 sm:px-5 py-2.5 rounded-lg font-bold text-sm text-black bg-kos-gold hover:brightness-110 transition shadow-lg shadow-kos-gold/25"
             >
               Pro
             </Link>
+            <ProMobileNav
+              showSports={false}
+              menuTitle="Menu"
+              extraLinks={[...PUBLIC_MOBILE_NAV_LINKS]}
+            />
           </div>
         </div>
-
-        <nav
-          aria-label="Primary"
-          className="md:hidden border-t border-white/10"
-        >
-          <div className="max-w-7xl mx-auto px-5 py-3 flex items-center justify-between text-sm text-gray-300">
-            <Link href="/insights" className="hover:text-kos-gold transition">
-              Insights
-            </Link>
-            <Link href="/about" className="hover:text-kos-gold transition">
-              About
-            </Link>
-            <Link
-              href="/methodology"
-              className="hover:text-kos-gold transition"
-            >
-              Methodology
-            </Link>
-            <Link
-              href="/limitations"
-              className="hover:text-kos-gold transition"
-            >
-              Limitations
-            </Link>
-            <Link href="/disclaimer" className="hover:text-kos-gold transition">
-              Disclaimer
-            </Link>
-          </div>
-        </nav>
       </header>
 
       {/* HERO */}
@@ -304,7 +290,7 @@ export default function Home() {
                   View the Edge Board
                 </Link>
                 <Link
-                  href="/pro/nfl/overview"
+                  href="/pro"
                   className="px-4 py-3 rounded-xl bg-kos-gold text-black hover:brightness-110 transition text-center font-semibold shadow-lg shadow-kos-gold/20"
                 >
                   Pro

@@ -101,13 +101,13 @@ describe("public model transparency copy", () => {
   it("covers required public routes and header links", () => {
     const methodology = readWeb(PAGE_FILES.methodology);
     const limitations = readWeb(PAGE_FILES.limitations);
-    const header = readWeb("components/layout/SiteHeader.tsx");
+    const header = readWeb("lib/customer-journey.ts");
     expect(methodology).toContain("What confidence means");
     expect(methodology).toContain("Data sources");
     expect(methodology).toContain("Update cadence");
     expect(limitations).toContain("Confidence is not accuracy");
-    expect(header).toContain('href="/limitations"');
-    expect(header).toContain('href="/methodology"');
+    expect(header).toContain('href: "/limitations"');
+    expect(header).toContain('href: "/methodology"');
   });
 });
 

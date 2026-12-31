@@ -103,9 +103,15 @@ describe("UserMenu", () => {
     const menuButton = screen.getByText("Test User").closest("button");
     expect(menuButton).toBeTruthy();
     await user.click(menuButton!);
-    expect(screen.getByRole("link", { name: "Pro Dashboard" })).toHaveAttribute(
+    expect(
+      screen.getByRole("menuitem", { name: "Pro Dashboard" }),
+    ).toHaveAttribute("href", "/pro");
+    expect(
+      screen.getByRole("menuitem", { name: "Account Settings" }),
+    ).toHaveAttribute("href", "/account");
+    expect(screen.getByRole("menuitem", { name: "Support" })).toHaveAttribute(
       "href",
-      "/pro",
+      "/support",
     );
   });
 

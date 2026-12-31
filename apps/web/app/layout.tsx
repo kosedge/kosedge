@@ -4,6 +4,7 @@ import { Bebas_Neue, Inter } from "next/font/google";
 import { ErrorBoundary } from "@/components/error/ErrorBoundary";
 import { DeploymentRecovery } from "@/components/DeploymentRecovery";
 import SkipToContent from "@/components/layout/SkipToContent";
+import LegalNotices from "@/components/layout/LegalNotices";
 import JsonLd from "@/components/seo/JsonLd";
 import DeferredGoogleAnalytics from "@/lib/analytics/DeferredGoogleAnalytics";
 import {
@@ -82,8 +83,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Server-only marketing shell: public pages skip the client session fetch.
-  // /pro and /auth wrap children with the auth session client.
+  // Marketing pages stay server-rendered. Legal notices are client-only.
+  // Account chrome mounts its own session island (PublicAccountNav).
   return (
     <html
       lang="en"
@@ -118,6 +119,7 @@ export default function RootLayout({
         </noscript>
         <DeploymentRecovery />
         <ErrorBoundary>{children}</ErrorBoundary>
+        <LegalNotices />
         <DeferredGoogleAnalytics />
       </body>
     </html>

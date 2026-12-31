@@ -20,6 +20,7 @@ export const ROBOTS_DISALLOW = [
   "/pro/",
   "/api/",
   "/auth/",
+  "/account/",
   "/dev/",
   "/wall-chart/",
 ] as const;
@@ -37,6 +38,8 @@ export const STATIC_PUBLIC_PATHS = [
   "/terms",
   "/contact",
   "/support",
+  "/faq",
+  "/responsible-gaming",
   "/pricing",
   "/insights",
   "/insights/doctrine",

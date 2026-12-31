@@ -3,6 +3,10 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import {
+  ACCOUNT_UNAVAILABLE_COPY,
+  accountActionErrorMessage,
+} from "@/lib/auth/account-unavailable";
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -27,14 +31,17 @@ function ResetPasswordForm() {
       const data = (await res.json()) as { message?: string; error?: string };
       if (!res.ok) {
         setError(
-          data.message || data.error || "This link is invalid or has expired.",
+          accountActionErrorMessage(
+            res.status,
+            "This link is invalid or has expired.",
+          ),
         );
         setLoading(false);
         return;
       }
       setMessage(data.message || "Your password has been updated.");
     } catch {
-      setError("An error occurred. Please try again.");
+      setError(ACCOUNT_UNAVAILABLE_COPY);
     }
     setLoading(false);
   };
