@@ -431,17 +431,15 @@
       "id": "shared.smoke_contract",
       "track": "SHARED",
       "gate": "Observability / smoke contract vs parked football",
-      "status": "PASS",
+      "status": "IN_PROGRESS",
       "evidence": [
         "https://github.com/kosedge/kosedge/actions/runs/35002902210",
-        "https://github.com/kosedge/kosedge/actions/runs/35004134896",
-        "scripts/ci/production-smoke.sh",
-        "scripts/ci/cfb-projections-n10000-soak.sh"
+        "https://github.com/kosedge/kosedge/actions/runs/35004134896"
       ],
-      "unresolved_blocker": "Set RAILWAY_EXPECTED_OFFLINE=false after Railway restore. Coming soon / public flags stay false.",
+      "unresolved_blocker": "Smoke still assumes a live CFB teams census (needle 136) after #561 parked /pro/cfb/teams.",
       "owner": "Platform Reliability",
-      "next_action": "Do not treat this smoke retarget as a board reopen.",
-      "last_updated": "2026-12-31"
+      "next_action": "Retarget smoke needles for parked football pages without treating that edit as a reopen.",
+      "last_updated": "2026-09-15"
     }
   ]
 }
