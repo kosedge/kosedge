@@ -39,6 +39,9 @@ from src.services.nfl_stadium_roof_table import (
 )
 
 REST_WEATHER_FEED_VERSION = "rest_weather_feed_v1"
+# Cache filename schema. Bump when provider_as_of semantics change so a
+# 281e2016 entry (kickoff hour stored as provider_as_of) cannot be replayed.
+WEATHER_CACHE_SCHEMA = "asof_v2"
 
 # Cache lives under repo data/ops but is gitignored (fetched forecasts).
 DEFAULT_CACHE_DIR = (
@@ -394,6 +397,42 @@ class WeatherFetchResult:
         }
 
 
+def _same_iso_instant(left: Any, right: Any) -> bool:
+    a = _coerce_dt(left)
+    b = _coerce_dt(right)
+    if a is None or b is None:
+        return str(left or "").strip() == str(right or "").strip() and bool(str(left or "").strip())
+    return a.replace(microsecond=0) == b.replace(microsecond=0)
+
+
+def _issue_or_generation_as_of(payload: Mapping[str, Any]) -> str:
+    """Keep provider_as_of only when it is an issue/generation time.
+
+    Discard forecast valid_at / kickoff hour and numeric durations
+    (Open-Meteo generationtime_ms).
+    """
+    raw = str(payload.get("provider_as_of") or "").strip()
+    if not raw:
+        return ""
+    valid_at = str(payload.get("valid_at") or "").strip()
+    if valid_at and _same_iso_instant(raw, valid_at):
+        return ""
+    try:
+        float(raw)
+    except ValueError:
+        pass
+    else:
+        return ""
+    return provenance_timestamp(raw) or ""
+
+
+def _weather_cache_path(
+    cache_dir: Path, *, game_id: str, day: str, provider: str
+) -> Path:
+    safe = provider.replace("/", "_")
+    return cache_dir / f"{game_id}_{day}_{safe}_{WEATHER_CACHE_SCHEMA}.json"
+
+
 def _read_cache(path: Path, *, ttl_sec: float) -> Optional[Dict[str, Any]]:
     if not path.is_file():
         return None
@@ -409,6 +448,7 @@ def _read_cache(path: Path, *, ttl_sec: float) -> Optional[Dict[str, Any]]:
     age = (datetime.now(timezone.utc) - as_of).total_seconds()
     if age < 0 or age > ttl_sec:
         return None
+    payload["provider_as_of"] = _issue_or_generation_as_of(payload)
     return payload
 
 
@@ -718,7 +758,9 @@ def fetch_weather_cached(
     """Fetch weather with on-disk as_of cache. Missing/timeout ⇒ available=False."""
     cdir = _cache_dir(cache_dir)
     day = kickoff.date().isoformat()
-    cache_path = cdir / f"{game_id}_{day}_{provider.replace('/', '_')}.json"
+    cache_path = _weather_cache_path(
+        cdir, game_id=game_id, day=day, provider=provider
+    )
     cached = _read_cache(cache_path, ttl_sec=ttl_sec)
     if cached is not None:
         return WeatherFetchResult(
