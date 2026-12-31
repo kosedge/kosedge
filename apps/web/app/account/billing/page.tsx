@@ -10,7 +10,11 @@ import BillingPortalButton from "@/components/billing/BillingPortalButton";
 import SiteHeader from "@/components/layout/SiteHeader";
 import SiteFooter from "@/components/layout/SiteFooter";
 import AccountUnavailableBanner from "@/components/account/AccountUnavailableBanner";
-import { isAccountDatabaseUnavailable } from "@/lib/auth/account-unavailable";
+import { logError } from "@/lib/logger";
+import {
+  isAccountDatabaseUnavailable,
+  logAccountDatabaseOutage,
+} from "@/lib/auth/account-unavailable";
 
 export const dynamic = "force-dynamic";
 
@@ -61,8 +65,15 @@ export default async function AccountBillingPage({
       },
     });
   } catch (error) {
-    dbAvailable = false;
-    void isAccountDatabaseUnavailable(error);
+    if (isAccountDatabaseUnavailable(error)) {
+      logAccountDatabaseOutage("account-billing", error);
+      dbAvailable = false;
+    } else {
+      if (error instanceof Error) {
+        logError(error, { surface: "account-billing" });
+      }
+      throw error;
+    }
   }
 
   if (dbAvailable && !user) {

@@ -6,7 +6,11 @@ import AccountUnavailableBanner from "@/components/account/AccountUnavailableBan
 import AccountSettingsClient from "@/components/account/AccountSettingsClient";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isAccountDatabaseUnavailable } from "@/lib/auth/account-unavailable";
+import { logError } from "@/lib/logger";
+import {
+  isAccountDatabaseUnavailable,
+  logAccountDatabaseOutage,
+} from "@/lib/auth/account-unavailable";
 import { PRO_BILLING_HREF } from "@/lib/pro/billing-href";
 
 export const dynamic = "force-dynamic";
@@ -27,8 +31,15 @@ export default async function AccountSettingsPage() {
       select: { email: true },
     });
   } catch (error) {
-    dbAvailable = false;
-    void isAccountDatabaseUnavailable(error);
+    if (isAccountDatabaseUnavailable(error)) {
+      logAccountDatabaseOutage("account-settings", error);
+      dbAvailable = false;
+    } else {
+      if (error instanceof Error) {
+        logError(error, { surface: "account-settings" });
+      }
+      throw error;
+    }
   }
 
   if (dbAvailable && !user) {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ACCOUNT_UNAVAILABLE_COPY } from "@/lib/auth/account-unavailable";
+import { logError, logger } from "@/lib/logger";
 
 const authMock = vi.fn();
 const findUniqueMock = vi.fn();
@@ -28,6 +29,20 @@ vi.mock("next/navigation", async () => {
     redirect: (url: string) => redirect(url),
   };
 });
+
+vi.mock("@/lib/logger", () => ({
+  logger: {
+    error: vi.fn(),
+    warn: vi.fn(),
+    info: vi.fn(),
+    debug: vi.fn(),
+  },
+  logError: vi.fn(),
+  logInfo: vi.fn(),
+  logWarn: vi.fn(),
+  logDebug: vi.fn(),
+  errorFieldsForLog: vi.fn(),
+}));
 
 const { default: AccountBillingPage } =
   await import("@/app/account/billing/page");
@@ -64,5 +79,23 @@ describe("account billing fail-closed", () => {
     expect(container.textContent).not.toMatch(/pat@example.com/i);
     expect(container.textContent).not.toMatch(/P1001|postgres/i);
     expect(screen.queryByText("Access")).not.toBeInTheDocument();
+    expect(vi.mocked(logger.error).mock.calls.length).toBeGreaterThan(0);
+    const dumped = JSON.stringify(vi.mocked(logger.error).mock.calls);
+    expect(dumped).toContain("ACCOUNT_UNAVAILABLE");
+    expect(dumped).toContain("account-billing");
+    expect(dumped).not.toMatch(/pat@example.com|Can't reach|postgres/i);
+  });
+
+  it("rethrows non-database errors instead of showing the outage banner", async () => {
+    authMock.mockResolvedValue({
+      user: { id: "user-1", email: "pat@example.com" },
+    });
+    findUniqueMock.mockRejectedValue(new Error("write failed"));
+    await expect(
+      AccountBillingPage({ searchParams: Promise.resolve({}) }),
+    ).rejects.toThrow("write failed");
+    expect(logError).toHaveBeenCalled();
+    const dumped = JSON.stringify(vi.mocked(logError).mock.calls);
+    expect(dumped).not.toMatch(/pat@example.com/i);
   });
 });

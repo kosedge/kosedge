@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { ACCOUNT_UNAVAILABLE_COPY } from "@/lib/auth/account-unavailable";
 import AccountSettingsClient from "@/components/account/AccountSettingsClient";
 import AccountUnavailableBanner from "@/components/account/AccountUnavailableBanner";
+import { logError, logger } from "@/lib/logger";
 
 const authMock = vi.fn();
 const findUniqueMock = vi.fn();
@@ -31,6 +32,20 @@ vi.mock("next/navigation", async () => {
     redirect: (url: string) => redirect(url),
   };
 });
+
+vi.mock("@/lib/logger", () => ({
+  logger: {
+    error: vi.fn(),
+    warn: vi.fn(),
+    info: vi.fn(),
+    debug: vi.fn(),
+  },
+  logError: vi.fn(),
+  logInfo: vi.fn(),
+  logWarn: vi.fn(),
+  logDebug: vi.fn(),
+  errorFieldsForLog: vi.fn(),
+}));
 
 const { default: AccountSettingsPage } = await import("@/app/account/page");
 
@@ -68,6 +83,22 @@ describe("account settings", () => {
     expect(
       screen.getByRole("link", { name: /Billing & cancel/i }),
     ).toHaveAttribute("href", "/account/billing");
+    expect(vi.mocked(logger.error).mock.calls.length).toBeGreaterThan(0);
+    const dumped = JSON.stringify(vi.mocked(logger.error).mock.calls);
+    expect(dumped).toContain("ACCOUNT_UNAVAILABLE");
+    expect(dumped).toContain("account-settings");
+    expect(dumped).not.toMatch(/pat@example.com|Can't reach|postgres/i);
+  });
+
+  it("rethrows non-database errors instead of showing the outage banner", async () => {
+    authMock.mockResolvedValue({
+      user: { id: "user-1", email: "pat@example.com" },
+    });
+    findUniqueMock.mockRejectedValue(new Error("write failed"));
+    await expect(AccountSettingsPage()).rejects.toThrow("write failed");
+    expect(logError).toHaveBeenCalled();
+    const dumped = JSON.stringify(vi.mocked(logError).mock.calls);
+    expect(dumped).not.toMatch(/pat@example.com/i);
   });
 
   it("records export without listing other accounts", async () => {

@@ -6,6 +6,7 @@ import {
   ACCOUNT_UNAVAILABLE_CODE,
   ACCOUNT_UNAVAILABLE_COPY,
   isAccountDatabaseUnavailable,
+  logAccountDatabaseOutage,
 } from "@/lib/auth/account-unavailable";
 
 export class ApiError extends Error {
@@ -21,7 +22,18 @@ export class ApiError extends Error {
 }
 
 export function handleApiError(error: unknown): NextResponse {
-  // Log the error
+  if (isAccountDatabaseUnavailable(error)) {
+    logAccountDatabaseOutage("api", error);
+    return NextResponse.json(
+      {
+        error: ACCOUNT_UNAVAILABLE_COPY,
+        code: ACCOUNT_UNAVAILABLE_CODE,
+      },
+      { status: 503 },
+    );
+  }
+
+  // Log non-outage errors with redacted fields only (no Prisma query args).
   if (error instanceof Error) {
     logError(error, {
       apiError: true,
@@ -49,16 +61,6 @@ export function handleApiError(error: unknown): NextResponse {
         issues: error.issues,
       },
       { status: 400 },
-    );
-  }
-
-  if (isAccountDatabaseUnavailable(error)) {
-    return NextResponse.json(
-      {
-        error: ACCOUNT_UNAVAILABLE_COPY,
-        code: ACCOUNT_UNAVAILABLE_CODE,
-      },
-      { status: 503 },
     );
   }
 

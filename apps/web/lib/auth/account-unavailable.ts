@@ -1,3 +1,5 @@
+import { logger } from "@/lib/logger";
+
 /**
  * Fail-closed copy when the account database is unreachable.
  * Never include connection strings, Prisma codes, emails, or row data.
@@ -49,4 +51,31 @@ export function accountActionErrorMessage(
 ): string {
   if (status >= 500) return ACCOUNT_UNAVAILABLE_COPY;
   return fallback;
+}
+
+/**
+ * Server-side outage signal. Logs a stable code + optional Prisma code.
+ * Never logs messages, stacks, emails, or query args.
+ */
+export function logAccountDatabaseOutage(
+  surface: string,
+  error?: unknown,
+): void {
+  const prismaCode =
+    error &&
+    typeof error === "object" &&
+    "code" in error &&
+    typeof error.code === "string" &&
+    /^P\d{4}$/.test(error.code)
+      ? error.code
+      : undefined;
+  logger.error(
+    {
+      code: ACCOUNT_UNAVAILABLE_CODE,
+      class: "AccountDatabaseUnavailable",
+      surface,
+      ...(prismaCode ? { prismaCode } : {}),
+    },
+    ACCOUNT_UNAVAILABLE_CODE,
+  );
 }

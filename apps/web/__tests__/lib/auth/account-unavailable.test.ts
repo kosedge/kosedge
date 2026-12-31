@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { handleApiError } from "@/lib/api/error-handler";
+import { logger } from "@/lib/logger";
 import {
   ACCOUNT_UNAVAILABLE_CODE,
   ACCOUNT_UNAVAILABLE_COPY,
@@ -27,6 +28,7 @@ describe("account database fail-closed", () => {
   });
 
   it("maps unavailable DB errors to 503 without internals", async () => {
+    const spy = vi.spyOn(logger, "error");
     const res = handleApiError(
       new Error("DATABASE_URL is required at runtime for Prisma operations."),
     );
@@ -35,6 +37,10 @@ describe("account database fail-closed", () => {
     expect(body.error).toBe(ACCOUNT_UNAVAILABLE_COPY);
     expect(body.code).toBe(ACCOUNT_UNAVAILABLE_CODE);
     expect(JSON.stringify(body)).not.toMatch(/DATABASE_URL|P1001|postgres/i);
+    const dumped = JSON.stringify(spy.mock.calls);
+    expect(dumped).toContain(ACCOUNT_UNAVAILABLE_CODE);
+    expect(dumped).not.toMatch(/DATABASE_URL|postgres|@example/i);
+    spy.mockRestore();
   });
 
   it("does not rewrite generic 500s", async () => {
