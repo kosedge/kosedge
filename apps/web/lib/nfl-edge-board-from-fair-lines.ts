@@ -679,9 +679,13 @@ export function fairLinesToEdgeBoardRows(
       );
     }
     const spreadActionForRow =
-      publishTagSpread === "PASS" ? "PASS" : (shownSpread ?? actionLabelSpread ?? undefined);
+      publishTagSpread === "PASS"
+        ? "PASS"
+        : (shownSpread ?? actionLabelSpread ?? undefined);
     const totalActionForRow =
-      publishTagTotal === "PASS" ? "PASS" : (shownTotal ?? actionLabelTotal ?? undefined);
+      publishTagTotal === "PASS"
+        ? "PASS"
+        : (shownTotal ?? actionLabelTotal ?? undefined);
 
     const sharedMatchup = {
       gameId: line.gameId || undefined,
