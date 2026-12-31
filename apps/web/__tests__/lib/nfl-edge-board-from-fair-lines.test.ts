@@ -93,7 +93,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
         handicapSpreadHome: -7,
         marketSpreadHome: -3,
         bestSpreadHome: -3,
-        publishTagSpread: null,
+        publishTagSpread: "PLAY",
       }),
     ]);
     const spread = rows.find((r) => r.market === "Spread")!;
@@ -102,6 +102,23 @@ describe("nfl-edge-board-from-fair-lines", () => {
     );
     expect((spread as { playToNotes?: string }).playToNotes).toBeTruthy();
     expect((spread as { edgeMagnitude?: number }).edgeMagnitude).toBeCloseTo(4);
+  });
+
+  it("missing server publish tag is PASS, not a PLAY fallback", () => {
+    const rows = fairLinesToEdgeBoardRows([
+      line({
+        week: 8,
+        modelSpreadHome: -7,
+        spreadHome: -7,
+        handicapSpreadHome: -7,
+        marketSpreadHome: -3,
+        bestSpreadHome: -3,
+        publishTagSpread: null,
+      }),
+    ]);
+    const spread = rows.find((r) => r.market === "Spread")!;
+    expect(spread.publishTag).toBe("PASS");
+    expect((spread as { actionLabel?: string }).actionLabel).toBe("PASS");
   });
 
   it("tags PLAY against DK/FD stake close, not the shop best", () => {
@@ -142,7 +159,7 @@ describe("nfl-edge-board-from-fair-lines", () => {
         decision: null,
         actionLabelSpread: null,
         actionLabelTotal: null,
-        publishTagSpread: null,
+        publishTagSpread: "PLAY",
       }),
     ]);
     const spread = rows.find((r) => r.market === "Spread")!;

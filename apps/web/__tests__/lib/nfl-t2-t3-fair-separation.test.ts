@@ -15,7 +15,16 @@ import {
   NFL_FAIR_LINES_PUBLIC_TOTAL_ENABLED,
 } from "@/lib/cfb-edge-board-public";
 import { applyHandicapIdentity } from "@/lib/kei-lines";
-import { fairLinesToEdgeBoardRows } from "@/lib/nfl-edge-board-from-fair-lines";
+import {
+  composeEdgeBoardMobileCard,
+  nflMobilePublishStatus,
+} from "@/lib/edge-board-mobile-presentation";
+import { flatRowsToLegacy } from "@/lib/flat-rows-to-legacy";
+import {
+  fairLinesToEdgeBoardRows,
+  overlayOddsOntoFairLineRows,
+  syncEdgeBoardActionsWithCurrent,
+} from "@/lib/nfl-edge-board-from-fair-lines";
 import { deskEdgesFromFairLine } from "@/lib/nfl-edges";
 import { normalizeFairLine, type NflFairLineRow } from "@/lib/nfl-fair-lines";
 import {
@@ -268,7 +277,9 @@ describe("T2 side gate — missing model + action PLAY renders EdgeBoard PASS", 
   it("keeps a server PASS and never rebuilds PLAY from the action label", () => {
     expect(keepServerPublishTag("PASS", "PLAY")).toBe("PASS");
     expect(keepServerPublishTag("LEAN", "PLAY")).toBe("LEAN");
-    expect(keepServerPublishTag(null, "PLAY")).toBe("PLAY");
+    expect(keepServerPublishTag(null, "PLAY")).toBe("PASS");
+    expect(nflMobilePublishStatus(undefined)).toBe("PASS");
+    expect(nflMobilePublishStatus("LEAN")).toBe("LEAN");
 
     const rows = fairLinesToEdgeBoardRows([
       displayRow({
@@ -300,5 +311,145 @@ describe("T2 side gate — missing model + action PLAY renders EdgeBoard PASS", 
         (spread as { actionLabel?: "PLAY" | "LEAN" | "PASS" }).actionLabel,
       ),
     ).toBe("PASS");
+  });
+
+  function missingModelLine(
+    tags: {
+      publishTagSpread?: "PLAY" | "LEAN" | "PASS" | null;
+      publishTagTotal?: "PLAY" | "LEAN" | "PASS" | null;
+    } = {},
+  ): NflFairLineRow {
+    return displayRow({
+      week: 8,
+      season: 2024,
+      modelSpreadHome: null,
+      modelFairSpreadHome: null,
+      modelTotal: null,
+      modelFairTotal: null,
+      publishTagSpread: tags.publishTagSpread ?? "PASS",
+      publishTagTotal: tags.publishTagTotal ?? "PASS",
+      actionLabelSpread: "PASS",
+      actionLabelTotal: "PASS",
+      marketSpreadHome: null,
+      marketTotal: null,
+      bestSpreadHome: null,
+      bestTotal: null,
+      spreadHome: -7,
+      handicapSpreadHome: -7,
+      totalMean: 48,
+      handicapTotal: 48,
+      decision: null,
+      marketJoined: true,
+    });
+  }
+
+  const playSizedOdds = [
+    {
+      id: "o-spread",
+      game: "New England Patriots @ Seattle Seahawks",
+      market: "Spread",
+      best: "+3",
+      bookKey: "fanduel",
+      book: "FanDuel",
+    } as never,
+    {
+      id: "o-total",
+      game: "New England Patriots @ Seattle Seahawks",
+      market: "Total",
+      best: "44.5",
+      bookKey: "fanduel",
+      book: "FanDuel",
+    } as never,
+  ];
+
+  function fullBoardAfterOddsRefresh(line: NflFairLineRow) {
+    const converted = fairLinesToEdgeBoardRows([line]);
+    const overlaid = overlayOddsOntoFairLineRows(converted, playSizedOdds);
+    // Same second sync as build-edge-board-rows.ts after overlay.
+    return syncEdgeBoardActionsWithCurrent(overlaid);
+  }
+
+  it("sync after odds refresh caps Spread and Total at server PASS", () => {
+    const synced = fullBoardAfterOddsRefresh(missingModelLine());
+    const spread = synced.find((r) => r.market === "Spread");
+    const total = synced.find((r) => r.market === "Total");
+    expect(spread?.publishTag).toBe("PASS");
+    expect(total?.publishTag).toBe("PASS");
+    expect((spread as { actionLabel?: string } | undefined)?.actionLabel).toBe(
+      "PASS",
+    );
+    expect((total as { actionLabel?: string } | undefined)?.actionLabel).toBe(
+      "PASS",
+    );
+    const nestedSpread = (
+      spread as { decision?: { action_label?: string; actionLabel?: string } }
+    )?.decision;
+    expect(nestedSpread?.action_label ?? nestedSpread?.actionLabel).toBe(
+      "PASS",
+    );
+
+    const legacy = flatRowsToLegacy(synced, "nfl");
+    expect(legacy[0]?.tagLine).toBe("PASS");
+    expect(legacy[0]?.tagOU).toBe("PASS");
+    const mobile = composeEdgeBoardMobileCard({
+      sportKey: "nfl",
+      row: legacy[0]!,
+    });
+    expect(mobile.spreadInterp?.status).toBe("PASS");
+    expect(mobile.totalInterp?.status).toBe("PASS");
+  });
+
+  it("sync after odds refresh caps a server LEAN tag (never PLAY) on both markets", () => {
+    const synced = fullBoardAfterOddsRefresh(
+      missingModelLine({
+        publishTagSpread: "LEAN",
+        publishTagTotal: "LEAN",
+      }),
+    );
+    const spread = synced.find((r) => r.market === "Spread");
+    const total = synced.find((r) => r.market === "Total");
+    expect(spread?.publishTag).toBe("LEAN");
+    expect(total?.publishTag).toBe("LEAN");
+    expect(
+      (spread as { actionLabel?: string } | undefined)?.actionLabel,
+    ).not.toBe("PLAY");
+    expect(
+      (total as { actionLabel?: string } | undefined)?.actionLabel,
+    ).not.toBe("PLAY");
+    expect(["PASS", "LEAN"]).toContain(
+      (spread as { actionLabel?: string } | undefined)?.actionLabel,
+    );
+    expect(["PASS", "LEAN"]).toContain(
+      (total as { actionLabel?: string } | undefined)?.actionLabel,
+    );
+
+    const legacy = flatRowsToLegacy(synced, "nfl");
+    expect(legacy[0]?.tagLine).toBe("LEAN");
+    expect(legacy[0]?.tagOU).toBe("LEAN");
+    const mobile = composeEdgeBoardMobileCard({
+      sportKey: "nfl",
+      row: legacy[0]!,
+    });
+    expect(mobile.spreadInterp?.status).toBe("LEAN");
+    expect(mobile.totalInterp?.status).toBe("LEAN");
+  });
+
+  it("missing server tag is PASS after odds refresh, not a PLAY fallback", () => {
+    const synced = fullBoardAfterOddsRefresh(
+      missingModelLine({
+        publishTagSpread: null,
+        publishTagTotal: null,
+      }),
+    );
+    const spread = synced.find((r) => r.market === "Spread");
+    const total = synced.find((r) => r.market === "Total");
+    expect(spread?.publishTag).toBe("PASS");
+    expect(total?.publishTag).toBe("PASS");
+    expect((spread as { actionLabel?: string } | undefined)?.actionLabel).toBe(
+      "PASS",
+    );
+    expect((total as { actionLabel?: string } | undefined)?.actionLabel).toBe(
+      "PASS",
+    );
   });
 });

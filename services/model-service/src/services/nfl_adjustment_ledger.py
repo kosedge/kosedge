@@ -84,6 +84,51 @@ def provenance_timestamp(*candidates: Any) -> Optional[str]:
     return None
 
 
+def resolve_nfl_ledger_as_of(*captured: Any) -> Optional[str]:
+    """First parseable captured snapshot ISO. Never now(), never kickoff.
+
+    Callers pass odds / injury / input-pack timestamps the run consumed.
+    Kickoff, start_time, and wall clock must not be in *captured*.
+    """
+    return provenance_timestamp(*captured)
+
+
+def _mapping_first(obj: Any, *keys: str) -> Any:
+    if not isinstance(obj, Mapping):
+        return None
+    for key in keys:
+        val = obj.get(key)
+        if val not in (None, ""):
+            return val
+    return None
+
+
+def nfl_ledger_as_of_from_run_inputs(
+    *,
+    matchup_pack: Any = None,
+    injury_nowcast: Any = None,
+    weather_payload: Any = None,
+    market_lines: Any = None,
+) -> Optional[str]:
+    """Captured snapshot as_of the run consumed. Same candidate list as tasks.
+
+    Never now(), never kickoff, never weather TTL ``as_of`` (cache write clock).
+    Missing captured time → None → ``ledger_status=provenance_missing``.
+    Backfills with no captured snapshot also return None (do not backdate).
+    """
+    injury = injury_nowcast if isinstance(injury_nowcast, Mapping) else {}
+    home = injury.get("home") if isinstance(injury.get("home"), Mapping) else {}
+    away = injury.get("away") if isinstance(injury.get("away"), Mapping) else {}
+    return resolve_nfl_ledger_as_of(
+        _mapping_first(market_lines, "captured_at", "as_of"),
+        _mapping_first(injury, "as_of", "captured_at", "fetched_at"),
+        _mapping_first(home, "as_of", "captured_at", "fetched_at"),
+        _mapping_first(away, "as_of", "captured_at", "fetched_at"),
+        _mapping_first(matchup_pack, "as_of", "captured_at"),
+        _mapping_first(weather_payload, "fetched_at", "provider_as_of"),
+    )
+
+
 def ledger_entry(
     *,
     source: str,
@@ -233,22 +278,37 @@ def consume_fair_ledger_fail_closed(
     ledger = ledger if isinstance(ledger, dict) else {}
 
     if not has_blob:
-        store["ledger_status"] = LEDGER_STATUS_UNAVAILABLE
+        # N4: still record a failed kei_reprice on the stored audit.
+        status = LEDGER_STATUS_UNAVAILABLE
+        if kei_reprice and kei_reprice.get("fair_ledger_ok") is False:
+            status = merge_ledger_status(status, LEDGER_STATUS_INVARIANT_FAILED)
+            kei_reprice["fair_ledger_ok"] = False
+            kei_reprice["ledger_status"] = status
+        if isinstance(kei_reprice, dict):
+            audit = store.get("audit")
+            if not isinstance(audit, dict):
+                audit = {}
+                store["audit"] = audit
+            audit["kei_reprice"] = dict(kei_reprice)
+        store["ledger_status"] = status
         store["fair_ledger_ok"] = False
         return {
             "fair_ledger_ok": False,
-            "ledger_status": LEDGER_STATUS_UNAVAILABLE,
+            "ledger_status": status,
             "fair_ledger": None,
-            "reason": LEDGER_STATUS_UNAVAILABLE,
+            "reason": status,
         }
 
+    known_status = set(_STATUS_RANK)
     if ledger.get("ledger_status"):
         status = str(ledger.get("ledger_status"))
+        if status not in known_status:
+            # Unrecognized status ⇒ unknown, never ok (N3).
+            status = LEDGER_STATUS_UNKNOWN
     elif ledger.get("fair_ledger_ok") is False:
         status = LEDGER_STATUS_INVARIANT_FAILED
-    elif ledger.get("fair_ledger_ok") is True:
-        status = LEDGER_STATUS_OK
     else:
+        # Missing status is unknown — never coerce fair_ledger_ok True to ok.
         status = LEDGER_STATUS_UNKNOWN
     if kei_reprice and kei_reprice.get("fair_ledger_ok") is False:
         status = merge_ledger_status(status, LEDGER_STATUS_INVARIANT_FAILED)

@@ -163,6 +163,7 @@ class WindowRunResult:
     reason: str
     affected_teams: List[str] = field(default_factory=list)
     kei_moves: List[Dict[str, Any]] = field(default_factory=list)
+    # Internal ops only — never customer-served. Gate on model like publish.
     tag_moves: List[Dict[str, Any]] = field(default_factory=list)
     active_pr_refreshed: bool = False
     ops_line: str = ""
@@ -590,6 +591,8 @@ def apply_kei_reprice_to_projection(
         LEDGER_STATUS_MODEL_UNAVAILABLE,
         LEDGER_STATUS_OK,
         LEDGER_STATUS_PROVENANCE_MISSING,
+        LEDGER_STATUS_UNAVAILABLE,
+        LEDGER_STATUS_UNKNOWN,
         LedgerInvariantError,
         append_ledger,
         assert_chain_invariant,
@@ -671,7 +674,11 @@ def apply_kei_reprice_to_projection(
     if not isinstance(fair, dict):
         fair = projection.get("fair_ledger")
     if not isinstance(fair, dict):
-        fair = {"fair_ledger_ok": True, "ledger_status": LEDGER_STATUS_OK, "by_market": {}}
+        fair = {
+            "fair_ledger_ok": False,
+            "ledger_status": LEDGER_STATUS_UNAVAILABLE,
+            "by_market": {},
+        }
     by_market = fair.get("by_market")
     if not isinstance(by_market, dict):
         by_market = {}
@@ -728,7 +735,14 @@ def apply_kei_reprice_to_projection(
     )
     if fair.get("fair_ledger_ok") is not False:
         fair["fair_ledger_ok"] = True
-    fair.setdefault("ledger_status", LEDGER_STATUS_OK)
+        if by_market and fair.get("ledger_status") in (
+            None,
+            "",
+            LEDGER_STATUS_UNAVAILABLE,
+        ):
+            fair["ledger_status"] = LEDGER_STATUS_OK
+    if not fair.get("ledger_status"):
+        fair["ledger_status"] = LEDGER_STATUS_UNKNOWN
     diag["fair_ledger"] = fair
     projection["fair_ledger"] = fair
     projection["fair_ledger_ok"] = fair.get("fair_ledger_ok")
@@ -741,13 +755,34 @@ def apply_kei_reprice_to_projection(
     return projection
 
 
+_MODEL_UNSET: Any = object()
+
+
 def recompute_side_tag(
     *,
     kei_spread_home: float,
     market_spread_home: float,
     week: Optional[int] = 1,
+    model_spread_home: Any = _MODEL_UNSET,
 ) -> Dict[str, Any]:
-    """Tag = KEI vs Current only (Decision Engine / point grade)."""
+    """Internal ops only — never customer-served.
+
+    Tag = KEI vs Current (Decision Engine / point grade). When the window
+    runner passes ``model_spread_home=None``, gate like the server: PASS /
+    model_side_unconfirmed. Direct callers that omit the arg keep KEI vs
+    market for ops fixtures.
+    """
+    if model_spread_home is None:
+        return {
+            "action_label": "PASS",
+            "point_grade": "PASS",
+            "edge_magnitude": 0.0,
+            "fair_line": kei_spread_home,
+            "market_line": market_spread_home,
+            "tag_source": "internal_ops",
+            "reason": "model_side_unconfirmed",
+            "internal_only": True,
+        }
     decision = decide_side(
         fair_spread_home=kei_spread_home,
         market_spread_home=market_spread_home,
@@ -759,7 +794,8 @@ def recompute_side_tag(
         "edge_magnitude": decision.edge_magnitude,
         "fair_line": kei_spread_home,
         "market_line": market_spread_home,
-        "tag_source": "kei_vs_current",
+        "tag_source": "internal_ops",
+        "internal_only": True,
     }
 
 
@@ -959,15 +995,19 @@ def run_injury_kei_window(
             market_spread = game.get("current_spread_home")
 
         before_kei = float(proj["markets"]["spread_home"])
+        model_before = extract_model_markets_from_projection(proj)
         before_tag = None
         if market_spread is not None:
             before_tag = recompute_side_tag(
                 kei_spread_home=before_kei,
                 market_spread_home=float(market_spread),
                 week=week,
+                model_spread_home=(
+                    None
+                    if model_before is None
+                    else model_before.get("spread_home")
+                ),
             )
-
-        model_before = extract_model_markets_from_projection(proj)
         _pdiag = proj.setdefault("diagnostics", {})
         if isinstance(_pdiag, dict):
             _pdiag["snapshot_id"] = snap
@@ -989,6 +1029,11 @@ def run_injury_kei_window(
                 kei_spread_home=after_kei,
                 market_spread_home=float(market_spread),
                 week=week,
+                model_spread_home=(
+                    None
+                    if model_after is None
+                    else model_after.get("spread_home")
+                ),
             )
 
         move = {

@@ -40,11 +40,14 @@ Framework `factor_contributions` are a **model-construction** decomposition
 from 0, with margin converted to spread (`magnitude = −margin`). They are not
 a second start-at-KEI chain.
 
-Timestamps come from real provenance only: `projection_created_at` (tasks →
-`NflGameInputs.as_of`) or the pack `as_of`. Kickoff / `start_time` are **not**
+Timestamps come from a captured snapshot as_of the run consumed (odds
+`captured_at`, injury / pack as_of) fed into `NflGameInputs.as_of` via
+`nfl_ledger_as_of_from_run_inputs`. Kickoff / `start_time` / `now()` are **not**
 ledger timestamps. Never wall clock. Never a fixed constant. `snapshot_id` is
-not a timestamp. A missing provenance time flags that row
-`ledger_status=provenance_missing` (unavailable family) and fail-closes per row.
+not a timestamp. Never backdate backfills. A missing captured time flags that
+row `ledger_status=provenance_missing` (unavailable family) and fail-closes per
+row. `_resolve_nfl_projection_created_at` is CLV `created_at` only — it must
+not feed ledger `as_of`.
 
 When the model is missing, `ledger_status=model_unavailable` — the chain is
 not started from KEI / `old_spread`.

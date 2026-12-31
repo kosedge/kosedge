@@ -365,6 +365,7 @@ def test_t3_season_engine_availability_adjustment_is_out_of_fair_ledger() -> Non
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason=(
         "GAP: no NFL fair-line manual-override ledger. MLB has "
         "/mlb/... reason=manual-override; NFL identity manual-reconciliations "
@@ -623,21 +624,81 @@ def test_t3_fail_closed_per_row_does_not_abort_slate() -> None:
     assert "consume_fair_ledger_fail_closed" in route_src
 
 
-def test_t3_tasks_wires_projection_created_at_and_missing_time_fail_closes() -> None:
-    """Provenance through tasks.py NflGameInputs — kickoff is not a timestamp."""
+def test_t3_live_run_captured_timestamp_stamps_simulate() -> None:
+    """Live run: tasks resolver + simulate with captured odds snapshot as_of."""
+    from src.services.nfl_adjustment_ledger import nfl_ledger_as_of_from_run_inputs
     from src.services.nfl_simulator import NflGameInputs, simulate_nfl_game
 
-    src_root = Path(__file__).resolve().parents[1] / "src"
-    tasks_src = (src_root / "tasks.py").read_text(encoding="utf-8")
-    inputs_block = tasks_src.split("inputs = NflGameInputs(", 1)[1].split(
-        "seed = _default_projection_seed", 1
-    )[0]
-    assert "as_of=" in inputs_block
-    assert "projection_created_at.isoformat()" in inputs_block
-    assert "kickoff_utc" not in inputs_block
-    assert "start_time" not in inputs_block
+    captured = "2024-12-31T15:00:00Z"
+    as_of = nfl_ledger_as_of_from_run_inputs(
+        market_lines={"captured_at": captured, "market_spread_home": -3.0},
+        injury_nowcast={},
+        matchup_pack={},
+        weather_payload={"as_of": "2024-12-31T18:00:00Z"},  # TTL clock ignored
+    )
+    assert as_of == captured
+    out = simulate_nfl_game(
+        NflGameInputs(
+            game_id="synth-live-provenance",
+            home_team="KC",
+            away_team="BUF",
+            as_of=as_of,
+            kickoff_utc="2024-12-31T21:00:00Z",
+        ),
+        simulations=300,
+        seed=1,
+    )
+    assert out.get("ledger_status") != "provenance_missing"
+    contribs = (out.get("decomposition") or {}).get("factor_contributions") or {}
+    stamped = [
+        b.get("timestamp")
+        for b in contribs.values()
+        if isinstance(b, dict) and b.get("applied") is not False and b.get("timestamp")
+    ]
+    assert stamped, contribs
+    assert all(ts == captured for ts in stamped)
 
-    # Missing as_of: kickoff_utc on the inputs must not stamp the ledger.
+
+def test_t3_backfill_without_captured_timestamp_is_provenance_missing() -> None:
+    """Backfill / completed-game path: no captured snapshot, do not backdate."""
+    from src.services.nfl_adjustment_ledger import nfl_ledger_as_of_from_run_inputs
+    from src.services.nfl_simulator import NflGameInputs, simulate_nfl_game
+
+    as_of = nfl_ledger_as_of_from_run_inputs(
+        market_lines={"market_spread_home": None, "market_total": None},
+        injury_nowcast={},
+        matchup_pack={},
+        weather_payload={"as_of": "2024-12-31T18:00:00Z"},
+    )
+    assert as_of is None
+    out = simulate_nfl_game(
+        NflGameInputs(
+            game_id="synth-backfill-provenance",
+            home_team="KC",
+            away_team="BUF",
+            as_of=as_of,
+            kickoff_utc="2024-12-31T16:00:00Z",
+        ),
+        simulations=300,
+        seed=1,
+    )
+    assert out.get("ledger_status") == "provenance_missing"
+    contribs = (out.get("decomposition") or {}).get("factor_contributions") or {}
+    stamped = [
+        b
+        for b in contribs.values()
+        if isinstance(b, dict) and b.get("applied") is not False and b.get("timestamp")
+    ]
+    assert not stamped, contribs
+
+
+def test_t3_missing_timestamp_is_provenance_missing() -> None:
+    """Missing captured as_of: kickoff on the inputs must not stamp the ledger."""
+    from src.services.nfl_adjustment_ledger import nfl_ledger_as_of_from_run_inputs
+    from src.services.nfl_simulator import NflGameInputs, simulate_nfl_game
+
+    as_of = nfl_ledger_as_of_from_run_inputs()
+    assert as_of is None
     out = simulate_nfl_game(
         NflGameInputs(
             game_id="synth-no-provenance",
@@ -672,33 +733,85 @@ def test_t3_tasks_wires_projection_created_at_and_missing_time_fail_closes() -> 
     for factor in rw.applied:
         assert factor.timestamp in (None, "")
 
-    sim_src = (src_root / "services" / "nfl_simulator.py").read_text(encoding="utf-8")
-    diag_src = (src_root / "services" / "nfl_regression_diagnose.py").read_text(
-        encoding="utf-8"
+
+def test_t3_n3_unrecognized_and_missing_status_never_ok() -> None:
+    from src.services.nfl_adjustment_ledger import consume_fair_ledger_fail_closed
+
+    missing_status = consume_fair_ledger_fail_closed(
+        {"fair_ledger": {"fair_ledger_ok": True, "by_market": {}}}
     )
-    feed_src = (src_root / "services" / "nfl_rest_weather_feed.py").read_text(
-        encoding="utf-8"
+    assert missing_status["ledger_status"] == "unknown"
+    assert missing_status["fair_ledger_ok"] is False
+
+    bogus = consume_fair_ledger_fail_closed(
+        {
+            "fair_ledger": {
+                "fair_ledger_ok": True,
+                "ledger_status": "bogus_ok",
+                "by_market": {},
+            }
+        }
     )
-    card_src = (src_root / "services" / "nfl_rest_weather_game_card.py").read_text(
-        encoding="utf-8"
+    assert bogus["ledger_status"] == "unknown"
+    assert bogus["fair_ledger_ok"] is False
+
+
+def test_t3_n3_injury_fresh_ledger_is_unavailable_not_ok() -> None:
+    projection = {
+        "markets": {
+            "spread_home": -3.0,
+            "total_mean": 44.0,
+            "home_win_prob": 0.58,
+            "away_win_prob": 0.42,
+        },
+        "model_markets": {},
+        "game_id": "synth-fresh-ledger",
+    }
+    apply_kei_reprice_to_projection(
+        projection,
+        home_team="KC",
+        away_team="BUF",
+        team_deltas={
+            "KC": KeiDelta(
+                team="KC",
+                spread_pts=1.0,
+                total_pts=0.0,
+                reasons=["synthetic injury fresh ledger"],
+            ),
+        },
+        as_of="2024-12-31T16:00:00Z",
     )
-    week1_src = (src_root / "services" / "nfl_kei_week1_reprice.py").read_text(
-        encoding="utf-8"
-    )
-    injury_src = (src_root / "services" / "nfl_injury_kei_cadence.py").read_text(
-        encoding="utf-8"
-    )
-    assert "provenance_timestamp(inputs.as_of)" in sim_src
-    assert "provenance_timestamp(inputs.as_of, inputs.kickoff_utc)" not in sim_src
-    assert "as_of=provenance_timestamp(as_of)" in diag_src
-    assert "as_of=provenance_timestamp(as_of, kickoff_utc)" not in diag_src
-    assert "as_of=provenance_timestamp(" not in feed_src
-    assert "raw_map.get(\"kickoff_utc\")" not in card_src
-    assert "raw_map.get(\"start_time\")" not in card_src
-    assert "provenance_timestamp(pack.as_of)" in week1_src
-    assert "provenance_timestamp(pack.as_of, market_as_of, start_time)" not in week1_src
-    assert 'game.get("start_time")' not in injury_src
-    assert 'diag.get("snapshot_id")' not in injury_src.split("provenance_timestamp")[1][:400]
+    fair = projection.get("fair_ledger") or {}
+    assert fair.get("ledger_status") != "ok"
+    assert fair.get("ledger_status") in ("unavailable", "model_unavailable", "unknown")
+    assert fair.get("fair_ledger_ok") is not True or fair.get("ledger_status") != "ok"
+
+
+def test_t3_n4_missing_blob_records_failed_reprice_in_audit() -> None:
+    from src.services.nfl_adjustment_ledger import consume_fair_ledger_fail_closed
+
+    store: dict[str, Any] = {}
+    kei = {
+        "fair_ledger_ok": False,
+        "applied_factors": [
+            {
+                "factor": "injury",
+                "applied": True,
+                "timestamp": "2024-12-31T16:00:00Z",
+                "before": -3.0,
+                "after": -2.0,
+                "magnitude": 1.0,
+                "reason": "synthetic",
+            }
+        ],
+    }
+    out = consume_fair_ledger_fail_closed(store, kei_reprice=kei)
+    assert out["fair_ledger_ok"] is False
+    assert out["ledger_status"] in ("unavailable", "ledger_invariant_failed")
+    audit = store.get("audit") or {}
+    assert isinstance(audit.get("kei_reprice"), dict)
+    assert audit["kei_reprice"]["fair_ledger_ok"] is False
+    assert (audit["kei_reprice"].get("applied_factors") or [{}])[0]["factor"] == "injury"
 
 
 def test_t3_missing_ledger_is_unavailable_never_ok() -> None:

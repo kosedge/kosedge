@@ -17,6 +17,8 @@ import {
   quarantineDecisionForCustomer,
 } from "@/lib/nfl-dead-tiers";
 import {
+  capActionAtPublishTag,
+  coerceServerPublishTag,
   keepServerPublishTag,
   publishTagFromActionLabel,
 } from "@/lib/nfl-publish-policy";
@@ -419,7 +421,28 @@ export function syncEdgeBoardActionsWithCurrent(
     }
   }
 
+  for (const row of out) {
+    capSyncedActionToPublishTag(row);
+  }
   return out;
+}
+
+function capSyncedActionToPublishTag(row: EdgeBoardRow): void {
+  const r = row as EdgeBoardRow & {
+    actionLabel?: string;
+    publishTag?: string | null;
+    decision?: {
+      action_label?: string;
+      actionLabel?: string;
+    } | null;
+  };
+  const capped = capActionAtPublishTag(r.publishTag, r.actionLabel);
+  r.actionLabel = capped;
+  const decision = r.decision;
+  if (decision && typeof decision === "object") {
+    decision.action_label = capped;
+    decision.actionLabel = capped;
+  }
 }
 
 /**
@@ -661,31 +684,21 @@ export function fairLinesToEdgeBoardRows(
       totalDecision?.actionLabel ??
       null;
 
-    // Ryan lock SoT: publish tags match subscriber-facing action after dead-tier remap.
-    // Server PASS (model_side_unconfirmed / fail-closed) must never be rebuilt
-    // into PLAY/LEAN from the action label.
-    const shownSpread = displayActionLabel(actionLabelSpread);
-    const shownTotal = displayActionLabel(actionLabelTotal);
-    if (shownSpread != null) {
-      publishTagSpread = keepServerPublishTag(
-        publishTagSpread,
-        publishTagFromActionLabel(actionLabelSpread),
-      );
-    }
-    if (shownTotal != null) {
-      publishTagTotal = keepServerPublishTag(
-        publishTagTotal,
-        publishTagFromActionLabel(actionLabelTotal),
-      );
-    }
-    const spreadActionForRow =
-      publishTagSpread === "PASS"
-        ? "PASS"
-        : (shownSpread ?? actionLabelSpread ?? undefined);
-    const totalActionForRow =
-      publishTagTotal === "PASS"
-        ? "PASS"
-        : (shownTotal ?? actionLabelTotal ?? undefined);
+    // Ryan lock SoT: never rebuild a stronger action than the server publish
+    // tag. Missing server tag is PASS, not a fromAction fallback. Do not
+    // demote the stored publish tag when the local action is weaker.
+    const serverSpreadTag = coerceServerPublishTag(publishTagSpread);
+    const serverTotalTag = coerceServerPublishTag(publishTagTotal);
+    publishTagSpread = serverSpreadTag;
+    publishTagTotal = serverTotalTag;
+    const spreadActionForRow = keepServerPublishTag(
+      serverSpreadTag,
+      publishTagFromActionLabel(actionLabelSpread),
+    );
+    const totalActionForRow = keepServerPublishTag(
+      serverTotalTag,
+      publishTagFromActionLabel(actionLabelTotal),
+    );
 
     const sharedMatchup = {
       gameId: line.gameId || undefined,

@@ -167,6 +167,28 @@ describe("#508 magnitude / side — fail closed", () => {
     expect(model.spreadInterp?.sideLabel).toBeNull();
   });
 
+  it("NFL prefers the server publish tag over a stronger action label", () => {
+    const model = composeEdgeBoardMobileCard({
+      sportKey: "nfl",
+      row: baseRow({
+        marketLineCurrent: -2.5,
+        fairLineKei: -7,
+        edgeMagnitudeLine: 4.5,
+        edgeLineFavor: "Seahawks",
+        tagLine: "PASS",
+        actionLabelLine: "PLAY",
+        marketOUCurrent: 44.5,
+        fairOUKei: 48,
+        edgeMagnitudeOU: 3.5,
+        edgeOUFavor: "Over",
+        tagOU: "LEAN",
+        actionLabelOU: "PLAY",
+      }),
+    });
+    expect(model.spreadInterp?.status).toBe("PASS");
+    expect(model.totalInterp?.status).toBe("LEAN");
+  });
+
   it("totals: Over/Under from #508, not JSX sign flips", () => {
     const under = composeEdgeBoardMobileCard({
       sportKey: "nfl",

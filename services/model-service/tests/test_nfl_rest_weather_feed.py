@@ -322,3 +322,37 @@ def test_format_week1_modifier_table_smoke() -> None:
     table = format_modifier_table(hits)
     assert "timezone_shift" in table or "Applied" in table
     assert "@" in table
+
+
+def test_source_game_card_stamps_schedule_as_of_not_kickoff() -> None:
+    """Feed passes captured schedule/weather fetch time — never kickoff."""
+    g1 = _game(
+        week=1,
+        home="DEN",
+        away="SEA",
+        kickoff="2024-09-08T20:20:00.000Z",
+        venue="Empower Field",
+        season=2024,
+    )
+    g2 = _game(
+        week=2,
+        home="DEN",
+        away="NYJ",
+        kickoff="2024-09-12T00:15:00.000Z",
+        venue="Empower Field",
+        season=2024,
+    )
+    sourced = source_game_card(
+        g2,
+        [g1, g2],
+        fetch_weather=False,
+        schedule_as_of="2024-09-11T18:00:00Z",
+    )
+    assert sourced.modifier is not None
+    factors = sourced.modifier.get("applied_factors") or []
+    assert factors
+    for entry in factors:
+        assert entry.get("timestamp") == "2024-09-11T18:00:00Z"
+    # Kickoff on the card is rest math only — not ledger provenance.
+    assert sourced.card.get("kickoff_utc")
+    assert sourced.modifier.get("ledger_status") != "provenance_missing"

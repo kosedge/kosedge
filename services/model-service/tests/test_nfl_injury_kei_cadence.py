@@ -257,3 +257,16 @@ def test_gameday_locks_pre_kick_kei() -> None:
     )
     assert result.locked_pre_kick is True
     assert "LOCK_PRE_KICK" in result.ops_line
+
+
+def test_recompute_side_tag_missing_model_is_internal_pass() -> None:
+    tag = recompute_side_tag(
+        kei_spread_home=-7.0,
+        market_spread_home=-3.0,
+        week=8,
+        model_spread_home=None,
+    )
+    assert tag["action_label"] == "PASS"
+    assert tag["reason"] == "model_side_unconfirmed"
+    assert tag["internal_only"] is True
+    assert tag["tag_source"] == "internal_ops"

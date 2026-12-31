@@ -122,7 +122,10 @@ from .services.nfl_handicapping_framework import (
 )
 from .services.nfl_decomposition_drift import summarize_decomposition_drift
 from .services.nfl_framework_tuning import TuningThresholds, build_tuning_candidates, evaluate_tuning_grid
-from .services.nfl_adjustment_ledger import consume_fair_ledger_fail_closed
+from .services.nfl_adjustment_ledger import (
+    consume_fair_ledger_fail_closed,
+    nfl_ledger_as_of_from_run_inputs,
+)
 from .services.nfl_model_handicap import (
     annotate_projection_model_handicap,
     snapshot_markets,
@@ -509,7 +512,7 @@ def _fetch_nfl_market_consensus_lines(
     home_team: Optional[str] = None,
     away_team: Optional[str] = None,
     game_date: Optional[date] = None,
-) -> Dict[str, Optional[float]]:
+) -> Dict[str, Any]:
     """Latest consensus spread/total across sportsbooks for a game, used to
     anchor the model toward the market when a live line exists. Takes each
     sportsbook's most recent snapshot per market (avoids double-counting
@@ -551,6 +554,7 @@ def _fetch_nfl_market_consensus_lines(
                 os.market_id,
                 os.spread_home,
                 os.total_points,
+                os.captured_at,
                 ROW_NUMBER() OVER (
                   PARTITION BY os.sportsbook_id, os.market_id
                   ORDER BY os.captured_at DESC
@@ -568,7 +572,11 @@ def _fetch_nfl_market_consensus_lines(
                 SELECT AVG(l.total_points) FROM latest l
                 JOIN markets m ON m.id = l.market_id
                 WHERE l.rn = 1 AND m.code = 'total' AND l.total_points IS NOT NULL
-              ) AS market_total
+              ) AS market_total,
+              (
+                SELECT MAX(l.captured_at) FROM latest l
+                WHERE l.rn = 1
+              ) AS captured_at
             """
         ),
         {
@@ -581,10 +589,23 @@ def _fetch_nfl_market_consensus_lines(
         },
     ).fetchone()
     if row is None:
-        return {"market_spread_home": None, "market_total": None}
+        return {"market_spread_home": None, "market_total": None, "captured_at": None}
+    captured = getattr(row, "captured_at", None)
+    captured_iso = None
+    if isinstance(captured, datetime):
+        dt = captured if captured.tzinfo is not None else captured.replace(tzinfo=timezone.utc)
+        captured_iso = (
+            dt.astimezone(timezone.utc)
+            .replace(microsecond=0)
+            .isoformat()
+            .replace("+00:00", "Z")
+        )
+    elif captured not in (None, ""):
+        captured_iso = str(captured)
     return {
         "market_spread_home": _to_float(row.market_spread_home),
         "market_total": _to_float(row.market_total),
+        "captured_at": captured_iso,
     }
 
 
@@ -4885,11 +4906,7 @@ def run_nfl_market_simulations(
                 game_id=str(m["game_id"]),
                 home_team=str(m["home_team"]),
                 away_team=str(m["away_team"]),
-                as_of=(
-                    projection_created_at.isoformat()
-                    if projection_created_at is not None
-                    else None
-                ),
+                as_of=None,
                 offense_index_home=cur_off_home,
                 offense_index_away=cur_off_away,
                 defense_index_home=cur_def_home,
@@ -4974,7 +4991,18 @@ def run_nfl_market_simulations(
                     market_lines = {
                         "market_spread_home": live_hit.get("market_spread_home"),
                         "market_total": live_hit.get("market_total"),
+                        "captured_at": live_hit.get("captured_at")
+                        or live_hit.get("as_of"),
                     }
+            # Ledger provenance: captured odds/injury/pack snapshot only.
+            # Never now(), never kickoff, never projection_created_at (CLV).
+            ledger_as_of = nfl_ledger_as_of_from_run_inputs(
+                matchup_pack=matchup_pack,
+                injury_nowcast=injury_nowcast,
+                weather_payload=weather_payload,
+                market_lines=market_lines,
+            )
+            inputs.as_of = ledger_as_of
             # Defer linear totals calibration until after supervised blend so the
             # published total_mean gets a single mean-preserving level correction.
             # Skip tuning overrides on unplayed seasons — they were fit on
@@ -5250,11 +5278,7 @@ def run_nfl_market_simulations(
             annotate_projection_model_handicap(
                 projection_for_storage,
                 line_role="model",
-                as_of=(
-                    projection_created_at.isoformat()
-                    if projection_created_at is not None
-                    else None
-                ),
+                as_of=ledger_as_of,
             )
             consume_fair_ledger_fail_closed(projection_for_storage)
             audit_block = projection_for_storage.get("audit")
@@ -5265,8 +5289,9 @@ def run_nfl_market_simulations(
                     "projection_created_at_mode": str(projection_created_at_mode),
                     "kickoff_buffer_minutes": int(max(0, int(kickoff_buffer_minutes))),
                     "projection_created_at": projection_created_at.isoformat(),
-                    # Wall-clock ingest time — created_at is often backdated to kickoff
-                    # for CLV, so fair-lines must prefer this when choosing among ties.
+                    # Wall-clock ingest time. projection_created_at is CLV-only
+                    # (often kickoff-minus-buffer). Ledger timestamps use captured
+                    # snapshot as_of (ledger_as_of) — never now(), never kickoff.
                     "pipeline_run_at": datetime.now(timezone.utc).isoformat(),
                     "include_completed_games": bool(include_completed_games),
                     "pre_calibration_total": pre_calibration_total,

@@ -31,6 +31,7 @@ from src.services.nfl_rest_weather_game_card import (
     parse_game_card,
     reject_note_game_card_write,
 )
+from src.services.nfl_adjustment_ledger import provenance_timestamp
 from src.services.nfl_stadium_roof_table import (
     NFL_STADIUM_ROOF,
     resolve_roof,
@@ -368,6 +369,8 @@ class WeatherFetchResult:
     as_of: str = ""
     error: str = ""
     cache_hit: bool = False
+    # First capture of this weather snapshot — not the TTL cache-write clock.
+    fetched_at: str = ""
 
     def as_dict(self) -> Dict[str, Any]:
         return {
@@ -380,6 +383,7 @@ class WeatherFetchResult:
             "as_of": self.as_of,
             "error": self.error,
             "cache_hit": self.cache_hit,
+            "fetched_at": self.fetched_at,
         }
 
 
@@ -681,6 +685,7 @@ def fetch_weather_cached(
             as_of=str(cached.get("as_of") or ""),
             error=str(cached.get("error") or ""),
             cache_hit=True,
+            fetched_at=str(cached.get("fetched_at") or ""),
         )
 
     if fetch_fn is not None:
@@ -696,6 +701,8 @@ def fetch_weather_cached(
             lat=lat, lon=lon, kickoff=kickoff, timeout_sec=timeout_sec, session=session
         )
 
+    if not result.fetched_at:
+        result.fetched_at = result.as_of
     _write_cache(cache_path, result.as_dict())
     return result
 
@@ -730,6 +737,7 @@ def source_game_card(
     session: Optional[Any] = None,
     fetch_fn: Optional[Callable[..., WeatherFetchResult]] = None,
     roof_override: Optional[str] = None,
+    schedule_as_of: Optional[str] = None,
 ) -> SourcedGameCard:
     """Build one game-card from schedule rest + stadium roof + optional weather."""
     rest = compute_rest_fields(game, all_games)
@@ -801,7 +809,14 @@ def source_game_card(
         assert key in GAME_CARD_FIELDS
 
     card["kickoff_utc"] = game.kickoff_utc
-    rw = apply_rest_weather_game_card(card)
+    # Real captured timestamp only: weather first-fetch, or schedule pack as_of.
+    # Never kickoff, never weather_meta.as_of (TTL cache-write clock).
+    source_as_of = provenance_timestamp(
+        weather_meta.get("fetched_at"),
+        weather_meta.get("provider_as_of"),
+        schedule_as_of,
+    )
+    rw = apply_rest_weather_game_card(card, as_of=source_as_of)
     return SourcedGameCard(
         game=game,
         card=card,
@@ -826,6 +841,7 @@ def source_week_game_cards(
     fetch_fn: Optional[Callable[..., WeatherFetchResult]] = None,
 ) -> Tuple[List[SourcedGameCard], Dict[str, Any]]:
     games, meta = load_schedule_games(season)
+    schedule_as_of = str(meta.get("schedule_as_of") or "").strip() or None
     week_games = [g for g in games if int(g.week) == int(week)]
     cards: List[SourcedGameCard] = []
     errors: List[str] = []
@@ -841,6 +857,7 @@ def source_week_game_cards(
                     weather_provider=weather_provider,
                     session=session,
                     fetch_fn=fetch_fn,
+                    schedule_as_of=schedule_as_of,
                 )
             )
         except Exception as exc:
@@ -857,6 +874,7 @@ def source_week_game_cards(
                         weather_provider=weather_provider,
                         session=session,
                         fetch_fn=fetch_fn,
+                        schedule_as_of=schedule_as_of,
                     )
                 )
             except Exception as exc2:
