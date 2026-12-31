@@ -178,6 +178,27 @@ exports.Prisma.VerificationTokenScalarFieldEnum = {
   expires: 'expires'
 };
 
+exports.Prisma.AccountLifecycleTokenScalarFieldEnum = {
+  id: 'id',
+  purpose: 'purpose',
+  email: 'email',
+  userId: 'userId',
+  tokenHash: 'tokenHash',
+  expiresAt: 'expiresAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.AccountDataRequestScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  type: 'type',
+  status: 'status',
+  notes: 'notes',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SportScalarFieldEnum = {
   id: 'id',
   key: 'key',
@@ -307,6 +328,23 @@ exports.SubscriptionStatus = exports.$Enums.SubscriptionStatus = {
   PAST_DUE: 'PAST_DUE'
 };
 
+exports.AccountTokenPurpose = exports.$Enums.AccountTokenPurpose = {
+  PASSWORD_RESET: 'PASSWORD_RESET',
+  EMAIL_VERIFICATION: 'EMAIL_VERIFICATION'
+};
+
+exports.AccountDataRequestType = exports.$Enums.AccountDataRequestType = {
+  EXPORT: 'EXPORT',
+  DELETE: 'DELETE'
+};
+
+exports.AccountDataRequestStatus = exports.$Enums.AccountDataRequestStatus = {
+  RECEIVED: 'RECEIVED',
+  PROCESSING: 'PROCESSING',
+  COMPLETED: 'COMPLETED',
+  REJECTED: 'REJECTED'
+};
+
 exports.EditorStatus = exports.$Enums.EditorStatus = {
   DRAFT: 'DRAFT',
   REVIEWED: 'REVIEWED',
@@ -332,6 +370,8 @@ exports.Prisma.ModelName = {
   Account: 'Account',
   Session: 'Session',
   VerificationToken: 'VerificationToken',
+  AccountLifecycleToken: 'AccountLifecycleToken',
+  AccountDataRequest: 'AccountDataRequest',
   Sport: 'Sport',
   Team: 'Team',
   Game: 'Game',

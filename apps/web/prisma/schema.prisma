@@ -63,8 +63,10 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  accounts Account[]
-  sessions Session[]
+  accounts          Account[]
+  sessions          Session[]
+  lifecycleTokens   AccountLifecycleToken[]
+  dataRequests      AccountDataRequest[]
 
   @@index([email])
   @@index([role])
@@ -118,6 +120,57 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+/**
+ * Hashed, single-use account tokens (password reset + email verification).
+ * Raw tokens never persist. Additive 2026-12-31 lifecycle draft.
+ */
+enum AccountTokenPurpose {
+  PASSWORD_RESET
+  EMAIL_VERIFICATION
+}
+
+model AccountLifecycleToken {
+  id        String              @id @default(cuid())
+  purpose   AccountTokenPurpose
+  email     String
+  userId    String?
+  tokenHash String              @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, purpose])
+  @@index([expiresAt])
+}
+
+enum AccountDataRequestType {
+  EXPORT
+  DELETE
+}
+
+enum AccountDataRequestStatus {
+  RECEIVED
+  PROCESSING
+  COMPLETED
+  REJECTED
+}
+
+model AccountDataRequest {
+  id        String                    @id @default(cuid())
+  userId    String
+  type      AccountDataRequestType
+  status    AccountDataRequestStatus  @default(RECEIVED)
+  notes     String?
+  createdAt DateTime                  @default(now())
+  updatedAt DateTime                  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 // ============================================
