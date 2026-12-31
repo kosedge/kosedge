@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  containsEmail,
+  isTokenLikeSegment,
+  redactEmailsInText,
+  redactTokenLikeInText,
   sentryBeforeBreadcrumb,
   sentryBeforeSend,
   sentryBeforeSendTransaction,
@@ -234,6 +238,293 @@ describe("P14 residual-3", () => {
     expect(event.request?.url).toBe("[redacted]");
     expect(event.extra).toEqual({ surface: "api" });
     assertNoLeak(JSON.stringify(event));
+  });
+});
+
+describe("P14 residual-4", () => {
+  const jwt =
+    "eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6InBhdEBleGFtcGxlLmNvbSJ9.signature";
+
+  it("redacts JWT and email in long synthetic inputs without truncation leaks", () => {
+    const pad = "z".repeat(50_000);
+    const hay = `${pad} ${jwt} ${EMAIL} ${pad}`;
+    const out = redactTokenLikeInText(redactEmailsInText(hay));
+    expect(out).not.toContain(jwt);
+    expect(out).not.toContain(EMAIL);
+    expect(out.startsWith(pad)).toBe(true);
+    expect(out.endsWith(pad)).toBe(true);
+    expect(isTokenLikeSegment(`a.${"b".repeat(40_000)}`)).toBe(false);
+    expect(containsEmail("a".repeat(40_000))).toBe(false);
+    expect(containsEmail(`${pad}${EMAIL}${pad}`)).toBe(true);
+  });
+
+  it("scrubs token-like segments in lowercase, trailing-text, and bare-path transaction names", () => {
+    expect(
+      sentryBeforeSendTransaction({ transaction: `get /reset/${jwt}` })
+        .transaction,
+    ).toBe("get /reset/[redacted]");
+    expect(
+      sentryBeforeSendTransaction({
+        transaction: `GET /reset/${jwt} with extra`,
+      }).transaction,
+    ).toBe("GET /reset/[redacted] with extra");
+    expect(
+      sentryBeforeSendTransaction({ transaction: `reset/${jwt}` }).transaction,
+    ).toBe("reset/[redacted]");
+    expect(
+      sentryBeforeSendTransaction({ transaction: "GET /api/users/[id]" })
+        .transaction,
+    ).toBe("GET /api/users/[id]");
+  });
+
+  it("scrubs unlabeled token-like strings in contexts.trace without wiping hex ids", () => {
+    const traceId = "a".repeat(32);
+    const event = sentryBeforeSend({
+      contexts: {
+        trace: {
+          trace_id: traceId,
+          op: "http.server",
+          extra: `reset ${jwt}`,
+        },
+      },
+    });
+    expect((event.contexts?.trace as { trace_id?: string }).trace_id).toBe(
+      traceId,
+    );
+    expect(JSON.stringify(event.contexts?.trace)).not.toContain(jwt);
+    expect(JSON.stringify(event.contexts?.trace)).toContain("[redacted]");
+  });
+
+  it("scrubs connection-error text and arguments on console breadcrumbs", () => {
+    const crumb = sentryBeforeBreadcrumb({
+      category: "console",
+      message: "connect ECONNRESET 10.1.2.3:5432",
+      data: {
+        arguments: [
+          "connect ECONNRESET 10.1.2.3:5432",
+          `login ${EMAIL} ${TOKEN}`,
+        ],
+      },
+    });
+    expect(crumb.message).toBe("ECONNRESET");
+    expect(crumb.data?.arguments?.[0]).toBe("ECONNRESET");
+    expect(String(crumb.data?.arguments?.[1])).not.toContain(EMAIL);
+    expect(String(crumb.data?.arguments?.[1])).not.toContain(TOKEN);
+    const dumped = JSON.stringify(crumb);
+    expect(dumped).not.toContain("10.1.2.3");
+    assertNoLeak(dumped);
+  });
+
+  it("does not collapse ERROR loading config at 10:30 to ERROR", () => {
+    const event = sentryBeforeSend({
+      exception: {
+        values: [{ type: "Error", value: "ERROR loading config at 10:30" }],
+      },
+    });
+    expect(event.exception?.values?.[0]?.value).toBe(
+      "ERROR loading config at 10:30",
+    );
+  });
+});
+
+describe("P14 residual-4 RETURN (old #762 vs new)", () => {
+  const jwt =
+    "eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6InBhdEBleGFtcGxlLmNvbSJ9.signature";
+  const dotted = "n0tEyJheader.payloadPart.signaturePart";
+  const opaque = "n0tPrefixOpaqueValue_XYZ-return7";
+
+  it("1. scrubs query strings and fragments on relative transaction names", () => {
+    const txn = sentryBeforeSendTransaction({
+      transaction: `reset/${jwt}?token=${TOKEN}&email=${EMAIL}#access_token=${TOKEN}`,
+    });
+    expect(String(txn.transaction)).toContain("[redacted]");
+    expect(String(txn.transaction)).not.toContain(jwt);
+    expect(String(txn.transaction)).not.toContain(TOKEN);
+    expect(String(txn.transaction)).not.toContain(EMAIL);
+    expect(String(txn.transaction)).not.toContain("access_token");
+    assertNoLeak(JSON.stringify(txn));
+  });
+
+  it("2. redacts three-part dotted tokens that do not start with eyJ", () => {
+    expect(isTokenLikeSegment(dotted)).toBe(true);
+    expect(isTokenLikeSegment("not-a-token")).toBe(false);
+    const txn = sentryBeforeSendTransaction({
+      transaction: `GET /reset/${dotted}`,
+    });
+    expect(txn.transaction).toBe("GET /reset/[redacted]");
+    expect(String(txn.transaction)).not.toContain(dotted);
+  });
+
+  it("3. redacts an email followed by a period, and a later email when the string starts with @", () => {
+    expect(redactEmailsInText(`${EMAIL}.`)).toBe("[redacted].");
+    expect(redactEmailsInText(`@notice later ${EMAIL}`)).toBe(
+      "@notice later [redacted]",
+    );
+    expect(redactEmailsInText(`@skip ${EMAIL} and ${EMAIL}.`)).toBe(
+      "@skip [redacted] and [redacted].",
+    );
+    expect(containsEmail(`@not-an-email ${EMAIL}`)).toBe(true);
+  });
+
+  it("4. redacts a JWT followed by a period in free text", () => {
+    const out = redactTokenLikeInText(`session ${jwt}.`);
+    expect(out).toBe("session [redacted].");
+    expect(out).not.toContain(jwt);
+  });
+
+  it("5. redacts Bearer after a newline and does not desync on length-changing lowercasing", () => {
+    expect(redactTokenLikeInText(`Bearer\n${opaque}`)).toBe(
+      "Bearer [redacted]",
+    );
+    const sharpS = "ß";
+    const hay = `${sharpS.repeat(32)} Bearer ${opaque}`;
+    const out = redactTokenLikeInText(hay);
+    expect(out).not.toContain(opaque);
+    expect(out).toContain("Bearer [redacted]");
+    expect(out.startsWith(sharpS.repeat(32))).toBe(true);
+  });
+
+  it("6. redacts contexts.trace hex and password= outside trace ids", () => {
+    const traceId = "a".repeat(32);
+    const hexLeak = "ab".repeat(16);
+    const event = sentryBeforeSend({
+      contexts: {
+        trace: {
+          trace_id: traceId,
+          extra: hexLeak,
+          note: `password=${SECRET}`,
+        },
+      },
+    });
+    expect((event.contexts?.trace as { trace_id?: string }).trace_id).toBe(
+      traceId,
+    );
+    const dumped = JSON.stringify(event.contexts?.trace);
+    expect(dumped).not.toContain(hexLeak);
+    expect(dumped).not.toContain(SECRET);
+    expect(dumped).not.toMatch(/password\s*=/i);
+    expect(dumped).toContain("[redacted]");
+  });
+
+  it("7. collapses EPROTO host:port to the errno without collapsing ERROR 10:30", () => {
+    const event = sentryBeforeSend({
+      exception: {
+        values: [
+          { type: "Error", value: "EPROTO db.internal:5432" },
+          { type: "Error", value: "ERROR loading config at 10:30" },
+        ],
+      },
+    });
+    expect(event.exception?.values?.[0]?.value).toBe("EPROTO");
+    expect(event.exception?.values?.[1]?.value).toBe(
+      "ERROR loading config at 10:30",
+    );
+    const dumped = JSON.stringify(event);
+    expect(dumped).not.toContain("db.internal");
+    expect(dumped).not.toContain("5432");
+  });
+
+  it("slashless relative names drop query and fragment", () => {
+    expect(
+      sentryBeforeSendTransaction({ transaction: "cb?password=x" }).transaction,
+    ).toBe("cb");
+    expect(
+      sentryBeforeSendTransaction({ transaction: "cb#access_token=" })
+        .transaction,
+    ).toBe("cb");
+    expect(
+      sentryBeforeSendTransaction({ transaction: `page?email=${EMAIL}` })
+        .transaction,
+    ).toBe("page");
+    const dumped = JSON.stringify(
+      sentryBeforeSendTransaction({
+        transaction: `cb?password=${SECRET}#access_token=${TOKEN}`,
+      }),
+    );
+    expect(dumped).not.toContain("password=");
+    expect(dumped).not.toContain("access_token");
+    assertNoLeak(dumped);
+  });
+
+  it("redacts Bearer after Unicode whitespace (NBSP, em space, U+2028, U+FEFF, thin space)", () => {
+    const seps = ["\u00a0", "\u2003", "\u2028", "\ufeff", "\u2009"];
+    for (const sep of seps) {
+      const out = redactTokenLikeInText(`Bearer${sep}${opaque}`);
+      expect(out).toBe("Bearer [redacted]");
+      expect(out).not.toContain(opaque);
+    }
+  });
+
+  it("does not desync Bearer on length-changing lowercase (ß, İ)", () => {
+    const hay = `${"ß".repeat(24)}${"İ".repeat(12)} Bearer ${opaque}`;
+    const out = redactTokenLikeInText(hay);
+    expect(out).not.toContain(opaque);
+    expect(out).toContain("Bearer [redacted]");
+    expect(out.startsWith("ß".repeat(24))).toBe(true);
+  });
+
+  it("redacts oversized JWTs that exceed JWT_PART_MAX instead of keeping them", () => {
+    const oversized = `eyJ${"A".repeat(9000)}.payloadPart.signaturePart`;
+    const out = redactTokenLikeInText(`pre ${oversized} post`);
+    expect(out).not.toContain("eyJ");
+    expect(out).not.toContain("payloadPart");
+    expect(out).not.toContain("signaturePart");
+    expect(out).toBe("pre [redacted] post");
+    expect(isTokenLikeSegment(oversized)).toBe(true);
+  });
+
+  it("redacts emails whose local part exceeds 256 or domain exceeds 253", () => {
+    const longLocal = `${"a".repeat(300)}@example.com`;
+    const localOut = redactEmailsInText(`hi ${longLocal} z`);
+    expect(localOut).not.toContain("@example.com");
+    expect(localOut).not.toContain("example.com");
+    expect(localOut).toBe("hi [redacted] z");
+    const longDomain = `user@${"b".repeat(260)}.com`;
+    const domainOut = redactEmailsInText(`hi ${longDomain} z`);
+    expect(domainOut).not.toContain("user@");
+    expect(domainOut).not.toContain(".com");
+    expect(domainOut).toBe("hi [redacted] z");
+  });
+
+  it("skips ERROR then the next errno, and drops host on ERROR db.internal:5432", () => {
+    const event = sentryBeforeSend({
+      exception: {
+        values: [
+          { type: "Error", value: "ERROR db.internal:5432" },
+          { type: "Error", value: "ERROR EPROTO db.internal:5432" },
+          { type: "Error", value: "ERROR loading config at 10:30" },
+        ],
+      },
+    });
+    expect(event.exception?.values?.[0]?.value).toBe("ERROR");
+    expect(event.exception?.values?.[1]?.value).toBe("EPROTO");
+    expect(event.exception?.values?.[2]?.value).toBe(
+      "ERROR loading config at 10:30",
+    );
+    const dumped = JSON.stringify(event);
+    expect(dumped).not.toContain("db.internal");
+  });
+
+  it("JWT and email matchers stay linear at 64k and 128k with no truncation leak", () => {
+    for (const n of [64_000, 128_000]) {
+      const pad = "z".repeat(n);
+      const hay = `${pad} ${jwt} ${EMAIL} ${pad}`;
+      const t0 = Date.now();
+      const out = redactTokenLikeInText(redactEmailsInText(hay));
+      const dt = Date.now() - t0;
+      expect(out).not.toContain(jwt);
+      expect(out).not.toContain(EMAIL);
+      expect(out.startsWith(pad)).toBe(true);
+      expect(out.endsWith(pad)).toBe(true);
+      expect(out.includes("[redacted]")).toBe(true);
+      expect(dt).toBeLessThan(3000);
+      const adv = `${"@".repeat(n)}eyJ${"a.".repeat(Math.floor(n / 8))}${EMAIL}`;
+      const t1 = Date.now();
+      const advOut = redactTokenLikeInText(redactEmailsInText(adv));
+      expect(Date.now() - t1).toBeLessThan(3000);
+      expect(advOut).not.toContain(EMAIL);
+      expect(advOut.length).toBeGreaterThan(n);
+    }
   });
 });
 

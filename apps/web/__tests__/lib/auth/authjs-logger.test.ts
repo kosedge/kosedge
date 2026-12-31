@@ -89,6 +89,93 @@ describe("authJsLogger", () => {
     debugSpy.mockRestore();
   });
 
+  it("redacts a plain Bearer token with no other recognizable prefix", () => {
+    const opaque = "n0tPrefixOpaqueValue_XYZ-12345678";
+    const warnSpy = vi.spyOn(logger, "warn");
+    authJsLogger.warn(`Authorization Bearer ${opaque}`);
+    const dumped = JSON.stringify(warnSpy.mock.calls);
+    expect(dumped).not.toContain(opaque);
+    expect(dumped).toContain("Bearer [redacted]");
+    warnSpy.mockRestore();
+  });
+
+  it("redacts a lowercase bearer token with no other recognizable prefix", () => {
+    const opaque = "n0tPrefixOpaqueValue_XYZ-87654321";
+    const debugSpy = vi.spyOn(logger, "debug");
+    authJsLogger.debug(`authorization bearer ${opaque}`);
+    const dumped = JSON.stringify(debugSpy.mock.calls);
+    expect(dumped).not.toContain(opaque);
+    expect(dumped).toContain("Bearer [redacted]");
+    debugSpy.mockRestore();
+  });
+
+  it("redacts an email followed by a period and a later email when the line starts with @", () => {
+    const warnSpy = vi.spyOn(logger, "warn");
+    authJsLogger.warn(`@notice ${EMAIL}. next ${EMAIL}`);
+    const dumped = JSON.stringify(warnSpy.mock.calls);
+    expect(dumped).not.toContain(EMAIL);
+    expect(dumped).toContain("[redacted]");
+    warnSpy.mockRestore();
+  });
+
+  it("redacts Bearer after Unicode whitespace and length-changing lowercase", () => {
+    const opaque = "n0tPrefixOpaqueValue_XYZ-nbsp";
+    const debugSpy = vi.spyOn(logger, "debug");
+    authJsLogger.debug(`Bearer\u00a0${opaque}`);
+    authJsLogger.debug(`${"ß".repeat(16)} Bearer ${opaque}`);
+    const dumped = JSON.stringify(debugSpy.mock.calls);
+    expect(dumped).not.toContain(opaque);
+    expect(dumped).toContain("Bearer [redacted]");
+    debugSpy.mockRestore();
+  });
+
+  it("redacts oversized JWT and oversize-local emails instead of keeping them", () => {
+    const oversized = `eyJ${"A".repeat(9000)}.payloadPart.signaturePart`;
+    const longLocal = `${"a".repeat(300)}@example.com`;
+    const warnSpy = vi.spyOn(logger, "warn");
+    authJsLogger.warn(`session ${oversized} ${longLocal}`);
+    const dumped = JSON.stringify(warnSpy.mock.calls);
+    expect(dumped).not.toContain("eyJ");
+    expect(dumped).not.toContain("payloadPart");
+    expect(dumped).not.toContain("@example.com");
+    expect(dumped).toContain("[redacted]");
+    warnSpy.mockRestore();
+  });
+
+  it("redacts a JWT followed by a period and Bearer after a newline", () => {
+    const jwt =
+      "eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6InBhdEBleGFtcGxlLmNvbSJ9.signature";
+    const opaque = "n0tPrefixOpaqueValue_XYZ-authjs";
+    const debugSpy = vi.spyOn(logger, "debug");
+    authJsLogger.debug(`session ${jwt}.`);
+    authJsLogger.debug(`Bearer\n${opaque}`);
+    const dumped = JSON.stringify(debugSpy.mock.calls);
+    expect(dumped).not.toContain(jwt);
+    expect(dumped).not.toContain(opaque);
+    expect(dumped).toContain("[redacted]");
+    debugSpy.mockRestore();
+  });
+
+  it("email and JWT redaction stay linear at 64k and 128k with no truncation leak", () => {
+    const jwt =
+      "eyJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6InBhdEBleGFtcGxlLmNvbSJ9.signature";
+    for (const n of [64_000, 128_000]) {
+      const pad = "z".repeat(n);
+      const hay = `${pad} ${EMAIL} ${jwt} ${pad}`;
+      const debugSpy = vi.spyOn(logger, "debug");
+      const t0 = Date.now();
+      authJsLogger.debug(hay);
+      const dt = Date.now() - t0;
+      const line = String(debugSpy.mock.calls[0]?.[1] ?? "");
+      debugSpy.mockRestore();
+      expect(line).not.toContain(EMAIL);
+      expect(line).not.toContain(jwt);
+      expect(line.startsWith(pad)).toBe(true);
+      expect(line.endsWith(pad)).toBe(true);
+      expect(dt).toBeLessThan(3000);
+    }
+  });
+
   it("redacts a nested connection error to code only", () => {
     const nested = Object.assign(
       new Error(
