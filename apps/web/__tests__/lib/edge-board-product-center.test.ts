@@ -115,7 +115,7 @@ describe("Edge Board Product Center #4 — tag quarantine (no Best Bet chrome)",
       "utf8",
     );
     // Publish grammar only — gold Best Value / Best Bet chrome stays dark.
-    expect(src).toContain("toPublishActionLabel");
+    expect(src).toContain("edgeBoardShownBadge");
     expect(src).toContain('type PublishActionLabel = "PLAY" | "LEAN" | "PASS"');
     expect(src).not.toMatch(/bg-kos-gold text-black/);
     expect(src).not.toMatch(/shownLabel === "BEST VALUE"/);

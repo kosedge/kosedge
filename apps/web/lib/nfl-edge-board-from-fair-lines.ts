@@ -16,7 +16,12 @@ import {
   displayActionLabel,
   quarantineDecisionForCustomer,
 } from "@/lib/nfl-dead-tiers";
-import { publishTagFromActionLabel } from "@/lib/nfl-publish-policy";
+import {
+  capActionAtPublishTag,
+  coerceServerPublishTag,
+  keepServerPublishTag,
+  publishTagFromActionLabel,
+} from "@/lib/nfl-publish-policy";
 import { resolveNflKickoffIso } from "@/lib/nfl-schedule-kickoff";
 import { coerceNflWeek } from "@/lib/nfl-edge-board-week";
 import { NFL_TEAM_DIRECTORY } from "@/lib/nfl-team-intel";
@@ -421,7 +426,28 @@ export function syncEdgeBoardActionsWithCurrent(
     }
   }
 
+  for (const row of out) {
+    capSyncedActionToPublishTag(row);
+  }
   return out;
+}
+
+function capSyncedActionToPublishTag(row: EdgeBoardRow): void {
+  const r = row as EdgeBoardRow & {
+    actionLabel?: string;
+    publishTag?: string | null;
+    decision?: {
+      action_label?: string;
+      actionLabel?: string;
+    } | null;
+  };
+  const capped = capActionAtPublishTag(r.publishTag, r.actionLabel);
+  r.actionLabel = capped;
+  const decision = r.decision;
+  if (decision && typeof decision === "object") {
+    decision.action_label = capped;
+    decision.actionLabel = capped;
+  }
 }
 
 /**
@@ -624,11 +650,20 @@ export function fairLinesToEdgeBoardRows(
       : (() => {
           const local = decideGame({
             week: line.week,
-            // Fair for tags = KEI (Model is research-only).
-            fairSpreadHome: line.spreadHome ?? line.modelSpreadHome,
+            // Fair for tags = KEI only. Missing KEI stays unavailable.
+            fairSpreadHome: line.spreadHome ?? line.handicapSpreadHome,
             marketSpreadHome: compareSpread,
-            fairTotal: line.totalMean ?? line.modelTotal,
+            fairTotal: line.totalMean ?? line.handicapTotal,
             marketTotal: compareTotal,
+            modelFairSpreadHome:
+              line.modelFairSpreadHome ?? line.modelSpreadHome,
+            keiFairSpreadHome:
+              line.keiFairSpreadHome ??
+              line.handicapSpreadHome ??
+              line.spreadHome,
+            modelFairTotal: line.modelFairTotal ?? line.modelTotal,
+            keiFairTotal:
+              line.keiFairTotal ?? line.handicapTotal ?? line.totalMean,
             homeAbbr: line.homeAbbr,
             awayAbbr: line.awayAbbr,
             openingSpreadHome: line.openSpreadHome,
@@ -670,15 +705,21 @@ export function fairLinesToEdgeBoardRows(
       totalDecision?.actionLabel ??
       null;
 
-    // Ryan lock SoT: publish tags match subscriber-facing action after dead-tier remap.
-    const shownSpread = displayActionLabel(actionLabelSpread);
-    const shownTotal = displayActionLabel(actionLabelTotal);
-    if (shownSpread != null) {
-      publishTagSpread = publishTagFromActionLabel(actionLabelSpread);
-    }
-    if (shownTotal != null) {
-      publishTagTotal = publishTagFromActionLabel(actionLabelTotal);
-    }
+    // Ryan lock SoT: never rebuild a stronger action than the server publish
+    // tag. Missing server tag is PASS, not a fromAction fallback. Do not
+    // demote the stored publish tag when the local action is weaker.
+    const serverSpreadTag = coerceServerPublishTag(publishTagSpread);
+    const serverTotalTag = coerceServerPublishTag(publishTagTotal);
+    publishTagSpread = serverSpreadTag;
+    publishTagTotal = serverTotalTag;
+    const spreadActionForRow = keepServerPublishTag(
+      serverSpreadTag,
+      publishTagFromActionLabel(actionLabelSpread),
+    );
+    const totalActionForRow = keepServerPublishTag(
+      serverTotalTag,
+      publishTagFromActionLabel(actionLabelTotal),
+    );
 
     const sharedMatchup = {
       gameId: line.gameId || undefined,
@@ -739,7 +780,7 @@ export function fairLinesToEdgeBoardRows(
       seasonType,
       linesAsOf,
       publishTag: publishTagSpread,
-      actionLabel: shownSpread ?? actionLabelSpread ?? undefined,
+      actionLabel: spreadActionForRow,
       decision: spreadDecision
         ? quarantineDecisionForCustomer(decisionResultToApi(spreadDecision))
         : undefined,
@@ -801,7 +842,7 @@ export function fairLinesToEdgeBoardRows(
       seasonType,
       linesAsOf,
       publishTag: publishTagTotal,
-      actionLabel: shownTotal ?? actionLabelTotal ?? undefined,
+      actionLabel: totalActionForRow,
       decision: totalDecision
         ? quarantineDecisionForCustomer(decisionResultToApi(totalDecision))
         : undefined,

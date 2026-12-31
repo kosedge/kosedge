@@ -124,16 +124,32 @@ class FactorLog:
     total_pts: float = 0.0
     reason: str = ""
     source: str = REST_WEATHER_VERSION
+    timestamp: Optional[str] = None
+    before: Optional[float] = None
+    after: Optional[float] = None
+    magnitude: Optional[float] = None
 
     def as_dict(self) -> Dict[str, Any]:
-        return {
+        mag = float(self.spread_pts)
+        blob: Dict[str, Any] = {
             "factor": self.factor,
             "applied": self.applied,
-            "spread_pts": round(self.spread_pts, 4),
-            "total_pts": round(self.total_pts, 4),
+            "spread_pts": mag,
+            "total_pts": float(self.total_pts),
             "reason": self.reason,
             "source": self.source,
         }
+        if not self.applied:
+            return blob
+        before = self.before
+        after = self.after
+        blob["timestamp"] = self.timestamp
+        blob["before"] = before
+        blob["after"] = after if after is not None else (
+            (before + mag) if before is not None else None
+        )
+        blob["magnitude"] = mag if self.magnitude is None else self.magnitude
+        return blob
 
 
 @dataclass
@@ -170,9 +186,10 @@ class RestWeatherResult:
     applied: List[FactorLog] = field(default_factory=list)
     considered_not_applied: List[FactorLog] = field(default_factory=list)
     source: str = REST_WEATHER_VERSION
+    ledger_status: Optional[str] = None
 
     def as_dict(self) -> Dict[str, Any]:
-        return {
+        blob: Dict[str, Any] = {
             "source": self.source,
             "spread_delta": round(self.spread_delta, 4),
             "total_delta": round(self.total_delta, 4),
@@ -180,6 +197,9 @@ class RestWeatherResult:
             "applied_factors": [e.as_dict() for e in self.applied],
             "considered_not_applied": [e.as_dict() for e in self.considered_not_applied],
         }
+        if self.ledger_status:
+            blob["ledger_status"] = self.ledger_status
+        return blob
 
 
 def parse_game_card(raw: Optional[Mapping[str, Any]]) -> GameCard:
@@ -524,6 +544,7 @@ def apply_rest_weather_game_card(
     card_raw: Optional[Mapping[str, Any]] = None,
     *,
     card: Optional[GameCard] = None,
+    as_of: Optional[str] = None,
 ) -> RestWeatherResult:
     """Deterministic remat modifiers from game-card fields only.
 
@@ -537,6 +558,18 @@ def apply_rest_weather_game_card(
     _weather_modifiers(parsed, out)
     out.spread_delta = round(out.spread_delta, 4)
     out.total_delta = round(out.total_delta, 4)
+    from src.services.nfl_adjustment_ledger import (
+        provenance_timestamp,
+        stamp_running_logs,
+    )
+
+    raw_map = card_raw if isinstance(card_raw, Mapping) else {}
+    ts = provenance_timestamp(as_of, raw_map.get("as_of"))
+    stamp_running_logs(out.applied, raw=0.0, timestamp=ts)
+    if not ts:
+        from src.services.nfl_adjustment_ledger import LEDGER_STATUS_PROVENANCE_MISSING
+
+        out.ledger_status = LEDGER_STATUS_PROVENANCE_MISSING
     return out
 
 

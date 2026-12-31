@@ -988,8 +988,16 @@ def decide_game(
     matchup_support: bool = True,
     liquidity_ok: bool = True,
     stay_away: bool = False,
+    model_fair_spread_home: Optional[float] = None,
+    kei_fair_spread_home: Optional[float] = None,
+    model_fair_total: Optional[float] = None,
+    kei_fair_total: Optional[float] = None,
 ) -> Dict[str, Any]:
-    """Full-game tag payload for fair-lines / Edge Board rows (KEI vs market)."""
+    """Full-game tag payload for fair-lines / Edge Board rows (KEI vs market).
+
+    Tags use ``fair_spread_home`` / ``fair_total`` (KEI). Model fair is
+    passed through as a sibling and is never substituted when KEI is missing.
+    """
     conf = confidence or assess_confidence()
     side = decide_side(
         fair_spread_home=fair_spread_home,
@@ -1030,4 +1038,8 @@ def decide_game(
         "model_confidence": conf.to_dict(),
         "action_label_spread": side.action_label,
         "action_label_total": total.action_label,
+        "model_fair_spread_home": model_fair_spread_home,
+        "kei_fair_spread_home": kei_fair_spread_home,
+        "model_fair_total": model_fair_total,
+        "kei_fair_total": kei_fair_total,
     }

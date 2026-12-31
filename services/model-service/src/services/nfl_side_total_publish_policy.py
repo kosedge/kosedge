@@ -186,6 +186,71 @@ def display_action_label(action_label: Optional[str]) -> Optional[str]:
     return label
 
 
+ALIGN_LOCKED_REASONS = frozenset({"preseason_info_desk", "model_side_unconfirmed"})
+
+
+def apply_action_label_alignment(
+    pub: Dict[str, Any],
+    *,
+    action_label: Optional[str],
+    product_gate_status: str,
+    totals_play_sat: bool = False,
+) -> Dict[str, Any]:
+    """Align publish tag with action label, except fail-closed reasons.
+
+    ``model_side_unconfirmed`` / preseason must not restore PLAY or LEAN.
+    """
+    reason = str(pub.get("reason") or "")
+    if reason in ALIGN_LOCKED_REASONS:
+        return {
+            **pub,
+            "tag": "PASS",
+            "stake_eligible": False,
+            "reason": reason,
+        }
+    aligned = publish_tag_from_action_label(action_label)
+    if aligned == pub.get("tag"):
+        return pub
+    return {
+        **pub,
+        "tag": aligned,
+        "stake_eligible": (
+            aligned == "PLAY"
+            and str(product_gate_status or "").upper() != "RED"
+            and not totals_play_sat
+        ),
+        "reason": "aligned_with_action_label_sot",
+    }
+
+
+def downgrade_decision_for_unconfirmed_side(
+    decision: Optional[Dict[str, Any]],
+    spread_pub: Dict[str, Any],
+    total_pub: Dict[str, Any],
+) -> None:
+    """Force action_label + nested decision action to PASS when the model is unconfirmed.
+
+    Publish-tag alignment already locks PASS. The serialized action_label and
+    ``decision.spread/total.action_label`` must not remain PLAY/LEAN.
+    """
+    if not isinstance(decision, dict):
+        return
+    if str(spread_pub.get("reason") or "") == "model_side_unconfirmed":
+        decision["action_label_spread"] = "PASS"
+        spread = decision.get("spread")
+        if isinstance(spread, dict):
+            spread["action_label"] = "PASS"
+            if "actionLabel" in spread:
+                spread["actionLabel"] = "PASS"
+    if str(total_pub.get("reason") or "") == "model_side_unconfirmed":
+        decision["action_label_total"] = "PASS"
+        total = decision.get("total")
+        if isinstance(total, dict):
+            total["action_label"] = "PASS"
+            if "actionLabel" in total:
+                total["actionLabel"] = "PASS"
+
+
 def publish_tag_from_action_label(action_label: Optional[str]) -> Tag:
     """One SoT: publish tag matches subscriber-facing action after dead-tier remap.
 
@@ -232,6 +297,8 @@ def publish_tag(
     season_type: Optional[str] = None,
     model_spread_home: Optional[float] = None,
     market_spread_home: Optional[float] = None,
+    model_total: Optional[float] = None,
+    market_total: Optional[float] = None,
 ) -> Dict[str, Any]:
     """Return tag + stake eligibility for a side/total edge.
 
@@ -250,6 +317,17 @@ def publish_tag(
             "reason": "preseason_info_desk",
             "candidate_tag": "PASS",
             "preseason_mode": os.getenv("NFL_PRESEASON_MODE", "info"),
+        }
+
+    model_line = model_spread_home if market == "spread" else model_total
+    market_line = market_spread_home if market == "spread" else market_total
+    if model_line is None and market_line is not None:
+        cand = candidate_tag(market, abs_edge) if abs_edge is not None else "PASS"
+        return {
+            "tag": "PASS",
+            "stake_eligible": False,
+            "reason": "model_side_unconfirmed",
+            "candidate_tag": cand,
         }
 
     if abs_edge is None:

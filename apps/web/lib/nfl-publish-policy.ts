@@ -45,6 +45,66 @@ export function publishTagFromActionLabel(
   if (shown === "LEAN") return "LEAN";
   return "PASS";
 }
+
+const PUBLISH_RANK: Record<NflPublishTag, number> = {
+  PASS: 0,
+  LEAN: 1,
+  PLAY: 2,
+};
+
+/** Missing / unrecognized server tag is PASS — never a fromAction fallback. */
+export function coerceServerPublishTag(
+  server: NflPublishTag | string | null | undefined,
+): NflPublishTag {
+  if (server === "PLAY" || server === "LEAN" || server === "PASS")
+    return server;
+  return "PASS";
+}
+
+/** Never promote a server PASS/LEAN to a stronger tag from the action label.
+ * Missing server tag is PASS, not a fromAction fallback. */
+export function keepServerPublishTag(
+  server: NflPublishTag | null | undefined,
+  fromAction: NflPublishTag,
+): NflPublishTag {
+  const tag = coerceServerPublishTag(server);
+  if ((PUBLISH_RANK[fromAction] ?? 0) > (PUBLISH_RANK[tag] ?? 0)) {
+    return tag;
+  }
+  return fromAction;
+}
+
+/** Cap a recomputed action at the server publish tag (PASS < LEAN < PLAY). */
+export function capActionAtPublishTag(
+  server: NflPublishTag | string | null | undefined,
+  fromAction: ActionLabel | string | null | undefined,
+): NflPublishTag {
+  const action: ActionLabel | null =
+    fromAction === "PASS" ||
+    fromAction === "LEAN" ||
+    fromAction === "PLAY" ||
+    fromAction === "BEST VALUE" ||
+    fromAction === "ALERT" ||
+    fromAction === "STAY AWAY"
+      ? fromAction
+      : null;
+  return keepServerPublishTag(
+    coerceServerPublishTag(server),
+    publishTagFromActionLabel(action),
+  );
+}
+
+/** EdgeBoard Action badge: server publish tag wins; missing tag is PASS. */
+export function edgeBoardShownBadge(
+  publishTag: NflPublishTag | null | undefined,
+  actionLabel: ActionLabel | null | undefined,
+): NflPublishTag | null {
+  void actionLabel;
+  if (publishTag === "PLAY" || publishTag === "LEAN" || publishTag === "PASS") {
+    return publishTag;
+  }
+  return "PASS";
+}
 export const ML_MIN_EV = 0.02;
 export const ML_POLICY_VERSION = "ml_from_spread_play_v1";
 
