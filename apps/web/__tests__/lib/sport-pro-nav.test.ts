@@ -206,15 +206,24 @@ describe("sport-pro-nav", () => {
     expect(sportHubHref("nba")).toBe("/pro/nba/overview");
   });
 
-  it("routes live KEI boards to fair-lines for all six sports", () => {
+  it("routes live KEI boards to fair-lines for all seven sports", () => {
     expect(getKeiLinesBoardHref("nfl")).toBe("/pro/nfl/fair-lines");
     expect(getKeiLinesBoardHref("mlb")).toBe("/pro/mlb/fair-lines");
     expect(getKeiLinesBoardHref("nba")).toBe("/pro/nba/fair-lines");
     expect(getKeiLinesBoardHref("wnba")).toBe("/pro/wnba/fair-lines");
     expect(getKeiLinesBoardHref("cfb")).toBe("/pro/cfb/fair-lines");
     expect(getKeiLinesBoardHref("nhl")).toBe("/pro/nhl/fair-lines");
+    expect(getKeiLinesBoardHref("ncaam")).toBe("/pro/ncaam/fair-lines");
     // Never the sport-first alias that 404'd (redirect covers bookmarks).
-    for (const s of ["nfl", "cfb", "mlb", "nba", "nhl", "wnba"] as const) {
+    for (const s of [
+      "nfl",
+      "cfb",
+      "mlb",
+      "nba",
+      "nhl",
+      "wnba",
+      "ncaam",
+    ] as const) {
       expect(getKeiLinesBoardHref(s)).not.toBe(`/pro/${s}/kei-lines`);
     }
   });
