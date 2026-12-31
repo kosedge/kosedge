@@ -13,8 +13,9 @@ Each numbered issue:
 
 1. Quotes **current live site text** and URL (verified 2026-12-31 against production).
 2. Notes the matching **source file** on `deploy-vercel` @ `b0dcedfd`.
-3. Lists **options** (product / copy / process).
-4. Marks **owner / counsel decision** as an exact choice. Nothing here is a settled legal conclusion.
+3. Where a **trust-pages draft** exists (PR #721, not live), quotes that draft separately and still treats its pre-selects as unsigned.
+4. Lists **options** (product / copy / process).
+5. Marks **owner / counsel decision** as an exact choice. Nothing here is a settled legal conclusion.
 
 Items that look like law are **questions for counsel**, with a **source link** when a statute, rule, or official FAQ is cited. Where no official source was confirmed, the packet says so and does **not** invent a citation.
 
@@ -40,11 +41,40 @@ Fetched 2026-12-31 from production (www.kosedge.com). Copy matched `deploy-verce
 
 Footer legal nav (home + `SiteFooter`): Privacy, Terms, Contact, Disclaimer.
 
-### 0.2 Trust-pages draft
+### 0.2 Trust-pages draft (read only — not live)
 
-**Not found** at packet time.
+Live www.kosedge.com still matches `b0dcedfd`. A **parallel draft** landed after this packet’s first pass:
 
-Searched open PRs into `deploy-vercel` (titles/branches) and branch names for trust / legal / privacy / terms / disclaimer drafts. No trust-pages draft PR or branch was located. If that parallel job lands later, counsel should re-diff this packet against that draft **before** any page edit. This packet does **not** edit trust-page files.
+| | |
+| --- | --- |
+| PR | [https://github.com/kosedge/kosedge/pull/721](https://github.com/kosedge/kosedge/pull/721) (DRAFT; do not merge) |
+| Branch | `cursor/trust-legal-pricing-7b4d` |
+| Head (when read) | `53017117a222eab1338edc9d947b1a9721cb8599` |
+| Sign-off list | `docs/product/TRUST_PAGES_REVIEW_20261231.md` on that branch |
+
+**This packet does not edit any file owned by that job.** Quotes below are from GitHub file contents on that ref, not from production.
+
+Draft banner on legal pages: `DRAFT – REQUIRES OWNER/COUNSEL REVIEW BEFORE LAUNCH`.
+
+Shared constants (`apps/web/lib/legal/trust-ui.ts` on #721):
+
+> You must be 21 or older to use KosEdge.  
+> For entertainment and informational purposes, not betting advice. No guarantees.  
+> 1-800-GAMBLER · ncpgambling.org · support@kosedge.com
+
+Live vs draft (counsel still decides; draft is **not** clearance):
+
+| Topic | Live (www, this packet’s quotes) | Draft PR #721 (not live) |
+| --- | --- | --- |
+| Age | Privacy “under 18”; Terms “often 21+”; Disclaimer “in many jurisdictions … 21 or older to gamble”; no gate | Site-wide **“You must be 21 or older to use KosEdge.”** Privacy: “not directed at anyone under 21.” Client `AgeGate` (`localStorage` `kosedge.age-gate.confirmed-21`). Exempt paths: `/terms` `/privacy` `/disclaimer` `/responsible-gaming` `/contact`. **`/faq` is not exempt.** Decline: message + helpline; no hard navigation wall. |
+| Refund / cancel | Terms: “Refunds follow the policy stated at purchase or required by law.” Pricing: “Cancel anytime.” | Same refund sentence. Adds “Prices and benefits **will be** shown at purchase **when billing is live**.” Pricing amounts unchanged (`$5.99` / `$12.99` / `$116.91`) — marked **not approved**. |
+| Auto-renew | “Subscriptions renew until canceled per the checkout terms” | Same sentence. Still no checkout consent UI. |
+| Responsible gaming | Disclaimer + Contact only; `/responsible-gaming` **404** | New `/responsible-gaming`; Terms/Disclaimer/Contact/footer/age-gate link it. Helpline still **1-800-GAMBLER**. |
+| Privacy / cookies | Generic “analytics cookies”; no banner; GA4 always on | Names **Google Analytics**; “A cookie notice appears on first visit.” `CookieNotice` is **OK only**; Privacy: “Dismissing the cookie notice … **does not currently block analytics**.” |
+| New routes | — | `/faq`, `/responsible-gaming` |
+| Footer | Privacy, Terms, Contact, Disclaimer | Pricing, About, FAQ, Contact, Terms, Privacy, Disclaimer, Responsible Gaming |
+
+Draft owner/counsel list in `TRUST_PAGES_REVIEW_20261231.md` (choices 1–26) overlaps this packet’s §9. **Neither list is signed.** Prefer this packet’s sourced options (especially 1-800-GAMBLER vs 1-800-522-4700, 18 vs 21, ROSCA/ARL) when the two drafts pre-select differently.
 
 ### 0.3 What is *not* live yet (observed in source; not a conclusion)
 
@@ -135,7 +165,9 @@ Terms **defer** refunds to “the policy stated at purchase or required by law.�
 - [ ] Processor customer portal (name the processor when billing job lands — **do not invent**)
 - [ ] Combination: _____
 
-**Who implements copy after counsel signs:** trust-pages job / billing job — **not this packet**.
+**Who implements copy after counsel signs:** trust-pages job (#721) / billing job — **not this packet**.
+
+**Trust-pages draft (#721) vs this issue:** still uses “Refunds follow the policy stated at purchase or required by law” and does **not** pick R1–R5. Pricing still says cancel anytime. Treat #721 as implementing **placement**, not a refund decision.
 
 ---
 
@@ -216,6 +248,8 @@ California § 17602 (if counsel finds it applies) additionally discusses: retain
 - [ ] Yes, counsel-specified window: _____
 - [ ] No yearly SKU
 
+**Trust-pages draft (#721) vs this issue:** Terms still say “Subscriptions renew until canceled per the checkout terms.” No clickwrap, no renewal date, no cancel control. Draft does **not** close ROSCA/ARL questions.
+
 ---
 
 ## 3. Age rule consistency (18 vs 21+)
@@ -276,7 +310,9 @@ Privacy’s “under 18” is **not** the same as COPPA’s 13. Terms’ “ofte
 - [ ] Date-of-birth field + block under chosen age
 - [ ] Neither (counsel accepts browsewrap eligibility only)
 
-**Align these three sentences after the choice (trust-pages job, not this PR):** Privacy “children under 18”; Terms “often 21+”; Disclaimer “21 or older to gamble.”
+**Align live copy after the choice (trust-pages job #721, not this PR):** Privacy “children under 18”; Terms “often 21+”; Disclaimer “21 or older to gamble.”
+
+**Trust-pages draft (#721) already implemented G1 in unpublished copy:** “You must be 21 or older to use KosEdge.” Their review doc choice 5 still asks counsel to keep 21+ everywhere **or** split 21+ gambling vs 13/16/18 COPPA. Age gate is `localStorage`, not account attestation (their choices 6–7). **Question for counsel:** G1 on a research-analytics site may over-block 18–20 users in states where sports wagering is 18 (Montana example in §3.2). Draft is not a signed G1.
 
 ---
 
@@ -360,6 +396,8 @@ Do **not** treat these as automatically binding on a non-licensee analytics site
 - [ ] No — RG is voluntary / reputational
 - [ ] Yes, in states: _____
 - [ ] Unsure; do not run paid ads until classified
+
+**Trust-pages draft (#721) vs this issue:** Adds `/responsible-gaming` and footer/age-gate links (**H2/H3-adjacent**). Helpline remains **1-800-GAMBLER** (their choice 8). Does **not** put the helpline on the live home hero. NCPG FAQ (2025-09-29) about 1-800-GAMBLER trademark / 1-800-522-4700 is **not** reflected in #721 — still **question for counsel**.
 
 ---
 
@@ -452,6 +490,8 @@ GA4 is third-party JavaScript that can set cookies and send usage data (includin
 
 - [ ] Name processor + link in Privacy **before** first charge
 - [ ] Generic “payment processor” is enough (counsel)
+
+**Trust-pages draft (#721) vs this issue:** Names Google Analytics; cookie banner is **OK-only** and **does not block GA4** (honest copy; their choices 15–16). Still says “We do not sell your personal information” with no CPRA share/opt-out link (choice 18). Processors still generic except GA (choice 19). Maps to **P1-partial**, not P2+P3.
 
 ---
 
@@ -597,10 +637,10 @@ Do not name a processor until the billing job does. Counsel should still require
 ## 8. Suggested order of work (ops, not a legal opinion)
 
 1. Counsel classification (S1) + age (G*) + auto-renew model (A*) + refund (R*).
-2. Trust-pages job implements **counsel-approved** Terms / Privacy / Disclaimer / Contact (this packet does not edit those files).
+2. Reconcile this packet with **draft PR #721** (`TRUST_PAGES_REVIEW_20261231.md` choices 1–26). Do not merge #721 until those and this §9 are signed. This packet does **not** edit those files.
 3. Billing job implements checkout consent, receipt, cancel, processor name in Privacy.
-4. Marketing freeze or rewrite (M*) **after** S1.
-5. Re-review this packet against the trust-pages draft when it exists.
+4. Marketing freeze or rewrite (M*) **after** S1. Home “Smarter Bets” is still live and is **not** rewritten in #721’s hero.
+5. Re-read #721 if it moves after this packet.
 
 ---
 
@@ -608,27 +648,27 @@ Do not name a processor until the billing job does. Counsel should still require
 
 Fill in a single letter/ID per row. Blank = not decided.
 
-| Topic | Choice ID | Initials | Date |
-| --- | --- | --- | --- |
-| Refund / cancel policy | R_ | | |
-| Cancel mechanism | | | |
-| Auto-renew model | A_ | | |
-| Launch geo | | | |
-| Age rule | G_ | | |
-| Sign-up attestation | | | |
-| RG placement | H_ | | |
-| Helpline number | | | |
-| Gambling-ad classification | | | |
-| Analytics (GA4) | P_ | | |
-| CPRA sell/share | | | |
-| VCDPA | | | |
-| Name processor before charge | | | |
-| Marketing posture | M_ | | |
-| PLAY / LEAN tags | | | |
-| Clickwrap | | | |
-| Legal entity string | | | |
-| Last-updated rewrite blocking? | | | |
-| Inbox split | | | |
+| Topic | Choice ID | #721 draft pre-select? | Initials | Date |
+| --- | --- | --- | --- | --- |
+| Refund / cancel policy | R_ | No (same live deferral) | | |
+| Cancel mechanism | | No | | |
+| Auto-renew model | A_ | No (same “checkout terms”) | | |
+| Launch geo | | No | | |
+| Age rule | G_ | **G1 copy in draft only** — unsigned | | |
+| Sign-up attestation | | AgeGate `localStorage`, not account | | |
+| RG placement | H_ | New `/responsible-gaming` + footer | | |
+| Helpline number | | **1-800-GAMBLER** (unsigned; see NCPG FAQ) | | |
+| Gambling-ad classification | | No | | |
+| Analytics (GA4) | P_ | Name GA; OK banner; does not block | | |
+| CPRA sell/share | | Still “we do not sell” | | |
+| VCDPA | | No | | |
+| Name processor before charge | | Still generic | | |
+| Marketing posture | M_ | Legal pages; home hero still live | | |
+| PLAY / LEAN tags | | Disclaimer dropped “(including PLAY / LEAN)” | | |
+| Clickwrap | | Browsewrap + age gate | | |
+| Legal entity string | | Still “KosEdge Analytics” | | |
+| Last-updated rewrite blocking? | | Draft stamps 31 Dec 2026 | | |
+| Inbox split | | Still `support@kosedge.com` | | |
 
 ---
 
@@ -684,4 +724,34 @@ Fill in a single letter/ID per row. Blank = not decided.
 
 ---
 
-*End of packet. Forward-only from 2026-12-31. Re-issue if trust-pages or billing drafts change the quoted copy.*
+### Trust-pages draft — selected quotes (not live)
+
+Source: GitHub `cursor/trust-legal-pricing-7b4d` @ `53017117` / [PR #721](https://github.com/kosedge/kosedge/pull/721). Proposed routes `/responsible-gaming` and `/faq` are **404 on production**.
+
+Age (Terms / Privacy / Disclaimer / RG / AgeGate):
+
+> You must be 21 or older to use KosEdge.
+
+Privacy cookies (draft):
+
+> session and preference cookies needed to run the site, plus analytics cookies (including Google Analytics) used to understand usage. A cookie notice appears on first visit.
+
+> Dismissing the cookie notice records that you saw it; it does not currently block analytics
+
+Cookie notice button label: **OK** (no Reject).
+
+Refund (draft Terms):
+
+> Refunds follow the policy stated at purchase or required by law
+
+Auto-renew (draft Terms):
+
+> Subscriptions renew until canceled per the checkout terms
+
+Helpline (draft RG / Terms / Disclaimer / Contact / AgeGate):
+
+> 1-800-GAMBLER
+
+---
+
+*End of packet. Forward-only from 2026-12-31. Re-issue if PR #721 or billing drafts change the quoted copy.*
