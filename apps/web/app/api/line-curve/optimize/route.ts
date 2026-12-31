@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getProAccessState } from "@/lib/auth/pro";
-import { footballUncertifiedLineCurveOptimizeResponse } from "@/lib/football-internal-qa";
+import {
+  footballLineCurveJsonResponse,
+  footballUncertifiedLineCurveOptimizeResponse,
+} from "@/lib/football-internal-qa";
 import { optimizeTwoLegLineCurve } from "@/lib/line-curve/service";
 import { closed } from "@/lib/line-curve/guardrails";
 import { jointProbabilityCaption } from "@/lib/line-curve/joint-presentation";
@@ -13,13 +16,6 @@ import { pageDataCacheHeaders } from "@/lib/page-data-cache";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
-
-function noStore(body: unknown, status = 200) {
-  return NextResponse.json(body, {
-    status,
-    headers: pageDataCacheHeaders({ cacheable: false }),
-  });
-}
 
 export async function POST(req: Request) {
   const access = await getProAccessState();
@@ -47,9 +43,15 @@ export async function POST(req: Request) {
   if (uncertified) return uncertified;
 
   const independence = correlationMeta(independentJointModel());
+  const sport =
+    body.sport ??
+    body.legA?.snapshot?.sport ??
+    body.legA?.model?.sport ??
+    body.legB?.snapshot?.sport ??
+    body.legB?.model?.sport;
 
   if (body.fixture) {
-    return noStore({
+    return footballLineCurveJsonResponse(sport, {
       researchOnly: true,
       independenceCaption: jointProbabilityCaption(independence),
       result: closed(
@@ -60,7 +62,7 @@ export async function POST(req: Request) {
   }
 
   if (!body.legA || !body.legB || !body.book) {
-    return noStore({
+    return footballLineCurveJsonResponse(sport, {
       researchOnly: true,
       independenceCaption: jointProbabilityCaption(independence),
       result: closed(
@@ -73,7 +75,7 @@ export async function POST(req: Request) {
   const result = optimizeTwoLegLineCurve(body.legA, body.legB, body.book, {
     quotedParlays: body.quotedParlays,
   });
-  return noStore({
+  return footballLineCurveJsonResponse(sport, {
     researchOnly: true,
     independenceCaption: result.ok
       ? jointProbabilityCaption(result.correlation)

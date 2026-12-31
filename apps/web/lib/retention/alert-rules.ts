@@ -126,6 +126,7 @@ export function evaluateAlertRules(
       if (event.type !== expectedType) continue;
       if (
         event.sportKey === "nfl" &&
+        // Option B: closed until bound (observed_binding_unavailable).
         !evaluateNflSubscriberForecastRelease().allowed
       ) {
         continue;

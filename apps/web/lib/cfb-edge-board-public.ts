@@ -115,7 +115,8 @@ export type NflSubscriberForecastReleaseReason =
   | "invalid_signature"
   | "invalid_manifest"
   | "invalid_signer"
-  | "sport_mismatch";
+  | "sport_mismatch"
+  | "observed_binding_unavailable";
 
 export type NflSubscriberForecastReleaseDecision = {
   allowed: boolean;
@@ -132,8 +133,6 @@ export type NflSubscriberForecastReleaseInput = {
   internalOverride?: boolean;
   observed?: NflFairLinesCertObserved;
   expected?: NflFairLinesCertifiedBinding;
-  /** When true, check flag + cert time only — no payload sha. */
-  stampOnly?: boolean;
 };
 
 export type CfbSubscriberForecastReleaseInput =
@@ -260,8 +259,10 @@ export function isNflEdgeBoardInternalOverride(): boolean {
 
 /**
  * Customer chrome + assemble + tag publish.
- * T8: flag AND a bound CFB cert stamp. Slot is unbound, so CFB stays
- * closed even if the public flag flips.
+ * T8 Option B: this helper cannot bind a served payload, so it stays
+ * CLOSED with `observed_binding_unavailable` even under a valid signed
+ * cert. Opening it needs its own PR and IMV review — never treat cert
+ * alone as a CLEAR.
  */
 export function isCfbEdgeBoardCustomerEnabled(): boolean {
   return evaluateCfbSubscriberForecastRelease().allowed;
@@ -269,8 +270,10 @@ export function isCfbEdgeBoardCustomerEnabled(): boolean {
 
 /**
  * Subscriber chrome + assemble + tag publish.
- * T8: `NFL_EDGE_BOARD_PUBLIC_ENABLED` alone must not paint uncertified
- * forecasts. Env INTERNAL is not a subscriber CLEAR.
+ * T8 Option B: this helper cannot bind a served payload, so it stays
+ * CLOSED with `observed_binding_unavailable` even under a valid signed
+ * cert. `NFL_EDGE_BOARD_PUBLIC_ENABLED` alone must not paint. Env
+ * INTERNAL is not a subscriber CLEAR.
  */
 export function isNflEdgeBoardCustomerEnabled(): boolean {
   return evaluateNflSubscriberForecastRelease().allowed;
@@ -506,6 +509,9 @@ export function footballPublicNumbersAssembleUnavailablePayload(
   sport?: string | null,
 ): AssembleUnavailablePayload {
   const nfl = isNflSportKey(sport);
+  // Option B: helper has no served payload to hash. Reason is
+  // observed_binding_unavailable (never missing_run_id) when the flag
+  // is on. Stay closed until a dedicated bind PR.
   const decision = nfl
     ? evaluateNflSubscriberForecastRelease()
     : evaluateCfbSubscriberForecastRelease();
@@ -594,10 +600,16 @@ function evaluateFootballSubscriberForecastRelease(
     return { allowed: false, reason: "public_flag_off", cert: 0 };
   }
 
+  if (input.observed == null) {
+    return {
+      allowed: false,
+      reason: "observed_binding_unavailable",
+      cert: 0,
+    };
+  }
+
   const expected = resolvedExpectedBinding(sport, input.expected);
-  const bind = input.stampOnly
-    ? bindNflFairLinesCertifiedStamp(expected)
-    : bindNflFairLinesCertifiedRun(input.observed ?? EMPTY_OBSERVED, expected);
+  const bind = bindNflFairLinesCertifiedRun(input.observed, expected);
   if (!bind.ok) {
     const reason: NflSubscriberForecastReleaseReason =
       bind.reason === "ok" ? "uncertified_forecast" : bind.reason;
@@ -770,23 +782,6 @@ export function bindNflFairLinesCertifiedRun(
   }
 
   return certBindResult("ok", expected, observed);
-}
-
-/**
- * Flag + cert time only. Used when the surface is not returning the
- * certified artifact (pages / line-curve). Payload sha is never read from env.
- */
-export function bindNflFairLinesCertifiedStamp(
-  expected: NflFairLinesCertifiedBinding = nflFairLinesCertifiedBinding(),
-): NflFairLinesCertBindResult {
-  return bindNflFairLinesCertifiedRun(
-    {
-      runId: expected.runId,
-      sha256: expected.sha256,
-      at: new Date(),
-    },
-    expected,
-  );
 }
 
 /**

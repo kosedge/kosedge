@@ -233,18 +233,40 @@ export function loadVerifiedFootballCertBinding(
   };
 }
 
-export function extractForecastRunId(body: unknown): string | null {
-  if (!body || typeof body !== "object") return null;
-  const rec = body as Record<string, unknown>;
+function runIdFromRecord(rec: Record<string, unknown>): string | null {
   for (const key of [
     "runId",
     "run_id",
+    "modelRunId",
+    "model_run_id",
+    "modelRunIdA",
     "modelVersion",
     "model_version",
     "engine_version",
   ]) {
     const value = rec[key];
     if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+export function extractForecastRunId(body: unknown): string | null {
+  if (!body || typeof body !== "object") return null;
+  const rec = body as Record<string, unknown>;
+  const top = runIdFromRecord(rec);
+  if (top) return top;
+  for (const nested of [rec.curve, rec.result, rec.model]) {
+    if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+      const found = runIdFromRecord(nested as Record<string, unknown>);
+      if (found) return found;
+      const nestedRec = nested as Record<string, unknown>;
+      for (const list of [nestedRec.points, nestedRec.combos]) {
+        if (Array.isArray(list) && list[0] && typeof list[0] === "object") {
+          const fromItem = runIdFromRecord(list[0] as Record<string, unknown>);
+          if (fromItem) return fromItem;
+        }
+      }
+    }
   }
   return null;
 }

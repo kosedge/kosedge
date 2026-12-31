@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getProAccessState } from "@/lib/auth/pro";
 import {
+  footballLineCurveJsonResponse,
   footballUncertifiedLineCurveHttpResponse,
   footballUncertifiedLineCurvePostResponse,
 } from "@/lib/football-internal-qa";
@@ -23,13 +24,6 @@ function unauthorized() {
   );
 }
 
-function noStore(body: unknown, status = 200) {
-  return NextResponse.json(body, {
-    status,
-    headers: pageDataCacheHeaders({ cacheable: false }),
-  });
-}
-
 export async function GET(req: Request) {
   const access = await getProAccessState();
   if (access !== "authorized") return unauthorized();
@@ -39,21 +33,19 @@ export async function GET(req: Request) {
     url.searchParams.get("sport"),
   );
   if (uncertified) return uncertified;
+  const sport = url.searchParams.get("sport");
   if (url.searchParams.get("fixture")) {
-    return noStore(
-      {
-        researchOnly: true,
-        curve: closed(
-          "unavailable_alt_market",
-          "Research fixtures are test-only and are not served on this route.",
-        ),
-      },
-      200,
-    );
+    return footballLineCurveJsonResponse(sport, {
+      researchOnly: true,
+      curve: closed(
+        "unavailable_alt_market",
+        "Research fixtures are test-only and are not served on this route.",
+      ),
+    });
   }
 
   // GET cannot carry a model bind or snapshot. Never live-fetch Odds API.
-  return noStore({
+  return footballLineCurveJsonResponse(sport, {
     researchOnly: true,
     curve: closed(
       "missing_model_run",
@@ -84,8 +76,9 @@ export async function POST(req: Request) {
   const uncertified = await footballUncertifiedLineCurvePostResponse(body);
   if (uncertified) return uncertified;
 
+  const sport = body.sport ?? body.snapshot?.sport ?? body.model?.sport;
   if (body.fixture) {
-    return noStore({
+    return footballLineCurveJsonResponse(sport, {
       researchOnly: true,
       curve: closed(
         "unavailable_alt_market",
@@ -95,7 +88,7 @@ export async function POST(req: Request) {
   }
 
   if (!body.eventId || !body.side || !body.book || !body.model) {
-    return noStore({
+    return footballLineCurveJsonResponse(sport, {
       researchOnly: true,
       curve: closed(
         "missing_model_run",
@@ -105,7 +98,7 @@ export async function POST(req: Request) {
   }
 
   if (!body.snapshot) {
-    return noStore({
+    return footballLineCurveJsonResponse(sport, {
       researchOnly: true,
       curve: closed(
         "missing_snapshot",
@@ -118,5 +111,5 @@ export async function POST(req: Request) {
     snapshot: body.snapshot,
     model: body.model,
   });
-  return noStore({ researchOnly: true, curve });
+  return footballLineCurveJsonResponse(sport, { researchOnly: true, curve });
 }

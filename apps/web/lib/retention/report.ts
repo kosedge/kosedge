@@ -49,6 +49,8 @@ function itemLabel(item: RetentionWatchlistItem): string {
 }
 
 function footballForecastAllowed(sportKey: string): boolean {
+  // Option B: retention has no served payload to hash. Stays closed
+  // with observed_binding_unavailable even under a valid signed cert.
   if (sportKey === "nfl") return evaluateNflSubscriberForecastRelease().allowed;
   if (sportKey === "cfb" || sportKey === "ncaaf") {
     return evaluateCfbSubscriberForecastRelease().allowed;

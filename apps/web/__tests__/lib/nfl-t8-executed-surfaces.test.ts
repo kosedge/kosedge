@@ -143,8 +143,10 @@ import { getWaitlistMailer } from "@/lib/waitlist/mailer";
 import { createWiredDeliveryChannel } from "@/lib/retention/delivery";
 import {
   T8_DECLARED_ONLY_SURFACE_IDS,
+  T8_SURFACES,
   t8EvidenceCounts,
   t8ExecutedTargetIds,
+  t8IsEditorialSurface,
   t8ScanForecastPayload,
 } from "@/lib/nfl-t8-uncertified-leak";
 
@@ -161,6 +163,20 @@ function reactText(node: unknown): string {
     if (typeof el.type === "function") {
       const fn = el.type as { name?: string; displayName?: string };
       chunks.push(fn.displayName ?? fn.name ?? "");
+      const src = Function.prototype.toString.call(el.type);
+      if (!src.includes("useState") && !src.includes("use client")) {
+        try {
+          const rendered = (el.type as (p: unknown) => unknown)(el.props);
+          if (
+            rendered &&
+            typeof (rendered as { then?: unknown }).then !== "function"
+          ) {
+            chunks.push(reactText(rendered));
+          }
+        } catch {
+          /* client component */
+        }
+      }
     }
     if (el.props) {
       for (const value of Object.values(el.props))
@@ -180,20 +196,28 @@ async function jsonOf(res: Response): Promise<unknown> {
   }
 }
 
-function syntheticLeaks(body: unknown): string[] {
-  return t8ScanForecastPayload(body).filter(
-    (hit) =>
-      (hit.startsWith("sentinel:") || hit.startsWith("number:")) &&
-      hit !== "sentinel:PLAY" &&
-      hit !== "sentinel:LEAN",
-  );
+function surfaceById(id: string) {
+  return T8_SURFACES.find((surface) => surface.id === id);
+}
+
+function syntheticLeaks(body: unknown, id?: string): string[] {
+  const surface = id ? surfaceById(id) : undefined;
+  const editorial = surface ? t8IsEditorialSurface(surface) : false;
+  return t8ScanForecastPayload(body).filter((hit) => {
+    const playLean =
+      hit === "sentinel:PLAY" ||
+      hit === "sentinel:LEAN" ||
+      (hit.startsWith("token:") && /\b(PLAY|LEAN)\b/.test(hit));
+    if (playLean) return !editorial;
+    return hit.startsWith("sentinel:") || hit.startsWith("number:");
+  });
 }
 
 function emptySearch() {
   return Promise.resolve({});
 }
 
-describe("T8 EXECUTED surfaces through real handlers", () => {
+describe("T8 INVOKED surfaces through real handlers", () => {
   beforeEach(() => {
     delete process.env.NFL_CERT_SIGNER_PUBKEY;
     delete process.env.NFL_CERT_MANIFEST;
@@ -207,32 +231,46 @@ describe("T8 EXECUTED surfaces through real handlers", () => {
 
   it("runs every non-declared surface through a real handler, page, or lib function", async () => {
     const executed = new Set<string>();
+    const notFound = new Set<string>();
+    const redirected = new Set<string>();
 
     async function execApi(
       id: string,
       res: Response | Promise<Response>,
     ): Promise<void> {
-      executed.add(id);
       const resolved = await res;
+      if (resolved.status === 404) {
+        notFound.add(id);
+        return;
+      }
+      if (resolved.status === 307 || resolved.status === 308) {
+        redirected.add(id);
+        return;
+      }
+      executed.add(id);
       const body = await jsonOf(resolved);
-      expect(syntheticLeaks(body), id).toEqual([]);
+      expect(syntheticLeaks(body, id), id).toEqual([]);
     }
 
     async function execPage(
       id: string,
       node: unknown | Promise<unknown>,
     ): Promise<void> {
-      executed.add(id);
       try {
         const text = reactText(await node);
-        expect(syntheticLeaks(text), id).toEqual([]);
+        executed.add(id);
+        expect(syntheticLeaks(text, id), id).toEqual([]);
       } catch (err) {
         const msg = String(err);
+        if (msg.includes("NEXT_NOT_FOUND")) {
+          notFound.add(id);
+          return;
+        }
         if (
-          msg.includes("NEXT_NOT_FOUND") ||
           msg.includes("NEXT_REDIRECT") ||
           msg.includes("NEXT_HTTP_ERROR_FALLBACK")
         ) {
+          redirected.add(id);
           return;
         }
         throw err;
@@ -241,7 +279,7 @@ describe("T8 EXECUTED surfaces through real handlers", () => {
 
     function execValue(id: string, value: unknown): void {
       executed.add(id);
-      expect(syntheticLeaks(value), id).toEqual([]);
+      expect(syntheticLeaks(value, id), id).toEqual([]);
     }
 
     const req = (path: string, init?: RequestInit) =>
@@ -594,16 +632,26 @@ describe("T8 EXECUTED surfaces through real handlers", () => {
 
     executed.delete("retention-alerts-rules");
 
+    const invoked = new Set([...executed, ...notFound, ...redirected]);
     const target = t8ExecutedTargetIds().sort();
-    const missing = target.filter((id) => !executed.has(id));
-    const extra = [...executed].filter((id) => !target.includes(id)).sort();
-    expect(missing, `missing EXECUTED ids: ${missing.join(",")}`).toEqual([]);
+    const missing = target.filter((id) => !invoked.has(id));
+    const extra = [...invoked].filter((id) => !target.includes(id)).sort();
+    expect(missing, `missing INVOKED ids: ${missing.join(",")}`).toEqual([]);
     expect(extra).toEqual([]);
-    expect(executed.size).toBe(t8EvidenceCounts().executed);
+    expect(invoked.size).toBe(t8EvidenceCounts().invoked);
+    expect(t8EvidenceCounts()).toEqual({
+      declared: 95,
+      invoked: 92,
+      declaredOnly: 3,
+    });
     expect([...T8_DECLARED_ONLY_SURFACE_IDS].sort()).toEqual([
       "android-odds-widget",
       "c10-model-service",
       "rss-injury",
     ]);
+    // Honest labels: not-found/redirect are not EXECUTED.
+    expect([...notFound].sort()).toEqual(["api-odds-widget", "waitlist"]);
+    expect([...redirected].sort()).toEqual([]);
+    expect(executed.size).toBe(90);
   });
 });

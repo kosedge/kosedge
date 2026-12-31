@@ -148,7 +148,7 @@ describe("T8 uncertified NFL forecast leak matrix", () => {
     expect(declared).toEqual({ total: 95, pass: 95, finding: 0 });
     expect(t8EvidenceCounts()).toEqual({
       declared: 95,
-      executed: 92,
+      invoked: 92,
       declaredOnly: 3,
     });
   });

@@ -68,6 +68,8 @@ export default async function NflPropsBoardPage({
   searchParams: Promise<Record<string, SearchValue>>;
 }) {
   const search = await searchParams;
+  // Option B: no served JSON artifact to hash. Stays closed with
+  // observed_binding_unavailable even under a valid signed cert.
   if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
     return <FootballSubscriberForecastUnavailable sport="nfl" title="Props" />;
   }

@@ -150,6 +150,8 @@ export default async function DeskRecordPage({
   const sportKey = resolveSportKey(resolved?.sport, "cfb") as SportKey;
   const view = parseView(sp.view);
   const label = sportDisplayLabel(sportKey, "Sport");
+  // Option B: no served JSON artifact to hash. Stays closed with
+  // observed_binding_unavailable even under a valid signed cert.
   if (
     sportKey === "nfl" &&
     !(await evaluateNflSubscriberForecastReleaseForRequest()).allowed

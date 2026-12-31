@@ -9,6 +9,7 @@ import {
   type NflFairLineRow,
 } from "@/lib/nfl-fair-lines";
 import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
+import { isFootballPublicNumbersDisabled } from "@/lib/cfb-edge-board-public";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,12 @@ export default async function PredictionMarketPage({
 }: {
   searchParams?: Promise<Record<string, SearchValue>>;
 }) {
-  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+  // T6 fail-closed + T8 Option B: cert-aware evaluator cannot bind a
+  // served payload, so this page stays closed even under a valid cert.
+  if (
+    isFootballPublicNumbersDisabled("nfl") ||
+    !(await evaluateNflSubscriberForecastReleaseForRequest()).allowed
+  ) {
     return (
       <FootballSubscriberForecastUnavailable
         sport="nfl"

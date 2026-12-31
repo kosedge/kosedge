@@ -48,6 +48,21 @@ vi.mock("@/lib/nfl-season-engine", async (importOriginal) => {
   };
 });
 
+vi.mock("@/lib/cfb-season-engine", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/cfb-season-engine")>();
+  return {
+    ...actual,
+    fetchCfbSeasonEngineStatus: vi.fn((...args: unknown[]) =>
+      (
+        actual.fetchCfbSeasonEngineStatus as (
+          ...inner: unknown[]
+        ) => ReturnType<typeof actual.fetchCfbSeasonEngineStatus>
+      )(...args),
+    ),
+  };
+});
+
 vi.mock("@/lib/auth", () => ({
   auth: vi.fn(async () => null),
 }));
@@ -102,6 +117,17 @@ import {
   type FootballCertManifest,
 } from "@/lib/football-cert-manifest";
 import { fetchSeasonEngineStatus } from "@/lib/nfl-season-engine";
+import { fetchCfbSeasonEngineStatus } from "@/lib/cfb-season-engine";
+import {
+  getLineCurve as computeLineCurve,
+  optimizeTwoLegLineCurve,
+} from "@/lib/line-curve/service";
+import { jointProbabilityCaption } from "@/lib/line-curve/joint-presentation";
+import {
+  correlationMeta,
+  independentJointModel,
+} from "@/lib/line-curve/joint-optimizer";
+import { evaluateNflSubscriberForecastRelease } from "@/lib/cfb-edge-board-public";
 import { generateWeeklyReport } from "@/lib/retention/report";
 import { defaultPrefsFor } from "@/lib/retention/prefs";
 import { SYNTHETIC_NOW_ISO } from "@/lib/retention/synthetic-fixtures";
@@ -153,6 +179,57 @@ async function jsonOf(res: Response): Promise<unknown> {
 }
 
 const FIXTURE_RUN_ID = "nfl-t8-handler-fixture-not-production";
+const CFB_FIXTURE_RUN_ID = "cfb-t8-handler-fixture-not-production";
+const NFL_LC_EVENT = "synth-t8-2024-w01-lchnrp";
+const NFL_LC_EVENT_B = "synth-t8-2024-w01-nrplch";
+
+const nflLineCurveSnapshot = {
+  eventId: NFL_LC_EVENT,
+  sport: "nfl" as const,
+  book: "draftkings",
+  homeTeam: "Fixture North Ville",
+  awayTeam: "Test South City",
+  capturedAt: new Date().toISOString(),
+  oddsSnapshotId: "synth-t8-snap-2024w01",
+  source: "injected" as const,
+  baseLineBySide: {
+    "Fixture North Ville": -3.5,
+    "Test South City": 3.5,
+  },
+  altsBySide: {
+    "Fixture North Ville": [
+      { line: -3.5, americanOdds: -110, opposingAmericanOdds: -110 },
+      { line: -2.5, americanOdds: -130, opposingAmericanOdds: 110 },
+    ],
+    "Test South City": [
+      { line: 3.5, americanOdds: -110, opposingAmericanOdds: -110 },
+      { line: 2.5, americanOdds: 110, opposingAmericanOdds: -130 },
+    ],
+  },
+};
+
+const nflLineCurveModel = {
+  eventId: NFL_LC_EVENT,
+  modelRunId: FIXTURE_RUN_ID,
+  sport: "nfl" as const,
+  homeTeam: "Fixture North Ville",
+  awayTeam: "Test South City",
+  modelSpreadHome: -3.5,
+  expectedHomeScore: 24,
+  expectedAwayScore: 20,
+  marginSd: 13.5,
+};
+
+const nflLineCurveSnapshotB = {
+  ...nflLineCurveSnapshot,
+  eventId: NFL_LC_EVENT_B,
+  oddsSnapshotId: "synth-t8-snap-2024w01-b",
+};
+
+const nflLineCurveModelB = {
+  ...nflLineCurveModel,
+  eventId: NFL_LC_EVENT_B,
+};
 
 function mintTestSigner() {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
@@ -178,6 +255,50 @@ function bindSignedNflCert(manifest: FootballCertManifest) {
   );
 }
 
+function bindSignedCfbCert(manifest: FootballCertManifest) {
+  const signer = mintTestSigner();
+  process.env.CFB_CERT_SIGNER_PUBKEY = signer.pub;
+  process.env.CFB_CERT_MANIFEST = JSON.stringify(manifest);
+  process.env.CFB_CERT_MANIFEST_SIG = signer.signCanonical(
+    canonicalFootballCertManifestJson(manifest),
+  );
+}
+
+function findDataReason(node: unknown): string | null {
+  if (node == null || typeof node !== "object") return null;
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findDataReason(child);
+      if (found) return found;
+    }
+    return null;
+  }
+  const el = node as { type?: unknown; props?: Record<string, unknown> };
+  if (el.props) {
+    if (typeof el.props["data-reason"] === "string") {
+      return el.props["data-reason"];
+    }
+    for (const value of Object.values(el.props)) {
+      const found = findDataReason(value);
+      if (found) return found;
+    }
+  }
+  if (typeof el.type === "function") {
+    try {
+      const rendered = (el.type as (p: unknown) => unknown)(el.props);
+      if (
+        rendered &&
+        typeof (rendered as { then?: unknown }).then !== "function"
+      ) {
+        return findDataReason(rendered);
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 describe("T8 production-backed leak matrix", () => {
   beforeEach(() => {
     publicFlagCell.nfl = false;
@@ -191,6 +312,7 @@ describe("T8 production-backed leak matrix", () => {
     delete process.env.CFB_CERT_MANIFEST_SIG;
     delete process.env.CFB_CERT_SERVED_ARTIFACT;
     vi.mocked(fetchSeasonEngineStatus).mockReset();
+    vi.mocked(fetchCfbSeasonEngineStatus).mockReset();
   });
 
   afterEach(() => {
@@ -198,12 +320,12 @@ describe("T8 production-backed leak matrix", () => {
     publicFlagCell.cfb = false;
   });
 
-  it("separates DECLARED metadata from EXECUTED handler targets", () => {
+  it("separates DECLARED metadata from INVOKED handler targets", () => {
     const declared = t8MatrixCounts();
     expect(declared).toEqual({ total: 95, pass: 95, finding: 0 });
     expect(t8EvidenceCounts()).toEqual({
       declared: 95,
-      executed: 92,
+      invoked: 92,
       declaredOnly: 3,
     });
   });
@@ -603,6 +725,289 @@ describe("T8 production-backed leak matrix", () => {
     expect(unbound.status).toBe(503);
     expect((await jsonOf(unbound)) as { reason?: string }).toMatchObject({
       reason: "missing_signer_key",
+    });
+  });
+
+  it("handler positive control: CFB status JSON binds a hashed payload", async () => {
+    publicFlagCell.cfb = true;
+    const fixture = {
+      engine_version: CFB_FIXTURE_RUN_ID,
+      ready: true,
+      season: 2024,
+    };
+    vi.mocked(fetchCfbSeasonEngineStatus).mockResolvedValue(
+      fixture as Awaited<ReturnType<typeof fetchCfbSeasonEngineStatus>>,
+    );
+    bindSignedCfbCert({
+      runId: CFB_FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex({
+        ...fixture,
+        used_in_spread: false,
+      }),
+      certifiedAt: new Date().toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "cfb",
+    });
+    const res = await getCfbStatus(
+      new Request("http://localhost/api/cfb/season-engine/status"),
+    );
+    expect(res.status).toBe(200);
+    const body = (await jsonOf(res)) as { engine_version?: string };
+    expect(body.engine_version).toBe(CFB_FIXTURE_RUN_ID);
+    expect(t8ScanForecastPayload(body)).toEqual([]);
+  });
+
+  it("handler positive + negative: line-curve POST binds hashed curve", async () => {
+    publicFlagCell.nfl = true;
+    const curve = await computeLineCurve(
+      NFL_LC_EVENT,
+      "Fixture North Ville",
+      "draftkings",
+      { snapshot: nflLineCurveSnapshot, model: nflLineCurveModel },
+    );
+    const payload = { researchOnly: true, curve };
+    bindSignedNflCert({
+      runId: FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex(payload),
+      certifiedAt: new Date().toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "nfl",
+    });
+    const postBody = {
+      sport: "nfl",
+      eventId: NFL_LC_EVENT,
+      side: "Fixture North Ville",
+      book: "draftkings",
+      snapshot: nflLineCurveSnapshot,
+      model: nflLineCurveModel,
+    };
+    const ok = await postLineCurve(
+      new Request("http://localhost/api/line-curve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(postBody),
+      }),
+    );
+    const okBody = await jsonOf(ok);
+    expect(ok.status).toBe(200);
+    expect(
+      t8ScanForecastPayload(okBody).filter((h) => h.startsWith("sentinel:")),
+    ).toEqual([]);
+
+    bindSignedNflCert({
+      runId: FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex({ other: true }),
+      certifiedAt: new Date().toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "nfl",
+    });
+    const mismatch = await postLineCurve(
+      new Request("http://localhost/api/line-curve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(postBody),
+      }),
+    );
+    expect(mismatch.status).toBe(503);
+    expect((await jsonOf(mismatch)) as { reason?: string }).toMatchObject({
+      reason: "sha256_mismatch",
+    });
+  });
+
+  it("handler positive + negative: optimize POST binds hashed result", async () => {
+    publicFlagCell.nfl = true;
+    const result = optimizeTwoLegLineCurve(
+      {
+        eventId: NFL_LC_EVENT,
+        side: "Fixture North Ville",
+        snapshot: nflLineCurveSnapshot,
+        model: nflLineCurveModel,
+      },
+      {
+        eventId: NFL_LC_EVENT_B,
+        side: "Fixture North Ville",
+        snapshot: nflLineCurveSnapshotB,
+        model: nflLineCurveModelB,
+      },
+      "draftkings",
+    );
+    const payload = {
+      researchOnly: true,
+      independenceCaption: jointProbabilityCaption(
+        result.ok
+          ? result.correlation
+          : correlationMeta(independentJointModel()),
+      ),
+      result,
+    };
+    bindSignedNflCert({
+      runId: FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex(payload),
+      certifiedAt: new Date().toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "nfl",
+    });
+    const postBody = {
+      sport: "nfl",
+      book: "draftkings",
+      legA: {
+        eventId: NFL_LC_EVENT,
+        side: "Fixture North Ville",
+        snapshot: nflLineCurveSnapshot,
+        model: nflLineCurveModel,
+      },
+      legB: {
+        eventId: NFL_LC_EVENT_B,
+        side: "Fixture North Ville",
+        snapshot: nflLineCurveSnapshotB,
+        model: nflLineCurveModelB,
+      },
+    };
+    const ok = await postLineCurveOptimize(
+      new Request("http://localhost/api/line-curve/optimize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(postBody),
+      }),
+    );
+    expect(ok.status).toBe(200);
+
+    bindSignedNflCert({
+      runId: FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex({ other: true }),
+      certifiedAt: new Date().toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "nfl",
+    });
+    const mismatch = await postLineCurveOptimize(
+      new Request("http://localhost/api/line-curve/optimize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(postBody),
+      }),
+    );
+    expect(mismatch.status).toBe(503);
+    expect((await jsonOf(mismatch)) as { reason?: string }).toMatchObject({
+      reason: "sha256_mismatch",
+    });
+  });
+
+  it("pages stay closed under a valid signed cert (observed_binding_unavailable)", async () => {
+    publicFlagCell.nfl = true;
+    bindSignedNflCert({
+      runId: FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex({ engine_version: FIXTURE_RUN_ID }),
+      certifiedAt: new Date().toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "nfl",
+    });
+    const tree = await NflOverviewPage();
+    const text = reactText(tree);
+    expect(text.toLowerCase()).toContain("coming soon");
+    expect(findDataReason(tree)).toBe("observed_binding_unavailable");
+    expect(
+      t8ScanForecastPayload(text).filter((h) => h.startsWith("sentinel:")),
+    ).toEqual([]);
+  });
+
+  it("lib consumer stays closed under a valid signed cert (observed_binding_unavailable)", async () => {
+    publicFlagCell.nfl = true;
+    bindSignedNflCert({
+      runId: FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex({ engine_version: FIXTURE_RUN_ID }),
+      certifiedAt: new Date().toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "nfl",
+    });
+    expect(await resolveKeiGames("nfl")).toEqual([]);
+    expect(await resolveKeiGames("cfb")).toEqual([]);
+  });
+
+  it("retention stays closed under a valid signed cert (observed_binding_unavailable)", () => {
+    publicFlagCell.nfl = true;
+    publicFlagCell.cfb = true;
+    bindSignedNflCert({
+      runId: FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex({ engine_version: FIXTURE_RUN_ID }),
+      certifiedAt: new Date().toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "nfl",
+    });
+    bindSignedCfbCert({
+      runId: CFB_FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex({
+        engine_version: CFB_FIXTURE_RUN_ID,
+      }),
+      certifiedAt: new Date().toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "cfb",
+    });
+    const report = generateWeeklyReport({
+      userId: "u-t8",
+      watchlist: [
+        {
+          id: "wl-t8",
+          userId: "u-t8",
+          kind: "TEAM",
+          sportKey: "cfb",
+          targetId: "team_osu",
+          label: "Ohio State",
+          createdAt: SYNTHETIC_NOW_ISO,
+          updatedAt: SYNTHETIC_NOW_ISO,
+        },
+      ],
+      rules: [
+        {
+          id: "ar-t8",
+          userId: "u-t8",
+          kind: "LINE_MOVE",
+          enabled: true,
+          sportKey: "cfb",
+          targetId: null,
+          threshold: 1.5,
+          leadMinutes: null,
+          createdAt: SYNTHETIC_NOW_ISO,
+          updatedAt: SYNTHETIC_NOW_ISO,
+        },
+      ],
+      prefs: defaultPrefsFor("u-t8", new Date(SYNTHETIC_NOW_ISO)),
+      now: SYNTHETIC_NOW_ISO,
+    });
+    expect(report.html).not.toContain("What would have fired");
+    expect(report.html).not.toContain("Insights on your teams");
+    expect(report.previewHitCount).toBe(0);
+  });
+
+  it("helpers stay closed under a valid signed cert (observed_binding_unavailable)", () => {
+    publicFlagCell.nfl = true;
+    bindSignedNflCert({
+      runId: FIXTURE_RUN_ID,
+      artifactSha256: sha256CanonicalHex({ engine_version: FIXTURE_RUN_ID }),
+      certifiedAt: new Date().toISOString(),
+      maxAgeHours: 168,
+      signer: "ryan",
+      sport: "nfl",
+    });
+    expect(evaluateNflSubscriberForecastRelease()).toMatchObject({
+      allowed: false,
+      reason: "observed_binding_unavailable",
+      cert: 0,
+    });
+    expect(
+      evaluateNflSubscriberForecastRelease({ publicEnabled: true }),
+    ).toMatchObject({
+      allowed: false,
+      reason: "observed_binding_unavailable",
+      cert: 0,
     });
   });
 });

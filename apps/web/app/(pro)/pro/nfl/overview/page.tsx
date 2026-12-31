@@ -11,6 +11,8 @@ import { loadOverviewSlateGames } from "@/lib/overview-slate-games";
 export const dynamic = "force-dynamic";
 
 export default async function NflOverviewPage() {
+  // Option B: no served JSON artifact to hash. Stays closed with
+  // observed_binding_unavailable even under a valid signed cert.
   if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
     return (
       <FootballSubscriberForecastUnavailable sport="nfl" title="NFL Overview" />

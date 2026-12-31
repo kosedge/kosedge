@@ -278,13 +278,22 @@ describe("CFB Edge Board public kill switch", () => {
   });
 
   it("flag-true without a CFB cert stamp still fail-closes", () => {
-    const decision = evaluateCfbSubscriberForecastRelease({
+    const unbound = evaluateCfbSubscriberForecastRelease({
       publicEnabled: true,
       internalOverride: false,
     });
-    expect(decision.allowed).toBe(false);
-    expect(decision.cert).toBe(0);
-    expect(decision.reason).toBe("unbound_certified_slot");
+    expect(unbound.allowed).toBe(false);
+    expect(unbound.cert).toBe(0);
+    expect(unbound.reason).toBe("observed_binding_unavailable");
+
+    const withObserved = evaluateCfbSubscriberForecastRelease({
+      publicEnabled: true,
+      internalOverride: false,
+      observed: { runId: "cfb-unbound", sha256: "a".repeat(64) },
+    });
+    expect(withObserved.allowed).toBe(false);
+    expect(withObserved.cert).toBe(0);
+    expect(withObserved.reason).toBe("unbound_certified_slot");
   });
 
   it("Edge Board sport client selector uses the public helper", () => {

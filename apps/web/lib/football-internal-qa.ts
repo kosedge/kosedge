@@ -62,7 +62,6 @@ function releaseFromVerified(
   input: {
     internalOverride: boolean;
     observed?: NflFairLinesCertObserved;
-    stampOnly?: boolean;
   },
 ): NflSubscriberForecastReleaseDecision {
   const verified = loadVerifiedFootballCertBinding(sport);
@@ -78,7 +77,6 @@ function releaseFromVerified(
       internalOverride: false,
       observed: input.observed,
       expected: verified.expected,
-      stampOnly: input.stampOnly,
     });
     if (!flagged.allowed && flagged.reason === "public_flag_off") {
       return flagged;
@@ -89,7 +87,6 @@ function releaseFromVerified(
     internalOverride: input.internalOverride,
     observed: input.observed,
     expected: verified.expected,
-    stampOnly: input.stampOnly,
   });
 }
 
@@ -108,15 +105,6 @@ export async function evaluateCfbSubscriberForecastReleaseForRequest(
   return releaseFromVerified("cfb", {
     internalOverride: await isFootballInternalQaAllowed("cfb"),
     observed,
-  });
-}
-
-async function evaluateFootballSubscriberForecastStampForRequest(
-  sport: "nfl" | "cfb",
-): Promise<NflSubscriberForecastReleaseDecision> {
-  return releaseFromVerified(sport, {
-    internalOverride: await isFootballInternalQaAllowed(sport),
-    stampOnly: true,
   });
 }
 
@@ -206,9 +194,13 @@ export async function footballUncertifiedLineCurveHttpResponse(
   }
   const decision =
     classified.sport === "nfl"
-      ? await evaluateFootballSubscriberForecastStampForRequest("nfl")
-      : await evaluateFootballSubscriberForecastStampForRequest("cfb");
+      ? await evaluateNflSubscriberForecastReleaseForRequest()
+      : await evaluateCfbSubscriberForecastReleaseForRequest();
   if (decision.allowed) return null;
+  // Pre-fetch only for flag/signer failures. A valid cert with no
+  // observed payload is observed_binding_unavailable — compute the
+  // curve and bind the hashed body instead of copying expected.
+  if (!PRE_FETCH_DENY.has(decision.reason)) return null;
   return NextResponse.json(
     {
       ...footballPublicNumbersAssembleUnavailablePayload(classified.sport),
@@ -220,6 +212,21 @@ export async function footballUncertifiedLineCurveHttpResponse(
       headers: pageDataCacheHeaders({ cacheable: false }),
     },
   );
+}
+
+export async function footballLineCurveJsonResponse(
+  sportRaw: unknown,
+  body: unknown,
+  status = 200,
+): Promise<NextResponse> {
+  const classified = classifyLineCurveSport(sportRaw);
+  if (classified.kind === "football") {
+    return footballForecastJsonResponse(classified.sport, body, status);
+  }
+  return NextResponse.json(body, {
+    status,
+    headers: pageDataCacheHeaders({ cacheable: false }),
+  });
 }
 
 export async function footballUncertifiedLineCurvePostResponse(body: {

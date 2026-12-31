@@ -97,6 +97,9 @@ export async function resolveKeiGames(
   const sport = sportKey.toLowerCase();
 
   if (sport === "nfl") {
+    // Option B: this lib consumer cannot bind a served payload yet.
+    // evaluate-without-observed stays CLOSED (observed_binding_unavailable)
+    // even under a valid signed cert. Opening needs its own PR + IMV.
     const stamp = await evaluateNflSubscriberForecastReleaseForRequest();
     if (!stamp.allowed) return [];
     try {
@@ -127,6 +130,7 @@ export async function resolveKeiGames(
   }
 
   if (sport === "cfb" || sport === "ncaaf") {
+    // Option B: closed until bound (observed_binding_unavailable).
     const stamp = await evaluateCfbSubscriberForecastReleaseForRequest();
     if (!stamp.allowed) return [];
   }

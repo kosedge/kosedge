@@ -1241,8 +1241,9 @@ export function t8MatrixCounts(): {
 
 /**
  * Surfaces with no Next.js handler/page in this package (Kotlin, Python).
- * Do not present this list as a pass count. EXECUTED is the handler/page
- * invocations in the production matrix test.
+ * Do not present this list as a pass count. INVOKED is the in-package
+ * handler/page/lib target list. EXECUTED is the runtime subset that
+ * returned a scannable body (not not-found / redirect).
  */
 export const T8_DECLARED_ONLY_SURFACE_IDS = [
   "android-odds-widget",
@@ -1259,14 +1260,14 @@ export function t8ExecutedTargetIds(): string[] {
 
 export function t8EvidenceCounts(): {
   declared: number;
-  executed: number;
+  invoked: number;
   declaredOnly: number;
 } {
   const declared = T8_SURFACES.length;
   const declaredOnly = T8_DECLARED_ONLY_SURFACE_IDS.length;
   return {
     declared,
-    executed: declared - declaredOnly,
+    invoked: declared - declaredOnly,
     declaredOnly,
   };
 }
