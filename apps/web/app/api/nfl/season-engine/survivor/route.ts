@@ -3,6 +3,7 @@ import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
 import { fetchSeasonEngineSurvivor } from "@/lib/nfl-season-engine";
 import type { InjuryPathInput } from "@/lib/nfl-season-engine-format";
 import { fetchNflFairLines } from "@/lib/nfl-fair-lines";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
 import { overlaySurvivorHelperPicksWithKei } from "@/lib/nfl-survivor-kei";
 
 export const dynamic = "force-dynamic";
@@ -93,7 +94,9 @@ export async function POST(req: Request) {
         ranked_picks: overlaySurvivorHelperPicksWithKei(
           result.ranked_picks,
           week,
-          board.lines,
+          presentNflFailClosedFairLinesBoard(board.lines, {
+            expectedModelVersion: board.modelVersion,
+          }),
         ),
       });
     }

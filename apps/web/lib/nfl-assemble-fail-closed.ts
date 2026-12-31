@@ -57,23 +57,9 @@ export type NflFailClosedContract = {
   expectedModelVersion: string;
   /** NFL season window used only to reject far-out-of-range clocks. */
   minProductYear?: number;
-  /**
-   * When true (default), missing forecast sd fails closed.
-   * Production rows have no sd column — pass false so only present sd is checked.
-   */
-  requireForecastSd?: boolean;
-  /**
-   * When true (default), missing kickoff / provenance / book / mean fail closed.
-   * Production assemble passes false so typical optional blanks stay painted
-   * and only present-but-invalid values are stripped.
-   */
-  strictMissing?: boolean;
-  /**
-   * `all` (default): any overlay gameId must match (T6 probe).
-   * `self`: ignore overlays for other games (multi-game production boards).
-   */
-  overlayGameIdMode?: "all" | "self";
 };
+
+const WIN_PROB_EPS = 1e-6;
 
 export type NflFailClosedContractResolver =
   | NflFailClosedContract
@@ -164,6 +150,7 @@ function asBookKey(value: unknown): string | null {
   if (!t) return null;
   const key = t.toLowerCase();
   if (key === "market") return null;
+  if (/^-?\d+(\.\d+)?$/.test(key)) return null;
   return key;
 }
 
@@ -190,82 +177,36 @@ type NumberState = "missing" | "null" | "invalid" | "ok";
 function numberState(value: unknown): NumberState {
   if (value === undefined) return "missing";
   if (value === null) return "null";
-  if (typeof value !== "number" || !Number.isFinite(value)) return "invalid";
+  if (typeof value !== "number") return "invalid";
+  if (!Number.isFinite(value)) return "invalid";
+  if (Object.is(value, -0)) return "invalid";
   return "ok";
 }
 
 function firstNumber(
   row: NflAssembleFailClosedRow,
   keys: readonly string[],
-): { state: NumberState; value: number | null } {
+): { state: NumberState; value: number | null; values: number[] } {
   let sawNull = false;
   let sawInvalid = false;
+  const values: number[] = [];
   for (const key of keys) {
     if (!Object.prototype.hasOwnProperty.call(row, key)) continue;
     const state = numberState(row[key]);
     if (state === "ok") {
-      return { state: "ok", value: asFiniteNumber(row[key]) };
+      const n = asFiniteNumber(row[key]);
+      if (n != null) values.push(n);
+      continue;
     }
     if (state === "null") sawNull = true;
     if (state === "invalid") sawInvalid = true;
   }
-  if (sawInvalid) return { state: "invalid", value: null };
-  if (sawNull) return { state: "null", value: null };
-  return { state: "missing", value: null };
-}
-
-function isStrictMissing(contract: NflFailClosedContract): boolean {
-  return contract.strictMissing !== false;
-}
-
-function requiresForecastSd(contract: NflFailClosedContract): boolean {
-  return contract.requireForecastSd !== false;
-}
-
-function meanReason(
-  row: NflAssembleFailClosedRow,
-  keys: readonly string[],
-  kind: "spread" | "total" | "ml",
-  contract: NflFailClosedContract,
-): NflFailClosedVerdict {
-  const found = firstNumber(row, keys);
-  if (found.state === "missing" || found.state === "null") {
-    if (!isStrictMissing(contract)) return ok();
-    return fail("missing_forecast_mean");
+  if (sawInvalid) return { state: "invalid", value: null, values: [] };
+  if (values.length) {
+    return { state: "ok", value: values[0] ?? null, values };
   }
-  if (found.state === "invalid" || found.value == null) {
-    return fail("invalid_forecast_mean");
-  }
-  if (kind === "spread") {
-    if (found.value < SPREAD_MIN || found.value > SPREAD_MAX) {
-      return fail("forecast_mean_out_of_range");
-    }
-  } else if (kind === "total") {
-    if (found.value < TOTAL_MIN || found.value > TOTAL_MAX) {
-      return fail("forecast_mean_out_of_range");
-    }
-  } else if (
-    Math.abs(found.value) > 0 &&
-    Math.abs(found.value) < 1 &&
-    found.value >= 0 &&
-    found.value <= 1
-  ) {
-    // win-prob alias — already a finite number in [0, 1]
-  } else if (kind === "ml") {
-    const american = firstNumber(row, [
-      "fairHomeMl",
-      "fairAwayMl",
-      "handicapHomeMl",
-      "handicapAwayMl",
-    ]);
-    if (american.state !== "ok" || american.value == null) {
-      return fail("invalid_forecast_mean");
-    }
-    if (Math.abs(american.value) < ML_AMERICAN_ABS_MIN) {
-      return fail("forecast_mean_out_of_range");
-    }
-  }
-  return ok();
+  if (sawNull) return { state: "null", value: null, values: [] };
+  return { state: "missing", value: null, values: [] };
 }
 
 function pickOwnOrShared(
@@ -277,10 +218,90 @@ function pickOwnOrShared(
   return row[sharedKey];
 }
 
+function meanReason(
+  row: NflAssembleFailClosedRow,
+  keys: readonly string[],
+  kind: "spread" | "total" | "ml",
+): NflFailClosedVerdict {
+  const found = firstNumber(row, keys);
+  if (found.state === "missing" || found.state === "null") {
+    return fail("missing_forecast_mean");
+  }
+  if (found.state === "invalid" || found.value == null) {
+    return fail("invalid_forecast_mean");
+  }
+  if (kind === "spread") {
+    for (const n of found.values) {
+      if (n < SPREAD_MIN || n > SPREAD_MAX) {
+        return fail("forecast_mean_out_of_range");
+      }
+    }
+    return ok();
+  }
+  if (kind === "total") {
+    for (const n of found.values) {
+      if (n < TOTAL_MIN || n > TOTAL_MAX) {
+        return fail("forecast_mean_out_of_range");
+      }
+    }
+    return ok();
+  }
+  return mlMeanReason(row);
+}
+
+function mlMeanReason(row: NflAssembleFailClosedRow): NflFailClosedVerdict {
+  const winKeys = [
+    "homeWinProb",
+    "awayWinProb",
+    "handicapHomeWinProb",
+    "handicapAwayWinProb",
+    "modelHomeWinProb",
+    "modelAwayWinProb",
+  ] as const;
+  const americanKeys = [
+    "fairHomeMl",
+    "fairAwayMl",
+    "handicapHomeMl",
+    "handicapAwayMl",
+    "modelHomeMl",
+    "modelAwayMl",
+  ] as const;
+  const wins = firstNumber(row, winKeys);
+  if (wins.state === "invalid") return fail("invalid_forecast_mean");
+  if (wins.state === "missing" || wins.state === "null") {
+    return fail("missing_forecast_mean");
+  }
+  for (const n of wins.values) {
+    if (!(n > 0 && n < 1)) return fail("forecast_mean_out_of_range");
+  }
+  const home = asFiniteNumber(
+    pickOwnOrShared(row, "handicapHomeWinProb", "homeWinProb"),
+  );
+  const away = asFiniteNumber(
+    pickOwnOrShared(row, "handicapAwayWinProb", "awayWinProb"),
+  );
+  if (
+    home != null &&
+    away != null &&
+    Math.abs(home + away - 1) > WIN_PROB_EPS
+  ) {
+    return fail("win_prob_identity");
+  }
+  const american = firstNumber(row, americanKeys);
+  if (american.state === "invalid") return fail("invalid_forecast_mean");
+  if (american.state === "ok") {
+    for (const n of american.values) {
+      if (Math.abs(n) < ML_AMERICAN_ABS_MIN) {
+        return fail("forecast_mean_out_of_range");
+      }
+    }
+  }
+  return ok();
+}
+
 function sdReason(
   row: NflAssembleFailClosedRow,
   market: NflFailClosedMarket,
-  contract: NflFailClosedContract,
 ): NflFailClosedVerdict {
   const ownKey =
     market === "spread"
@@ -291,7 +312,6 @@ function sdReason(
   const value = pickOwnOrShared(row, ownKey, "forecastSd");
   const state = numberState(value);
   if (state === "missing" || state === "null") {
-    if (!requiresForecastSd(contract)) return ok();
     return fail("missing_forecast_sd");
   }
   if (state === "invalid") return fail("invalid_forecast_sd");
@@ -316,11 +336,10 @@ function versionReason(
   const value = pickOwnOrShared(row, ownKey, "modelVersion");
   const expected = contract.expectedModelVersion;
   if (isMissing(value) || value === null || value === "") {
-    if (!isStrictMissing(contract) && !expected) return ok();
     return fail("missing_model_version");
   }
   if (typeof value !== "string") return fail("invalid_model_version");
-  if (!expected) return ok();
+  if (!expected) return fail("missing_model_version");
   if (value.trim() !== expected) return fail("model_version_mismatch");
   return ok();
 }
@@ -334,20 +353,9 @@ function kickoffReason(
   const startBlank = isBlank(start);
   const dateBlank = isBlank(date);
   if (startBlank && dateBlank) {
-    return isStrictMissing(contract) ? fail("missing_kickoff") : ok();
+    return fail("missing_kickoff");
   }
   if (startBlank || dateBlank) {
-    if (!isStrictMissing(contract)) {
-      if (!startBlank && typeof start === "string") {
-        const ms = asIsoMs(start);
-        if (ms == null) return fail("invalid_kickoff");
-        const minYear = contract.minProductYear ?? DEFAULT_PRODUCT_YEAR;
-        if (yearOfMs(ms) < minYear) return fail("kickoff_out_of_range");
-        if (ms <= contract.nowMs) return fail("kickoff_in_play");
-        return ok();
-      }
-      return ok();
-    }
     return fail("one_sided_kickoff");
   }
   if (typeof start !== "string" || typeof date !== "string") {
@@ -385,33 +393,37 @@ function provenanceReason(
   const oddsBlank = isBlank(odds);
   const projBlank = isBlank(proj);
   if (oddsBlank && projBlank) {
-    return isStrictMissing(contract) ? fail("missing_provenance") : ok();
+    return fail("missing_provenance");
   }
   if (oddsBlank || projBlank) {
-    if (!isStrictMissing(contract)) {
-      return firstFail(
-        oddsBlank ? ok() : provenanceClock(odds, contract),
-        projBlank ? ok() : provenanceClock(proj, contract),
-      );
-    }
     return fail("one_sided_provenance");
   }
   if (typeof odds !== "string" || typeof proj !== "string") {
     return fail("invalid_provenance");
   }
-  return firstFail(
+  const clocks = firstFail(
     provenanceClock(odds, contract),
     provenanceClock(proj, contract),
   );
+  if (!clocks.ok) return clocks;
+  const oddsMs = asIsoMs(odds);
+  const projMs = asIsoMs(proj);
+  const kickMs = asIsoMs(row.startTime);
+  if (
+    oddsMs != null &&
+    projMs != null &&
+    kickMs != null &&
+    (oddsMs > kickMs || projMs > kickMs)
+  ) {
+    return fail("provenance_after_kickoff");
+  }
+  return ok();
 }
 
-function juiceReason(
-  value: unknown,
-  contract: NflFailClosedContract,
-): NflFailClosedVerdict {
+function juiceReason(value: unknown): NflFailClosedVerdict {
   const state = numberState(value);
   if (state === "missing" || state === "null") {
-    return isStrictMissing(contract) ? fail("one_sided_market") : ok();
+    return fail("one_sided_market");
   }
   if (state === "invalid") return fail("invalid_juice");
   const n = asFiniteNumber(value);
@@ -445,7 +457,6 @@ function marketLineReason(
 
 function spreadMarketReason(
   row: NflAssembleFailClosedRow,
-  contract: NflFailClosedContract,
 ): NflFailClosedVerdict {
   const line = firstNumber(row, [
     "stakeSpreadHome",
@@ -455,20 +466,21 @@ function spreadMarketReason(
     "bestSpreadHome",
   ]);
   if (line.state === "missing" || line.state === "null") {
-    return isStrictMissing(contract) ? fail("missing_market_price") : ok();
+    return fail("missing_market_price");
   }
   if (line.state === "invalid") return fail("invalid_market_price");
-  const lineOk = marketLineReason(line.value, "spread");
-  if (!lineOk.ok) return lineOk;
+  for (const n of line.values) {
+    const lineOk = marketLineReason(n, "spread");
+    if (!lineOk.ok) return lineOk;
+  }
   return firstFail(
-    juiceReason(row.bestSpreadAwayJuice, contract),
-    juiceReason(row.bestSpreadHomeJuice, contract),
+    juiceReason(row.bestSpreadAwayJuice),
+    juiceReason(row.bestSpreadHomeJuice),
   );
 }
 
 function totalMarketReason(
   row: NflAssembleFailClosedRow,
-  contract: NflFailClosedContract,
 ): NflFailClosedVerdict {
   const line = firstNumber(row, [
     "stakeTotal",
@@ -478,98 +490,74 @@ function totalMarketReason(
     "bestTotal",
   ]);
   if (line.state === "missing" || line.state === "null") {
-    return isStrictMissing(contract) ? fail("missing_market_price") : ok();
+    return fail("missing_market_price");
   }
   if (line.state === "invalid") return fail("invalid_market_price");
-  const lineOk = marketLineReason(line.value, "total");
-  if (!lineOk.ok) return lineOk;
+  for (const n of line.values) {
+    const lineOk = marketLineReason(n, "total");
+    if (!lineOk.ok) return lineOk;
+  }
   return firstFail(
-    juiceReason(row.bestTotalOverJuice, contract),
-    juiceReason(row.bestTotalUnderJuice, contract),
+    juiceReason(row.bestTotalOverJuice),
+    juiceReason(row.bestTotalUnderJuice),
   );
 }
 
-function mlMarketReason(
-  row: NflAssembleFailClosedRow,
-  contract: NflFailClosedContract,
-): NflFailClosedVerdict {
+function mlMarketReason(row: NflAssembleFailClosedRow): NflFailClosedVerdict {
   const home = marketLineReason(row.marketHomeMl, "ml");
   const away = marketLineReason(row.marketAwayMl, "ml");
-  if (!home.ok && home.reason === "missing_market_price" && !away.ok) {
-    return isStrictMissing(contract) ? fail("missing_market_price") : ok();
-  }
-  if (!home.ok && home.reason === "one_sided_market") return home;
-  if (!away.ok && away.reason === "one_sided_market") return away;
-  if (
-    (home.reason === "missing_market_price") !==
-    (away.reason === "missing_market_price")
-  ) {
-    return fail("one_sided_market");
-  }
+  const homeMissing = home.reason === "missing_market_price";
+  const awayMissing = away.reason === "missing_market_price";
+  if (homeMissing && awayMissing) return fail("missing_market_price");
+  if (homeMissing !== awayMissing) return fail("one_sided_market");
   return firstFail(home, away);
 }
 
-function spreadBookReason(
-  row: NflAssembleFailClosedRow,
-  contract: NflFailClosedContract,
-): NflFailClosedVerdict {
+function spreadBookReason(row: NflAssembleFailClosedRow): NflFailClosedVerdict {
   const displayed = asBookKey(row.bestSpreadBook);
   const stake = asBookKey(row.stakeSpreadBook);
   const bestMissing = isBlank(row.bestSpreadBook);
   const stakeMissing = isBlank(row.stakeSpreadBook);
-  if (bestMissing && stakeMissing) {
-    return isStrictMissing(contract) ? fail("missing_book") : ok();
-  }
-  if (bestMissing || stakeMissing) {
-    if (!isStrictMissing(contract)) {
-      if (!displayed && !stake) return fail("invalid_book");
-      return ok();
-    }
-    return fail("one_sided_book");
-  }
+  if (bestMissing && stakeMissing) return fail("missing_book");
+  if (bestMissing || stakeMissing) return fail("one_sided_book");
   if (!displayed || !stake) return fail("invalid_book");
   if (displayed !== stake) return fail("book_mismatch");
   return ok();
 }
 
-function totalBookReason(
-  row: NflAssembleFailClosedRow,
-  contract: NflFailClosedContract,
-): NflFailClosedVerdict {
+function totalBookReason(row: NflAssembleFailClosedRow): NflFailClosedVerdict {
   const displayed = asBookKey(row.bestTotalBook);
   const stake = asBookKey(row.stakeTotalBook);
   const bestMissing = isBlank(row.bestTotalBook);
   const stakeMissing = isBlank(row.stakeTotalBook);
-  if (bestMissing && stakeMissing) {
-    return isStrictMissing(contract) ? fail("missing_book") : ok();
-  }
-  if (bestMissing || stakeMissing) {
-    if (!isStrictMissing(contract)) {
-      if (!displayed && !stake) return fail("invalid_book");
-      return ok();
-    }
-    return fail("one_sided_book");
-  }
+  if (bestMissing && stakeMissing) return fail("missing_book");
+  if (bestMissing || stakeMissing) return fail("one_sided_book");
   if (!displayed || !stake) return fail("invalid_book");
   if (displayed !== stake) return fail("book_mismatch");
   return ok();
+}
+
+function rowMatchup(row: NflAssembleFailClosedRow): string {
+  const away = String(row.awayTeam ?? row.awayAbbr ?? "").trim();
+  const home = String(row.homeTeam ?? row.homeAbbr ?? "").trim();
+  if (away && home) return `${away} @ ${home}`;
+  return "";
 }
 
 function overlayReason(
   overlays: NflFailClosedOverlay[] | undefined,
   expectedGameId: string,
-  mode: "all" | "self" = "all",
+  matchup: string,
 ): NflFailClosedVerdict {
   if (!overlays?.length) return ok();
-  const list =
-    mode === "self"
-      ? overlays.filter((overlay) => overlay.gameId === expectedGameId)
-      : overlays;
-  for (const overlay of list) {
+  for (const overlay of overlays) {
     const gid = overlay.gameId;
-    if (typeof gid !== "string" || gid !== expectedGameId) {
-      return fail("market_game_id_mismatch");
-    }
+    const overlayMatchup =
+      typeof overlay.game === "string" ? overlay.game.trim() : "";
+    const gidOk = typeof gid === "string" && gid.trim() === expectedGameId;
+    if (gidOk) continue;
+    const thisGame = !overlayMatchup || overlayMatchup === matchup;
+    if (thisGame) return fail("market_game_id_mismatch");
   }
   return ok();
 }
@@ -578,11 +566,32 @@ function gameIdReason(
   row: NflAssembleFailClosedRow,
   expectedGameId: string,
 ): NflFailClosedVerdict {
+  if (!expectedGameId) return fail("game_id_mismatch");
   if (isMissing(row.gameId) || row.gameId === null) {
     return fail("game_id_mismatch");
   }
-  if (typeof row.gameId !== "string" || row.gameId !== expectedGameId) {
+  if (typeof row.gameId !== "string" || !row.gameId.trim()) {
     return fail("game_id_mismatch");
+  }
+  if (row.gameId !== expectedGameId) return fail("game_id_mismatch");
+  return ok();
+}
+
+function orientationReason(
+  row: NflAssembleFailClosedRow,
+): NflFailClosedVerdict {
+  const gid = row.gameId;
+  if (typeof gid !== "string") return ok();
+  const m = /([A-Z0-9]{2,4})@([A-Z0-9]{2,4})$/i.exec(gid.trim());
+  if (!m) return ok();
+  const away = String(row.awayAbbr ?? "").trim();
+  const home = String(row.homeAbbr ?? "").trim();
+  if (!away || !home) return ok();
+  if (
+    m[1]!.toUpperCase() !== away.toUpperCase() ||
+    m[2]!.toUpperCase() !== home.toUpperCase()
+  ) {
+    return fail("orientation_mismatch");
   }
   return ok();
 }
@@ -599,11 +608,8 @@ export function evaluateNflAssembleFailClosed(
 ): NflFailClosedGate {
   const shared = firstFail(
     gameIdReason(row, contract.expectedGameId),
-    overlayReason(
-      overlays,
-      contract.expectedGameId,
-      contract.overlayGameIdMode ?? "all",
-    ),
+    orientationReason(row),
+    overlayReason(overlays, contract.expectedGameId, rowMatchup(row)),
     kickoffReason(row, contract),
     provenanceReason(row, contract),
   );
@@ -611,25 +617,25 @@ export function evaluateNflAssembleFailClosed(
   const spread = firstFail(
     shared,
     versionReason(row, "spread", contract),
-    meanReason(row, SPREAD_MEAN_KEYS, "spread", contract),
-    sdReason(row, "spread", contract),
-    spreadMarketReason(row, contract),
-    spreadBookReason(row, contract),
+    meanReason(row, SPREAD_MEAN_KEYS, "spread"),
+    sdReason(row, "spread"),
+    spreadMarketReason(row),
+    spreadBookReason(row),
   );
   const total = firstFail(
     shared,
     versionReason(row, "total", contract),
-    meanReason(row, TOTAL_MEAN_KEYS, "total", contract),
-    sdReason(row, "total", contract),
-    totalMarketReason(row, contract),
-    totalBookReason(row, contract),
+    meanReason(row, TOTAL_MEAN_KEYS, "total"),
+    sdReason(row, "total"),
+    totalMarketReason(row),
+    totalBookReason(row),
   );
   const ml = firstFail(
     shared,
     versionReason(row, "ml", contract),
-    meanReason(row, ML_MEAN_KEYS, "ml", contract),
-    sdReason(row, "ml", contract),
-    mlMarketReason(row, contract),
+    meanReason(row, ML_MEAN_KEYS, "ml"),
+    sdReason(row, "ml"),
+    mlMarketReason(row),
   );
 
   return { spread, total, ml };
@@ -665,31 +671,39 @@ function marketFromBoardRow(row: EdgeBoardRow): NflFailClosedMarket | null {
   return null;
 }
 
+const STRIP_BOARD_KEYS = [
+  "kei",
+  "modelKei",
+  "fairLine",
+  "edgeMagnitude",
+  "keiSpreadHome",
+  "keiTotal",
+  "coverProb",
+  "homeWinProb",
+  "awayWinProb",
+  "publishTag",
+  "actionLabel",
+  "modelConfidenceScore",
+  "modelConfidenceBand",
+  "modelConfidenceTierConstant",
+  "playToNotes",
+  "playToPlay",
+  "playToLean",
+  "playToPass",
+  "decisionMarketLine",
+  "keyNumberCross",
+] as const;
+
 function stripBoardPaint(row: EdgeBoardRow, reason: string): EdgeBoardRow {
   const next = { ...row } as EdgeBoardRow & Record<string, unknown>;
-  next.kei = undefined;
-  next.modelKei = undefined;
-  next.fairLine = undefined;
-  next.edgeMagnitude = undefined;
-  next.keiSpreadHome = undefined;
-  next.keiTotal = undefined;
-  next.coverProb = undefined;
+  for (const key of STRIP_BOARD_KEYS) {
+    if (key in next) next[key] = undefined;
+  }
   if (next.book === "market" || next.bookKey === "market") {
     next.book = undefined;
     next.bookKey = undefined;
   }
-  const decision =
-    next.decision && typeof next.decision === "object"
-      ? { ...(next.decision as Record<string, unknown>) }
-      : {};
-  delete decision.edgeMagnitude;
-  delete decision.edge_magnitude;
-  delete decision.fairLine;
-  delete decision.fair_line;
-  delete decision.numericalEdge;
-  delete decision.actionLabel;
-  decision.reason = reason;
-  next.decision = decision;
+  next.decision = { reason };
   return next as EdgeBoardRow;
 }
 
@@ -761,26 +775,48 @@ function gameIdFromBoardRow(row: EdgeBoardRow): string {
 }
 
 /**
- * Production contract: pin game id and model version from the payload itself.
- * Does not require forecast sd (not on NflFairLineRow). Missing optional
- * clocks/books do not strip paint; present-but-invalid values still fail closed.
+ * The only fail-closed contract. Production paths and the T6 matrix both
+ * use this shape: non-empty gameId, model pin, kickoff, provenance,
+ * two-sided market/juice, and book. Missing or invalid values fail closed.
  */
 export function nflFailClosedProductionContract(
   line: NflAssembleFailClosedRow,
-  opts?: { nowMs?: number; expectedModelVersion?: string },
+  opts?: {
+    nowMs?: number;
+    expectedModelVersion?: string;
+    expectedGameId?: string;
+  },
 ): NflFailClosedContract {
-  const gid = typeof line.gameId === "string" ? line.gameId : "";
+  const gid =
+    typeof opts?.expectedGameId === "string" && opts.expectedGameId.trim()
+      ? opts.expectedGameId.trim()
+      : typeof line.gameId === "string"
+        ? line.gameId.trim()
+        : "";
   const pin =
-    opts?.expectedModelVersion ||
-    (typeof line.modelVersion === "string" ? line.modelVersion : "");
+    (typeof opts?.expectedModelVersion === "string" &&
+    opts.expectedModelVersion.trim()
+      ? opts.expectedModelVersion.trim()
+      : typeof line.modelVersion === "string"
+        ? line.modelVersion.trim()
+        : "") || "";
   return {
     nowMs: opts?.nowMs ?? Date.now(),
     expectedGameId: gid,
     expectedModelVersion: pin,
-    requireForecastSd: false,
-    strictMissing: false,
-    overlayGameIdMode: "self",
   };
+}
+
+function duplicateGameIds(lines: NflAssembleFailClosedRow[]): Set<string> {
+  const seen = new Set<string>();
+  const dups = new Set<string>();
+  for (const line of lines) {
+    const gid = typeof line.gameId === "string" ? line.gameId : "";
+    if (!gid) continue;
+    if (seen.has(gid)) dups.add(gid);
+    else seen.add(gid);
+  }
+  return dups;
 }
 
 export function nflFailClosedGatesForLines(
@@ -791,16 +827,26 @@ export function nflFailClosedGatesForLines(
     independent?: boolean;
   },
 ): NflFailClosedGate[] {
-  return lines.map((line) =>
-    sealNflFailClosedGate(
+  if (!lines.length) {
+    const empty = fail("empty_slate");
+    return [{ spread: empty, total: empty, ml: empty }];
+  }
+  const dups = duplicateGameIds(lines);
+  return lines.map((line) => {
+    const gid = typeof line.gameId === "string" ? line.gameId : "";
+    if (gid && dups.has(gid)) {
+      const dup = fail("duplicate_game_id");
+      return { spread: dup, total: dup, ml: dup };
+    }
+    return sealNflFailClosedGate(
       evaluateNflAssembleFailClosed(
         line,
         resolveFailClosedContract(line, opts.contract),
         opts.overlays,
       ),
       opts.independent ?? false,
-    ),
-  );
+    );
+  });
 }
 
 /**
@@ -945,15 +991,50 @@ export function presentNflFailClosedFairLines(
     if (!gate.spread.ok) next = stripFairLineMarket(next, "spread");
     if (!gate.total.ok) next = stripFairLineMarket(next, "total");
     if (!gate.ml.ok) next = stripFairLineMarket(next, "ml");
+    const anyFail = !gate.spread.ok || !gate.total.ok || !gate.ml.ok;
+    if (anyFail) {
+      next = {
+        ...next,
+        decision: null,
+        keiReprice: null,
+        modelEqualsKei: null,
+      };
+    }
     return next;
   });
 }
 
-function parsePaintedNumber(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value !== "string") return null;
-  const n = Number(value.replace(/^[+]/, ""));
-  return Number.isFinite(n) ? n : null;
+/** Production present: same contract the customer APIs use. */
+export function presentNflFailClosedFairLinesBoard(
+  lines: NflFairLineRow[],
+  opts?: {
+    nowMs?: number;
+    expectedModelVersion?: string;
+    overlays?: NflFailClosedOverlay[];
+    independent?: boolean;
+  },
+): NflFairLineRow[] {
+  return presentNflFailClosedFairLines(lines, {
+    contract: (line) =>
+      nflFailClosedProductionContract(line, {
+        nowMs: opts?.nowMs,
+        expectedModelVersion: opts?.expectedModelVersion,
+      }),
+    overlays: opts?.overlays,
+    independent: opts?.independent ?? false,
+  });
+}
+
+function parsePaintedNumber(value: unknown): number | undefined {
+  if (value === undefined) return undefined;
+  if (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    !Object.is(value, -0)
+  ) {
+    return value;
+  }
+  return Number.NaN;
 }
 
 function boardRowToFailClosedInput(
@@ -965,31 +1046,42 @@ function boardRowToFailClosedInput(
     typeof rec.commenceTime === "string" ? rec.commenceTime : undefined;
   const input: NflAssembleFailClosedRow = {
     gameId: rec.gameId,
+    homeAbbr: rec.homeAbbr,
+    awayAbbr: rec.awayAbbr,
+    homeTeam: rec.homeTeam,
+    awayTeam: rec.awayTeam,
     startTime: commence,
     gameDate:
       typeof commence === "string" && /^\d{4}-\d{2}-\d{2}/.test(commence)
         ? commence.slice(0, 10)
         : rec.kickoffDate,
-    oddsCapturedAt: rec.linesAsOf,
-    projectionCreatedAt: rec.linesAsOf,
+    oddsCapturedAt: rec.oddsCapturedAt ?? rec.linesAsOf,
+    projectionCreatedAt: rec.projectionCreatedAt,
     modelVersion: rec.modelVersion,
+    forecastSd: rec.forecastSd,
   };
-  const kei = parsePaintedNumber(rec.kei ?? rec.fairLine);
-  const book = rec.book;
+  const keiPresent = rec.kei !== undefined ? rec.kei : rec.fairLine;
+  const kei = parsePaintedNumber(keiPresent);
   if (market.includes("spread")) {
     input.spreadHome = kei;
-    input.bestSpreadBook = book;
-    input.stakeSpreadBook = book;
+    input.bestSpreadBook = rec.bestSpreadBook ?? rec.book;
+    input.stakeSpreadBook = rec.stakeSpreadBook;
     input.stakeSpreadHome = parsePaintedNumber(rec.best ?? rec.open);
     input.bestSpreadHome = parsePaintedNumber(rec.best);
+    input.bestSpreadAwayJuice = rec.bestSpreadAwayJuice ?? rec.openJuice;
+    input.bestSpreadHomeJuice = rec.bestSpreadHomeJuice ?? rec.bestJuiceHome;
   } else if (market.includes("total")) {
     input.totalMean = kei;
-    input.bestTotalBook = book;
-    input.stakeTotalBook = book;
+    input.bestTotalBook = rec.bestTotalBook ?? rec.book;
+    input.stakeTotalBook = rec.stakeTotalBook;
     input.stakeTotal = parsePaintedNumber(rec.best ?? rec.open);
     input.bestTotal = parsePaintedNumber(rec.best);
+    input.bestTotalOverJuice = rec.bestTotalOverJuice ?? rec.bestJuice;
+    input.bestTotalUnderJuice = rec.bestTotalUnderJuice ?? rec.openJuice;
   } else if (market.includes("ml") || market.includes("moneyline")) {
     input.fairHomeMl = kei;
+    input.homeWinProb = rec.homeWinProb;
+    input.awayWinProb = rec.awayWinProb;
     input.marketHomeMl = parsePaintedNumber(rec.best);
     input.marketAwayMl = parsePaintedNumber(rec.open);
   }
@@ -1005,16 +1097,33 @@ export function applyNflFailClosedToAssembledBoard(
   rows: EdgeBoardRow[],
   opts?: { nowMs?: number; expectedModelVersion?: string },
 ): EdgeBoardRow[] {
-  return rows.map((row) => {
+  if (!rows.length) return [];
+  const judged = rows.map((row) => {
     const input = boardRowToFailClosedInput(row);
+    const gid = gameIdFromBoardRow(row);
     const contract = nflFailClosedProductionContract(input, {
       nowMs: opts?.nowMs,
       expectedModelVersion: opts?.expectedModelVersion,
+      expectedGameId: gid || undefined,
     });
-    const gid = gameIdFromBoardRow(row);
-    if (gid) contract.expectedGameId = gid;
     const gate = evaluateNflAssembleFailClosed(input, contract);
-    return applyNflFailClosedToBoardRows([row], gate)[0]!;
+    const market = marketFromBoardRow(row);
+    const verdict = market ? gate[market] : fail("unknown_market");
+    return { row, gid, verdict };
+  });
+  const failedGames = new Set(
+    judged
+      .filter((item) => !item.verdict.ok && item.gid)
+      .map((item) => item.gid),
+  );
+  return judged.map((item) => {
+    if (!item.verdict.ok) {
+      return stripBoardPaint(item.row, item.verdict.reason ?? "fail_closed");
+    }
+    if (item.gid && failedGames.has(item.gid)) {
+      return stripBoardPaint(item.row, "fail_closed");
+    }
+    return item.row;
   });
 }
 

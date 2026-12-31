@@ -14,6 +14,7 @@ import {
 } from "@/lib/nfl-survivor-empty-plan-cache";
 import { overlaySurvivorPlanWithKei } from "@/lib/nfl-survivor-kei";
 import { fetchNflFairLines } from "@/lib/nfl-fair-lines";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
 import { UPSTREAM_TIMEOUT_MS } from "@/lib/upstream-fetch";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,12 @@ async function withKeiOverlay(
       includePastDays: 2,
     });
     if (board.error || !board.lines.length) return payload;
-    return overlaySurvivorPlanWithKei(payload, board.lines);
+    return overlaySurvivorPlanWithKei(
+      payload,
+      presentNflFailClosedFairLinesBoard(board.lines, {
+        expectedModelVersion: board.modelVersion,
+      }),
+    );
   } catch {
     return payload;
   }
@@ -157,7 +163,6 @@ export async function POST(req: Request) {
   const payload = includeDiagnostics
     ? (result as unknown as Record<string, unknown>)
     : slimInteractiveSurvivorPlan(result as unknown as Record<string, unknown>);
-  const withKei = await withKeiOverlay(payload, season);
-  if (cacheKey) setEmptySurvivorPlan(cacheKey, withKei);
-  return NextResponse.json(withKei);
+  if (cacheKey) setEmptySurvivorPlan(cacheKey, payload);
+  return NextResponse.json(await withKeiOverlay(payload, season));
 }

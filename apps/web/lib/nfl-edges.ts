@@ -37,6 +37,7 @@ import {
 import {
   applyNflFailClosedToDeskEdges,
   evaluateNflAssembleFailClosed,
+  nflFailClosedGatesForLines,
   nflFailClosedProductionContract,
   sealNflFailClosedGate,
   type NflFailClosedContract,
@@ -459,19 +460,30 @@ export async function fetchNflEdgesDesk(params: {
   const weekLines = fairBoard.lines.filter(
     (line) => line.week == null || line.week === params.week,
   );
-  const fairEdges = weekLines.flatMap((line) =>
-    deskEdgesFromFairLine(line, {
+  const lineGates = nflFailClosedGatesForLines(weekLines, {
+    contract: (line) =>
+      nflFailClosedProductionContract(line, {
+        expectedModelVersion: fairBoard.modelVersion,
+      }),
+    independent: false,
+  });
+  const fairEdges = weekLines.flatMap((line, i) => {
+    const raw = deskEdgesFromFairLine(line, {
       minProbEdge,
       minLineEdge,
       requestSeason: params.season,
       failClosed: nflFailClosedProductionContract(line, {
         expectedModelVersion: fairBoard.modelVersion,
       }),
-      failClosedIndependent: true,
-    }),
-  );
-  const todayIds = new Set(
-    todayBoard.rows.map((row) => row.id.replace("-today-ml", "-ml")),
+      failClosedIndependent: false,
+    });
+    const gate = lineGates[i];
+    return gate ? applyNflFailClosedToDeskEdges(raw, gate) : [];
+  });
+  const fairMlGameIds = new Set(
+    fairEdges
+      .filter((edge) => edge.marketType === "ml")
+      .map((edge) => edge.id.replace(/-ml$/, "")),
   );
   const todayGated = todayBoard.rows.filter((row) => {
     const line = weekLines.find(
@@ -488,22 +500,46 @@ export async function fetchNflEdgesDesk(params: {
           expectedModelVersion: fairBoard.modelVersion,
         }),
       ),
-      true,
+      false,
     );
     return gate.ml.ok;
   });
   const mergedGame = [
     ...fairEdges,
-    ...todayGated.filter(
-      (row) => !todayIds.has(row.id.replace("-today-ml", "-ml")),
-    ),
+    ...todayGated.filter((row) => {
+      const gameId = row.id.replace(/-today-ml$/, "").replace(/-ml$/, "");
+      return !fairMlGameIds.has(gameId);
+    }),
   ];
 
   const propSurface = nflPropsSurfaceState(propsBoard);
   const propEdges = edgesMayShowPropRows(propSurface)
-    ? propsBoard.rows
-        .map((row) => deskEdgeFromPropRow(row, { minProbEdge, minConfidence }))
-        .filter((row): row is DeskEdgeRow => row !== null)
+    ? propsBoard.rows.flatMap((row) => {
+        const desk = deskEdgeFromPropRow(row, {
+          minProbEdge,
+          minConfidence,
+        });
+        if (!desk) return [];
+        const line = weekLines.find((candidate) => {
+          const team = String(row.team ?? "").toUpperCase();
+          return (
+            candidate.homeAbbr.toUpperCase() === team ||
+            candidate.awayAbbr.toUpperCase() === team
+          );
+        });
+        if (!line) return [];
+        const gate = sealNflFailClosedGate(
+          evaluateNflAssembleFailClosed(
+            line,
+            nflFailClosedProductionContract(line, {
+              expectedModelVersion: fairBoard.modelVersion,
+            }),
+          ),
+          false,
+        );
+        if (!gate.spread.ok && !gate.total.ok && !gate.ml.ok) return [];
+        return [desk];
+      })
     : [];
 
   const allRows = filterDeskRows([...mergedGame, ...propEdges], market);

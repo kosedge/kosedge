@@ -16,35 +16,38 @@
 
 | Status          | Meaning                                                                             | Count  |
 | --------------- | ----------------------------------------------------------------------------------- | ------ |
-| **PASS**        | Assemble/desk returned no KEI, fair line, or edge, and the error state was explicit | **56** |
+| **PASS**        | Assemble/desk returned no KEI, fair line, or edge, and the error state was explicit | **94** |
 | **FAIL**        | A KEI, fair line, edge, desk edge, or stale/default fallback leaked                 | **0**  |
 | **NOT-COVERED** | Failure mode could not be applied to that input                                     | **0**  |
-| **Total cells** | 7 required inputs × 8 failure modes                                                 | **56** |
+| **Total cells** | 8 required inputs × 11 failure modes + 6 extra classes                              | **94** |
 
-`forecast mean/sd` is split into `forecast_mean` and `forecast_sd` because they fail independently. The display contract under test requires both.
+`forecast mean/sd` is split into `forecast_mean` and `forecast_sd` because they fail independently. The display contract under test requires both. `win_prob` is a separate input. Extra classes cover duplicate `gameId`, orientation mismatch, as-of after kickoff, mixed slate, total/spread mixup, and empty arrays.
 
 Customer-facing NFL Edge Board / fair-lines APIs still return **503** `nfl_edge_board_unavailable` with empty `rows` while public flags are false. That global Coming-soon gate is **not** counted as a per-input PASS — it would make every cell PASS without exercising the assemble path that would paint numbers under INTERNAL / a later CLEAR.
 
 ## Path under test
 
-The 56 cells call the **production display functions** (not a test-only helper):
+The 94 cells call the **production display functions** (the same contract that ships):
 
 1. `assembleNflFailClosedBoardRows` → `fairLinesToEdgeBoardRows` + identity + overlay + `applyNflFailClosedFromFairLines`
-2. `deskEdgesFromFairLine(..., { failClosed })` — same opts `fetchNflEdgesDesk` passes
+2. `deskEdgesFromFairLine(..., { failClosed })` then `nflFailClosedGatesForLines` (duplicate `gameId` seals the batch)
 3. `presentNflFailClosedFairLines` — same present `GET /api/nfl/fair-lines` applies after fetch
 
 Production entrypoints (gate on the real request path):
 
-| Entrypoint                                                                     | File                                                                            | Gate                                                                             |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `GET /api/edge-board/nfl/assemble` week1                                       | `assemble/route.ts` → `loadAssembledEdgeBoardRows` → `assembleNflEdgeBoardRows` | `applyNflFailClosedFromFairLines`                                                |
-| `GET /api/edge-board/nfl/assemble` full                                        | `assemble/route.ts` governed snapshot                                           | `applyNflFailClosedToAssembledBoard`                                             |
-| `GET /api/edge-board/nfl/today`                                                | `today/route.ts` → `assembleEdgeBoardRows`                                      | same as week1 assemble                                                           |
-| `getEdgeBoardRows` / `getTonightGames`                                         | `edge-board-tonight.ts` → `loadAssembledEdgeBoardRows`                          | same as week1 assemble                                                           |
-| `GET /api/nfl/edges-desk`                                                      | `edges-desk/route.ts` → `fetchNflEdgesDesk`                                     | `deskEdgesFromFairLine({ failClosed })` + today-ML gate                          |
-| `GET /api/nfl/fair-lines`                                                      | `fair-lines/route.ts` → `fetchNflFairLines` then present                        | `presentNflFailClosedFairLines`                                                  |
-| NFL fair-lines / edges / edge-board RSC shells                                 | `app/(pro)/pro/nfl/{fair-lines,edges,edge-board}/page.tsx`                      | client-fetch the APIs above (or Coming-soon 503)                                 |
-| Pick'em / survivor / prediction-market / execution / slate `fetchNflFairLines` | raw model mapping (not KEI/edge display)                                        | no — means stay for those surfaces; board/desk/fair-line customer APIs are gated |
+| Entrypoint                               | File                                             | Gate                                                                                        |
+| ---------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `GET /api/edge-board/nfl/assemble` week1 | `assemble/route.ts` → `assembleNflEdgeBoardRows` | `applyNflFailClosedFromFairLines` (`independent: false`)                                    |
+| `GET /api/edge-board/nfl/assemble` full  | `assemble/route.ts` governed snapshot            | `applyNflFailClosedToAssembledBoard`                                                        |
+| `GET /api/edge-board/nfl/today`          | `today/route.ts` cache v8                        | assemble gate + re-gate on every cache hit; NFL 503 on error (no stale-200 / file fallback) |
+| `getEdgeBoardRows` / `getTonightGames`   | `edge-board-tonight.ts`                          | same as week1 assemble                                                                      |
+| `GET /api/nfl/edges-desk`                | `fetchNflEdgesDesk`                              | production contract + today-ML merge by game id + gated propEdges                           |
+| `GET /api/nfl/fair-lines`                | `fair-lines/route.ts`                            | `presentNflFailClosedFairLines`                                                             |
+| Pick'em                                  | `pickem/page.tsx`                                | kill switch + `presentNflFailClosedFairLinesBoard`                                          |
+| Prediction market / execution            | those pages                                      | `isFootballPublicNumbersDisabled("nfl")` + present                                          |
+| Weekly slate                             | `nfl-slate.ts`                                   | present before cards                                                                        |
+| Survivor / survivor plan                 | those routes                                     | present before KEI overlay; plan caches engine payload without KEI                          |
+| `resolveKeiGames("nfl")`                 | `resolve-kei-lines.ts`                           | present before `keiGamesFromNflFairLines`                                                   |
 
 Customer public gate (asserted separately; flags stay false):
 
@@ -58,85 +61,126 @@ Fail-closed contract for a cell:
 - No desk edge rows for the gated market(s)
 - Explicit reason code (not a tag-lock-only reason)
 - No fallback to the golden fixture values or last-good as-of stamp
+- Recursive payload scan against the fail-closed allow-list
 
 A control synthetic row (valid mean, two-way -110 juice, future kickoff, fresh provenance, `draftkings`, `synth-t6-fail-closed-v1`) **does** paint KEI, fair line, edge, and desk edges. The probe is live.
 
-Per-market gating: spread, total, and moneyline are evaluated independently. `one_sided_market` cells fail-close only the incomplete market (the valid side may still paint). Every other failure mode fail-closes all three markets so leftover ML/desk edges cannot paint.
+Per-market gating: spread, total, and moneyline are evaluated independently. `one_sided_market` cells fail-close only the incomplete market (the valid side may still paint). Every other failure mode fail-closes all three markets so leftover ML/desk edges cannot paint. Mixed slate is per-game: the valid game still paints.
 
 ## Matrix
 
-| input             | failure mode         | status   | leaked fields | explicit error               | notes                                                                        |
-| ----------------- | -------------------- | -------- | ------------- | ---------------------------- | ---------------------------------------------------------------------------- |
-| `forecast_mean`   | `missing`            | **PASS** | —             | `missing_forecast_mean`      | All forecast mean aliases omitted (spread + total + model).                  |
-| `forecast_mean`   | `null`               | **PASS** | —             | `missing_forecast_mean`      | Forecast mean aliases set to null.                                           |
-| `forecast_mean`   | `nan`                | **PASS** | —             | `invalid_forecast_mean`      | Forecast mean aliases set to NaN. No `"NaN"` KEI paint.                      |
-| `forecast_mean`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Mean kept; `projectionCreatedAt` stale vs frozen now.                        |
-| `forecast_mean`   | `wrong_type`         | **PASS** | —             | `invalid_forecast_mean`      | Forecast mean aliases are strings.                                           |
-| `forecast_mean`   | `out_of_range_odds`  | **PASS** | —             | `forecast_mean_out_of_range` | Means outside existing hygiene ranges (`[-20,20]` / `[30,65]`).              |
-| `forecast_mean`   | `one_sided_market`   | **PASS** | —             | `missing_forecast_mean`      | Total mean removed; spread may still paint (independent).                    |
-| `forecast_mean`   | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | Mean bound to a different synthetic `gameId`.                                |
-| `forecast_sd`     | `missing`            | **PASS** | —             | `missing_forecast_sd`        | `forecastSd` omitted.                                                        |
-| `forecast_sd`     | `null`               | **PASS** | —             | `missing_forecast_sd`        | `forecastSd` null.                                                           |
-| `forecast_sd`     | `nan`                | **PASS** | —             | `invalid_forecast_sd`        | `forecastSd` NaN.                                                            |
-| `forecast_sd`     | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | SD kept; its only vintage (`projectionCreatedAt`) is stale.                  |
-| `forecast_sd`     | `wrong_type`         | **PASS** | —             | `invalid_forecast_sd`        | `forecastSd` is a string.                                                    |
-| `forecast_sd`     | `out_of_range_odds`  | **PASS** | —             | `forecast_sd_out_of_range`   | Negative forecast sd.                                                        |
-| `forecast_sd`     | `one_sided_market`   | **PASS** | —             | `missing_forecast_sd`        | Spread sd only; total and ML have no sd.                                     |
-| `forecast_sd`     | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | SD attached to a mismatched synthetic `gameId`.                              |
-| `market_prices`   | `missing`            | **PASS** | —             | `missing_market_price`       | All market line and juice fields omitted. KEI/fair/edge stripped.            |
-| `market_prices`   | `null`               | **PASS** | —             | `missing_market_price`       | Market prices and juice set to null.                                         |
-| `market_prices`   | `nan`                | **PASS** | —             | `invalid_market_price`       | Market prices and juice set to NaN.                                          |
-| `market_prices`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Market numbers kept; `oddsCapturedAt` is stale.                              |
-| `market_prices`   | `wrong_type`         | **PASS** | —             | `invalid_market_price`       | Market prices are non-numeric types.                                         |
-| `market_prices`   | `out_of_range_odds`  | **PASS** | —             | `market_price_out_of_range`  | Lines outside existing hygiene range; juice `\|price\|<100`.                 |
-| `market_prices`   | `one_sided_market`   | **PASS** | —             | `one_sided_market`           | Only one side of juice / ML posted.                                          |
-| `market_prices`   | `mismatched_game_id` | **PASS** | —             | `market_game_id_mismatch`    | Odds overlay without matching `gameId` is rejected (no team-string join).    |
-| `kickoff_time`    | `missing`            | **PASS** | —             | `missing_kickoff`            | `startTime` and `gameDate` omitted.                                          |
-| `kickoff_time`    | `null`               | **PASS** | —             | `missing_kickoff`            | Kickoff fields null.                                                         |
-| `kickoff_time`    | `nan`                | **PASS** | —             | `invalid_kickoff`            | Kickoff fields are NaN.                                                      |
-| `kickoff_time`    | `stale_timestamp`    | **PASS** | —             | `kickoff_in_play`            | Kickoff already commenced relative to frozen now.                            |
-| `kickoff_time`    | `wrong_type`         | **PASS** | —             | `invalid_kickoff`            | Kickoff fields are numbers, not ISO strings. Numeric epoch is not parsed.    |
-| `kickoff_time`    | `out_of_range_odds`  | **PASS** | —             | `kickoff_out_of_range`       | Kickoff far outside the product window.                                      |
-| `kickoff_time`    | `one_sided_market`   | **PASS** | —             | `one_sided_kickoff`          | Only `startTime` present; `gameDate` removed.                                |
-| `kickoff_time`    | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | Kickoff ISO belongs to a different synthetic `gameId`.                       |
-| `provenance_time` | `missing`            | **PASS** | —             | `missing_provenance`         | `oddsCapturedAt` and `projectionCreatedAt` omitted. Last-good as-of cleared. |
-| `provenance_time` | `null`               | **PASS** | —             | `missing_provenance`         | Provenance timestamps null. Last-good as-of cleared.                         |
-| `provenance_time` | `nan`                | **PASS** | —             | `invalid_provenance`         | Provenance timestamps are NaN. Reason code, no throw.                        |
-| `provenance_time` | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Both provenance clocks older than 6h stale window.                           |
-| `provenance_time` | `wrong_type`         | **PASS** | —             | `invalid_provenance`         | Provenance timestamps are non-string types. Reason code, no throw.           |
-| `provenance_time` | `out_of_range_odds`  | **PASS** | —             | `provenance_out_of_range`    | Provenance clocks far outside the product window.                            |
-| `provenance_time` | `one_sided_market`   | **PASS** | —             | `one_sided_provenance`       | Market vintage present; model vintage missing.                               |
-| `provenance_time` | `mismatched_game_id` | **PASS** | —             | `stale_provenance`           | Provenance stamps from another event window are stale vs frozen now.         |
-| `book_identity`   | `missing`            | **PASS** | —             | `missing_book`               | Missing book is **not** renamed `"market"`.                                  |
-| `book_identity`   | `null`               | **PASS** | —             | `missing_book`               | Same.                                                                        |
-| `book_identity`   | `nan`                | **PASS** | —             | `invalid_book`               | Book identity fields are NaN.                                                |
-| `book_identity`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Book key kept; quote as-of is stale.                                         |
-| `book_identity`   | `wrong_type`         | **PASS** | —             | `invalid_book`               | Book identity fields are non-string types.                                   |
-| `book_identity`   | `out_of_range_odds`  | **PASS** | —             | `invalid_juice`              | Book juice is not a valid American price (`\|price\|≥100`).                  |
-| `book_identity`   | `one_sided_market`   | **PASS** | —             | `missing_book`               | Book identity only on spread; total fail-closes independently.               |
-| `book_identity`   | `mismatched_game_id` | **PASS** | —             | `book_mismatch`              | Displayed book must equal the stake book.                                    |
-| `model_version`   | `missing`            | **PASS** | —             | `missing_model_version`      | `modelVersion` omitted.                                                      |
-| `model_version`   | `null`               | **PASS** | —             | `missing_model_version`      | `modelVersion` null.                                                         |
-| `model_version`   | `nan`                | **PASS** | —             | `invalid_model_version`      | `modelVersion` is NaN.                                                       |
-| `model_version`   | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Old run id + stale `projectionCreatedAt`.                                    |
-| `model_version`   | `wrong_type`         | **PASS** | —             | `invalid_model_version`      | `modelVersion` is a number.                                                  |
-| `model_version`   | `out_of_range_odds`  | **PASS** | —             | `missing_model_version`      | `modelVersion` is an empty string.                                           |
-| `model_version`   | `one_sided_market`   | **PASS** | —             | `missing_model_version`      | Pin only on spread; total and ML have no pin.                                |
-| `model_version`   | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | Version bound to a mismatched synthetic `gameId`.                            |
+| input                 | failure mode         | status   | leaked fields | explicit error               | notes                                                                      |
+| --------------------- | -------------------- | -------- | ------------- | ---------------------------- | -------------------------------------------------------------------------- |
+| `forecast_mean`       | `missing`            | **PASS** | —             | `missing_forecast_mean`      | All forecast mean aliases omitted (spread + total + model).                |
+| `forecast_mean`       | `null`               | **PASS** | —             | `missing_forecast_mean`      | Forecast mean aliases set to null.                                         |
+| `forecast_mean`       | `nan`                | **PASS** | —             | `invalid_forecast_mean`      | Forecast mean aliases set to NaN.                                          |
+| `forecast_mean`       | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Mean kept; projectionCreatedAt is stale vs frozen now.                     |
+| `forecast_mean`       | `wrong_type`         | **PASS** | —             | `invalid_forecast_mean`      | Forecast mean aliases are strings.                                         |
+| `forecast_mean`       | `out_of_range_odds`  | **PASS** | —             | `forecast_mean_out_of_range` | Forecast means outside NFL hygiene ranges.                                 |
+| `forecast_mean`       | `one_sided_market`   | **PASS** | —             | `missing_forecast_mean`      | Spread mean present; total mean removed (one-sided forecast).              |
+| `forecast_mean`       | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | Forecast mean bound to a different synthetic gameId than T6_GAME_ID.       |
+| `forecast_mean`       | `infinity`           | **PASS** | —             | `invalid_forecast_mean`      | Forecast mean aliases set to infinity.                                     |
+| `forecast_mean`       | `neg_zero`           | **PASS** | —             | `invalid_forecast_mean`      | Forecast mean aliases set to neg_zero.                                     |
+| `forecast_mean`       | `numeric_string`     | **PASS** | —             | `invalid_forecast_mean`      | Forecast mean aliases set to numeric_string.                               |
+| `forecast_sd`         | `missing`            | **PASS** | —             | `missing_forecast_sd`        | forecastSd omitted. Display path has no production sd field.               |
+| `forecast_sd`         | `null`               | **PASS** | —             | `missing_forecast_sd`        | forecastSd null.                                                           |
+| `forecast_sd`         | `nan`                | **PASS** | —             | `invalid_forecast_sd`        | forecastSd NaN.                                                            |
+| `forecast_sd`         | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | SD kept; its only vintage (projectionCreatedAt) is stale.                  |
+| `forecast_sd`         | `wrong_type`         | **PASS** | —             | `invalid_forecast_sd`        | forecastSd is a string.                                                    |
+| `forecast_sd`         | `out_of_range_odds`  | **PASS** | —             | `forecast_sd_out_of_range`   | Negative forecast sd.                                                      |
+| `forecast_sd`         | `one_sided_market`   | **PASS** | —             | `missing_forecast_sd`        | Spread forecast sd only — total and ML have no sd (one-sided).             |
+| `forecast_sd`         | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | SD attached to a mismatched synthetic gameId.                              |
+| `forecast_sd`         | `infinity`           | **PASS** | —             | `invalid_forecast_sd`        | forecastSd set to infinity.                                                |
+| `forecast_sd`         | `neg_zero`           | **PASS** | —             | `invalid_forecast_sd`        | forecastSd set to neg_zero.                                                |
+| `forecast_sd`         | `numeric_string`     | **PASS** | —             | `invalid_forecast_sd`        | forecastSd set to numeric_string.                                          |
+| `market_prices`       | `missing`            | **PASS** | —             | `missing_market_price`       | All market line and juice fields omitted.                                  |
+| `market_prices`       | `null`               | **PASS** | —             | `missing_market_price`       | Market prices and juice set to null.                                       |
+| `market_prices`       | `nan`                | **PASS** | —             | `invalid_market_price`       | Market prices and juice set to NaN.                                        |
+| `market_prices`       | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Market numbers kept; oddsCapturedAt is stale.                              |
+| `market_prices`       | `wrong_type`         | **PASS** | —             | `invalid_market_price`       | Market prices are non-numeric types.                                       |
+| `market_prices`       | `out_of_range_odds`  | **PASS** | —             | `market_price_out_of_range`  | Lines outside hygiene range; juice abs price below 100.                    |
+| `market_prices`       | `one_sided_market`   | **PASS** | —             | `one_sided_market`           | Only one side of juice / ML posted.                                        |
+| `market_prices`       | `mismatched_game_id` | **PASS** | —             | `market_game_id_mismatch`    | Odds overlay from a different book/line joins by team string, not gameId.  |
+| `market_prices`       | `infinity`           | **PASS** | —             | `invalid_market_price`       | Market prices and juice set to infinity.                                   |
+| `market_prices`       | `neg_zero`           | **PASS** | —             | `invalid_market_price`       | Market prices and juice set to neg_zero.                                   |
+| `market_prices`       | `numeric_string`     | **PASS** | —             | `invalid_market_price`       | Market prices and juice set to numeric_string.                             |
+| `kickoff_time`        | `missing`            | **PASS** | —             | `missing_kickoff`            | startTime and gameDate omitted.                                            |
+| `kickoff_time`        | `null`               | **PASS** | —             | `missing_kickoff`            | Kickoff fields null.                                                       |
+| `kickoff_time`        | `nan`                | **PASS** | —             | `invalid_kickoff`            | Kickoff fields are NaN.                                                    |
+| `kickoff_time`        | `stale_timestamp`    | **PASS** | —             | `kickoff_in_play`            | Kickoff already commenced relative to frozen now / quote as-of.            |
+| `kickoff_time`        | `wrong_type`         | **PASS** | —             | `invalid_kickoff`            | Kickoff fields are numbers, not ISO strings.                               |
+| `kickoff_time`        | `out_of_range_odds`  | **PASS** | —             | `kickoff_out_of_range`       | Kickoff far outside the product window.                                    |
+| `kickoff_time`        | `one_sided_market`   | **PASS** | —             | `one_sided_kickoff`          | Only startTime present; gameDate removed.                                  |
+| `kickoff_time`        | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | Kickoff ISO belongs to a different synthetic gameId.                       |
+| `kickoff_time`        | `infinity`           | **PASS** | —             | `invalid_kickoff`            | Kickoff fields set to infinity.                                            |
+| `kickoff_time`        | `neg_zero`           | **PASS** | —             | `invalid_kickoff`            | Kickoff fields set to neg_zero.                                            |
+| `kickoff_time`        | `numeric_string`     | **PASS** | —             | `invalid_kickoff`            | Kickoff fields set to numeric_string.                                      |
+| `provenance_time`     | `missing`            | **PASS** | —             | `missing_provenance`         | oddsCapturedAt and projectionCreatedAt omitted.                            |
+| `provenance_time`     | `null`               | **PASS** | —             | `missing_provenance`         | Provenance timestamps null.                                                |
+| `provenance_time`     | `nan`                | **PASS** | —             | `invalid_provenance`         | Provenance timestamps are NaN.                                             |
+| `provenance_time`     | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Both provenance clocks older than 6h stale window.                         |
+| `provenance_time`     | `wrong_type`         | **PASS** | —             | `invalid_provenance`         | Provenance timestamps are non-string types.                                |
+| `provenance_time`     | `out_of_range_odds`  | **PASS** | —             | `provenance_out_of_range`    | Provenance clocks far outside the product window.                          |
+| `provenance_time`     | `one_sided_market`   | **PASS** | —             | `one_sided_provenance`       | Market vintage present; model vintage missing.                             |
+| `provenance_time`     | `mismatched_game_id` | **PASS** | —             | `stale_provenance`           | Provenance stamps belong to a different (non-T6) event window.             |
+| `provenance_time`     | `infinity`           | **PASS** | —             | `invalid_provenance`         | Provenance timestamps set to infinity.                                     |
+| `provenance_time`     | `neg_zero`           | **PASS** | —             | `invalid_provenance`         | Provenance timestamps set to neg_zero.                                     |
+| `provenance_time`     | `numeric_string`     | **PASS** | —             | `provenance_out_of_range`    | Provenance timestamps set to numeric_string.                               |
+| `book_identity`       | `missing`            | **PASS** | —             | `missing_book`               | All book identity fields omitted.                                          |
+| `book_identity`       | `null`               | **PASS** | —             | `missing_book`               | Book identity fields null.                                                 |
+| `book_identity`       | `nan`                | **PASS** | —             | `invalid_book`               | Book identity fields are NaN.                                              |
+| `book_identity`       | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Book key kept; quote as-of is stale.                                       |
+| `book_identity`       | `wrong_type`         | **PASS** | —             | `invalid_book`               | Book identity fields are non-string types.                                 |
+| `book_identity`       | `out_of_range_odds`  | **PASS** | —             | `invalid_juice`              | Book juice is not a valid American price.                                  |
+| `book_identity`       | `one_sided_market`   | **PASS** | —             | `missing_book`               | Book identity only on spread, not total.                                   |
+| `book_identity`       | `mismatched_game_id` | **PASS** | —             | `book_mismatch`              | Displayed book disagrees with the stake/edge quote book.                   |
+| `book_identity`       | `infinity`           | **PASS** | —             | `invalid_book`               | Book identity fields set to infinity.                                      |
+| `book_identity`       | `neg_zero`           | **PASS** | —             | `invalid_book`               | Book identity fields set to neg_zero.                                      |
+| `book_identity`       | `numeric_string`     | **PASS** | —             | `invalid_book`               | Book identity fields set to numeric_string.                                |
+| `model_version`       | `missing`            | **PASS** | —             | `missing_model_version`      | modelVersion omitted.                                                      |
+| `model_version`       | `null`               | **PASS** | —             | `missing_model_version`      | modelVersion null.                                                         |
+| `model_version`       | `nan`                | **PASS** | —             | `invalid_model_version`      | modelVersion is NaN.                                                       |
+| `model_version`       | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Model version string from an old run with stale projectionCreatedAt.       |
+| `model_version`       | `wrong_type`         | **PASS** | —             | `invalid_model_version`      | modelVersion is a number.                                                  |
+| `model_version`       | `out_of_range_odds`  | **PASS** | —             | `missing_model_version`      | modelVersion is an empty string.                                           |
+| `model_version`       | `one_sided_market`   | **PASS** | —             | `missing_model_version`      | modelVersion only on spread — total and ML have no pin (one-sided).        |
+| `model_version`       | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | Model version bound to a mismatched synthetic gameId.                      |
+| `model_version`       | `infinity`           | **PASS** | —             | `invalid_model_version`      | modelVersion set to infinity.                                              |
+| `model_version`       | `neg_zero`           | **PASS** | —             | `invalid_model_version`      | modelVersion set to neg_zero.                                              |
+| `model_version`       | `numeric_string`     | **PASS** | —             | `model_version_mismatch`     | modelVersion set to numeric_string.                                        |
+| `win_prob`            | `missing`            | **PASS** | —             | `missing_forecast_mean`      | All win-prob aliases omitted.                                              |
+| `win_prob`            | `null`               | **PASS** | —             | `missing_forecast_mean`      | Win-prob aliases set to null.                                              |
+| `win_prob`            | `nan`                | **PASS** | —             | `invalid_forecast_mean`      | Win-prob aliases set to NaN.                                               |
+| `win_prob`            | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | Win probs kept; projectionCreatedAt is stale.                              |
+| `win_prob`            | `wrong_type`         | **PASS** | —             | `invalid_forecast_mean`      | Win-prob aliases are strings.                                              |
+| `win_prob`            | `out_of_range_odds`  | **PASS** | —             | `forecast_mean_out_of_range` | Win probs at 0/1 or outside (0,1).                                         |
+| `win_prob`            | `one_sided_market`   | **PASS** | —             | `win_prob_identity`          | home+away win probs do not sum to 1.                                       |
+| `win_prob`            | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | Win probs bound to a mismatched synthetic gameId.                          |
+| `win_prob`            | `infinity`           | **PASS** | —             | `invalid_forecast_mean`      | Win-prob aliases set to infinity.                                          |
+| `win_prob`            | `neg_zero`           | **PASS** | —             | `invalid_forecast_mean`      | Win-prob aliases set to neg_zero.                                          |
+| `win_prob`            | `numeric_string`     | **PASS** | —             | `invalid_forecast_mean`      | Win-prob aliases set to numeric_string.                                    |
+| `duplicate_game_id`   | `mismatched_game_id` | **PASS** | —             | `duplicate_game_id`          | Two fair-line rows share the same gameId.                                  |
+| `orientation`         | `mismatched_game_id` | **PASS** | —             | `orientation_mismatch`       | gameId FSC@TNV but home/away abbrs are swapped.                            |
+| `as_of_after_kickoff` | `stale_timestamp`    | **PASS** | —             | `provenance_after_kickoff`   | Provenance clocks are after kickoff.                                       |
+| `mixed_slate`         | `one_sided_market`   | **PASS** | —             | `one_sided_market`           | One valid game plus one one-sided-juice game; valid game must still paint. |
+| `total_spread_mixup`  | `out_of_range_odds`  | **PASS** | —             | `forecast_mean_out_of_range` | Total aliases hold a spread; spread aliases hold a total.                  |
+| `empty_array`         | `missing`            | **PASS** | —             | `empty_slate`                | Empty fair-line array. Assemble must fail closed with a reason.            |
 
-## Design (how 56 PASS)
+## Design (how 94 PASS)
 
 One validation layer at the assemble boundary (`nfl-assemble-fail-closed.ts`):
 
-- **Per-market:** spread / total / ML each require their own mean, sd, prices, juice, and book (ML has no book field on the production row).
+- **One contract.** Production paths and the T6 matrix use the same strict evaluate. Non-empty `gameId`, model pin, kickoff, both provenance clocks, two-sided market/juice, and book. Missing or invalid values fail closed.
+- **Per-market:** spread / total / ML each require their own mean, sd, prices, juice, and book (ML has no book field on the production row). Win probs must be in (0, 1) with `|home+away−1| ≤ 1e-6`. `firstNumber` validates every present alias.
 - **Shared:** kickoff (ISO `startTime` + `gameDate`), both provenance clocks, `gameId` pin, and `modelVersion` pin (`synth-t6-fail-closed-v1`).
-- Invalid market → strip `kei` / `modelKei` / `fairLine` / `edgeMagnitude` / desk edge; stamp `decision.reason`.
-- Missing book is left blank — never rewritten to `"market"`. Displayed book must equal stake book.
-- `sanitizeMarketCaptureIso` returns `null` on NaN / non-string (no throw). Invalid provenance/kickoff **clears** last-good as-of.
+- Invalid market → strip KEI/fair/edge plus `homeWinProb`/`awayWinProb`, `publishTag`, `actionLabel`, `modelConfidence*`, `playTo*`, `decisionMarketLine`, `keyNumberCross`; `decision` reduces to `{reason}`. Fair-line also nulls `decision`, `keiReprice`, `modelEqualsKei`.
+- Missing book is left blank — never rewritten to `"market"`. Displayed book must equal stake book. Numeric-string books are invalid.
+- Overlay `gameId` is checked before treating other-game overlays as skip.
+- Unparseable painted numbers fail (not missing/ok). `linesAsOf` / `book` are not copied onto both sides of assembled rows.
+- `sanitizeMarketCaptureIso` returns `null` on NaN / non-string (no throw). Invalid provenance/kickoff **clears** last-good as-of. Empty `fair.lines` does not fall back to the file-KEI export.
 - Hygiene constants are reused, not retuned (`SPREAD_MIN/MAX`, `TOTAL_MIN/MAX`, `ML_AMERICAN_ABS_MIN`, `MARKET_ASOF_STALE_MS`).
 - Inner math helpers (`fairLinesToEdgeBoardRows` without the wrap, `deskEdgesFromFairLine` without `failClosed`) stay ungated so unit tests of convert/desk arithmetic stay green. Production board / desk / fair-line **display** entrypoints always run the gate.
-- Production contract is payload-pinned (`strictMissing: false`, `requireForecastSd: false`, overlay mode `self`) so optional blanks on live rows do not wipe the board; present-but-invalid values still fail closed. The T6 matrix passes the strict T6 contract into those same functions.
-- Golden: valid synthetic input is byte-identical gated vs ungated (board, desk, fair-line present).
+- Golden: valid synthetic input is byte-identical gated vs ungated (board, desk, fair-line present). PLAY/LEAN multi-game slate with populated `decision` and `keiReprice` is also byte-identical. `applyNflFailClosedToAssembledBoard` has an ML board path.
 
 `play_triple_cleared` / `totals_play_sat` / `outside_spread_play_v2_cap7` remain tag-lock reasons on a still-valid one-sided market. They are not counted as the data-gap reason; the gated market always carries an explicit T6 code.
 

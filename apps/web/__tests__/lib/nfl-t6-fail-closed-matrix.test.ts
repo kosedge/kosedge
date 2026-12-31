@@ -27,6 +27,8 @@ import {
   t6GoldenRow,
   t6MatrixCounts,
   t6PublicGateClosed,
+  T6_EXTRA_CELLS,
+  T6_MATRIX_SIZE,
   t6RunCell,
   t6RunMatrix,
   type T6Input,
@@ -45,9 +47,13 @@ function readRepo(rel: string): string {
   return readFileSync(path.join(repoRoot, rel), "utf8");
 }
 
-const CELLS: Array<{ input: T6Input; mode: T6Mode }> = T6_INPUTS.flatMap(
-  (input) => T6_MODES.map((mode) => ({ input, mode })),
-);
+const CELLS: Array<{ input: T6Input; mode: T6Mode }> = [
+  ...T6_INPUTS.flatMap((input) => T6_MODES.map((mode) => ({ input, mode }))),
+  ...T6_EXTRA_CELLS.map((cell) => ({
+    input: cell.input as T6Input,
+    mode: cell.mode as T6Mode,
+  })),
+];
 
 describe("T6 NFL fail-closed matrix (synthetic)", () => {
   afterEach(() => {
@@ -102,14 +108,15 @@ describe("T6 NFL fail-closed matrix (synthetic)", () => {
     expect(paints.desk).toBe(true);
   });
 
-  it("covers every required input × failure mode (56 cells)", () => {
-    expect(T6_INPUTS).toHaveLength(7);
-    expect(T6_MODES).toHaveLength(8);
-    expect(CELLS).toHaveLength(56);
+  it("covers every required input × failure mode plus extra classes", () => {
+    expect(T6_INPUTS).toHaveLength(8);
+    expect(T6_MODES).toHaveLength(11);
+    expect(T6_EXTRA_CELLS).toHaveLength(6);
+    expect(CELLS).toHaveLength(T6_MATRIX_SIZE);
     const matrix = t6RunMatrix();
-    expect(matrix).toHaveLength(56);
+    expect(matrix).toHaveLength(T6_MATRIX_SIZE);
     const keys = new Set(matrix.map((r) => `${r.input}/${r.mode}`));
-    expect(keys.size).toBe(56);
+    expect(keys.size).toBe(T6_MATRIX_SIZE);
   });
 
   it.each(CELLS)(
@@ -128,10 +135,10 @@ describe("T6 NFL fail-closed matrix (synthetic)", () => {
     const matrix = t6RunMatrix();
     const counts = t6MatrixCounts(matrix);
     expect(counts).toEqual({
-      pass: 56,
+      pass: T6_MATRIX_SIZE,
       fail: 0,
       notCovered: 0,
-      total: 56,
+      total: T6_MATRIX_SIZE,
     });
 
     const fails = matrix.filter((r) => r.status === "FAIL");
@@ -143,7 +150,7 @@ describe("T6 NFL fail-closed matrix (synthetic)", () => {
     const doc = readRepo("docs/model/T6_FAIL_CLOSED_MATRIX_20261231.md");
     expect(doc).toContain("**PASS**");
     expect(doc).toMatch(/\|\s*\*\*0\*\*\s*\|/);
-    expect(doc).toMatch(/\|\s*\*\*56\*\*\s*\|/);
+    expect(doc).toMatch(/\|\s*\*\*94\*\*\s*\|/);
     expect(doc).toContain("NOT-COVERED");
     expect(doc).toContain("board stays **0/8**");
     expect(doc).toContain("NFL_EDGE_BOARD_PUBLIC_ENABLED = false");

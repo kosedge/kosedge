@@ -58,6 +58,89 @@ const emptyFairLines = {
   error: "Unable to reach model service.",
 };
 
+/** Complete the fail-closed contract so a valid synthetic row still paints. */
+function paintReadyLine(
+  row: Partial<NflFairLineRow> & Pick<NflFairLineRow, "gameId">,
+): NflFairLineRow {
+  const spread = row.spreadHome ?? -3.5;
+  const total = row.totalMean ?? 44.5;
+  const book = row.bestSpreadBook ?? "draftkings";
+  return {
+    season: 2026,
+    week: 1,
+    seasonType: "REG",
+    startTime: "2026-12-31T21:00:00.000Z",
+    gameDate: "2026-12-31",
+    homeTeam: "Home",
+    awayTeam: "Away",
+    homeAbbr: "SEA",
+    awayAbbr: "NE",
+    homeWinProb: 0.58,
+    awayWinProb: 0.42,
+    spreadHome: spread,
+    totalMean: total,
+    fairHomeMl: -140,
+    fairAwayMl: 120,
+    handicapSpreadHome: spread,
+    handicapTotal: total,
+    handicapHomeWinProb: 0.58,
+    handicapAwayWinProb: 0.42,
+    handicapHomeMl: -140,
+    handicapAwayMl: 120,
+    modelSpreadHome: spread,
+    modelTotal: total,
+    modelHomeWinProb: 0.58,
+    modelAwayWinProb: 0.42,
+    modelHomeMl: -140,
+    modelAwayMl: 120,
+    modelEqualsKei: true,
+    keiReprice: null,
+    modelVersion: "test",
+    simulationCount: 1000,
+    projectionCreatedAt: "2026-12-31T16:00:00.000Z",
+    marketHomeMl: -135,
+    marketAwayMl: 115,
+    marketTotal: row.marketTotal ?? 44.5,
+    marketSpreadHome: row.marketSpreadHome ?? -2.5,
+    openSpreadHome: row.marketSpreadHome ?? -2.5,
+    openTotal: row.marketTotal ?? 44.5,
+    oddsCapturedAt: "2026-12-31T16:00:00.000Z",
+    bestSpreadHome: row.bestSpreadHome ?? -2.5,
+    bestTotal: row.bestTotal ?? 44.5,
+    bestSpreadBook: book,
+    bestTotalBook: row.bestTotalBook ?? book,
+    bestSpreadAwayJuice: -110,
+    bestSpreadHomeJuice: -110,
+    bestTotalOverJuice: -110,
+    bestTotalUnderJuice: -110,
+    dkSpreadHome: row.bestSpreadHome ?? -2.5,
+    fdSpreadHome: row.bestSpreadHome ?? -2.5,
+    stakeSpreadHome: row.bestSpreadHome ?? -2.5,
+    stakeSpreadBook: book,
+    dkTotal: row.bestTotal ?? 44.5,
+    fdTotal: row.bestTotal ?? 44.5,
+    stakeTotal: row.bestTotal ?? 44.5,
+    stakeTotalBook: row.bestTotalBook ?? book,
+    marketHomeProbNoVig: 0.55,
+    mlEdgeProb: 0.03,
+    totalEdge: row.totalEdge ?? null,
+    spreadEdge: row.spreadEdge ?? null,
+    marketJoined: true,
+    publishTagSpread: row.publishTagSpread ?? null,
+    publishTagTotal: row.publishTagTotal ?? null,
+    publishTagMl: null,
+    decision: null,
+    actionLabelSpread: null,
+    actionLabelTotal: null,
+    ...row,
+    startTime: "2026-12-31T21:00:00.000Z",
+    gameDate: "2026-12-31",
+    oddsCapturedAt: "2026-12-31T16:00:00.000Z",
+    projectionCreatedAt: "2026-12-31T16:00:00.000Z",
+    forecastSd: 13.5,
+  } as NflFairLineRow;
+}
+
 describe("NFL Weekly Slate schedule vs model outage", () => {
   beforeEach(() => {
     vi.mocked(fetchNflFairLines).mockResolvedValue(emptyFairLines);
@@ -116,13 +199,8 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
       (game) => game.homeAbbr === "LAR" || game.awayAbbr === "LAR",
     );
     expect(rams).toBeDefined();
-    const row = {
+    const row = paintReadyLine({
       gameId: "2026-W01-SF@LA",
-      season: 2026,
-      week: 1,
-      seasonType: "REG",
-      startTime: "2026-09-11T00:35:00.000Z",
-      gameDate: "2026-09-11",
       homeTeam: "Los Angeles Rams",
       awayTeam: "San Francisco 49ers",
       homeAbbr: rams!.homeAbbr === "LAR" ? "LA" : rams!.homeAbbr,
@@ -133,8 +211,7 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
       marketTotal: 45.5,
       bestSpreadHome: -3.5,
       bestTotal: 45.5,
-      modelVersion: "test",
-    } as NflFairLineRow;
+    });
     vi.mocked(fetchNflFairLines).mockResolvedValue({
       ...emptyFairLines,
       modelVersion: "test",
@@ -184,13 +261,8 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
   });
 
   it("fills missing matchups from schedule without inventing model numbers", async () => {
-    const row = {
+    const row = paintReadyLine({
       gameId: "2026-W01-NE@SEA",
-      season: 2026,
-      week: 1,
-      seasonType: "REG",
-      startTime: "2026-09-10T00:20:00.000Z",
-      gameDate: "2026-09-09",
       homeTeam: "Seattle Seahawks",
       awayTeam: "New England Patriots",
       homeAbbr: "SEA",
@@ -205,8 +277,7 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
       publishTagTotal: "PASS",
       spreadEdge: 1.37,
       totalEdge: -1.1,
-      modelVersion: "test",
-    } as NflFairLineRow;
+    });
     vi.mocked(fetchNflFairLines).mockResolvedValue({
       ...emptyFairLines,
       modelVersion: "test",
@@ -240,13 +311,8 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
   });
 
   it("paints model/market fields when fair-lines returns the displayed week", async () => {
-    const row = {
+    const row = paintReadyLine({
       gameId: "2026-W01-NE@SEA",
-      season: 2026,
-      week: 1,
-      seasonType: "REG",
-      startTime: "2026-09-10T00:20:00.000Z",
-      gameDate: "2026-09-09",
       homeTeam: "Seattle Seahawks",
       awayTeam: "New England Patriots",
       homeAbbr: "SEA",
@@ -263,8 +329,7 @@ describe("NFL Weekly Slate schedule vs model outage", () => {
       publishTagTotal: "PASS",
       spreadEdge: 1.37,
       totalEdge: -1.1,
-      modelVersion: "test",
-    } as NflFairLineRow;
+    });
     vi.mocked(fetchNflFairLines).mockResolvedValue({
       ...emptyFairLines,
       modelVersion: "test",

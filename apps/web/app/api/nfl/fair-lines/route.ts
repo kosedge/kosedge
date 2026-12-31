@@ -74,7 +74,7 @@ export async function GET(req: Request) {
         nflFailClosedProductionContract(line, {
           expectedModelVersion: board.modelVersion,
         }),
-      independent: true,
+      independent: false,
     });
     return pageDataPrivateJsonResponse({ ...board, lines });
   } catch (err) {
