@@ -1,5 +1,7 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import SportHubShell from "@/components/pro/SportHubShell";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { getTonightGames } from "@/lib/edge-board-tonight";
 import {
   fetchNflFairLines,
@@ -64,6 +66,15 @@ export default async function ExecutionPage({
   const sportKey = resolveSportKey(resolved?.sport);
   const sportName = sportDisplayLabel(sportKey);
   const base = `/pro/${sportKey || "nfl"}`;
+
+  if (
+    sportKey === "nfl" &&
+    !(await evaluateNflSubscriberForecastReleaseForRequest()).allowed
+  ) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="Execution" />
+    );
+  }
 
   if (sportKey === "nfl") {
     if (isFootballPublicNumbersDisabled("nfl")) {

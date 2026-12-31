@@ -1,3 +1,7 @@
+import {
+  evaluateCfbSubscriberForecastRelease,
+  evaluateNflSubscriberForecastRelease,
+} from "@/lib/cfb-edge-board-public";
 import type {
   AlertPreviewHit,
   GameStartEvent,
@@ -120,6 +124,19 @@ export function evaluateAlertRules(
             ? "game_start"
             : "new_insight";
       if (event.type !== expectedType) continue;
+      if (
+        event.sportKey === "nfl" &&
+        // Option B: closed until bound (observed_binding_unavailable).
+        !evaluateNflSubscriberForecastRelease().allowed
+      ) {
+        continue;
+      }
+      if (
+        event.sportKey === "cfb" &&
+        !evaluateCfbSubscriberForecastRelease().allowed
+      ) {
+        continue;
+      }
       if (!ruleScopeMatches(rule, event)) continue;
       if (watchlistOnly && !eventTouchesWatchlist(event, input.watchlist)) {
         continue;

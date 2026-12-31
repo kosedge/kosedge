@@ -29,6 +29,10 @@ import {
   nflPropsBoardStaleHonestyBody,
   resolveNflPropsBoardStamp,
 } from "@/lib/nfl-props-header";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
+
+export const dynamic = "force-dynamic";
 
 /** Soft-launch default: current season board — never archive-week CTAs. */
 const DEFAULT_SEASON = 2026;
@@ -64,6 +68,11 @@ export default async function NflPropsBoardPage({
   searchParams: Promise<Record<string, SearchValue>>;
 }) {
   const search = await searchParams;
+  // Option B: no served JSON artifact to hash. Stays closed with
+  // observed_binding_unavailable even under a valid signed cert.
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return <FootballSubscriberForecastUnavailable sport="nfl" title="Props" />;
+  }
   const seasonRaw = Number(firstValue(search.season));
   const weekRaw = Number(firstValue(search.week));
   const season =

@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
+import {
+  footballForecastJsonResponse,
+  footballUncertifiedForecastHttpResponse,
+} from "@/lib/football-internal-qa";
 import { fetchSeasonEngineSurvivorPlan } from "@/lib/nfl-season-engine";
 import {
   duplicateSurvivorPlanTeams,
@@ -58,6 +62,8 @@ function nflSurvivorUnavailable() {
 export async function POST(req: Request) {
   const denied = await gateEntitledOrInternalSecret(req);
   if (denied) return denied;
+  const uncertified = await footballUncertifiedForecastHttpResponse("nfl");
+  if (uncertified) return uncertified;
   let raw: Record<string, unknown> = {};
   try {
     raw = (await req.json()) as Record<string, unknown>;
@@ -133,7 +139,7 @@ export async function POST(req: Request) {
         : slimInteractiveSurvivorPlan(cached as Record<string, unknown>);
       const overlaid = await withKeiOverlay(base, season);
       if (!overlaid) return nflSurvivorUnavailable();
-      return NextResponse.json(overlaid);
+      return footballForecastJsonResponse("nfl", overlaid);
     }
   }
 
@@ -169,7 +175,7 @@ export async function POST(req: Request) {
               "Engine warming — survivor rankings timed out. Retry in a few seconds; this is not a blank hang.",
           }
         : result;
-    return NextResponse.json(warming, { status });
+    return footballForecastJsonResponse("nfl", warming, status);
   }
   const payload = includeDiagnostics
     ? (result as unknown as Record<string, unknown>)
@@ -177,5 +183,5 @@ export async function POST(req: Request) {
   if (cacheKey) setEmptySurvivorPlan(cacheKey, payload);
   const overlaid = await withKeiOverlay(payload, season);
   if (!overlaid) return nflSurvivorUnavailable();
-  return NextResponse.json(overlaid);
+  return footballForecastJsonResponse("nfl", overlaid);
 }

@@ -77,24 +77,23 @@ describe("non-NFL /api/{sport}/fair-lines honesty", () => {
     vi.mocked(getProAccessState).mockResolvedValue("authorized");
   });
 
-  it("CFB returns 200 NFL-shaped honest empty not_connected", async () => {
+  it("CFB fail-closes 503 with cert 0 until a CFB stamp is bound", async () => {
     const res = await getCfb();
     const body = await res.json();
-    expect(res.status).toBe(200);
-    expect(body.sport).toBe("cfb");
-    expect(body.slateStatus).toBe("not_connected");
-    expect(body.message).toContain("not connected");
-    expect(body.message).toContain(FAIR_LINES_DO_NOT_INVENT);
-    expectNflShapedHonestEmpty(body);
+    expect(res.status).toBe(503);
+    expect(body.cert).toBe(0);
+    expect(body.reason).toBe("public_flag_off");
+    expect(body.rows).toEqual([]);
+    expect(body.games).toBe(0);
   });
 
-  it("NCAAF alias returns same honest empty shape (sport=ncaaf)", async () => {
+  it("NCAAF alias fail-closes 503 with cert 0 (CFB stamp)", async () => {
     const res = await getNcaaf();
     const body = await res.json();
-    expect(res.status).toBe(200);
-    expect(body.sport).toBe("ncaaf");
-    expect(body.slateStatus).toBe("not_connected");
-    expectNflShapedHonestEmpty(body);
+    expect(res.status).toBe(503);
+    expect(body.cert).toBe(0);
+    expect(body.reason).toBe("public_flag_off");
+    expect(body.rows).toEqual([]);
   });
 
   it("MLB empty slate stays empty with null as-of stamps", async () => {

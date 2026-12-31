@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
+import {
+  footballForecastJsonResponse,
+  footballUncertifiedForecastHttpResponse,
+} from "@/lib/football-internal-qa";
 import { fetchSeasonEngineSurvivor } from "@/lib/nfl-season-engine";
 import type { InjuryPathInput } from "@/lib/nfl-season-engine-format";
 import { fetchNflFairLines } from "@/lib/nfl-fair-lines";
@@ -13,6 +17,8 @@ export const maxDuration = 180;
 export async function POST(req: Request) {
   const denied = await gateEntitledOrInternalSecret(req);
   if (denied) return denied;
+  const uncertified = await footballUncertifiedForecastHttpResponse("nfl");
+  if (uncertified) return uncertified;
   let raw: Record<string, unknown> = {};
   try {
     raw = (await req.json()) as Record<string, unknown>;
@@ -76,7 +82,7 @@ export async function POST(req: Request) {
   });
 
   if (result.error) {
-    return NextResponse.json(result, { status: 502 });
+    return footballForecastJsonResponse("nfl", result, 502);
   }
 
   try {
@@ -98,7 +104,7 @@ export async function POST(req: Request) {
         { status: 503 },
       );
     }
-    return NextResponse.json({
+    return footballForecastJsonResponse("nfl", {
       ...result,
       ranked_picks: overlaySurvivorHelperPicksWithKei(
         result.ranked_picks,

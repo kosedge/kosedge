@@ -1,7 +1,9 @@
 import CfbFuturesCompareTable, {
   type CfbFuturesCompareRow,
 } from "@/components/pro/cfb/CfbFuturesCompareTable";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import SportHubShell from "@/components/pro/SportHubShell";
+import { evaluateCfbSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { cfbTeamDisplayName } from "@/lib/cfb-conferences";
 import {
   cfbCfpOddsForTeam,
@@ -48,6 +50,11 @@ export default async function CfbFuturesPage({
     | Record<string, SearchValue>
     | Promise<Record<string, SearchValue>>;
 }) {
+  if (!(await evaluateCfbSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="cfb" title="Futures" />
+    );
+  }
   const params =
     searchParams &&
     typeof (searchParams as Promise<unknown>).then === "function"

@@ -136,7 +136,7 @@ describe("retention API (Pro gated)", () => {
     expect(body.delivery.kind).toBe("noop");
     expect(body.delivery.sent).toBe(false);
     expect(body.delivery.wired).toEqual(["noop"]);
-    expect(body.count).toBeGreaterThan(0);
+    expect(body.count).toBe(0);
   });
 
   it("weekly report renders synthetic HTML and is marked unsent", async () => {

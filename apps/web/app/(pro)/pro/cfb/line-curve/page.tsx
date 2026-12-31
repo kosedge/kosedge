@@ -1,5 +1,7 @@
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import LineCurveResearchPanel from "@/components/pro/line-curve/LineCurveResearchPanel";
 import SportHubShell from "@/components/pro/SportHubShell";
+import { evaluateCfbSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import {
   cfbModelDeskHonestyNote,
   cfbModelDeskTruthStates,
@@ -7,7 +9,12 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default function CfbLineCurvePage() {
+export default async function CfbLineCurvePage() {
+  if (!(await evaluateCfbSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="cfb" title="Line Curve" />
+    );
+  }
   return (
     <SportHubShell
       sportKey="cfb"
