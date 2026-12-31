@@ -276,8 +276,11 @@ function grantingWhere(
     ...(opts.allowRefundRevoked ? {} : { refundRevokedAt: null }),
   };
   if (!opts.allowRefundRevoked) {
+    // SQL `status <> EXPIRED` is UNKNOWN when status IS NULL, so a first
+    // grant on a never-subscribed user would no-op. Treat NULL as not EXPIRED.
     const storedSubOrNotExpired: Prisma.UserWhereInput[] = [
       { subscriptionStatus: { not: SubscriptionStatus.EXPIRED } },
+      { subscriptionStatus: null },
     ];
     if (opts.subscriptionId) {
       storedSubOrNotExpired.unshift({

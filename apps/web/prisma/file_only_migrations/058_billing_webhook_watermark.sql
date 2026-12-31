@@ -18,7 +18,7 @@ END $$;
 
 ALTER TABLE "StripeWebhookEvent" ADD COLUMN IF NOT EXISTS "status" "StripeWebhookEventStatus";
 ALTER TABLE "StripeWebhookEvent" ADD COLUMN IF NOT EXISTS "claimToken" TEXT;
-ALTER TABLE "StripeWebhookEvent" ADD COLUMN IF NOT EXISTS "claimedAt" TIMESTAMPTZ;
+ALTER TABLE "StripeWebhookEvent" ADD COLUMN IF NOT EXISTS "claimedAt" TIMESTAMP(3);
 
 -- Existing ledger rows predate claim tokens; treat them as completed.
 UPDATE "StripeWebhookEvent"

@@ -24,6 +24,7 @@
     "test:watch": "vitest --watch",
     "populate:kei-lines-sample": "node scripts/populate-kei-lines-sample.js",
     "test:critical": "vitest run -c vitest.critical.config.ts --coverage",
+    "test:billing-pg": "vitest run -c vitest.billing-pg.config.ts",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:install": "playwright install --with-deps chromium"
