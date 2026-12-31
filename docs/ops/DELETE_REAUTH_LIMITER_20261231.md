@@ -5,7 +5,7 @@ Operational note only. No product copy, no limiter policy change.
 ## Scope
 
 Account delete-reauth on `POST /api/account/data-request` (`type=delete`)
-counts failed attempts **before bcrypt**. Existing caps:
+counts all attempts (counted before the password check) **before bcrypt**. Existing caps:
 
 - per-user: 5 / 15 minutes (binding limit)
 - per-IP: 20 / 15 minutes (secondary bound)
