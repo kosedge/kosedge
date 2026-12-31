@@ -14,6 +14,7 @@ import {
   formatImpliedProbDiffPp,
   formatSignedAmerican,
   parseAmericanOddsInput,
+  SAME_PRICE_COPY,
   twoWayMarket,
   type CalculatorMarket,
   type BetterSide,
@@ -29,7 +30,7 @@ const EMPTY_BOOK: BookFields = { label: "", sideA: "", sideB: "" };
 
 function formatBetterSideMargin(side: BetterSide): string {
   if (side.tied) {
-    return "Tie — 0 American · 0.0 pp implied";
+    return `${SAME_PRICE_COPY} — 0 American · 0.0 pp implied`;
   }
   return `${formatAmericanOddsDiff(side.americanOddsDiff)} American · ${formatImpliedProbDiffPp(side.impliedProbDiffPp)} implied`;
 }
@@ -325,7 +326,7 @@ export default function EducationalMarketCalculator({
             <dt className="text-kos-text/60">Better {labels.sideA}</dt>
             <dd className="tabular-nums text-kos-text">
               {compare.betterSideA.tied
-                ? `Tie at ${formatSignedAmerican(compare.betterSideA.price)}`
+                ? SAME_PRICE_COPY
                 : `${compare.betterSideA.book} ${formatSignedAmerican(compare.betterSideA.price)}`}
             </dd>
             <dt className="text-kos-text/60">Better {labels.sideA} margin</dt>
@@ -338,7 +339,7 @@ export default function EducationalMarketCalculator({
             <dt className="text-kos-text/60">Better {labels.sideB}</dt>
             <dd className="tabular-nums text-kos-text">
               {compare.betterSideB.tied
-                ? `Tie at ${formatSignedAmerican(compare.betterSideB.price)}`
+                ? SAME_PRICE_COPY
                 : `${compare.betterSideB.book} ${formatSignedAmerican(compare.betterSideB.price)}`}
             </dd>
             <dt className="text-kos-text/60">Better {labels.sideB} margin</dt>

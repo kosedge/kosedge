@@ -103,7 +103,7 @@ const SPORT_COPY: Record<string, SportCopyOverride> = {
   nba: {
     heroBadge: "Pro NBA intelligence hub",
     heroSummary:
-      "NBA January desk: cleared Insights, educational calculator, and methodology. Numbers appear only with a live as-of — empty boards are not live quotes.",
+      "NBA January desk: Insights, educational calculator, and methodology. Numbers appear only with a live as-of — empty boards are not live quotes.",
     articleToneBadge: "NBA analyst desk",
     sectionTitles: {
       market: "Betting Desk",
@@ -123,7 +123,7 @@ const SPORT_COPY: Record<string, SportCopyOverride> = {
   ncaam: {
     heroBadge: "Pro CBB intelligence hub",
     heroSummary:
-      "College basketball January desk: cleared Insights, educational calculator, and methodology. Numbers appear only with a live as-of — empty boards are not live quotes.",
+      "College basketball January desk: Insights, educational calculator, and methodology. Numbers appear only with a live as-of — empty boards are not live quotes.",
     articleToneBadge: "CBB analyst desk",
     sectionTitles: {
       market: "Betting Desk",

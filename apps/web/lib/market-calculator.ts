@@ -41,6 +41,8 @@ export const MIXED_SIGN_ODDS_ERROR = "American odds cannot mix + and − signs."
 
 export const FAIR_AMERICAN_UNAVAILABLE = "unavailable";
 
+export const SAME_PRICE_COPY = "Same price";
+
 export function parseAmericanOddsInput(raw: string): ParsedAmericanOdds {
   const trimmed = raw.trim();
   if (!trimmed) {
@@ -113,11 +115,20 @@ export function twoWayMarket(
   };
 }
 
-/** Higher (more positive) American is the better price for the bettor. */
+/** +100 and −100 (and any other pair with identical implied) are the same price. */
+export function americanPricesAreEquivalent(a: number, b: number): boolean {
+  if (a === b) return true;
+  const impliedA = americanImpliedProb(a);
+  const impliedB = americanImpliedProb(b);
+  return impliedA != null && impliedB != null && impliedA === impliedB;
+}
+
+/** Higher (more positive) American is better unless implied probability is equal. */
 export function isBetterAmericanPrice(
   candidate: number,
   incumbent: number,
 ): boolean {
+  if (americanPricesAreEquivalent(candidate, incumbent)) return false;
   return candidate > incumbent;
 }
 
@@ -170,9 +181,9 @@ function pickBetterSide(
   bookBLabel: string,
   priceB: number,
 ): BetterSide {
-  if (priceA === priceB) {
+  if (americanPricesAreEquivalent(priceA, priceB)) {
     return {
-      book: bookALabel,
+      book: SAME_PRICE_COPY,
       price: priceA,
       tied: true,
       americanOddsDiff: 0,

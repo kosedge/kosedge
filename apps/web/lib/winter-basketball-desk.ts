@@ -1,7 +1,10 @@
 /**
- * January CBB / NBA Pro desk — links existing cleared Insights and
+ * January CBB / NBA Pro desk — links existing Insights and
  * methodology. Does not publish new articles or turn boards on.
  */
+
+export const ARCHIVED_PRO_DESK_NOTE_COPY =
+  "Archived Pro desk note. Pro article coming soon.";
 
 export const WINTER_BASKETBALL_SPORTS = ["nba", "ncaam"] as const;
 export type WinterBasketballSport = (typeof WINTER_BASKETBALL_SPORTS)[number];
@@ -53,7 +56,7 @@ export const WINTER_BASKETBALL_DESKS: Record<
       {
         href: "/insights/notes/nba-process-note-thin-slate",
         label: "NBA: Thin Slate, Full Process",
-        hint: "Pro notes are not yet published; Pro members will see them once released.",
+        hint: ARCHIVED_PRO_DESK_NOTE_COPY,
       },
       {
         href: "/insights/sports/nba",
@@ -94,7 +97,7 @@ export const WINTER_BASKETBALL_DESKS: Record<
       {
         href: "/insights/notes/cbb-market-vs-power",
         label: "CBB: Power vs Market Early Tells",
-        hint: "Pro notes are not yet published; Pro members will see them once released.",
+        hint: ARCHIVED_PRO_DESK_NOTE_COPY,
       },
       {
         href: "/insights/sports/ncaam",

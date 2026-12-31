@@ -68,7 +68,7 @@ export default function WinterBasketballDesk({
       </div>
       <div className="mt-5 grid gap-4 lg:grid-cols-3">
         <LinkList
-          title="Cleared Insights"
+          title="Insights"
           links={desk.insights}
           testId="winter-desk-insights"
         />

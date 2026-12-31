@@ -8,6 +8,8 @@ import {
   compareTwoBooks,
   formatFairAmerican,
   formatSignedAmerican,
+  SAME_PRICE_COPY,
+  americanPricesAreEquivalent,
   isBetterAmericanPrice,
   parseAmericanOddsInput,
   twoWayMarket,
@@ -165,6 +167,40 @@ describe("educational market calculator math", () => {
     expect(isBetterAmericanPrice(-110, -105)).toBe(false);
     expect(formatSignedAmerican(150)).toBe("+150");
     expect(formatSignedAmerican(-110)).toBe("-110");
+  });
+
+  it("treats +100 and -100 as the same price, not a better book", () => {
+    expect(americanPricesAreEquivalent(100, -100)).toBe(true);
+    expect(isBetterAmericanPrice(100, -100)).toBe(false);
+    expect(isBetterAmericanPrice(-100, 100)).toBe(false);
+    const plusMinusEven = compareTwoBooks({
+      market: "moneyline",
+      bookA: { label: "Book A", sideA: 100, sideB: -110 },
+      bookB: { label: "Book B", sideA: -100, sideB: -110 },
+    });
+    expect(plusMinusEven).not.toBeNull();
+    expect(plusMinusEven!.betterSideA.tied).toBe(true);
+    expect(plusMinusEven!.betterSideA.book).toBe(SAME_PRICE_COPY);
+    expect(plusMinusEven!.betterSideA.americanOddsDiff).toBe(0);
+    expect(plusMinusEven!.betterSideA.impliedProbDiffPp).toBe(0);
+    expect(plusMinusEven!.betterSideB.tied).toBe(true);
+  });
+
+  it("treats other exact implied-probability ties as Same price", () => {
+    expect(americanPricesAreEquivalent(-110, -110)).toBe(true);
+    expect(americanPricesAreEquivalent(150, 150)).toBe(true);
+    expect(americanPricesAreEquivalent(100, 100)).toBe(true);
+    expect(isBetterAmericanPrice(-110, -110)).toBe(false);
+    const evenVsEven = compareTwoBooks({
+      market: "spread",
+      bookA: { label: "Book A", sideA: 100, sideB: 100 },
+      bookB: { label: "Book B", sideA: -100, sideB: -100 },
+    });
+    expect(evenVsEven).not.toBeNull();
+    expect(evenVsEven!.betterSideA.tied).toBe(true);
+    expect(evenVsEven!.betterSideB.tied).toBe(true);
+    expect(evenVsEven!.betterSideA.book).toBe(SAME_PRICE_COPY);
+    expect(evenVsEven!.betterSideB.book).toBe(SAME_PRICE_COPY);
   });
 
   it("returns null when a two-way pair is incomplete", () => {

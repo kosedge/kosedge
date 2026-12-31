@@ -7,6 +7,7 @@ import {
 } from "@/lib/insights/publishing";
 import { isPublicProPath } from "@/lib/pro-public-paths";
 import {
+  ARCHIVED_PRO_DESK_NOTE_COPY,
   WINTER_BASKETBALL_DESKS,
   WINTER_DESK_PRINCIPLE,
   getWinterBasketballDesk,
@@ -63,10 +64,12 @@ describe("winter basketball desk", () => {
 
   it("does not tell members the Pro body is served once they are entitled", () => {
     for (const desk of Object.values(WINTER_BASKETBALL_DESKS)) {
-      expect(desk.insights[0].hint).toBe(
-        "Pro notes are not yet published; Pro members will see them once released.",
-      );
+      expect(desk.insights[0].hint).toBe(ARCHIVED_PRO_DESK_NOTE_COPY);
       expect(desk.insights[0].hint.toLowerCase()).not.toMatch(/until entitled/);
+      expect(desk.insights[0].hint.toLowerCase()).not.toMatch(/cleared/);
+      expect(desk.insights[0].hint.toLowerCase()).not.toMatch(
+        /pro members will see/,
+      );
     }
   });
 

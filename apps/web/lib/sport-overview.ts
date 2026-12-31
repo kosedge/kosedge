@@ -3,6 +3,7 @@
  */
 
 import { getSportDeskConfig } from "@/lib/pro-sport-desk";
+import { ARCHIVED_PRO_DESK_NOTE_COPY } from "@/lib/winter-basketball-desk";
 
 export type GlanceItem = {
   href: string;
@@ -15,7 +16,7 @@ const GLANCE: Record<string, GlanceItem[]> = {
     {
       href: "/insights/notes/cbb-market-vs-power",
       title: "Insights",
-      body: "Cleared CBB process note and doctrine — not a live board.",
+      body: ARCHIVED_PRO_DESK_NOTE_COPY,
     },
     {
       href: "/pro/ncaam/calculator",
@@ -59,7 +60,7 @@ const GLANCE: Record<string, GlanceItem[]> = {
     {
       href: "/insights/notes/nba-process-note-thin-slate",
       title: "Insights",
-      body: "Cleared NBA process note and doctrine — not a live board.",
+      body: ARCHIVED_PRO_DESK_NOTE_COPY,
     },
     {
       href: "/pro/nba/calculator",

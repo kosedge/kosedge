@@ -1,5 +1,6 @@
 import { withoutCfbEdgeBoardHrefs } from "@/lib/cfb-edge-board-public";
 import { supportsPropsFantasy, type SportKey } from "@/lib/sports";
+import { ARCHIVED_PRO_DESK_NOTE_COPY } from "@/lib/winter-basketball-desk";
 
 export type DeskAccent = "gold" | "green" | "neutral";
 
@@ -238,13 +239,12 @@ const DESK_BY_SPORT: Record<SportKey, SportDeskConfig> = {
   nba: {
     pathLabel: "Insights → Calculator → Methodology",
     pathSubtitle:
-      "NBA January desk: cleared Insights, educational calculator, methodology. Boards stay honest-empty until a live as-of exists.",
+      "NBA January desk: Insights, educational calculator, methodology. Boards stay honest-empty until a live as-of exists.",
     cards: [
       {
         href: "/insights/notes/nba-process-note-thin-slate",
         title: "Insights",
-        description:
-          "Cleared NBA process note plus doctrine. Pro notes are not yet published; Pro members will see them once released.",
+        description: ARCHIVED_PRO_DESK_NOTE_COPY,
         cta: "Open Insights →",
         accent: "gold",
         status: "active",
@@ -501,13 +501,12 @@ const DESK_BY_SPORT: Record<SportKey, SportDeskConfig> = {
   ncaam: {
     pathLabel: "Insights → Calculator → Methodology",
     pathSubtitle:
-      "CBB January desk: cleared Insights, educational calculator, methodology. Boards stay honest-empty until a live as-of exists.",
+      "CBB January desk: Insights, educational calculator, methodology. Boards stay honest-empty until a live as-of exists.",
     cards: [
       {
         href: "/insights/notes/cbb-market-vs-power",
         title: "Insights",
-        description:
-          "Cleared CBB process note plus doctrine. Pro notes are not yet published; Pro members will see them once released.",
+        description: ARCHIVED_PRO_DESK_NOTE_COPY,
         cta: "Open Insights →",
         accent: "gold",
         status: "active",

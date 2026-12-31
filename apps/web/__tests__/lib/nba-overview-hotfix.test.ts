@@ -15,6 +15,10 @@ describe("NBA overview desk wiring", () => {
     expect(hrefs).toContain("/insights/notes/nba-process-note-thin-slate");
     expect(hrefs).toContain("/pro/nba/calculator");
     expect(hrefs).toContain("/methodology");
+    expect(glance[0].body).toBe(
+      "Archived Pro desk note. Pro article coming soon.",
+    );
+    expect(glance[0].body.toLowerCase()).not.toMatch(/cleared/);
 
     const desk = getSportDeskConfig("nba");
     const cardHrefs = desk.cards.map((c) => c.href);
@@ -22,11 +26,17 @@ describe("NBA overview desk wiring", () => {
     expect(cardHrefs).toContain("/pro/nba/calculator");
     expect(cardHrefs).toContain("/methodology");
     expect(desk.pathLabel).toBe("Insights → Calculator → Methodology");
-    expect(desk.cards[0].description).toMatch(/not yet published/);
-    expect(desk.cards[0].description).not.toMatch(/until entitled/);
+    expect(desk.cards[0].description).toBe(
+      "Archived Pro desk note. Pro article coming soon.",
+    );
+    expect(desk.cards[0].description.toLowerCase()).not.toMatch(/cleared/);
+    expect(desk.pathSubtitle.toLowerCase()).not.toMatch(/cleared/);
 
     const cbb = getSportDeskConfig("ncaam");
-    expect(cbb.cards[0].description).toMatch(/not yet published/);
-    expect(cbb.cards[0].description).not.toMatch(/until entitled/);
+    expect(cbb.cards[0].description).toBe(
+      "Archived Pro desk note. Pro article coming soon.",
+    );
+    expect(cbb.cards[0].description.toLowerCase()).not.toMatch(/cleared/);
+    expect(cbb.pathSubtitle.toLowerCase()).not.toMatch(/cleared/);
   });
 });

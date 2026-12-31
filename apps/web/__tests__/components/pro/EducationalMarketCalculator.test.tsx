@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import EducationalMarketCalculator from "@/components/pro/EducationalMarketCalculator";
-import { EDUCATIONAL_CALCULATOR_LABEL } from "@/lib/market-calculator";
+import {
+  EDUCATIONAL_CALCULATOR_LABEL,
+  SAME_PRICE_COPY,
+} from "@/lib/market-calculator";
 
 describe("EducationalMarketCalculator", () => {
   it("labels itself educational and starts with no invented prices", () => {
@@ -68,6 +71,19 @@ describe("EducationalMarketCalculator", () => {
     expect(screen.getByTestId("book-a-invalid")).toHaveTextContent(
       /whole number/i,
     );
+  });
+
+  it("labels +100 versus -100 as Same price", async () => {
+    const user = userEvent.setup();
+    render(<EducationalMarketCalculator />);
+    await user.type(screen.getByLabelText("Book A: Away spread price"), "+100");
+    await user.type(screen.getByLabelText("Book A: Home spread price"), "-110");
+    await user.type(screen.getByLabelText("Book B: Away spread price"), "-100");
+    await user.type(screen.getByLabelText("Book B: Home spread price"), "-110");
+    const compare = await screen.findByTestId("two-book-compare");
+    expect(compare).toHaveTextContent(SAME_PRICE_COPY);
+    expect(compare).not.toHaveTextContent("Book A +100");
+    expect(compare).not.toHaveTextContent("Book B -100");
   });
 
   it("rejects mixed-sign American input instead of inventing a price", async () => {
