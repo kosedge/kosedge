@@ -3,6 +3,7 @@ import { SubscriptionStatus } from "#prisma";
 import {
   mapStripeStatus,
   periodFromStripeObject,
+  refundEntitlementAction,
   shouldApplyEvent,
   snapshotToUserPatch,
 } from "@/lib/billing/sync";
@@ -53,6 +54,47 @@ describe("stripe subscription sync", () => {
     expect(shouldApplyEvent(100, 99)).toBe(false);
     expect(shouldApplyEvent(100, 100)).toBe(true);
     expect(shouldApplyEvent(null, 1)).toBe(true);
+  });
+
+  it("classifies full vs partial refunds (CoS D4)", () => {
+    expect(
+      refundEntitlementAction({
+        amount: 1299,
+        amount_refunded: 1299,
+        refunded: true,
+        disputed: false,
+      }),
+    ).toBe("expire");
+    expect(
+      refundEntitlementAction({
+        amount: 1299,
+        amount_refunded: 1299,
+        disputed: false,
+      }),
+    ).toBe("expire");
+    expect(
+      refundEntitlementAction({
+        amount: 1299,
+        amount_refunded: 500,
+        refunded: false,
+        disputed: false,
+      }),
+    ).toBe("unchanged");
+    expect(
+      refundEntitlementAction({
+        amount: 1299,
+        amount_refunded: 1299,
+        refunded: true,
+        disputed: true,
+      }),
+    ).toBe("unchanged");
+    expect(
+      refundEntitlementAction({
+        amount: 0,
+        amount_refunded: 0,
+        refunded: false,
+      }),
+    ).toBe("unchanged");
   });
 
   it("sets graceUntil on PAST_DUE from STRIPE_GRACE_PERIOD_DAYS", () => {

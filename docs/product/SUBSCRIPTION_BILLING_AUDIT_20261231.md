@@ -3,7 +3,9 @@
 **Status:** test-mode implementation on this DRAFT PR. Not live. Not merged.  
 **Base:** `deploy-vercel` @ `b0dcedfd800c173435b828e9b6d99d80484d6b3f`  
 **Authority:** owner asked to make paid Pro work end-to-end in **TEST MODE**, ready for launch.  
-**Prior park:** Notion #9 / Linear KOS-21 (“Subscription / Paywall — PARKED until launch”, “No Stripe/SKU invent”, 2026-09-04). This DRAFT does not reopen that Linear issue and does not invent live SKUs.
+**Prior park:** Notion #9 / Linear KOS-21 (“Subscription / Paywall — PARKED until launch”, “No Stripe/SKU invent”, 2026-09-04).
+
+**CoS 2026-12-31 (routine decisions on this DRAFT):** D2 = A (keep 3-day grace). D3 = A (revoke immediately on dispute). D4 implemented: full refund, no dispute → expire now; partial refund → entitlement unchanged. D6 = B — **reopened as launch work** in this audit (Linear KOS-21 / Notion #9 not written from this PR). **D1 (prices) and D5 (live go-live) remain OWNER decisions.** Published UI labels stay `$5.99` / `$12.99` / `$116.91`, config-driven; Stripe Price IDs stay env-only; stay test-mode.
 
 Related: OPEN_ACCESS_PREVIEW fail-closed from PR [#676](https://github.com/kosedge/kosedge/pull/676) is **left intact**.
 
@@ -54,7 +56,7 @@ No `STRIPE_*` names in `.env.example`. Preview override documented as fail-close
 ```
 signup (/auth/signup)
   → signed-in USER, not Pro
-  → /pricing  (display amounts from KOS_PRO_DISPLAY_PRICE_* or "Set at checkout")
+  → /pricing  (display amounts: published $5.99 / $12.99 / $116.91, overridable via KOS_PRO_DISPLAY_PRICE_*)
   → POST /api/billing/checkout { plan }
        fail-closed if STRIPE_SECRET_KEY missing, live key locked, or STRIPE_PRICE_* unset
   → Stripe Checkout (test mode; client_reference_id + metadata.userId)
@@ -67,8 +69,8 @@ signup (/auth/signup)
   → cancel at period end: status CANCELLED, access until subscriptionEnd
   → cancel immediate / subscription.deleted: EXPIRED, no access
   → invoice.payment_failed: PAST_DUE + graceUntil (STRIPE_GRACE_PERIOD_DAYS, default 3)
-  → charge.dispute.created: billingDisputeOpen, EXPIRED immediately (paid USER)
-  → refund without dispute: not auto-handled (owner decision)
+  → charge.dispute.created: billingDisputeOpen, EXPIRED immediately (paid USER)  [CoS D3 = A]
+  → charge.refunded: full refund, no dispute → EXPIRED now; partial → unchanged  [CoS D4]
   → customer portal: POST /api/billing/portal → Stripe Billing Portal (test)
 ```
 
@@ -78,18 +80,18 @@ Live Stripe (`sk_live_…`, `livemode: true`) is **locked** until `STRIPE_LIVE_E
 
 ## 3. Gaps this PR closes
 
-| Gap                                   | Fix                                                                 |
-| ------------------------------------- | ------------------------------------------------------------------- |
-| No checkout                           | `POST /api/billing/checkout` — test-mode session, price ID from env |
-| No webhooks                           | `POST /api/webhooks/stripe` — signature + idempotent ledger         |
-| No entitlement sync                   | created / updated / deleted / payment_failed / dispute              |
-| No grace                              | `PAST_DUE` + `graceUntil`; access only while grace is in the future |
-| No portal                             | `POST /api/billing/portal` + `/account/billing`                     |
-| Hardcoded prices                      | Removed from `ProPricing`; env/config placeholders only             |
-| Client flags                          | Entitlement stays server/DB; `NEXT_PUBLIC_*` still cannot grant Pro |
-| Webhook 429                           | `/api/webhooks/stripe` skipped by rate limiter                      |
-| Cancel-at-period-end still locked out | `CANCELLED` with future `subscriptionEnd` is entitled               |
-| Fail-open live keys                   | `sk_live_` refused unless `STRIPE_LIVE_ENABLED=true`                |
+| Gap                                   | Fix                                                                  |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| No checkout                           | `POST /api/billing/checkout` — test-mode session, price ID from env  |
+| No webhooks                           | `POST /api/webhooks/stripe` — signature + idempotent ledger          |
+| No entitlement sync                   | created / updated / deleted / payment_failed / dispute / refund      |
+| No grace                              | `PAST_DUE` + `graceUntil`; access only while grace is in the future  |
+| No portal                             | `POST /api/billing/portal` + `/account/billing`                      |
+| Hardcoded prices                      | `ProPricing` reads config; defaults = published labels; IDs env-only |
+| Client flags                          | Entitlement stays server/DB; `NEXT_PUBLIC_*` still cannot grant Pro  |
+| Webhook 429                           | `/api/webhooks/stripe` skipped by rate limiter                       |
+| Cancel-at-period-end still locked out | `CANCELLED` with future `subscriptionEnd` is entitled                |
+| Fail-open live keys                   | `sk_live_` refused unless `STRIPE_LIVE_ENABLED=true`                 |
 
 PR #676 behavior is unchanged: unset/invalid/`false` preview → closed; only exact server `"true"` opens; public env does not grant Pro.
 
@@ -104,83 +106,64 @@ PR #676 behavior is unchanged: unset/invalid/`false` preview → closed; only ex
 | `STRIPE_PRICE_WEEKLY` / `_MONTHLY` / `_YEARLY` | Stripe Price IDs                                    |
 | `STRIPE_GRACE_PERIOD_DAYS`                     | Default `3` if unset/invalid                        |
 | `STRIPE_LIVE_ENABLED`                          | Exact `"true"` to allow live keys / livemode events |
-| `KOS_PRO_DISPLAY_PRICE_*`                      | Optional UI labels only                             |
+| `KOS_PRO_DISPLAY_PRICE_*`                      | Optional UI label overrides (defaults = published)  |
 | `AUTH_URL` / `SITE_URL`                        | Checkout success/cancel + portal return origin      |
 | `OPEN_ACCESS_PREVIEW`                          | Existing fail-closed override (unchanged)           |
 
 ---
 
-## 5. Owner decisions (exact choices)
+## 5. Decisions
 
-These are **not** made in this DRAFT. Pick one per row.
+Chief of Staff decided D2, D3, D4, D6 on this DRAFT (2026-12-31). **D1 and D5 remain OWNER.**
 
-### D1 — Price / tier catalog (create matching test-mode Prices in Stripe, then set `STRIPE_PRICE_*`)
+### D1 — Price / tier catalog — OWNER (open)
 
-The UI no longer ships dollar amounts. Historical marketing copy on `/pricing` was `$5.99` weekly / `$12.99` monthly / `$116.91` yearly (`$12.99 × 9`). That is **not** an approved SKU.
+UI labels on `/pricing` remain the published marketing copy: `$5.99` weekly / `$12.99` monthly / `$116.91` yearly (`$12.99 × 9`). Config-driven via `PUBLISHED_DISPLAY_PRICES` in `plans.ts`; `KOS_PRO_DISPLAY_PRICE_*` overrides labels only. Stripe Price IDs stay `STRIPE_PRICE_*` env placeholders — **not** an approved live SKU.
+
+Owner still chooses live/test Stripe Prices (A / B / C or write-in) and sets `STRIPE_PRICE_*`. Do not treat display labels as a CLEAR.
 
 | Option | Weekly | Monthly | Yearly                  | Notes                                            |
 | ------ | ------ | ------- | ----------------------- | ------------------------------------------------ |
-| **A**  | $5.99  | $12.99  | $116.91                 | Restore prior marketing copy                     |
+| **A**  | $5.99  | $12.99  | $116.91                 | Matches published UI labels                      |
 | **B**  | —      | $19.99  | $179.88 (2 months free) | Drop weekly; simpler ops                         |
 | **C**  | $7.99  | $14.99  | $99.00                  | Weekly as a trial-ish on-ramp; annual under $100 |
 
-Also set `KOS_PRO_DISPLAY_PRICE_WEEKLY` / `_MONTHLY` / `_YEARLY` to the chosen labels, or leave unset (“Set at checkout”).
+**Status:** OWNER. Stay on published labels until the owner picks SKUs.
 
-**Choice needed:** `D1 = A | B | C` (or write-in).
-
-### D2 — Failed-payment grace
+### D2 — Failed-payment grace — CoS **A** (kept)
 
 Implemented default: **3 days** (`STRIPE_GRACE_PERIOD_DAYS`). Past-due is **not** entitled after grace, even if `current_period_end` is later.
 
-| Option | Meaning                                                   |
-| ------ | --------------------------------------------------------- |
-| **A**  | Keep 3 days                                               |
-| **B**  | 7 days                                                    |
-| **C**  | 0 days (revoke as soon as `invoice.payment_failed` lands) |
+**Decided:** keep 3 days.
 
-**Choice needed:** `D2 = A | B | C`.
-
-### D3 — Dispute / chargeback
+### D3 — Dispute / chargeback — CoS **A** (kept)
 
 Implemented: `charge.dispute.created` immediately sets `billingDisputeOpen` and `EXPIRED` for paid `USER`. Complimentary `PRO`/`ADMIN` roles stay authorized. `charge.dispute.closed` with `status=won` clears the flag; lost stays revoked.
 
-| Option | Meaning                                                            |
-| ------ | ------------------------------------------------------------------ |
-| **A**  | Keep immediate revoke (current)                                    |
-| **B**  | Keep access until the dispute is `lost`                            |
-| **C**  | Also revoke complimentary `PRO` when that user has an open dispute |
+**Decided:** revoke immediately on dispute.
 
-**Choice needed:** `D3 = A | B | C`.
+### D4 — Refund without a dispute — CoS (implemented)
 
-### D4 — Refund without a dispute
+`charge.refunded` is handled:
 
-Not implemented. Stripe `charge.refunded` is not in the handler list.
+- Full refund (`refunded === true` or `amount_refunded >= amount`) and **not** disputed → expire now (`EXPIRED`, grace cleared). Same effect as `subscription.deleted` for paid access.
+- Partial refund → entitlement **unchanged** (no user write).
+- `disputed === true` → skip; the dispute handler owns access.
 
-| Option | Meaning                                                          |
-| ------ | ---------------------------------------------------------------- |
-| **A**  | Treat full refund like subscription.deleted (expire now)         |
-| **B**  | Ignore refunds; only subscription + dispute events change access |
-| **C**  | Expire only on refund of the latest invoice                      |
+**Decided and implemented on this DRAFT.**
 
-**Choice needed:** `D4 = A | B | C`.
-
-### D5 — Production go-live
+### D5 — Production go-live — OWNER (open)
 
 | Option | Meaning                                                                                                             |
 | ------ | ------------------------------------------------------------------------------------------------------------------- |
 | **A**  | Stay test-mode until a separate CLEAR; do not set `STRIPE_LIVE_ENABLED`                                             |
 | **B**  | After D1 Prices exist in **live** Stripe, set `STRIPE_LIVE_ENABLED=true` and live `STRIPE_*` on Vercel (not in git) |
 
-**Choice needed:** `D5 = A | B`.
+**Status:** OWNER. This DRAFT stays test-mode. Do not set `STRIPE_LIVE_ENABLED`.
 
-### D6 — Reopen product park
+### D6 — Reopen product park — CoS **B** (launch work)
 
-| Option | Meaning                                                         |
-| ------ | --------------------------------------------------------------- |
-| **A**  | Leave KOS-21 / Notion #9 parked; this DRAFT is engineering-only |
-| **B**  | Reopen #9 / KOS-21 as launch work after D1–D5                   |
-
-**Choice needed:** `D6 = A | B`.
+**Decided:** reopen as launch work. Notion #9 / Linear KOS-21 are **noted here as reopened launch work** after the test-mode path exists. This PR does not write Linear/Notion. Owner D1 (SKU CLEAR) and D5 (live keys) still gate a live charge.
 
 ---
 

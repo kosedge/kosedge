@@ -3,6 +3,7 @@ import { logger } from "@/lib/logger";
 import {
   expiredPatch,
   periodFromStripeObject,
+  refundEntitlementAction,
   shouldApplyEvent,
   snapshotToUserPatch,
   unixToDate,
@@ -18,6 +19,7 @@ export const HANDLED_STRIPE_EVENT_TYPES = [
   "invoice.payment_failed",
   "charge.dispute.created",
   "charge.dispute.closed",
+  "charge.refunded",
 ] as const;
 
 export type HandledStripeEventType =
@@ -57,6 +59,7 @@ type UserLookup = {
   lastStripeEventCreated: number | null;
   stripeCustomerId: string | null;
   stripeSubscriptionId: string | null;
+  billingDisputeOpen: boolean;
 };
 
 async function findUserForEvent(params: {
@@ -72,6 +75,7 @@ async function findUserForEvent(params: {
         lastStripeEventCreated: true,
         stripeCustomerId: true,
         stripeSubscriptionId: true,
+        billingDisputeOpen: true,
       },
     });
     if (byId) return byId;
@@ -84,6 +88,7 @@ async function findUserForEvent(params: {
         lastStripeEventCreated: true,
         stripeCustomerId: true,
         stripeSubscriptionId: true,
+        billingDisputeOpen: true,
       },
     });
     if (byCustomer) return byCustomer;
@@ -96,6 +101,7 @@ async function findUserForEvent(params: {
         lastStripeEventCreated: true,
         stripeCustomerId: true,
         stripeSubscriptionId: true,
+        billingDisputeOpen: true,
       },
     });
     if (bySub) return bySub;
@@ -316,6 +322,41 @@ async function handleDisputeCreated(
   );
 }
 
+async function handleChargeRefunded(
+  event: StripeEventLike,
+  obj: Record<string, unknown>,
+): Promise<void> {
+  const action = refundEntitlementAction(obj);
+  if (action === "unchanged") {
+    logger.info(
+      { eventId: event.id, type: event.type },
+      "charge.refunded left entitlement unchanged (partial or disputed)",
+    );
+    return;
+  }
+
+  const customerId = customerIdFrom(obj.customer);
+  const user = await findUserForEvent({
+    userId: metadataUserId(obj),
+    customerId,
+  });
+  if (!user || !customerId) {
+    logger.warn(
+      { eventId: event.id, type: event.type },
+      "charge.refunded user not found",
+    );
+    return;
+  }
+
+  await applyPatch(
+    user.id,
+    expiredPatch(customerId, event.created, {
+      stripeSubscriptionId: user.stripeSubscriptionId,
+      billingDisputeOpen: user.billingDisputeOpen === true,
+    }),
+  );
+}
+
 async function handleDisputeClosed(
   event: StripeEventLike,
   obj: Record<string, unknown>,
@@ -360,6 +401,9 @@ export async function dispatchStripeEvent(
       return;
     case "charge.dispute.closed":
       await handleDisputeClosed(event, obj);
+      return;
+    case "charge.refunded":
+      await handleChargeRefunded(event, obj);
       return;
     default:
       return;

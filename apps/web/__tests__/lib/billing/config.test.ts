@@ -7,7 +7,7 @@ import {
   getStripeWebhookSecret,
   isStripeLiveEnabled,
 } from "@/lib/billing/config";
-import { DISPLAY_PRICE_UNSET, getPublicPlans } from "@/lib/billing/plans";
+import { PUBLISHED_DISPLAY_PRICES, getPublicPlans } from "@/lib/billing/plans";
 
 const KEYS = [
   "STRIPE_SECRET_KEY",
@@ -17,7 +17,9 @@ const KEYS = [
   "STRIPE_PRICE_WEEKLY",
   "STRIPE_PRICE_MONTHLY",
   "STRIPE_PRICE_YEARLY",
+  "KOS_PRO_DISPLAY_PRICE_WEEKLY",
   "KOS_PRO_DISPLAY_PRICE_MONTHLY",
+  "KOS_PRO_DISPLAY_PRICE_YEARLY",
 ] as const;
 
 const originals: Record<string, string | undefined> = {};
@@ -76,16 +78,27 @@ describe("billing config (fail-closed, env names only)", () => {
     expect(getGracePeriodDays()).toBe(7);
   });
 
-  it("does not hardcode display prices; IDs come from env", () => {
+  it("renders published display prices; Stripe Price IDs stay env-only", () => {
+    delete process.env.STRIPE_PRICE_WEEKLY;
     delete process.env.STRIPE_PRICE_MONTHLY;
+    delete process.env.STRIPE_PRICE_YEARLY;
+    delete process.env.KOS_PRO_DISPLAY_PRICE_WEEKLY;
     delete process.env.KOS_PRO_DISPLAY_PRICE_MONTHLY;
+    delete process.env.KOS_PRO_DISPLAY_PRICE_YEARLY;
     const plans = getPublicPlans();
-    const monthly = plans.find((p) => p.id === "monthly");
-    expect(monthly?.displayPrice).toBe(DISPLAY_PRICE_UNSET);
-    expect(monthly?.checkoutReady).toBe(false);
-    expect(monthly?.priceEnvName).toBe("STRIPE_PRICE_MONTHLY");
-    expect(JSON.stringify(plans)).not.toContain("$12.99");
-    expect(JSON.stringify(plans)).not.toContain("$5.99");
+    expect(plans.find((p) => p.id === "weekly")?.displayPrice).toBe(
+      PUBLISHED_DISPLAY_PRICES.weekly,
+    );
+    expect(plans.find((p) => p.id === "monthly")?.displayPrice).toBe(
+      PUBLISHED_DISPLAY_PRICES.monthly,
+    );
+    expect(plans.find((p) => p.id === "yearly")?.displayPrice).toBe(
+      PUBLISHED_DISPLAY_PRICES.yearly,
+    );
+    expect(plans.every((p) => p.checkoutReady === false)).toBe(true);
+    expect(plans.find((p) => p.id === "monthly")?.priceEnvName).toBe(
+      "STRIPE_PRICE_MONTHLY",
+    );
 
     process.env.STRIPE_PRICE_MONTHLY = "price_test_monthly";
     process.env.KOS_PRO_DISPLAY_PRICE_MONTHLY = "$TEST";

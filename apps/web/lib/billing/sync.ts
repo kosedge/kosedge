@@ -175,3 +175,34 @@ export function shouldApplyEvent(
   if (lastStripeEventCreated == null) return true;
   return eventCreated >= lastStripeEventCreated;
 }
+
+export type RefundEntitlementAction = "expire" | "unchanged";
+
+function asNonNegInt(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? value
+    : null;
+}
+
+/**
+ * CoS D4: full refund with no dispute → expire now.
+ * Partial refund → leave entitlement unchanged.
+ * Disputed charges are owned by the dispute handler, not this path.
+ */
+export function refundEntitlementAction(charge: {
+  amount?: unknown;
+  amount_refunded?: unknown;
+  refunded?: unknown;
+  disputed?: unknown;
+}): RefundEntitlementAction {
+  if (charge.disputed === true) return "unchanged";
+
+  const amount = asNonNegInt(charge.amount);
+  const refundedAmount = asNonNegInt(charge.amount_refunded) ?? 0;
+  const markedFullyRefunded = charge.refunded === true;
+  const amountsSayFull =
+    amount != null && amount > 0 && refundedAmount >= amount;
+
+  if (markedFullyRefunded || amountsSayFull) return "expire";
+  return "unchanged";
+}

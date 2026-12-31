@@ -4,6 +4,9 @@ import subscriptionCreated from "./fixtures/subscription-created.json";
 import invoiceFailed from "./fixtures/invoice-payment-failed.json";
 import disputeCreated from "./fixtures/charge-dispute-created.json";
 import subscriptionDeleted from "./fixtures/subscription-deleted.json";
+import chargeRefundedFull from "./fixtures/charge-refunded-full.json";
+import chargeRefundedPartial from "./fixtures/charge-refunded-partial.json";
+import chargeRefundedDisputed from "./fixtures/charge-refunded-disputed.json";
 import type { StripeEventLike } from "@/lib/billing/webhooks";
 
 const createEvent = vi.fn();
@@ -35,6 +38,7 @@ const userRow = {
   lastStripeEventCreated: null,
   stripeCustomerId: "cus_test_1",
   stripeSubscriptionId: "sub_test_1",
+  billingDisputeOpen: false,
 };
 
 function asEvent(raw: unknown): StripeEventLike {
@@ -92,6 +96,28 @@ describe("processStripeEvent", () => {
     expect(result).toBe("processed");
     const data = updateUser.mock.calls[0][0].data;
     expect(data.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
+  });
+
+  it("expires on a full refund with no dispute", async () => {
+    const result = await processStripeEvent(asEvent(chargeRefundedFull));
+    expect(result).toBe("processed");
+    expect(updateUser).toHaveBeenCalled();
+    const data = updateUser.mock.calls[0][0].data;
+    expect(data.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
+    expect(data.graceUntil).toBeNull();
+    expect(data.billingDisputeOpen).toBe(false);
+  });
+
+  it("leaves entitlement unchanged on a partial refund", async () => {
+    const result = await processStripeEvent(asEvent(chargeRefundedPartial));
+    expect(result).toBe("processed");
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it("leaves entitlement to the dispute handler when the charge is disputed", async () => {
+    const result = await processStripeEvent(asEvent(chargeRefundedDisputed));
+    expect(result).toBe("processed");
+    expect(updateUser).not.toHaveBeenCalled();
   });
 
   it("acks unknown types without user writes", async () => {

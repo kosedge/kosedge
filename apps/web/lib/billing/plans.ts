@@ -1,9 +1,7 @@
 /**
- * Pro plan catalog. Stripe Price IDs and display amounts come from env
- * placeholders — never hardcoded SKUs or dollar amounts.
- *
- * Owner must set STRIPE_PRICE_* (test-mode price_…) before checkout works.
- * Optional KOS_PRO_DISPLAY_PRICE_* strings are UI-only.
+ * Pro plan catalog. Stripe Price IDs come from STRIPE_PRICE_* env (owner D1).
+ * Display labels are the currently published marketing copy, overridable via
+ * KOS_PRO_DISPLAY_PRICE_* — UI only, never entitlement.
  */
 
 export const PLAN_IDS = ["weekly", "monthly", "yearly"] as const;
@@ -84,12 +82,19 @@ const COPY: Record<
   },
 };
 
-/** Placeholder when the owner has not set a display string. Not a price. */
-export const DISPLAY_PRICE_UNSET = "Set at checkout";
+/**
+ * Published marketing labels as they render on /pricing today.
+ * Not Stripe Price IDs. Owner D1 still chooses live SKUs.
+ */
+export const PUBLISHED_DISPLAY_PRICES: Record<PlanId, string> = {
+  weekly: "$5.99",
+  monthly: "$12.99",
+  yearly: "$116.91",
+};
 
 export function getPublicPlans(): PublicPlan[] {
   return PLAN_IDS.map((id) => {
-    const display = readEnv(DISPLAY_ENV[id]) ?? DISPLAY_PRICE_UNSET;
+    const display = readEnv(DISPLAY_ENV[id]) ?? PUBLISHED_DISPLAY_PRICES[id];
     return {
       ...COPY[id],
       displayPrice: display,

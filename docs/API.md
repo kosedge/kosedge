@@ -573,7 +573,7 @@ Endpoints that return lists support pagination:
 
 Signature-verified against `STRIPE_WEBHOOK_SECRET`. Idempotent on Stripe `event.id`. Live-mode events are rejected unless `STRIPE_LIVE_ENABLED` is exactly `true`.
 
-Handled types: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`, `charge.dispute.created`, `charge.dispute.closed`.
+Handled types: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`, `charge.dispute.created`, `charge.dispute.closed`, `charge.refunded` (full refund, no dispute → expire now; partial refund → entitlement unchanged).
 
 **Headers:**
 
