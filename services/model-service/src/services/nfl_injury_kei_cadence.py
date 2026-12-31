@@ -163,6 +163,7 @@ class WindowRunResult:
     reason: str
     affected_teams: List[str] = field(default_factory=list)
     kei_moves: List[Dict[str, Any]] = field(default_factory=list)
+    # Internal ops only — never customer-served. Gate on model like publish.
     tag_moves: List[Dict[str, Any]] = field(default_factory=list)
     active_pr_refreshed: bool = False
     ops_line: str = ""
@@ -529,6 +530,7 @@ def apply_kei_reprice_to_projection(
     away_team: str,
     team_deltas: Mapping[str, KeiDelta],
     lock_pre_kick: bool = False,
+    as_of: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Reprice KEI handicap while freezing stamped Model markets.
 
@@ -541,8 +543,6 @@ def apply_kei_reprice_to_projection(
         raise ValueError("projection.markets required for KEI reprice")
 
     prior_model = extract_model_markets_from_projection(projection)
-    if prior_model is None:
-        prior_model = snapshot_markets(markets)
 
     home_d = team_deltas.get(home_team) or KeiDelta(team=home_team)
     away_d = team_deltas.get(away_team) or KeiDelta(team=away_team)
@@ -586,6 +586,175 @@ def apply_kei_reprice_to_projection(
         "prior_kei_spread_home": old_spread,
         "prior_kei_total_mean": old_total,
     }
+    from src.services.nfl_adjustment_ledger import (
+        LEDGER_STATUS_INVARIANT_FAILED,
+        LEDGER_STATUS_MODEL_UNAVAILABLE,
+        LEDGER_STATUS_OK,
+        LEDGER_STATUS_PROVENANCE_MISSING,
+        LEDGER_STATUS_UNAVAILABLE,
+        LEDGER_STATUS_UNKNOWN,
+        LedgerInvariantError,
+        append_ledger,
+        assert_chain_invariant,
+        ledger_entry,
+        merge_ledger_status,
+        provenance_timestamp,
+    )
+
+    existing_inj = diag.get("injury_kei_reprice")
+    prior_ledger: list = []
+    if isinstance(existing_inj, dict):
+        prior_ledger = list(existing_inj.get("ledger") or existing_inj.get("adjustments") or [])
+    reasons = list(home_d.reasons) + list(away_d.reasons)
+    reason_text = "; ".join(str(r) for r in reasons) or "injury KEI reprice"
+    audit = projection.get("audit") if isinstance(projection.get("audit"), dict) else {}
+    # snapshot_id is not a timestamp.
+    ts = provenance_timestamp(
+        as_of,
+        audit.get("projection_created_at"),
+    )
+    model_blob = projection.get("model_markets")
+    model_blob = model_blob if isinstance(model_blob, dict) else {}
+    model_spread = model_blob.get("spread_home")
+    model_total = model_blob.get("total_mean")
+    try:
+        model_spread_f = float(model_spread) if model_spread is not None else None
+    except (TypeError, ValueError):
+        model_spread_f = None
+    try:
+        model_total_f = float(model_total) if model_total is not None else None
+    except (TypeError, ValueError):
+        model_total_f = None
+
+    spread_row = None
+    total_row = None
+    if ts:
+        spread_row = ledger_entry(
+            source="injury",
+            reason=reason_text,
+            magnitude=float(net_spread),
+            before=float(old_spread),
+            after=float(new_markets["spread_home"]),
+            timestamp=ts,
+            market="spread",
+        )
+        inj["ledger"] = append_ledger(prior_ledger, spread_row)
+        total_row = ledger_entry(
+            source="injury",
+            reason=reason_text,
+            magnitude=float(net_total),
+            before=float(old_total),
+            after=float(new_markets["total_mean"]),
+            timestamp=ts,
+            market="total",
+        )
+        prior_total = []
+        if isinstance(existing_inj, dict):
+            prior_total = list(existing_inj.get("ledger_total") or [])
+        inj["ledger_total"] = append_ledger(prior_total, total_row)
+        try:
+            assert_chain_invariant(
+                inj["ledger"],
+                raw=float(inj["ledger"][0]["before"]),
+                adjusted=float(new_markets["spread_home"]),
+                market="spread",
+            )
+            inj["fair_ledger_ok"] = True
+        except LedgerInvariantError:
+            inj["fair_ledger_ok"] = False
+            inj["ledger_status"] = LEDGER_STATUS_INVARIANT_FAILED
+    else:
+        inj["ledger"] = list(prior_ledger)
+        inj["fair_ledger_ok"] = False
+        inj["ledger_status"] = LEDGER_STATUS_PROVENANCE_MISSING
+
+    # Continue the projection-level model→KEI chain (append, do not overwrite).
+    # Never start a chain from initial KEI / old_spread when the model is missing.
+    fair = diag.get("fair_ledger")
+    if not isinstance(fair, dict):
+        fair = projection.get("fair_ledger")
+    if not isinstance(fair, dict):
+        fair = {
+            "fair_ledger_ok": False,
+            "ledger_status": LEDGER_STATUS_UNAVAILABLE,
+            "by_market": {},
+        }
+    by_market = fair.get("by_market")
+    if not isinstance(by_market, dict):
+        by_market = {}
+        fair["by_market"] = by_market
+
+    def _append_market(
+        *,
+        market: str,
+        model_raw: Optional[float],
+        row: Optional[Mapping[str, Any]],
+        adjusted: float,
+    ) -> None:
+        if model_raw is None:
+            fair["ledger_status"] = merge_ledger_status(
+                fair.get("ledger_status"), LEDGER_STATUS_MODEL_UNAVAILABLE
+            )
+            return
+        if row is None:
+            fair["fair_ledger_ok"] = False
+            fair["ledger_status"] = merge_ledger_status(
+                fair.get("ledger_status"),
+                LEDGER_STATUS_PROVENANCE_MISSING
+                if not ts
+                else LEDGER_STATUS_INVARIANT_FAILED,
+            )
+            return
+        chain = list(by_market.get(market) or [])
+        chain.append(dict(row))
+        try:
+            assert_chain_invariant(
+                chain,
+                raw=float(model_raw),
+                adjusted=float(adjusted),
+                market=market,
+            )
+            by_market[market] = chain
+        except LedgerInvariantError:
+            fair["fair_ledger_ok"] = False
+            fair["ledger_status"] = merge_ledger_status(
+                fair.get("ledger_status"), LEDGER_STATUS_INVARIANT_FAILED
+            )
+
+    _append_market(
+        market="spread",
+        model_raw=model_spread_f,
+        row=spread_row,
+        adjusted=float(new_markets["spread_home"]),
+    )
+    _append_market(
+        market="total",
+        model_raw=model_total_f,
+        row=total_row,
+        adjusted=float(new_markets["total_mean"]),
+    )
+    # Missing / unavailable never promote to ok (N3). Successful appends do
+    # not rewrite an incoming unavailable/missing status into ok.
+    status = fair.get("ledger_status")
+    if not status:
+        fair["ledger_status"] = LEDGER_STATUS_UNKNOWN
+        fair["fair_ledger_ok"] = False
+    elif status in (
+        LEDGER_STATUS_UNAVAILABLE,
+        LEDGER_STATUS_UNKNOWN,
+        LEDGER_STATUS_PROVENANCE_MISSING,
+        LEDGER_STATUS_MODEL_UNAVAILABLE,
+        LEDGER_STATUS_INVARIANT_FAILED,
+    ):
+        fair["fair_ledger_ok"] = False
+    elif fair.get("fair_ledger_ok") is not False:
+        fair["fair_ledger_ok"] = True
+        if not fair.get("ledger_status"):
+            fair["ledger_status"] = LEDGER_STATUS_OK
+    diag["fair_ledger"] = fair
+    projection["fair_ledger"] = fair
+    projection["fair_ledger_ok"] = fair.get("fair_ledger_ok")
+    projection["ledger_status"] = fair.get("ledger_status")
     diag["injury_kei_reprice"] = inj
     if lock_pre_kick:
         projection["pre_kick_kei_locked"] = True
@@ -594,13 +763,34 @@ def apply_kei_reprice_to_projection(
     return projection
 
 
+_MODEL_UNSET: Any = object()
+
+
 def recompute_side_tag(
     *,
     kei_spread_home: float,
     market_spread_home: float,
     week: Optional[int] = 1,
+    model_spread_home: Any = _MODEL_UNSET,
 ) -> Dict[str, Any]:
-    """Tag = KEI vs Current only (Decision Engine / point grade)."""
+    """Internal ops only — never customer-served.
+
+    Tag = KEI vs Current (Decision Engine / point grade). When the window
+    runner passes ``model_spread_home=None``, gate like the server: PASS /
+    model_side_unconfirmed. Direct callers that omit the arg keep KEI vs
+    market for ops fixtures.
+    """
+    if model_spread_home is None:
+        return {
+            "action_label": "PASS",
+            "point_grade": "PASS",
+            "edge_magnitude": 0.0,
+            "fair_line": kei_spread_home,
+            "market_line": market_spread_home,
+            "tag_source": "internal_ops",
+            "reason": "model_side_unconfirmed",
+            "internal_only": True,
+        }
     decision = decide_side(
         fair_spread_home=kei_spread_home,
         market_spread_home=market_spread_home,
@@ -612,7 +802,8 @@ def recompute_side_tag(
         "edge_magnitude": decision.edge_magnitude,
         "fair_line": kei_spread_home,
         "market_line": market_spread_home,
-        "tag_source": "kei_vs_current",
+        "tag_source": "internal_ops",
+        "internal_only": True,
     }
 
 
@@ -737,29 +928,74 @@ def run_injury_kei_window(
 
         proj = game.get("projection")
         if not isinstance(proj, dict):
-            # Synthesize minimal projection from fair/kei fields for dry-run.
-            kei_spread = float(game.get("kei_spread_home", game.get("spread_home", 0.0)))
-            kei_total = float(game.get("kei_total_mean", game.get("total_mean", 44.0)))
-            model_spread = float(game.get("model_spread_home", kei_spread))
-            model_total = float(game.get("model_total_mean", kei_total))
+            # Synthesize from explicit fields. Missing model stays null —
+            # never default model to KEI or copy published ML/win into model.
+            def _opt_float(mapping: Mapping[str, Any], *keys: str) -> Optional[float]:
+                for key in keys:
+                    raw = mapping.get(key)
+                    if raw is None:
+                        continue
+                    try:
+                        val = float(raw)
+                    except (TypeError, ValueError):
+                        continue
+                    if val == val:
+                        return val
+                return None
+
+            kei_spread = _opt_float(
+                game, "kei_spread_home", "kei_fair_spread_home", "spread_home"
+            )
+            kei_total = _opt_float(
+                game, "kei_total_mean", "kei_fair_total", "total_mean"
+            )
+            if kei_spread is None or kei_total is None:
+                continue
+            model_spread = _opt_float(
+                game, "model_spread_home", "model_fair_spread_home"
+            )
+            model_total = _opt_float(
+                game, "model_total_mean", "model_fair_total"
+            )
+            model_hp = _opt_float(
+                game, "model_home_win_prob", "model_fair_home_win_prob"
+            )
+            model_markets: Dict[str, Any] = {}
+            if model_spread is not None:
+                model_markets["spread_home"] = model_spread
+            if model_total is not None:
+                model_markets["total_mean"] = model_total
+            if model_hp is not None:
+                model_markets["home_win_prob"] = model_hp
+            model_ap = _opt_float(
+                game, "model_away_win_prob", "model_fair_away_win_prob"
+            )
+            if model_ap is not None:
+                model_markets["away_win_prob"] = model_ap
+            model_hml = game.get("model_fair_home_ml")
+            if model_hml is not None:
+                model_markets["fair_home_ml"] = model_hml
+            model_aml = game.get("model_fair_away_ml")
+            if model_aml is not None:
+                model_markets["fair_away_ml"] = model_aml
+            kei_markets: Dict[str, Any] = {
+                "spread_home": kei_spread,
+                "total_mean": kei_total,
+            }
+            for kei_key, game_keys in (
+                ("home_win_prob", ("home_win_prob", "kei_fair_home_win_prob")),
+                ("away_win_prob", ("away_win_prob", "kei_fair_away_win_prob")),
+                ("fair_home_ml", ("fair_home_ml", "kei_fair_home_ml")),
+                ("fair_away_ml", ("fair_away_ml", "kei_fair_away_ml")),
+            ):
+                for gk in game_keys:
+                    if game.get(gk) is not None:
+                        kei_markets[kei_key] = game.get(gk)
+                        break
             proj = {
                 "game_id": game.get("game_id") or f"{away}@{home}",
-                "markets": {
-                    "spread_home": kei_spread,
-                    "total_mean": kei_total,
-                    "home_win_prob": game.get("home_win_prob", 0.55),
-                    "away_win_prob": game.get("away_win_prob", 0.45),
-                    "fair_home_ml": game.get("fair_home_ml", -120),
-                    "fair_away_ml": game.get("fair_away_ml", 100),
-                },
-                "model_markets": {
-                    "spread_home": model_spread,
-                    "total_mean": model_total,
-                    "home_win_prob": game.get("home_win_prob", 0.55),
-                    "away_win_prob": game.get("away_win_prob", 0.45),
-                    "fair_home_ml": game.get("fair_home_ml", -120),
-                    "fair_away_ml": game.get("fair_away_ml", 100),
-                },
+                "markets": kei_markets,
+                "model_markets": model_markets,
             }
 
         market_spread = game.get("market_spread_home")
@@ -767,21 +1003,29 @@ def run_injury_kei_window(
             market_spread = game.get("current_spread_home")
 
         before_kei = float(proj["markets"]["spread_home"])
+        model_before = extract_model_markets_from_projection(proj)
         before_tag = None
         if market_spread is not None:
             before_tag = recompute_side_tag(
                 kei_spread_home=before_kei,
                 market_spread_home=float(market_spread),
                 week=week,
+                model_spread_home=(
+                    None
+                    if model_before is None
+                    else model_before.get("spread_home")
+                ),
             )
-
-        model_before = extract_model_markets_from_projection(proj)
+        _pdiag = proj.setdefault("diagnostics", {})
+        if isinstance(_pdiag, dict):
+            _pdiag["snapshot_id"] = snap
         apply_kei_reprice_to_projection(
             proj,
             home_team=home,
             away_team=away,
             team_deltas=team_deltas,
             lock_pre_kick=lock,
+            as_of=(str(game.get("as_of") or "").strip() or None),
         )
         model_after = extract_model_markets_from_projection(proj)
         after_kei = float(proj["markets"]["spread_home"])
@@ -793,6 +1037,11 @@ def run_injury_kei_window(
                 kei_spread_home=after_kei,
                 market_spread_home=float(market_spread),
                 week=week,
+                model_spread_home=(
+                    None
+                    if model_after is None
+                    else model_after.get("spread_home")
+                ),
             )
 
         move = {

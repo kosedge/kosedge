@@ -149,7 +149,15 @@ def test_qb1_out_preserves_model_and_can_downgrade_tag() -> None:
     )
     # Edge shrinks → tag can downgrade (STRONG → PLAY/LEAN/PASS)
     assert after_tag["edge_magnitude"] < before_tag["edge_magnitude"]
-    rank = {"PASS": 0, "LEAN": 1, "PLAY": 2, "STRONG PLAY": 3, "EXCEPTIONAL": 4}
+    rank = {
+        "PASS": 0,
+        "ALERT": 0,
+        "STAY AWAY": 0,
+        "LEAN": 1,
+        "PLAY": 2,
+        "STRONG PLAY": 3,
+        "EXCEPTIONAL": 4,
+    }
     assert rank[after_tag["action_label"]] <= rank[before_tag["action_label"]]
 
 
@@ -249,3 +257,16 @@ def test_gameday_locks_pre_kick_kei() -> None:
     )
     assert result.locked_pre_kick is True
     assert "LOCK_PRE_KICK" in result.ops_line
+
+
+def test_recompute_side_tag_missing_model_is_internal_pass() -> None:
+    tag = recompute_side_tag(
+        kei_spread_home=-7.0,
+        market_spread_home=-3.0,
+        week=8,
+        model_spread_home=None,
+    )
+    assert tag["action_label"] == "PASS"
+    assert tag["reason"] == "model_side_unconfirmed"
+    assert tag["internal_only"] is True
+    assert tag["tag_source"] == "internal_ops"

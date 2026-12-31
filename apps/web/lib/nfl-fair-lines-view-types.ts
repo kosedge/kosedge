@@ -11,6 +11,11 @@ export type NflKeiRepriceFactor = {
   totalPts: number;
   confidenceDelta: number;
   reason: string;
+  timestamp?: string | null;
+  source?: string | null;
+  magnitude?: number | null;
+  before?: number | null;
+  after?: number | null;
 };
 
 export type NflKeiRepriceLog = {
@@ -39,7 +44,13 @@ export type NflFairLineRow = {
   handicapTotal: number | null;
   totalMean: number | null;
   modelSpreadHome: number | null;
+  modelFairSpreadHome?: number | null;
+  keiFairSpreadHome?: number | null;
   modelTotal: number | null;
+  modelFairTotal?: number | null;
+  keiFairTotal?: number | null;
+  modelHomeMl: number | null;
+  modelAwayMl: number | null;
   fairHomeMl: number | null;
   fairAwayMl: number | null;
   homeWinProb: number | null;

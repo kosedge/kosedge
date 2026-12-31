@@ -31,6 +31,7 @@ from src.services.nfl_rest_weather_game_card import (
     parse_game_card,
     reject_note_game_card_write,
 )
+from src.services.nfl_adjustment_ledger import provenance_timestamp
 from src.services.nfl_stadium_roof_table import (
     NFL_STADIUM_ROOF,
     resolve_roof,
@@ -38,6 +39,9 @@ from src.services.nfl_stadium_roof_table import (
 )
 
 REST_WEATHER_FEED_VERSION = "rest_weather_feed_v1"
+# Cache filename schema. Bump when provider_as_of semantics change so a
+# 281e2016 entry (kickoff hour stored as provider_as_of) cannot be replayed.
+WEATHER_CACHE_SCHEMA = "asof_v2"
 
 # Cache lives under repo data/ops but is gitignored (fetched forecasts).
 DEFAULT_CACHE_DIR = (
@@ -368,6 +372,13 @@ class WeatherFetchResult:
     as_of: str = ""
     error: str = ""
     cache_hit: bool = False
+    # HTTP fetch clock — metadata only. Never ledger as_of.
+    fetched_at: str = ""
+    # Provider issue / generation time. Ledger provenance. Never now(),
+    # never kickoff, never forecast valid_at.
+    provider_as_of: str = ""
+    # Forecast hour the readings apply to (kickoff slot). Descriptive only.
+    valid_at: str = ""
 
     def as_dict(self) -> Dict[str, Any]:
         return {
@@ -380,7 +391,46 @@ class WeatherFetchResult:
             "as_of": self.as_of,
             "error": self.error,
             "cache_hit": self.cache_hit,
+            "fetched_at": self.fetched_at,
+            "provider_as_of": self.provider_as_of,
+            "valid_at": self.valid_at,
         }
+
+
+def _same_iso_instant(left: Any, right: Any) -> bool:
+    a = _coerce_dt(left)
+    b = _coerce_dt(right)
+    if a is None or b is None:
+        return str(left or "").strip() == str(right or "").strip() and bool(str(left or "").strip())
+    return a.replace(microsecond=0) == b.replace(microsecond=0)
+
+
+def _issue_or_generation_as_of(payload: Mapping[str, Any]) -> str:
+    """Keep provider_as_of only when it is an issue/generation time.
+
+    Discard forecast valid_at / kickoff hour and numeric durations
+    (Open-Meteo generationtime_ms).
+    """
+    raw = str(payload.get("provider_as_of") or "").strip()
+    if not raw:
+        return ""
+    valid_at = str(payload.get("valid_at") or "").strip()
+    if valid_at and _same_iso_instant(raw, valid_at):
+        return ""
+    try:
+        float(raw)
+    except ValueError:
+        pass
+    else:
+        return ""
+    return provenance_timestamp(raw) or ""
+
+
+def _weather_cache_path(
+    cache_dir: Path, *, game_id: str, day: str, provider: str
+) -> Path:
+    safe = provider.replace("/", "_")
+    return cache_dir / f"{game_id}_{day}_{safe}_{WEATHER_CACHE_SCHEMA}.json"
 
 
 def _read_cache(path: Path, *, ttl_sec: float) -> Optional[Dict[str, Any]]:
@@ -398,6 +448,7 @@ def _read_cache(path: Path, *, ttl_sec: float) -> Optional[Dict[str, Any]]:
     age = (datetime.now(timezone.utc) - as_of).total_seconds()
     if age < 0 or age > ttl_sec:
         return None
+    payload["provider_as_of"] = _issue_or_generation_as_of(payload)
     return payload
 
 
@@ -405,9 +456,8 @@ def _write_cache(path: Path, payload: Mapping[str, Any]) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         body = dict(payload)
-        # as_of = cache write time (TTL clock). Preserve provider timestamp separately.
-        if body.get("fetched_at") is None and body.get("as_of"):
-            body["fetched_at"] = body["as_of"]
+        # as_of = cache write time (TTL clock). fetched_at is the HTTP fetch
+        # clock. provider_as_of is the only weather stamp eligible for ledger.
         body["as_of"] = _utc_now_iso()
         path.write_text(json.dumps(body, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except OSError:
@@ -429,7 +479,7 @@ def _extract_open_meteo_hour(
         )
     precip = hourly.get("precipitation") if isinstance(hourly.get("precipitation"), list) else []
     if not timestamps:
-        return {"wind_mph": None, "temp_f": None, "precip": None}
+        return {"wind_mph": None, "temp_f": None, "precip": None, "valid_at": ""}
     kickoff_hour = kickoff.replace(minute=0, second=0, microsecond=0)
     idx = min(
         range(len(timestamps)),
@@ -447,11 +497,34 @@ def _extract_open_meteo_hour(
             return None
         return v
 
+    valid_dt = _coerce_dt(timestamps[idx]) if idx < len(timestamps) else None
+    valid_at = ""
+    if valid_dt is not None:
+        valid_at = (
+            valid_dt.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        )
     return {
         "wind_mph": _f(winds, idx),
         "temp_f": _f(temps, idx),
         "precip": _f(precip, idx),
+        "valid_at": valid_at,
     }
+
+
+def _open_meteo_issue_iso(payload: Mapping[str, Any]) -> str:
+    """Issue/generation time only. Never hourly valid_at, never generationtime_ms."""
+    if not isinstance(payload, Mapping):
+        return ""
+    # generationtime_ms is a duration in milliseconds, not a timestamp.
+    return (
+        provenance_timestamp(
+            payload.get("generated"),
+            payload.get("generated_at"),
+            payload.get("issued"),
+            payload.get("reference_time"),
+        )
+        or ""
+    )
 
 
 def fetch_weather_open_meteo(
@@ -471,7 +544,7 @@ def fetch_weather_open_meteo(
             available=False,
             source="open-meteo",
             status="outside_forecast_window",
-            as_of=_utc_now_iso(),
+            fetched_at=_utc_now_iso(),
         )
     http = session or requests
     try:
@@ -497,7 +570,7 @@ def fetch_weather_open_meteo(
             available=False,
             source="open-meteo",
             status=status,
-            as_of=_utc_now_iso(),
+            fetched_at=_utc_now_iso(),
             error=str(exc)[:200],
         )
     hourly = payload.get("hourly") if isinstance(payload.get("hourly"), dict) else {}
@@ -512,7 +585,7 @@ def fetch_weather_open_meteo(
             available=False,
             source="open-meteo",
             status="readings_missing",
-            as_of=_utc_now_iso(),
+            fetched_at=_utc_now_iso(),
         )
     return WeatherFetchResult(
         available=True,
@@ -521,7 +594,9 @@ def fetch_weather_open_meteo(
         temp_f=extracted["temp_f"],
         source="open-meteo",
         status="ok",
-        as_of=_utc_now_iso(),
+        fetched_at=_utc_now_iso(),
+        provider_as_of=_open_meteo_issue_iso(payload),
+        valid_at=str(extracted.get("valid_at") or ""),
     )
 
 
@@ -554,7 +629,7 @@ def fetch_weather_nws(
                 available=False,
                 source="nws",
                 status="no_forecast_url",
-                as_of=_utc_now_iso(),
+                fetched_at=_utc_now_iso(),
             )
         forecast = http.get(forecast_url, headers=headers, timeout=timeout_sec)
         forecast.raise_for_status()
@@ -569,7 +644,7 @@ def fetch_weather_nws(
                 available=False,
                 source="nws",
                 status="periods_missing",
-                as_of=_utc_now_iso(),
+                fetched_at=_utc_now_iso(),
             )
     except Exception as exc:
         status = "timeout" if "timeout" in str(exc).lower() else "unavailable"
@@ -577,7 +652,7 @@ def fetch_weather_nws(
             available=False,
             source="nws",
             status=status,
-            as_of=_utc_now_iso(),
+            fetched_at=_utc_now_iso(),
             error=str(exc)[:200],
         )
 
@@ -599,7 +674,7 @@ def fetch_weather_nws(
             available=False,
             source="nws",
             status="no_matching_period",
-            as_of=_utc_now_iso(),
+            fetched_at=_utc_now_iso(),
         )
 
     wind_mph: Optional[float] = None
@@ -639,8 +714,21 @@ def fetch_weather_nws(
             available=False,
             source="nws",
             status="readings_missing",
-            as_of=_utc_now_iso(),
+            fetched_at=_utc_now_iso(),
         )
+    props_fc = (
+        forecast_body.get("properties") if isinstance(forecast_body, dict) else {}
+    )
+    if not isinstance(props_fc, dict):
+        props_fc = {}
+    provider_as_of = (
+        provenance_timestamp(
+            props_fc.get("updateTime"),
+            props_fc.get("generatedAt"),
+        )
+        or ""
+    )
+    valid_at = provenance_timestamp(best.get("startTime")) or ""
     return WeatherFetchResult(
         available=True,
         wind_mph=wind_mph,
@@ -648,7 +736,9 @@ def fetch_weather_nws(
         temp_f=temp_f,
         source="nws",
         status="ok",
-        as_of=_utc_now_iso(),
+        fetched_at=_utc_now_iso(),
+        provider_as_of=provider_as_of,
+        valid_at=valid_at,
     )
 
 
@@ -668,7 +758,9 @@ def fetch_weather_cached(
     """Fetch weather with on-disk as_of cache. Missing/timeout ⇒ available=False."""
     cdir = _cache_dir(cache_dir)
     day = kickoff.date().isoformat()
-    cache_path = cdir / f"{game_id}_{day}_{provider.replace('/', '_')}.json"
+    cache_path = _weather_cache_path(
+        cdir, game_id=game_id, day=day, provider=provider
+    )
     cached = _read_cache(cache_path, ttl_sec=ttl_sec)
     if cached is not None:
         return WeatherFetchResult(
@@ -681,6 +773,9 @@ def fetch_weather_cached(
             as_of=str(cached.get("as_of") or ""),
             error=str(cached.get("error") or ""),
             cache_hit=True,
+            fetched_at=str(cached.get("fetched_at") or ""),
+            provider_as_of=str(cached.get("provider_as_of") or ""),
+            valid_at=str(cached.get("valid_at") or ""),
         )
 
     if fetch_fn is not None:
@@ -696,6 +791,11 @@ def fetch_weather_cached(
             lat=lat, lon=lon, kickoff=kickoff, timeout_sec=timeout_sec, session=session
         )
 
+    if not result.fetched_at:
+        # Fetch clock only — never copied into provider_as_of / ledger as_of.
+        result.fetched_at = _utc_now_iso()
+    # provider_as_of is issue/generation time only. Do not copy as_of,
+    # fetched_at, valid_at, or kickoff into it.
     _write_cache(cache_path, result.as_dict())
     return result
 
@@ -730,6 +830,7 @@ def source_game_card(
     session: Optional[Any] = None,
     fetch_fn: Optional[Callable[..., WeatherFetchResult]] = None,
     roof_override: Optional[str] = None,
+    schedule_as_of: Optional[str] = None,
 ) -> SourcedGameCard:
     """Build one game-card from schedule rest + stadium roof + optional weather."""
     rest = compute_rest_fields(game, all_games)
@@ -800,7 +901,16 @@ def source_game_card(
         # touch reject path for documentation / import side-effects in tests
         assert key in GAME_CARD_FIELDS
 
-    rw = apply_rest_weather_game_card(card)
+    card["kickoff_utc"] = game.kickoff_utc
+    # Provider issue/generation time, or schedule pack as_of. Never kickoff,
+    # never forecast valid_at, never weather_meta.as_of (TTL cache-write clock),
+    # never fetched_at (HTTP fetch clock / now()). Missing provider + schedule
+    # → provenance_missing.
+    source_as_of = provenance_timestamp(
+        weather_meta.get("provider_as_of"),
+        schedule_as_of,
+    )
+    rw = apply_rest_weather_game_card(card, as_of=source_as_of)
     return SourcedGameCard(
         game=game,
         card=card,
@@ -825,6 +935,7 @@ def source_week_game_cards(
     fetch_fn: Optional[Callable[..., WeatherFetchResult]] = None,
 ) -> Tuple[List[SourcedGameCard], Dict[str, Any]]:
     games, meta = load_schedule_games(season)
+    schedule_as_of = str(meta.get("schedule_as_of") or "").strip() or None
     week_games = [g for g in games if int(g.week) == int(week)]
     cards: List[SourcedGameCard] = []
     errors: List[str] = []
@@ -840,6 +951,7 @@ def source_week_game_cards(
                     weather_provider=weather_provider,
                     session=session,
                     fetch_fn=fetch_fn,
+                    schedule_as_of=schedule_as_of,
                 )
             )
         except Exception as exc:
@@ -856,6 +968,7 @@ def source_week_game_cards(
                         weather_provider=weather_provider,
                         session=session,
                         fetch_fn=fetch_fn,
+                        schedule_as_of=schedule_as_of,
                     )
                 )
             except Exception as exc2:

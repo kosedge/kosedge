@@ -26,7 +26,7 @@ describe("kei handicap identity", () => {
     });
   });
 
-  it("applyHandicapIdentity fills proj from model when handicap absent", () => {
+  it("applyHandicapIdentity does not copy model onto missing handicap", () => {
     const game = applyHandicapIdentity({
       homeTeam: "H",
       awayTeam: "A",
@@ -38,10 +38,10 @@ describe("kei handicap identity", () => {
       modelAwayMl: -110,
       modelHomeWinProb: 0.52,
     });
-    expect(game.handicapSpreadHome).toBe(-5.5);
-    expect(game.projSpreadHome).toBe(-5.5);
-    expect(game.projTotal).toBe(45.5);
-    expect(game.homeWinProb).toBe(0.52);
+    expect(game.handicapSpreadHome).toBeNull();
+    expect(game.projSpreadHome).toBeNull();
+    expect(game.projTotal).toBeNull();
+    expect(game.homeWinProb).toBeNull();
     expect(game.modelSpreadHome).toBe(-5.5);
   });
 });

@@ -963,6 +963,10 @@ export function decideGame(args: {
   marketSpreadHome: number | null | undefined;
   fairTotal: number | null | undefined;
   marketTotal: number | null | undefined;
+  modelFairSpreadHome?: number | null;
+  keiFairSpreadHome?: number | null;
+  modelFairTotal?: number | null;
+  keiFairTotal?: number | null;
   homeAbbr?: string;
   awayAbbr?: string;
   coverProb?: number | null;
@@ -988,6 +992,10 @@ export function decideGame(args: {
   modelConfidence: ConfidenceAssessment;
   actionLabelSpread: ActionLabel;
   actionLabelTotal: ActionLabel;
+  modelFairSpreadHome: number | null;
+  keiFairSpreadHome: number | null;
+  modelFairTotal: number | null;
+  keiFairTotal: number | null;
 } {
   const conf = args.confidence ?? assessConfidence();
   const week = args.week ?? null;
@@ -1030,6 +1038,10 @@ export function decideGame(args: {
     modelConfidence: conf,
     actionLabelSpread: spread.actionLabel,
     actionLabelTotal: total.actionLabel,
+    modelFairSpreadHome: args.modelFairSpreadHome ?? null,
+    keiFairSpreadHome: args.keiFairSpreadHome ?? args.fairSpreadHome ?? null,
+    modelFairTotal: args.modelFairTotal ?? null,
+    keiFairTotal: args.keiFairTotal ?? args.fairTotal ?? null,
   };
 }
 
