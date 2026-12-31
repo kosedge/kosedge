@@ -171,7 +171,10 @@ export function buildFunnelEvent<K extends FunnelEventKey>(
 
   const out: Ga4EventParams = {};
   const surface = raw.surface;
-  if (typeof surface !== "string" || !SURFACE_SET.has(surface as FunnelSurface)) {
+  if (
+    typeof surface !== "string" ||
+    !SURFACE_SET.has(surface as FunnelSurface)
+  ) {
     return { ok: false, reason: "invalid_surface" };
   }
   out.surface = surface as FunnelSurface;
@@ -181,7 +184,8 @@ export function buildFunnelEvent<K extends FunnelEventKey>(
   if (pagePath.path) out.page_path = pagePath.path;
 
   if (raw.plan_code !== undefined) {
-    if (raw.plan_code !== "pro") return { ok: false, reason: "invalid_plan_code" };
+    if (raw.plan_code !== "pro")
+      return { ok: false, reason: "invalid_plan_code" };
     out.plan_code = "pro";
   }
 
@@ -207,7 +211,8 @@ export function buildFunnelEvent<K extends FunnelEventKey>(
   }
 
   if (raw.currency !== undefined) {
-    if (raw.currency !== "USD") return { ok: false, reason: "invalid_currency" };
+    if (raw.currency !== "USD")
+      return { ok: false, reason: "invalid_currency" };
     out.currency = "USD";
   }
 
@@ -257,7 +262,9 @@ export function trackDiscovery(params: FunnelEventParams["discovery"]) {
   return trackFunnelEvent("discovery", params);
 }
 
-export function trackFreeValueView(params: FunnelEventParams["free_value_view"]) {
+export function trackFreeValueView(
+  params: FunnelEventParams["free_value_view"],
+) {
   return trackFunnelEvent("free_value_view", params);
 }
 
@@ -269,11 +276,15 @@ export function trackSignupStart(params: FunnelEventParams["signup_start"]) {
   return trackFunnelEvent("signup_start", params);
 }
 
-export function trackSignupComplete(params: FunnelEventParams["signup_complete"]) {
+export function trackSignupComplete(
+  params: FunnelEventParams["signup_complete"],
+) {
   return trackFunnelEvent("signup_complete", params);
 }
 
-export function trackCheckoutStart(params: FunnelEventParams["checkout_start"]) {
+export function trackCheckoutStart(
+  params: FunnelEventParams["checkout_start"],
+) {
   return trackFunnelEvent("checkout_start", params);
 }
 

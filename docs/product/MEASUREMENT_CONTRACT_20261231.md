@@ -33,32 +33,32 @@ are **additive custom events** on that same tag.
 
 ## Event catalog
 
-| Stage | Event key | GA4 event name | When to fire | Parameters |
-| --- | --- | --- | --- | --- |
-| Discovery | `discovery` | `ke_discovery` | Marketing/home land | `surface`, `page_path` |
-| Free value view | `free_value_view` | `ke_free_value_view` | Free Insights or Methodology | `surface`, `page_path` |
-| Pricing view | `pricing_view` | `ke_pricing_view` | Pricing page view | `surface`, `page_path`, optional `plan_code` |
-| Signup start | `signup_start` | `ke_signup_start` | Signup form shown | `surface`, `page_path`, optional `method` |
-| Signup complete | `signup_complete` | `ke_signup_complete` | Account created | `surface`, `page_path`, optional `method` |
-| Checkout start | `checkout_start` | `ke_checkout_start` | Checkout session started | `surface`, `page_path`, `plan_code`, `plan_interval` |
-| Checkout complete | `checkout_complete` | `ke_checkout_complete` | Paid subscription created | same + optional `value`, `currency` |
-| Cancel | `cancel` | `ke_cancel` | Subscription canceled | `surface`, `plan_code`, optional `plan_interval` |
-| Renewal | `renewal` | `ke_renewal` | Subscription renewed | `surface`, `plan_code`, optional `plan_interval`, `value`, `currency` |
+| Stage             | Event key           | GA4 event name         | When to fire                 | Parameters                                                            |
+| ----------------- | ------------------- | ---------------------- | ---------------------------- | --------------------------------------------------------------------- |
+| Discovery         | `discovery`         | `ke_discovery`         | Marketing/home land          | `surface`, `page_path`                                                |
+| Free value view   | `free_value_view`   | `ke_free_value_view`   | Free Insights or Methodology | `surface`, `page_path`                                                |
+| Pricing view      | `pricing_view`      | `ke_pricing_view`      | Pricing page view            | `surface`, `page_path`, optional `plan_code`                          |
+| Signup start      | `signup_start`      | `ke_signup_start`      | Signup form shown            | `surface`, `page_path`, optional `method`                             |
+| Signup complete   | `signup_complete`   | `ke_signup_complete`   | Account created              | `surface`, `page_path`, optional `method`                             |
+| Checkout start    | `checkout_start`    | `ke_checkout_start`    | Checkout session started     | `surface`, `page_path`, `plan_code`, `plan_interval`                  |
+| Checkout complete | `checkout_complete` | `ke_checkout_complete` | Paid subscription created    | same + optional `value`, `currency`                                   |
+| Cancel            | `cancel`            | `ke_cancel`            | Subscription canceled        | `surface`, `plan_code`, optional `plan_interval`                      |
+| Renewal           | `renewal`           | `ke_renewal`           | Subscription renewed         | `surface`, `plan_code`, optional `plan_interval`, `value`, `currency` |
 
 Event names are `[a-z0-9_]{1,40}` and prefixed `ke_` so they cannot collide with
 GA4 automatically collected events.
 
 ## Allowed parameters
 
-| Param | Type | Allowed values | Notes |
-| --- | --- | --- | --- |
-| `surface` | enum | `home`, `insights`, `methodology`, `pricing`, `signup`, `checkout`, `billing`, `unknown` | Required |
-| `page_path` | string | Pathname only, max 100 chars | Query and hash stripped. Helper fills from `location.pathname` in the browser when omitted. |
-| `plan_code` | enum | `pro` | Not a Stripe price or customer id |
-| `plan_interval` | enum | `month`, `year` | |
-| `method` | enum | `credentials` | Signup only. Do not send OAuth email. |
-| `value` | number | Finite, `>= 0` | Checkout complete / renewal only. Amount, not an identity. |
-| `currency` | enum | `USD` | Required by GA4 if `value` is sent |
+| Param           | Type   | Allowed values                                                                           | Notes                                                                                       |
+| --------------- | ------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `surface`       | enum   | `home`, `insights`, `methodology`, `pricing`, `signup`, `checkout`, `billing`, `unknown` | Required                                                                                    |
+| `page_path`     | string | Pathname only, max 100 chars                                                             | Query and hash stripped. Helper fills from `location.pathname` in the browser when omitted. |
+| `plan_code`     | enum   | `pro`                                                                                    | Not a Stripe price or customer id                                                           |
+| `plan_interval` | enum   | `month`, `year`                                                                          |                                                                                             |
+| `method`        | enum   | `credentials`                                                                            | Signup only. Do not send OAuth email.                                                       |
+| `value`         | number | Finite, `>= 0`                                                                           | Checkout complete / renewal only. Amount, not an identity.                                  |
+| `currency`      | enum   | `USD`                                                                                    | Required by GA4 if `value` is sent                                                          |
 
 Unknown keys are rejected. The helper never forwards extra fields.
 
@@ -98,13 +98,13 @@ review sets. The helper already blocks on explicit deny.
 
 ## Call sites
 
-| Event | Wired in this PR | Intended owner of later wiring |
-| --- | --- | --- |
-| `ke_discovery` | `apps/web/app/page.tsx` | this brief |
-| `ke_free_value_view` | `apps/web/app/(docs)/insights/page.tsx`, `apps/web/app/methodology/page.tsx` | this brief |
-| `ke_pricing_view` | helper only | pricing/legal/trust job |
-| `ke_signup_start` / `ke_signup_complete` | helper only | auth/signup (not Stripe) |
-| `ke_checkout_*` / `ke_cancel` / `ke_renewal` | helper only | Stripe billing job |
+| Event                                        | Wired in this PR                                                             | Intended owner of later wiring |
+| -------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------ |
+| `ke_discovery`                               | `apps/web/app/page.tsx`                                                      | this brief                     |
+| `ke_free_value_view`                         | `apps/web/app/(docs)/insights/page.tsx`, `apps/web/app/methodology/page.tsx` | this brief                     |
+| `ke_pricing_view`                            | helper only                                                                  | pricing/legal/trust job        |
+| `ke_signup_start` / `ke_signup_complete`     | helper only                                                                  | auth/signup (not Stripe)       |
+| `ke_checkout_*` / `ke_cancel` / `ke_renewal` | helper only                                                                  | Stripe billing job             |
 
 Client beacon: `FunnelPageView` in `apps/web/lib/analytics/FunnelPageView.tsx`.
 Named helpers (`trackPricingView`, `trackCheckoutComplete`, …) are the API for

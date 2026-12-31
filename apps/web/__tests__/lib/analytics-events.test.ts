@@ -121,7 +121,9 @@ describe("funnel measurement catalog", () => {
       expect(result.event.params).not.toHaveProperty("user_id");
     }
 
-    expect(checkoutDone.ok && checkoutDone.event.name).toBe("ke_checkout_complete");
+    expect(checkoutDone.ok && checkoutDone.event.name).toBe(
+      "ke_checkout_complete",
+    );
     expect(renewal.ok && renewal.event.name).toBe("ke_renewal");
   });
 

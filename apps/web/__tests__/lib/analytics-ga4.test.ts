@@ -10,9 +10,9 @@ describe("GA4 install", () => {
   });
 
   it("does not introduce a second measurement ID for the funnel catalog", () => {
-    expect(Object.values(FUNNEL_EVENTS).every((name) => name.startsWith("ke_"))).toBe(
-      true,
-    );
+    expect(
+      Object.values(FUNNEL_EVENTS).every((name) => name.startsWith("ke_")),
+    ).toBe(true);
     expect(GA4_MEASUREMENT_ID.startsWith("G-")).toBe(true);
   });
 

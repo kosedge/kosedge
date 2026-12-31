@@ -7,7 +7,11 @@ import {
   type FunnelSurface,
 } from "./events";
 
-type PageViewEvent = "discovery" | "free_value_view" | "pricing_view" | "signup_start";
+type PageViewEvent =
+  | "discovery"
+  | "free_value_view"
+  | "pricing_view"
+  | "signup_start";
 
 /**
  * Fires a catalog page-view event once on mount via the existing GA4 tag.
