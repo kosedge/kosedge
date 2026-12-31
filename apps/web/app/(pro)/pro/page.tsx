@@ -7,7 +7,10 @@ import { listDashboardInsights } from "@/lib/pro/dashboard-insights";
 
 export const dynamic = "force-dynamic";
 
-/** Paying subscriber home — not the NFL overview redirect. */
+/**
+ * Permanent Pro home. CoS 2026-12-31: do not restore the NFL overview
+ * redirect. NFL is a dashboard card (Coming Soon until CLEAR).
+ */
 export default async function ProPage() {
   const session = await auth();
   const userId = session?.user?.id ?? "pro-preview";

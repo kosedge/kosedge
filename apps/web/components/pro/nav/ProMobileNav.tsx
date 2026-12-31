@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { PRO_BILLING_HREF } from "@/lib/pro/billing-href";
 import { SPORTS } from "@/lib/sports";
 
 export type ProNavLink = {
@@ -13,7 +14,7 @@ const DEFAULT_LINKS: ProNavLink[] = [
   { href: "/pro", label: "Pro home" },
   { href: "/pro/onboarding", label: "Preferences" },
   { href: "/insights", label: "Insights" },
-  { href: "/pricing", label: "Billing" },
+  { href: PRO_BILLING_HREF, label: "Billing" },
   { href: "/methodology", label: "Methodology" },
 ];
 

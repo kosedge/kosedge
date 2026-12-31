@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { DashboardInsight } from "@/lib/pro/dashboard-insights";
 import type { SportBoardStatus } from "@/lib/pro/board-status";
 import type { UserPreferenceRecord } from "@/lib/preferences";
+import { PRO_BILLING_HREF } from "@/lib/pro/billing-href";
 import { SPORTS, sportDisplayLabel } from "@/lib/sports";
 
 export default function ProDashboardHome({
@@ -180,7 +181,7 @@ export default function ProDashboardHome({
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
-            href="/pricing"
+            href={PRO_BILLING_HREF}
             className="inline-flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 px-4 text-sm hover:border-kos-gold/40"
           >
             Billing & plan

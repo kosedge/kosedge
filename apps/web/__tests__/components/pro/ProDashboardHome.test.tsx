@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import ProDashboardHome from "@/components/pro/dashboard/ProDashboardHome";
 import { getAllSportBoardStatuses } from "@/lib/pro/board-status";
+import { PRO_BILLING_HREF } from "@/lib/pro/billing-href";
 import type { UserPreferenceRecord } from "@/lib/preferences";
 
 const boards = getAllSportBoardStatuses();
@@ -69,7 +70,7 @@ describe("ProDashboardHome", () => {
     ).toHaveAttribute("href", "/insights/doctrine/threshold-discipline");
     expect(screen.getByRole("link", { name: /Billing/i })).toHaveAttribute(
       "href",
-      "/pricing",
+      PRO_BILLING_HREF,
     );
     expect(screen.queryByText(/ATS|ROI|\+\d+u/i)).not.toBeInTheDocument();
   });

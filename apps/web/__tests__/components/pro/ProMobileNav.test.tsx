@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ProMobileNav from "@/components/pro/nav/ProMobileNav";
+import { PRO_BILLING_HREF } from "@/lib/pro/billing-href";
 
 describe("ProMobileNav", () => {
   it("opens an accessible drawer with sports and account links", async () => {
@@ -27,7 +28,7 @@ describe("ProMobileNav", () => {
     );
     expect(screen.getByRole("link", { name: "Billing" })).toHaveAttribute(
       "href",
-      "/pricing",
+      PRO_BILLING_HREF,
     );
     expect(screen.getByRole("link", { name: "NBA" })).toHaveAttribute(
       "aria-current",

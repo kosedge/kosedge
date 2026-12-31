@@ -20,7 +20,8 @@ export {
 
 /**
  * Preferences backend for Pro onboarding / dashboard.
- * Hard-locked to the in-memory store — Prisma UserPreference is schema-only.
+ * Hard-locked to the in-memory store. Prisma UserPreference is schema-only
+ * until the post–2027-01-04 account-DB restore migration batch (CoS 2026-12-31).
  */
 export function getPreferenceStore(): PreferenceStore {
   if (USE_PRISMA_PREFERENCE_STORE) {

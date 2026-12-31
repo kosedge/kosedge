@@ -3,12 +3,13 @@ import Link from "next/link";
 import ProMobileNav, {
   type ProNavLink,
 } from "@/components/pro/nav/ProMobileNav";
+import { PRO_BILLING_HREF } from "@/lib/pro/billing-href";
 
 const DESKTOP_LINKS: ProNavLink[] = [
   { href: "/pro", label: "Home" },
   { href: "/insights", label: "Insights" },
   { href: "/pro/onboarding", label: "Preferences" },
-  { href: "/pricing", label: "Billing" },
+  { href: PRO_BILLING_HREF, label: "Billing" },
 ];
 
 export default function ProAppChrome({

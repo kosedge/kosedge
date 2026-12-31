@@ -1,3 +1,5 @@
+import { existsSync, readdirSync } from "node:fs";
+import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   USE_PRISMA_PREFERENCE_STORE,
@@ -14,6 +16,13 @@ describe("preference store", () => {
   it("stays on the in-memory backend", () => {
     expect(USE_PRISMA_PREFERENCE_STORE).toBe(false);
     expect(getPreferenceStore()).toBe(memoryPreferenceStore);
+  });
+
+  it("does not add a UserPreference SQL migration in this PR", () => {
+    const migrationsDir = path.join(process.cwd(), "prisma/migrations");
+    expect(existsSync(migrationsDir)).toBe(true);
+    const names = readdirSync(migrationsDir);
+    expect(names.some((n) => /user.?preference/i.test(n))).toBe(false);
   });
 
   it("saves and reads without a database", async () => {

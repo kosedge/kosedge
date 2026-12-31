@@ -19,4 +19,13 @@ describe("Pro home route", () => {
     );
     expect(src).toContain('from "../page"');
   });
+
+  it("locks /pro as the permanent dashboard (CoS 2026-12-31)", () => {
+    const src = readFileSync(
+      path.join(process.cwd(), "app/(pro)/pro/page.tsx"),
+      "utf8",
+    );
+    expect(src).toContain("Permanent Pro home");
+    expect(src).toContain("do not restore the NFL overview");
+  });
 });
