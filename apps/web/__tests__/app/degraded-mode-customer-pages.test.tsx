@@ -5,6 +5,7 @@ import { render, screen } from "@testing-library/react";
 import { MODEL_DATA_UNAVAILABLE_COPY } from "@/lib/model-service-status";
 import { SUBSCRIPTION_FEATURES } from "@/lib/config/subscription-value";
 import { KeiLinesTable } from "@/app/(pro)/pro/kei-lines/[sport]/KeiLinesTable";
+import { NcaamKeiLinesClient } from "@/app/(pro)/pro/kei-lines/[sport]/NcaamKeiLinesClient";
 import OddsCompareBoard from "@/components/OddsCompareBoard";
 
 const unreachableBoard = {
@@ -118,6 +119,10 @@ describe("degraded-mode customer pages", () => {
     );
     expect(container.textContent).not.toMatch(INTERNAL_LEAK);
     expect(container.textContent).not.toMatch(/pipeline export/i);
+    expect(container.textContent).toMatch(/puck line and total/i);
+    expect(container.textContent).not.toMatch(/moneyline, puck line/i);
+    expect(container.textContent).not.toMatch(/Home cover/);
+    expect(container.textContent).not.toMatch(/simulation-backed/i);
   });
 
   it("CBB KEI empty table does not leak pipeline paths", () => {
@@ -126,6 +131,17 @@ describe("degraded-mode customer pages", () => {
     );
     expect(screen.getByTestId("kei-lines-empty")).toBeInTheDocument();
     expect(container.textContent).toMatch(/do not invent numbers/i);
+    expect(container.textContent).not.toMatch(INTERNAL_LEAK);
+    expect(container.textContent).not.toMatch(/pipeline export/i);
+  });
+
+  it("live CBB desk empty copy does not leak a pipeline path", () => {
+    const { container } = render(
+      <NcaamKeiLinesClient games={[]} sportName="College Basketball" />,
+    );
+    expect(container.textContent).toMatch(
+      /No KEI lines for College Basketball yet\. Lines appear when the board is published\. We do not invent numbers\./,
+    );
     expect(container.textContent).not.toMatch(INTERNAL_LEAK);
     expect(container.textContent).not.toMatch(/pipeline export/i);
   });
@@ -211,6 +227,9 @@ describe("degraded-mode customer pages", () => {
     render(<OddsCompareBoard sportKey="nba" sportName="NBA" />);
     expect(await screen.findByTestId("odds-compare-stale")).toHaveTextContent(
       /Last good snapshot/i,
+    );
+    expect(screen.getByTestId("odds-compare-stale")).toHaveTextContent(
+      /As-of stamps above/i,
     );
     vi.unstubAllGlobals();
   });

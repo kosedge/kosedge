@@ -62,7 +62,7 @@ These are customer-facing truths while C10 holds. No restore ETA.
 
 The comparison table is **not** wired to Railway. Changing KEI from Included to Coming soon would contradict the RC product decision (hub is every-sport Pro access; football KEI is the Coming soon note).
 
-**Gap (accepted):** a subscriber reading `/pricing` sees KEI **Included** while NBA/NHL/MLB/WNBA desks cannot print live numbers until model-service is restored. The desks themselves now tell that truth. Operator truth is the new ops panel. Support macro 5.8 already covers model-offline tickets.
+**Publish condition:** the model service must be live before the pricing table with KEI lines "Included" ships. While the model service is offline, NBA/NHL/MLB/WNBA desks cannot print current numbers.
 
 Do not auto-rewrite plan cells from C10. That would mix entitlement with containment.
 

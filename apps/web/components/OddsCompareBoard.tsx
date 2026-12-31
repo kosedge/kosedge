@@ -219,7 +219,7 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
             className="mt-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100"
             data-testid="odds-compare-stale"
           >
-            Last good snapshot — not a live refresh. As-of stamps below are from
+            Last good snapshot — not a live refresh. As-of stamps above are from
             that snapshot. We do not invent current numbers.
           </div>
         ) : null}

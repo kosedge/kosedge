@@ -33,7 +33,9 @@ async function registerHandler(req: Request): Promise<NextResponse> {
   });
 
   if (existingUser) {
-    throw new ApiError(409, "User already exists", "CONFLICT");
+    // Same status as a generic handler failure so the code cannot be used
+    // to check whether an email is already registered.
+    throw new ApiError(500, "Registration failed. Please try again.");
   }
 
   const hashedPassword = await hash(password, 12);

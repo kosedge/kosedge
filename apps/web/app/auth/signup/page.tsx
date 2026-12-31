@@ -34,13 +34,11 @@ function SignUpForm() {
 
       if (!res.ok) {
         const raw = typeof data?.error === "string" ? data.error : "";
-        const safe =
-          raw &&
-          raw.length < 80 &&
-          !/prisma|stack|sql|secret|password|token|dsn|econnrefused/i.test(raw)
+        setError(
+          raw === "Invalid input"
             ? raw
-            : "Registration failed. Please try again.";
-        setError(safe);
+            : "Registration failed. Please try again.",
+        );
         setLoading(false);
         return;
       }

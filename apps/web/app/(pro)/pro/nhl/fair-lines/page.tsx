@@ -59,9 +59,9 @@ export default async function NhlFairLinesPage({
               KEI Lines
             </h1>
             <p className="mt-2 text-sm text-kos-text/75">
-              Team KEI reference prices — moneyline, puck line, and total.
-              Research only — you make the picks. We do not invent fair prices
-              when the model is unavailable or the slate is empty.
+              Team KEI reference prices — puck line and total. Research only —
+              you make the picks. We do not invent fair prices when the model is
+              unavailable or the slate is empty.
             </p>
             <div className="mt-3 flex flex-wrap gap-3 text-xs">
               <Link
@@ -177,7 +177,7 @@ export default async function NhlFairLinesPage({
                       </div>
                     </div>
                     <div>
-                      <div className="text-kos-text/50">Home cover</div>
+                      <div className="text-kos-text/50">Home win</div>
                       <div className="mt-0.5 text-kos-text">
                         {formatWinProb(row.homeCoverProb)}
                       </div>
@@ -213,8 +213,8 @@ export default async function NhlFairLinesPage({
 
       <section className="mt-6 rounded-2xl border border-white/10 bg-black/25 p-4 text-sm text-kos-text/70">
         <p>
-          NHL fair lines are simulation-backed reference prices — not picks. We
-          do not invent book prices or KEI when the model service is down.
+          NHL fair lines are team KEI reference prices — not picks. We do not
+          invent book prices or KEI when the model service is down.
         </p>
       </section>
     </main>
