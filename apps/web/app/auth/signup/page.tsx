@@ -33,7 +33,12 @@ function SignUpForm() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || "Registration failed");
+        const raw = typeof data?.error === "string" ? data.error : "";
+        setError(
+          raw === "Invalid input"
+            ? raw
+            : "Registration failed. Please try again.",
+        );
         setLoading(false);
         return;
       }

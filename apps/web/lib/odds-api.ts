@@ -797,6 +797,8 @@ export type OddsCompareBoardPayload = {
   books: OddsCompareBoardBook[];
   asOf: string | null;
   bookAsOf: OddsComparisonBookAsOf[];
+  /** True when this payload is a prior snapshot after a failed refresh. */
+  stale?: boolean;
 };
 
 /** Strip unused book fields before shipping Compare Odds over the wire. */

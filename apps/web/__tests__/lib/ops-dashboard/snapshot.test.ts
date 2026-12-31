@@ -35,6 +35,7 @@ function collectors(overrides: Partial<OpsCollectors> = {}): OpsCollectors {
       httpStatus: 200,
       bodyOk: true,
     }),
+    sportAvailabilityProbesEnabled: false,
     ...overrides,
   };
 }
@@ -81,5 +82,26 @@ describe("assembleOpsSnapshot", () => {
     const snap = await assembleOpsSnapshot(collectors());
     const json = JSON.stringify(snap);
     expect(json).not.toMatch(/sk_live_|INTERNAL_API_SECRET|gho_/);
+  });
+
+  it("reports per-sport customer KEI availability without probing by default", async () => {
+    const probe = vi.fn();
+    const snap = await assembleOpsSnapshot(
+      collectors({
+        c10Holds: true,
+        sportAvailabilityProbesEnabled: false,
+        probeCustomerKei: probe,
+      }),
+    );
+    expect(probe).not.toHaveBeenCalled();
+    const panel = snap.panels.find((p) => p.id === "customer-kei-availability");
+    expect(panel).toBeTruthy();
+    const nba = panel?.items.find((i) => i.id === "customer-kei-nba");
+    const ncaam = panel?.items.find((i) => i.id === "customer-kei-ncaam");
+    const nfl = panel?.items.find((i) => i.id === "customer-kei-nfl");
+    expect(nba?.state).toBe("offline-expected");
+    expect(nba?.state).not.toBe("ok");
+    expect(ncaam?.state).toBe("ok");
+    expect(nfl?.detail).toMatch(/Coming soon/i);
   });
 });
