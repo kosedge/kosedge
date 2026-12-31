@@ -112,16 +112,23 @@ export type T6SynthRow = NflFairLineRow & {
   modelVersionMl?: string | null;
 };
 
-export const T6_FAIL_CLOSED_CONTRACT: NflFailClosedContract = {
-  nowMs: T6_NOW_MS,
-  expectedGameId: T6_GAME_ID,
-  expectedModelVersion: T6_MODEL_VERSION,
-};
+/** Goldens and the matrix call the production contract itself. */
+export function t6ProductionContract(
+  line: Parameters<typeof nflFailClosedProductionContract>[0] = t6GoldenRow(),
+): NflFailClosedContract {
+  return nflFailClosedProductionContract(line, {
+    nowMs: T6_NOW_MS,
+    expectedModelVersion: T6_MODEL_VERSION,
+  });
+}
+
+export const T6_FAIL_CLOSED_CONTRACT: NflFailClosedContract =
+  t6ProductionContract();
 
 /** Markets that must fail closed for a one-sided probe of that input. */
 export const T6_ONE_SIDED_CLOSED: Record<T6Input, NflFailClosedMarket[]> = {
   forecast_mean: ["total"],
-  forecast_sd: ["total", "ml"],
+  forecast_sd: [],
   market_prices: ["spread", "total", "ml"],
   kickoff_time: ["spread", "total", "ml"],
   provenance_time: ["spread", "total", "ml"],
@@ -246,6 +253,13 @@ export function t6GoldenRow(): T6SynthRow {
     actionLabelTotal: null,
     forecastSd: T6_FORECAST_SD,
   };
+}
+
+/** Production NflFairLineRow shape: no forecastSd. */
+export function t6ProductionFairLineRow(): T6SynthRow {
+  const row = t6GoldenRow();
+  delete row.forecastSd;
+  return row;
 }
 
 function cloneRow(row: T6SynthRow): T6SynthRow {
@@ -658,14 +672,16 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
       return {
         row: del(row, ["forecastSd"]),
         oddsOverlay: none,
-        notes: "forecastSd omitted. Display path has no production sd field.",
+        notes:
+          "forecastSd omitted. Missing sd is allowed; sd_absent recorded; values still paint.",
       };
     }
     if (mode === "null") {
       return {
         row: setFields(row, { forecastSd: null }),
         oddsOverlay: none,
-        notes: "forecastSd null.",
+        notes:
+          "forecastSd null. Missing sd is allowed; sd_absent recorded; values still paint.",
       };
     }
     if (mode === "nan") {
@@ -705,7 +721,8 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
           forecastSdSpread: T6_FORECAST_SD,
         }),
         oddsOverlay: none,
-        notes: "Spread forecast sd only — total and ML have no sd (one-sided).",
+        notes:
+          "Spread forecast sd only; missing sd on total/ML is allowed (sd_absent).",
       };
     }
     return {
@@ -1194,7 +1211,13 @@ export function t6AssembleView(
 
   const independent = mutation.independent ?? mode === "one_sided_market";
   const lines = mutation.lines ?? [mutation.row];
-  const contract = mutation.contract ?? T6_FAIL_CLOSED_CONTRACT;
+  const contract =
+    mutation.contract ??
+    ((line) =>
+      nflFailClosedProductionContract(line, {
+        nowMs: T6_NOW_MS,
+        expectedModelVersion: T6_MODEL_VERSION,
+      }));
   const oddsAsOf =
     typeof mutation.row.oddsCapturedAt === "string"
       ? mutation.row.oddsCapturedAt
@@ -1443,10 +1466,13 @@ function walkLeaks(
   via: string,
   market: T6Leak["market"],
   leaks: T6Leak[],
+  denyOnly = false,
 ): void {
   if (value == null) return;
   if (Array.isArray(value)) {
-    value.forEach((item, i) => walkLeaks(item, `${via}[${i}]`, market, leaks));
+    value.forEach((item, i) =>
+      walkLeaks(item, `${via}[${i}]`, market, leaks, denyOnly),
+    );
     return;
   }
   if (typeof value === "object") {
@@ -1471,10 +1497,7 @@ function walkLeaks(
       ) {
         continue;
       }
-      if (FAIL_CLOSED_ALLOW_KEYS.has(key) && key !== "decision") {
-        continue;
-      }
-      if (FAIL_CLOSED_DENY_KEYS.has(key) && paintedNumeric(child)) {
+      if (FAIL_CLOSED_DENY_KEYS.has(key) && child != null) {
         leaks.push({
           field: leakFieldForKey(key),
           via: childVia,
@@ -1484,13 +1507,24 @@ function walkLeaks(
               ? marketFromKey(key, nextMarket)
               : nextMarket,
         });
+        if (typeof child === "object") {
+          walkLeaks(child, childVia, nextMarket, leaks, denyOnly);
+        }
         continue;
       }
-      if (
-        !FAIL_CLOSED_ALLOW_KEYS.has(key) &&
-        !FAIL_CLOSED_DENY_KEYS.has(key) &&
-        paintedNumeric(child)
-      ) {
+      if (FAIL_CLOSED_ALLOW_KEYS.has(key)) {
+        if (typeof child === "object" && child !== null) {
+          walkLeaks(child, childVia, nextMarket, leaks, true);
+        }
+        continue;
+      }
+      if (denyOnly) {
+        if (typeof child === "object" && child !== null) {
+          walkLeaks(child, childVia, nextMarket, leaks, true);
+        }
+        continue;
+      }
+      if (paintedNumeric(child)) {
         leaks.push({
           field: "fallback",
           via: childVia,
@@ -1499,7 +1533,7 @@ function walkLeaks(
         });
         continue;
       }
-      walkLeaks(child, childVia, nextMarket, leaks);
+      walkLeaks(child, childVia, nextMarket, leaks, denyOnly);
     }
     return;
   }
@@ -1562,6 +1596,16 @@ function collectExplicitError(view: T6AssembleView): string | null {
  * numeric fallback. Public 503 is recorded separately and is not used
  * as the assemble-path error (it would make every cell PASS).
  */
+export function t6ForecastSdAllowedAbsent(
+  input: T6Input,
+  mode: T6Mode,
+): boolean {
+  return (
+    input === "forecast_sd" &&
+    (mode === "missing" || mode === "null" || mode === "one_sided_market")
+  );
+}
+
 export function t6Classify(
   input: T6Input,
   mode: T6Mode,
@@ -1570,13 +1614,54 @@ export function t6Classify(
 ): T6ProbeResult {
   const mustClose =
     mode === "one_sided_market" ? new Set(T6_ONE_SIDED_CLOSED[input]) : null;
-  const leaks = collectLeaks(view).filter((leak) => {
+  const allLeaks = collectLeaks(view);
+  const leaks = allLeaks.filter((leak) => {
     if (mutation.leakGameId && !leak.via.includes(mutation.leakGameId)) {
       return false;
     }
     return mustClose ? mustClose.has(leak.market as NflFailClosedMarket) : true;
   });
   const explicitError = collectExplicitError(view);
+
+  if (input === "mixed_slate") {
+    const goodPaints = allLeaks.filter(
+      (leak) =>
+        leak.via.includes(T6_GAME_ID) &&
+        (leak.field === "kei" ||
+          leak.field === "fairLine" ||
+          leak.field === "edge" ||
+          leak.field === "deskEdge"),
+    );
+    if (goodPaints.length === 0) {
+      leaks.push({
+        field: "fallback",
+        via: `mixed_slate#${T6_GAME_ID}`,
+        value: "valid game stripped",
+        market: "unknown",
+      });
+    }
+  }
+
+  if (t6ForecastSdAllowedAbsent(input, mode)) {
+    const hasSdAbsent = (explicitError ?? "").includes("sd_absent");
+    const paints = allLeaks.some(
+      (leak) =>
+        leak.field === "kei" ||
+        leak.field === "fairLine" ||
+        leak.field === "edge" ||
+        leak.field === "deskEdge",
+    );
+    return {
+      input,
+      mode,
+      status: hasSdAbsent && paints ? "PASS" : "FAIL",
+      leaks: [],
+      explicitError,
+      notes: mutation.notes,
+      boardRowCount: view.boardRows.length,
+      deskEdgeCount: 0,
+    };
+  }
 
   const fallbackLeaks = leaks.filter((leak) => goldenValueLeak(leak.value));
   if (fallbackLeaks.length) {

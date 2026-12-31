@@ -39,6 +39,12 @@ export type NflFailClosedMarket = "spread" | "total" | "ml";
 export type NflFailClosedVerdict = {
   ok: boolean;
   reason: string | null;
+  /**
+   * Production fair-line rows do not carry forecastSd. Missing sd is allowed
+   * (`ok: true`) and recorded here as `sd_absent` so callers can see it was
+   * omitted. Present-but-invalid sd still fails.
+   */
+  sdAbsent?: boolean;
 };
 
 export type NflFailClosedGate = Record<
@@ -113,17 +119,23 @@ function fail(reason: string): NflFailClosedVerdict {
   return { ok: false, reason };
 }
 
-function ok(): NflFailClosedVerdict {
+function ok(meta?: { sdAbsent?: boolean }): NflFailClosedVerdict {
+  if (meta?.sdAbsent) {
+    return { ok: true, reason: "sd_absent", sdAbsent: true };
+  }
   return { ok: true, reason: null };
 }
 
 function firstFail(
   ...verdicts: Array<NflFailClosedVerdict | null | undefined>
 ): NflFailClosedVerdict {
+  let absent: NflFailClosedVerdict | undefined;
   for (const v of verdicts) {
-    if (v && !v.ok) return v;
+    if (!v) continue;
+    if (!v.ok) return v;
+    if (v.sdAbsent) absent = v;
   }
-  return ok();
+  return absent ?? ok();
 }
 
 function isMissing(value: unknown): boolean {
@@ -311,8 +323,11 @@ function sdReason(
         : "forecastSdMl";
   const value = pickOwnOrShared(row, ownKey, "forecastSd");
   const state = numberState(value);
+  // Chief (T6): production fair-line rows do not carry forecastSd. Missing or
+  // null sd is allowed and recorded as sd_absent. Fail only when sd is
+  // PRESENT but invalid (NaN, Inf, ≤0, out of range, wrong type).
   if (state === "missing" || state === "null") {
-    return fail("missing_forecast_sd");
+    return ok({ sdAbsent: true });
   }
   if (state === "invalid") return fail("invalid_forecast_sd");
   const n = asFiniteNumber(value);
@@ -678,6 +693,8 @@ const STRIP_BOARD_KEYS = [
   "edgeMagnitude",
   "keiSpreadHome",
   "keiTotal",
+  "fairHomeMl",
+  "fairAwayMl",
   "coverProb",
   "homeWinProb",
   "awayWinProb",
@@ -1037,6 +1054,21 @@ function parsePaintedNumber(value: unknown): number | undefined {
   return Number.NaN;
 }
 
+function numericOrPainted(
+  preferred: unknown,
+  painted: unknown,
+): number | undefined {
+  if (preferred === undefined) return parsePaintedNumber(painted);
+  if (
+    typeof preferred === "number" &&
+    Number.isFinite(preferred) &&
+    !Object.is(preferred, -0)
+  ) {
+    return preferred;
+  }
+  return parsePaintedNumber(preferred);
+}
+
 function boardRowToFailClosedInput(
   row: EdgeBoardRow,
 ): NflAssembleFailClosedRow {
@@ -1055,35 +1087,41 @@ function boardRowToFailClosedInput(
       typeof commence === "string" && /^\d{4}-\d{2}-\d{2}/.test(commence)
         ? commence.slice(0, 10)
         : rec.kickoffDate,
-    oddsCapturedAt: rec.oddsCapturedAt ?? rec.linesAsOf,
+    // Converter-stamped provenance — do not copy linesAsOf onto both clocks.
+    oddsCapturedAt: rec.oddsCapturedAt,
     projectionCreatedAt: rec.projectionCreatedAt,
     modelVersion: rec.modelVersion,
     forecastSd: rec.forecastSd,
   };
-  const keiPresent = rec.kei !== undefined ? rec.kei : rec.fairLine;
-  const kei = parsePaintedNumber(keiPresent);
   if (market.includes("spread")) {
-    input.spreadHome = kei;
+    input.spreadHome = numericOrPainted(rec.keiSpreadHome, rec.kei);
     input.bestSpreadBook = rec.bestSpreadBook ?? rec.book;
     input.stakeSpreadBook = rec.stakeSpreadBook;
-    input.stakeSpreadHome = parsePaintedNumber(rec.best ?? rec.open);
-    input.bestSpreadHome = parsePaintedNumber(rec.best);
-    input.bestSpreadAwayJuice = rec.bestSpreadAwayJuice ?? rec.openJuice;
-    input.bestSpreadHomeJuice = rec.bestSpreadHomeJuice ?? rec.bestJuiceHome;
+    input.stakeSpreadHome = numericOrPainted(
+      rec.stakeSpreadHome ?? rec.marketSpreadHome,
+      rec.best ?? rec.open,
+    );
+    input.bestSpreadHome = numericOrPainted(rec.marketSpreadHome, rec.best);
+    input.bestSpreadAwayJuice = rec.bestSpreadAwayJuice;
+    input.bestSpreadHomeJuice = rec.bestSpreadHomeJuice;
   } else if (market.includes("total")) {
-    input.totalMean = kei;
+    input.totalMean = numericOrPainted(rec.keiTotal, rec.kei);
     input.bestTotalBook = rec.bestTotalBook ?? rec.book;
     input.stakeTotalBook = rec.stakeTotalBook;
-    input.stakeTotal = parsePaintedNumber(rec.best ?? rec.open);
-    input.bestTotal = parsePaintedNumber(rec.best);
-    input.bestTotalOverJuice = rec.bestTotalOverJuice ?? rec.bestJuice;
-    input.bestTotalUnderJuice = rec.bestTotalUnderJuice ?? rec.openJuice;
+    input.stakeTotal = numericOrPainted(
+      rec.stakeTotal ?? rec.marketTotal,
+      rec.best ?? rec.open,
+    );
+    input.bestTotal = numericOrPainted(rec.marketTotal, rec.best);
+    input.bestTotalOverJuice = rec.bestTotalOverJuice;
+    input.bestTotalUnderJuice = rec.bestTotalUnderJuice;
   } else if (market.includes("ml") || market.includes("moneyline")) {
-    input.fairHomeMl = kei;
+    input.fairHomeMl = numericOrPainted(rec.fairHomeMl, rec.kei);
+    input.fairAwayMl = rec.fairAwayMl;
     input.homeWinProb = rec.homeWinProb;
     input.awayWinProb = rec.awayWinProb;
-    input.marketHomeMl = parsePaintedNumber(rec.best);
-    input.marketAwayMl = parsePaintedNumber(rec.open);
+    input.marketHomeMl = numericOrPainted(rec.marketHomeMl, rec.best);
+    input.marketAwayMl = numericOrPainted(rec.marketAwayMl, rec.open);
   }
   return input;
 }
@@ -1092,13 +1130,17 @@ function boardRowToFailClosedInput(
  * Snapshot / already-assembled board rows (full-slate governed cache) have no
  * source fair-line object. Evaluate each painted row with the production
  * contract so invalid KEI/fair/edge still fail closed at this boundary.
+ *
+ * Suppression is per market. A failing row does not strip other VALID rows
+ * in the same game unless they share the failing input (kickoff, provenance,
+ * game id, model pin already flow through `shared` in evaluate).
  */
 export function applyNflFailClosedToAssembledBoard(
   rows: EdgeBoardRow[],
   opts?: { nowMs?: number; expectedModelVersion?: string },
 ): EdgeBoardRow[] {
   if (!rows.length) return [];
-  const judged = rows.map((row) => {
+  return rows.map((row) => {
     const input = boardRowToFailClosedInput(row);
     const gid = gameIdFromBoardRow(row);
     const contract = nflFailClosedProductionContract(input, {
@@ -1109,21 +1151,10 @@ export function applyNflFailClosedToAssembledBoard(
     const gate = evaluateNflAssembleFailClosed(input, contract);
     const market = marketFromBoardRow(row);
     const verdict = market ? gate[market] : fail("unknown_market");
-    return { row, gid, verdict };
-  });
-  const failedGames = new Set(
-    judged
-      .filter((item) => !item.verdict.ok && item.gid)
-      .map((item) => item.gid),
-  );
-  return judged.map((item) => {
-    if (!item.verdict.ok) {
-      return stripBoardPaint(item.row, item.verdict.reason ?? "fail_closed");
+    if (!verdict.ok) {
+      return stripBoardPaint(row, verdict.reason ?? "fail_closed");
     }
-    if (item.gid && failedGames.has(item.gid)) {
-      return stripBoardPaint(item.row, "fail_closed");
-    }
-    return item.row;
+    return row;
   });
 }
 

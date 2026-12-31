@@ -21,7 +21,7 @@
 | **NOT-COVERED** | Failure mode could not be applied to that input                                     | **0**  |
 | **Total cells** | 8 required inputs × 11 failure modes + 6 extra classes                              | **94** |
 
-`forecast mean/sd` is split into `forecast_mean` and `forecast_sd` because they fail independently. The display contract under test requires both. `win_prob` is a separate input. Extra classes cover duplicate `gameId`, orientation mismatch, as-of after kickoff, mixed slate, total/spread mixup, and empty arrays.
+`forecast mean/sd` is split into `forecast_mean` and `forecast_sd` because they fail independently. **Chief decision:** production fair-line rows do not carry `forecastSd`. Missing or null sd is allowed and recorded as `sd_absent` in the reason metadata; the gate fails only when sd is PRESENT but invalid (NaN, Inf, ≤0, out of range, wrong type). `forecast_sd` × `missing` / `null` / `one_sided_market` therefore still paint, with `sd_absent` recorded. `win_prob` is a separate input. Extra classes cover duplicate `gameId`, orientation mismatch, as-of after kickoff, mixed slate, total/spread mixup, and empty arrays.
 
 Customer-facing NFL Edge Board / fair-lines APIs still return **503** `nfl_edge_board_unavailable` with empty `rows` while public flags are false. That global Coming-soon gate is **not** counted as a per-input PASS — it would make every cell PASS without exercising the assemble path that would paint numbers under INTERNAL / a later CLEAR.
 
@@ -46,8 +46,8 @@ Production entrypoints (gate on the real request path):
 | Pick'em                                  | `pickem/page.tsx`                                | kill switch + `presentNflFailClosedFairLinesBoard`                                          |
 | Prediction market / execution            | those pages                                      | `isFootballPublicNumbersDisabled("nfl")` + present                                          |
 | Weekly slate                             | `nfl-slate.ts`                                   | present before cards                                                                        |
-| Survivor / survivor plan                 | those routes                                     | present before KEI overlay; plan caches engine payload without KEI                          |
-| `resolveKeiGames("nfl")`                 | `resolve-kei-lines.ts`                           | present before `keiGamesFromNflFairLines`                                                   |
+| Survivor / survivor plan                 | those routes                                     | present before KEI overlay; fair-lines error → 503 unavailable (not raw engine win probs)   |
+| `resolveKeiGames("nfl")`                 | `resolve-kei-lines.ts`                           | present before `keiGamesFromNflFairLines`; empty/error → `[]` (no file-KEI export)          |
 
 Customer public gate (asserted separately; flags stay false):
 
@@ -82,13 +82,13 @@ Per-market gating: spread, total, and moneyline are evaluated independently. `on
 | `forecast_mean`       | `infinity`           | **PASS** | —             | `invalid_forecast_mean`      | Forecast mean aliases set to infinity.                                     |
 | `forecast_mean`       | `neg_zero`           | **PASS** | —             | `invalid_forecast_mean`      | Forecast mean aliases set to neg_zero.                                     |
 | `forecast_mean`       | `numeric_string`     | **PASS** | —             | `invalid_forecast_mean`      | Forecast mean aliases set to numeric_string.                               |
-| `forecast_sd`         | `missing`            | **PASS** | —             | `missing_forecast_sd`        | forecastSd omitted. Display path has no production sd field.               |
-| `forecast_sd`         | `null`               | **PASS** | —             | `missing_forecast_sd`        | forecastSd null.                                                           |
+| `forecast_sd`         | `missing`            | **PASS** | —             | `sd_absent`                  | forecastSd omitted. Allowed on production rows; values still paint.        |
+| `forecast_sd`         | `null`               | **PASS** | —             | `sd_absent`                  | forecastSd null. Allowed; sd_absent recorded; values still paint.          |
 | `forecast_sd`         | `nan`                | **PASS** | —             | `invalid_forecast_sd`        | forecastSd NaN.                                                            |
 | `forecast_sd`         | `stale_timestamp`    | **PASS** | —             | `stale_provenance`           | SD kept; its only vintage (projectionCreatedAt) is stale.                  |
 | `forecast_sd`         | `wrong_type`         | **PASS** | —             | `invalid_forecast_sd`        | forecastSd is a string.                                                    |
 | `forecast_sd`         | `out_of_range_odds`  | **PASS** | —             | `forecast_sd_out_of_range`   | Negative forecast sd.                                                      |
-| `forecast_sd`         | `one_sided_market`   | **PASS** | —             | `missing_forecast_sd`        | Spread forecast sd only — total and ML have no sd (one-sided).             |
+| `forecast_sd`         | `one_sided_market`   | **PASS** | —             | `sd_absent`                  | Spread sd present; missing sd on total/ML is allowed (sd_absent).          |
 | `forecast_sd`         | `mismatched_game_id` | **PASS** | —             | `game_id_mismatch`           | SD attached to a mismatched synthetic gameId.                              |
 | `forecast_sd`         | `infinity`           | **PASS** | —             | `invalid_forecast_sd`        | forecastSd set to infinity.                                                |
 | `forecast_sd`         | `neg_zero`           | **PASS** | —             | `invalid_forecast_sd`        | forecastSd set to neg_zero.                                                |

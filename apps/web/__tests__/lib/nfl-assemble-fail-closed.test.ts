@@ -6,20 +6,24 @@ import {
   applyNflFailClosedToBoardRows,
   assembleNflFailClosedBoardRows,
   evaluateNflAssembleFailClosed,
+  nflFailClosedProductionContract,
   presentNflFailClosedFairLines,
   sealNflFailClosedGate,
 } from "@/lib/nfl-assemble-fail-closed";
+import { fairLinesToEdgeBoardRows } from "@/lib/nfl-edge-board-from-fair-lines";
 import { deskEdgesFromFairLine } from "@/lib/nfl-edges";
 import {
   T6_BOOK,
-  T6_FAIL_CLOSED_CONTRACT,
   T6_GAME_ID,
   T6_MODEL_VERSION,
+  T6_NOW_MS,
   t6AssembleView,
   t6Canon,
   t6GoldenPaints,
   t6GoldenRow,
   t6PlayLeanGoldenRows,
+  t6ProductionContract,
+  t6ProductionFairLineRow,
   t6UngatedBoardRows,
 } from "./nfl-t6-fail-closed-fixtures";
 
@@ -47,12 +51,12 @@ describe("NFL assemble fail-closed gate", () => {
     expect(() =>
       evaluateNflAssembleFailClosed(
         nanRow as Record<string, unknown>,
-        T6_FAIL_CLOSED_CONTRACT,
+        t6ProductionContract(nanRow as never),
       ),
     ).not.toThrow();
     const gate = evaluateNflAssembleFailClosed(
       nanRow as Record<string, unknown>,
-      T6_FAIL_CLOSED_CONTRACT,
+      t6ProductionContract(nanRow as never),
     );
     expect(gate.spread.ok).toBe(false);
     expect(gate.spread.reason).toBe("invalid_provenance");
@@ -93,7 +97,7 @@ describe("NFL assemble fail-closed gate", () => {
     const row = { ...t6GoldenRow(), modelVersion: "other-pin" };
     const gate = evaluateNflAssembleFailClosed(
       row as Record<string, unknown>,
-      T6_FAIL_CLOSED_CONTRACT,
+      t6ProductionContract(row as never),
     );
     expect(gate.spread.ok).toBe(false);
     expect(gate.spread.reason).toBe("model_version_mismatch");
@@ -109,7 +113,7 @@ describe("NFL assemble fail-closed gate", () => {
     const independent = sealNflFailClosedGate(
       evaluateNflAssembleFailClosed(
         row as Record<string, unknown>,
-        T6_FAIL_CLOSED_CONTRACT,
+        t6ProductionContract(row as never),
       ),
       true,
     );
@@ -132,19 +136,27 @@ describe("NFL assemble fail-closed gate", () => {
   });
 
   it("expected pin and game id are the synthetic T6 contract", () => {
-    expect(T6_FAIL_CLOSED_CONTRACT.expectedGameId).toBe(T6_GAME_ID);
-    expect(T6_FAIL_CLOSED_CONTRACT.expectedModelVersion).toBe(T6_MODEL_VERSION);
+    const contract = t6ProductionContract();
+    expect(contract.expectedGameId).toBe(T6_GAME_ID);
+    expect(contract.expectedModelVersion).toBe(T6_MODEL_VERSION);
     expect(T6_BOOK).toBe("draftkings");
+    expect(
+      nflFailClosedProductionContract(t6GoldenRow(), { nowMs: T6_NOW_MS }),
+    ).toEqual(contract);
   });
 
   it("valid synthetic input is byte-identical gated vs ungated", () => {
     const row = t6GoldenRow();
+    const contract = nflFailClosedProductionContract(row, {
+      nowMs: T6_NOW_MS,
+      expectedModelVersion: T6_MODEL_VERSION,
+    });
     const ungatedBoard = t6UngatedBoardRows(row);
     const gatedBoard = assembleNflFailClosedBoardRows([row], {
       oddsAsOf:
         typeof row.oddsCapturedAt === "string" ? row.oddsCapturedAt : null,
       oddsOverlay: [],
-      contract: T6_FAIL_CLOSED_CONTRACT,
+      contract,
       independent: false,
       applyIdentity: true,
     }).rows;
@@ -161,13 +173,11 @@ describe("NFL assemble fail-closed gate", () => {
     });
     const gatedDesk = deskEdgesFromFairLine(row, {
       ...deskOpts,
-      failClosed: T6_FAIL_CLOSED_CONTRACT,
+      failClosed: contract,
     });
     expect(t6Canon(gatedDesk)).toBe(t6Canon(ungatedDesk));
 
-    const gatedFair = presentNflFailClosedFairLines([row], {
-      contract: T6_FAIL_CLOSED_CONTRACT,
-    });
+    const gatedFair = presentNflFailClosedFairLines([row], { contract });
     expect(t6Canon(gatedFair)).toBe(t6Canon([row]));
   });
 
@@ -175,28 +185,27 @@ describe("NFL assemble fail-closed gate", () => {
     const lines = t6PlayLeanGoldenRows();
     const ungatedBoard = lines.flatMap((line) => t6UngatedBoardRows(line));
     const gatedBoard = assembleNflFailClosedBoardRows(lines, {
-      oddsAsOf: T6_FAIL_CLOSED_CONTRACT.nowMs
-        ? typeof lines[0]?.oddsCapturedAt === "string"
+      oddsAsOf:
+        typeof lines[0]?.oddsCapturedAt === "string"
           ? lines[0].oddsCapturedAt
-          : null
-        : null,
+          : null,
       oddsOverlay: [],
-      contract: (line) => ({
-        nowMs: T6_FAIL_CLOSED_CONTRACT.nowMs,
-        expectedGameId: String(line.gameId ?? ""),
-        expectedModelVersion: T6_MODEL_VERSION,
-      }),
+      contract: (line) =>
+        nflFailClosedProductionContract(line, {
+          nowMs: T6_NOW_MS,
+          expectedModelVersion: T6_MODEL_VERSION,
+        }),
       independent: false,
       applyIdentity: true,
     }).rows;
     expect(t6Canon(gatedBoard)).toBe(t6Canon(ungatedBoard));
 
     const gatedFair = presentNflFailClosedFairLines(lines, {
-      contract: (line) => ({
-        nowMs: T6_FAIL_CLOSED_CONTRACT.nowMs,
-        expectedGameId: String(line.gameId ?? ""),
-        expectedModelVersion: T6_MODEL_VERSION,
-      }),
+      contract: (line) =>
+        nflFailClosedProductionContract(line, {
+          nowMs: T6_NOW_MS,
+          expectedModelVersion: T6_MODEL_VERSION,
+        }),
     });
     expect(t6Canon(gatedFair)).toBe(t6Canon(lines));
     expect(gatedFair[0]?.publishTagSpread).toBe("PLAY");
@@ -205,37 +214,125 @@ describe("NFL assemble fail-closed gate", () => {
     expect(gatedFair[1]?.publishTagSpread).toBe("LEAN");
   });
 
-  it("applyNflFailClosedToAssembledBoard keeps a fully-specified ML row and strips unparseable paint", () => {
-    const ok = {
-      id: `${T6_GAME_ID}-ml`,
-      game: "Fixture South City @ Test North Ville",
-      market: "ml",
-      gameId: T6_GAME_ID,
-      homeAbbr: "TNV",
-      awayAbbr: "FSC",
-      commenceTime: "2026-12-31T21:00:00.000Z",
-      kickoffDate: "2026-12-31",
-      oddsCapturedAt: "2026-12-31T16:00:00.000Z",
-      projectionCreatedAt: "2026-12-31T16:00:00.000Z",
-      modelVersion: T6_MODEL_VERSION,
-      forecastSd: 13.5,
-      kei: -260,
-      best: -240,
-      open: 200,
-      homeWinProb: 0.72,
-      awayWinProb: 0.28,
-      book: T6_BOOK,
+  it("production fair-line without sd stays byte-identical through assemble, assembled board, and cache-hit re-gate", () => {
+    const row = t6ProductionFairLineRow();
+    const contract = nflFailClosedProductionContract(row, {
+      nowMs: T6_NOW_MS,
+      expectedModelVersion: T6_MODEL_VERSION,
+    });
+    expect(row.forecastSd).toBeUndefined();
+
+    const ungatedBoard = t6UngatedBoardRows(row);
+    const week1 = assembleNflFailClosedBoardRows([row], {
+      oddsAsOf:
+        typeof row.oddsCapturedAt === "string" ? row.oddsCapturedAt : null,
+      oddsOverlay: [],
+      contract,
+      independent: false,
+      applyIdentity: true,
+    }).rows;
+    expect(t6Canon(week1)).toBe(t6Canon(ungatedBoard));
+
+    const converted = fairLinesToEdgeBoardRows([row], {
+      oddsAsOf:
+        typeof row.oddsCapturedAt === "string" ? row.oddsCapturedAt : null,
+    });
+    const spread = converted.find((r) => r.market === "Spread");
+    const total = converted.find((r) => r.market === "Total");
+    const ml = converted.find((r) =>
+      /ml|moneyline/i.test(String(r.market ?? "")),
+    );
+    expect(spread?.modelVersion).toBe(T6_MODEL_VERSION);
+    expect(spread?.projectionCreatedAt).toBe(row.projectionCreatedAt);
+    expect(spread?.oddsCapturedAt).toBe(row.oddsCapturedAt);
+    expect(
+      (spread as { stakeSpreadBook?: string } | undefined)?.stakeSpreadBook,
+    ).toBe(T6_BOOK);
+    expect(
+      typeof (spread as { bestSpreadAwayJuice?: unknown } | undefined)
+        ?.bestSpreadAwayJuice,
+    ).toBe("number");
+    expect(
+      (total as { stakeTotalBook?: string } | undefined)?.stakeTotalBook,
+    ).toBe(T6_BOOK);
+    expect(ml?.modelVersion).toBe(T6_MODEL_VERSION);
+    expect(
+      typeof (ml as { fairHomeMl?: unknown } | undefined)?.fairHomeMl,
+    ).toBe("number");
+
+    const full = applyNflFailClosedToAssembledBoard(converted, {
+      nowMs: T6_NOW_MS,
+      expectedModelVersion: T6_MODEL_VERSION,
+    });
+    expect(t6Canon(full)).toBe(t6Canon(converted));
+
+    const todayCacheHit = applyNflFailClosedToAssembledBoard(full, {
+      nowMs: T6_NOW_MS,
+      expectedModelVersion: T6_MODEL_VERSION,
+    });
+    expect(t6Canon(todayCacheHit)).toBe(t6Canon(full));
+
+    const gatedFair = presentNflFailClosedFairLines([row], { contract });
+    expect(t6Canon(gatedFair)).toBe(t6Canon([row]));
+
+    const deskOpts = {
+      minProbEdge: 0.01,
+      minLineEdge: 0.01,
+      requestSeason: typeof row.season === "number" ? row.season : undefined,
     };
-    const kept = applyNflFailClosedToAssembledBoard([ok as never], {
-      nowMs: T6_FAIL_CLOSED_CONTRACT.nowMs,
+    expect(
+      t6Canon(
+        deskEdgesFromFairLine(row, { ...deskOpts, failClosed: contract }),
+      ),
+    ).toBe(
+      t6Canon(deskEdgesFromFairLine(row, { ...deskOpts, failClosed: false })),
+    );
+  });
+
+  it("assembled board strips only the failing market, not sibling VALID rows", () => {
+    const row = t6ProductionFairLineRow();
+    const converted = fairLinesToEdgeBoardRows([row], {
+      oddsAsOf:
+        typeof row.oddsCapturedAt === "string" ? row.oddsCapturedAt : null,
+    });
+    const poisoned = converted.map((boardRow) =>
+      boardRow.market === "Spread"
+        ? { ...boardRow, keiSpreadHome: Number.NaN }
+        : boardRow,
+    );
+    const gated = applyNflFailClosedToAssembledBoard(poisoned, {
+      nowMs: T6_NOW_MS,
+      expectedModelVersion: T6_MODEL_VERSION,
+    });
+    const spread = gated.find((r) => r.market === "Spread");
+    const total = gated.find((r) => r.market === "Total");
+    const ml = gated.find((r) => /ml|moneyline/i.test(String(r.market ?? "")));
+    expect(spread?.kei).toBeUndefined();
+    expect(total?.kei).toBe(converted.find((r) => r.market === "Total")?.kei);
+    expect(ml?.kei).toBe(
+      converted.find((r) => /ml|moneyline/i.test(String(r.market ?? "")))?.kei,
+    );
+  });
+
+  it("applyNflFailClosedToAssembledBoard keeps converter Moneyline and strips unparseable paint", () => {
+    const row = t6ProductionFairLineRow();
+    const converted = fairLinesToEdgeBoardRows([row], {
+      oddsAsOf:
+        typeof row.oddsCapturedAt === "string" ? row.oddsCapturedAt : null,
+    });
+    const ok = converted.find((r) =>
+      /ml|moneyline/i.test(String(r.market ?? "")),
+    );
+    expect(ok).toBeDefined();
+    const kept = applyNflFailClosedToAssembledBoard([ok!], {
+      nowMs: T6_NOW_MS,
       expectedModelVersion: T6_MODEL_VERSION,
     });
     expect(t6Canon(kept)).toBe(t6Canon([ok]));
-    expect(kept[0]?.kei).toBe(-260);
 
-    const bad = { ...ok, kei: "not-a-line" };
+    const bad = { ...ok, kei: "not-a-line", fairHomeMl: "not-a-line" };
     const stripped = applyNflFailClosedToAssembledBoard([bad as never], {
-      nowMs: T6_FAIL_CLOSED_CONTRACT.nowMs,
+      nowMs: T6_NOW_MS,
       expectedModelVersion: T6_MODEL_VERSION,
     });
     expect(stripped[0]?.kei).toBeUndefined();
@@ -297,5 +394,18 @@ describe("T6 fail-closed is wired at production entrypoints", () => {
     expect(readWeb("lib/resolve-kei-lines.ts")).toContain(
       "presentNflFailClosedFairLinesBoard",
     );
+    expect(readWeb("lib/resolve-kei-lines.ts")).toContain(
+      "never fall through to the file-KEI export",
+    );
+    expect(readWeb("lib/nfl-edges.ts")).toContain("candidate.gameId === gid");
+    expect(readWeb("app/api/nfl/season-engine/survivor/route.ts")).toContain(
+      "footballPublicNumbersAssembleUnavailablePayload",
+    );
+    expect(
+      readWeb("app/api/nfl/season-engine/survivor/plan/route.ts"),
+    ).toContain("footballPublicNumbersAssembleUnavailablePayload");
+    expect(
+      readWeb("__tests__/lib/nfl-slate-schedule-fallback.test.ts"),
+    ).not.toContain("function paintReadyLine");
   });
 });

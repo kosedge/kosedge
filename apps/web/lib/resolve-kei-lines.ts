@@ -98,15 +98,17 @@ export async function resolveKeiGames(
         daysAhead: 120,
         includePastDays: 7,
       });
-      if (board.lines.length > 0) {
-        return keiGamesFromNflFairLines(
-          presentNflFailClosedFairLinesBoard(board.lines, {
-            expectedModelVersion: board.modelVersion,
-          }),
-        );
+      if (board.error || board.lines.length === 0) {
+        return [];
       }
+      return keiGamesFromNflFairLines(
+        presentNflFailClosedFairLinesBoard(board.lines, {
+          expectedModelVersion: board.modelVersion,
+        }),
+      );
     } catch {
-      // fall through to file export
+      // NFL: never fall through to the file-KEI export.
+      return [];
     }
   }
 

@@ -520,13 +520,9 @@ export async function fetchNflEdgesDesk(params: {
           minConfidence,
         });
         if (!desk) return [];
-        const line = weekLines.find((candidate) => {
-          const team = String(row.team ?? "").toUpperCase();
-          return (
-            candidate.homeAbbr.toUpperCase() === team ||
-            candidate.awayAbbr.toUpperCase() === team
-          );
-        });
+        const gid = typeof row.gameId === "string" ? row.gameId.trim() : "";
+        if (!gid) return [];
+        const line = weekLines.find((candidate) => candidate.gameId === gid);
         if (!line) return [];
         const gate = sealNflFailClosedGate(
           evaluateNflAssembleFailClosed(

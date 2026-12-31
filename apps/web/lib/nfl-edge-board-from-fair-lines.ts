@@ -673,6 +673,18 @@ export function fairLinesToEdgeBoardRows(
       gamesPlayedHome: week === 1 ? 0 : undefined,
     };
 
+    // Fail-closed re-gate reads numeric/provenance fields, not formatted
+    // display strings. Carry them alongside kei / juice paint.
+    const failClosedStamp = {
+      modelVersion: line.modelVersion || undefined,
+      projectionCreatedAt: line.projectionCreatedAt ?? undefined,
+      oddsCapturedAt: line.oddsCapturedAt ?? undefined,
+      fairHomeMl: line.fairHomeMl ?? undefined,
+      fairAwayMl: line.fairAwayMl ?? undefined,
+      marketHomeMl: line.marketHomeMl ?? undefined,
+      marketAwayMl: line.marketAwayMl ?? undefined,
+    };
+
     rows.push({
       id: `${idBase}-spread`,
       game,
@@ -694,6 +706,12 @@ export function fairLinesToEdgeBoardRows(
       openJuiceHome: undefined,
       bestJuice: formatJuice(line.bestSpreadAwayJuice),
       bestJuiceHome: formatJuice(line.bestSpreadHomeJuice),
+      // Numeric juice + stake book alongside the formatted juice string.
+      bestSpreadAwayJuice: line.bestSpreadAwayJuice ?? undefined,
+      bestSpreadHomeJuice: line.bestSpreadHomeJuice ?? undefined,
+      stakeSpreadBook: line.stakeSpreadBook ?? undefined,
+      stakeSpreadHome: line.stakeSpreadHome ?? undefined,
+      bestSpreadBook: bestSpreadBook ?? undefined,
       kei: keiHome,
       modelKei: modelKeiHome,
       week,
@@ -730,6 +748,7 @@ export function fairLinesToEdgeBoardRows(
       keyNumberCross: spreadDecision?.keyNumberCross,
       weekRegime: decisionBundle.weekRegime,
       ...sharedMatchup,
+      ...failClosedStamp,
     } as EdgeBoardRow);
 
     rows.push({
@@ -750,6 +769,11 @@ export function fairLinesToEdgeBoardRows(
       openJuiceHome: undefined,
       bestJuice: formatJuice(line.bestTotalOverJuice),
       bestJuiceHome: formatJuice(line.bestTotalUnderJuice),
+      bestTotalOverJuice: line.bestTotalOverJuice ?? undefined,
+      bestTotalUnderJuice: line.bestTotalUnderJuice ?? undefined,
+      stakeTotalBook: line.stakeTotalBook ?? undefined,
+      stakeTotal: line.stakeTotal ?? undefined,
+      bestTotalBook: bestTotalBook ?? undefined,
       kei: keiTotal,
       modelKei: modelKeiTotal,
       week,
@@ -786,6 +810,37 @@ export function fairLinesToEdgeBoardRows(
       keyNumberCross: totalDecision?.keyNumberCross,
       weekRegime: decisionBundle.weekRegime,
       ...sharedMatchup,
+      ...failClosedStamp,
+    } as EdgeBoardRow);
+
+    const keiHomeMl =
+      line.fairHomeMl != null && Number.isFinite(line.fairHomeMl)
+        ? formatJuice(line.fairHomeMl)
+        : undefined;
+    rows.push({
+      id: `${idBase}-ml`,
+      game,
+      time: kickoff.time,
+      kickoffDate: kickoff.kickoffDate,
+      kickoffTime: kickoff.kickoffTime,
+      commenceTime,
+      market: "Moneyline",
+      open:
+        line.marketAwayMl != null && Number.isFinite(line.marketAwayMl)
+          ? formatJuice(line.marketAwayMl)
+          : undefined,
+      best:
+        line.marketHomeMl != null && Number.isFinite(line.marketHomeMl)
+          ? formatJuice(line.marketHomeMl)
+          : undefined,
+      book: line.bestSpreadBook ?? undefined,
+      bookKey: line.bestSpreadBook ?? undefined,
+      kei: keiHomeMl,
+      week,
+      seasonType,
+      linesAsOf,
+      ...sharedMatchup,
+      ...failClosedStamp,
     } as EdgeBoardRow);
   }
 

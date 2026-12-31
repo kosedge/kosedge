@@ -28,7 +28,12 @@ import {
   t6MatrixCounts,
   t6PublicGateClosed,
   T6_EXTRA_CELLS,
+  T6_GAME_ID,
   T6_MATRIX_SIZE,
+  T6_SPREAD_MEAN,
+  t6AssembleView,
+  t6ForecastSdAllowedAbsent,
+  t6Mutate,
   t6RunCell,
   t6RunMatrix,
   type T6Input,
@@ -131,6 +136,19 @@ describe("T6 NFL fail-closed matrix (synthetic)", () => {
     },
   );
 
+  it("mixed_slate still paints the valid game", () => {
+    const mutation = t6Mutate("mixed_slate", "one_sided_market");
+    const view = t6AssembleView(mutation, "mixed_slate", "one_sided_market");
+    const good = view.fairLines.find((line) => line.gameId === T6_GAME_ID);
+    expect(good?.spreadHome).toBe(T6_SPREAD_MEAN);
+    expect(good?.totalMean).toBeDefined();
+    const goodBoard = view.boardRows.filter((row) => {
+      const rec = row as { gameId?: string };
+      return rec.gameId === T6_GAME_ID;
+    });
+    expect(goodBoard.some((row) => row.kei != null)).toBe(true);
+  });
+
   it("matrix summary is fully evaluated and lists FAIL rows as findings", () => {
     const matrix = t6RunMatrix();
     const counts = t6MatrixCounts(matrix);
@@ -164,6 +182,11 @@ describe("T6 NFL fail-closed matrix (synthetic)", () => {
 });
 
 function assertFailClosed(result: T6ProbeResult): void {
+  if (t6ForecastSdAllowedAbsent(result.input, result.mode)) {
+    expect(result.status).toBe("PASS");
+    expect(result.explicitError).toMatch(/sd_absent/);
+    return;
+  }
   expect(
     result.leaks,
     `${result.input}/${result.mode} PASS must not leak`,
