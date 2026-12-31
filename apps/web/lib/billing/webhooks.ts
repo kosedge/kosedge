@@ -104,6 +104,12 @@ function customerIdFrom(value: unknown): string | null {
   return null;
 }
 
+/** Unexpanded checkout `subscription` is a string id — status unknown, fail closed. */
+function subscriptionStatusFromCheckout(subscription: unknown): string | null {
+  if (!subscription || typeof subscription !== "object") return null;
+  return asString((subscription as { status?: unknown }).status);
+}
+
 function isPaidLikeStatus(status: SubscriptionStatus | null): boolean {
   return (
     status === SubscriptionStatus.ACTIVE ||
@@ -399,10 +405,13 @@ function winsWatermarkFor(
 }
 
 /**
- * Refund EXPIRED clears on a different, newer ACTIVE/TRIAL sub while
- * refundRevokedAt is still set. After checkout CAS has already cleared the
- * flag and stored sub B, a matching B snapshot may grant. A different sub
- * must not reactivate EXPIRED once the stored sub is already B.
+ * Refund EXPIRED clears on a different, newer ACTIVE (paid) sub while
+ * refundRevokedAt is still set. TRIAL / trialing never clears a refund
+ * marker. Checkout CAS requires payment_status paid AND an expanded
+ * subscription status of active (unexpanded id fails closed). After
+ * checkout CAS has already cleared the flag and stored sub B, a matching
+ * B snapshot may grant. isNewActiveStatus still allows TRIAL for
+ * non-refund-revoked EXPIRED same-sub restore.
  */
 function canClearRefundRevocation(
   user: UserLookup,
@@ -412,18 +421,18 @@ function canClearRefundRevocation(
 ): boolean {
   if (user.billingDisputeOpen === true) return false;
   if (!subscriptionId || mapped == null) return false;
-  if (!isNewActiveStatus(mapped) || !winsWatermark) return false;
+  if (!winsWatermark) return false;
 
   const refundFlag = user.refundRevokedAt != null;
   if (refundFlag && subscriptionId !== user.stripeSubscriptionId) {
-    return true;
+    return mapped === SubscriptionStatus.ACTIVE;
   }
   if (
     !refundFlag &&
     user.subscriptionStatus === SubscriptionStatus.EXPIRED &&
     subscriptionId === user.stripeSubscriptionId
   ) {
-    return true;
+    return isNewActiveStatus(mapped);
   }
   return false;
 }
@@ -432,6 +441,8 @@ function canClearRefundViaCheckout(
   user: UserLookup,
   subscriptionId: string | null,
   winsWatermark: boolean,
+  paymentStatus: string | null,
+  subscriptionStatus: string | null,
 ): boolean {
   const refundSticky =
     user.refundRevokedAt != null ||
@@ -441,7 +452,9 @@ function canClearRefundViaCheckout(
     user.billingDisputeOpen !== true &&
     Boolean(subscriptionId) &&
     subscriptionId !== user.stripeSubscriptionId &&
-    winsWatermark
+    winsWatermark &&
+    paymentStatus === "paid" &&
+    subscriptionStatus === "active"
   );
 }
 
@@ -591,14 +604,18 @@ async function handleCheckoutCompleted(
 
   const winsWatermark = winsWatermarkFor(user, event);
   const paymentStatus = asString(obj.payment_status);
-  const paidLike =
-    paymentStatus === "paid" || paymentStatus === "no_payment_required";
+  const checkoutSubStatus = subscriptionStatusFromCheckout(obj.subscription);
 
   if (stickyRevoked(user)) {
     if (
-      paidLike &&
       subscriptionId &&
-      canClearRefundViaCheckout(user, subscriptionId, winsWatermark)
+      canClearRefundViaCheckout(
+        user,
+        subscriptionId,
+        winsWatermark,
+        paymentStatus,
+        checkoutSubStatus,
+      )
     ) {
       const cleared = await prisma.user.updateMany({
         where: {
