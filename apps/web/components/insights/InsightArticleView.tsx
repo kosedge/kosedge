@@ -1,6 +1,9 @@
 import Link from "next/link";
 import UpgradeCta from "@/components/subscription/UpgradeCta";
-import { ARCHIVED_BANNER } from "@/lib/insights/publishing/copy";
+import {
+  ARCHIVED_BANNER,
+  PRO_ARTICLE_COMING_SOON,
+} from "@/lib/insights/publishing/copy";
 import type { InsightArticle, InsightBlock } from "@/lib/insights/types";
 import { formatInsightDate, sportLabel } from "@/lib/insights/format";
 
@@ -30,12 +33,18 @@ export default function InsightArticleView({
   article,
   locked = false,
   archived = false,
+  comingSoon = false,
 }: {
   article: InsightArticle;
   /** Pro-gated: show bottom line / teaser only. */
   locked?: boolean;
   /** Archived (expiry or manual) — must not look like current desk copy. */
   archived?: boolean;
+  /**
+   * ProBodySource withheld the body (`none` / private stub). Neutral
+   * state — not a paywall. Wins over `locked`.
+   */
+  comingSoon?: boolean;
 }) {
   return (
     <article className="mx-auto max-w-3xl">
@@ -72,16 +81,34 @@ export default function InsightArticleView({
         )}
       </header>
 
-      <section className="mt-8 rounded-2xl border border-kos-gold/30 bg-kos-gold/5 p-5">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-kos-gold">
-          Bottom line
-        </h2>
-        <p className="mt-2 text-base leading-7 text-kos-text/95">
-          {article.bottomLine}
-        </p>
-      </section>
+      {comingSoon ? (
+        <>
+          {article.teaser ? (
+            <p className="mt-8 text-base leading-7 text-kos-text/85">
+              {article.teaser}
+            </p>
+          ) : null}
+          <div
+            data-testid="pro-article-coming-soon"
+            className="mt-10 rounded-2xl border border-kos-border bg-kos-surface/40 p-6 text-center sm:p-8"
+          >
+            <p className="text-sm leading-6 text-kos-text/75">
+              {PRO_ARTICLE_COMING_SOON}
+            </p>
+          </div>
+        </>
+      ) : (
+        <section className="mt-8 rounded-2xl border border-kos-gold/30 bg-kos-gold/5 p-5">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-kos-gold">
+            Bottom line
+          </h2>
+          <p className="mt-2 text-base leading-7 text-kos-text/95">
+            {article.bottomLine}
+          </p>
+        </section>
+      )}
 
-      {locked ? (
+      {comingSoon ? null : locked ? (
         <div className="mt-10 rounded-2xl border border-kos-border bg-kos-surface/40 p-6 text-center sm:p-8">
           <p className="text-sm leading-6 text-kos-text/75">
             {article.teaser ??

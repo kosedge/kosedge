@@ -1,6 +1,6 @@
 import type { InsightArticle } from "@/lib/insights/types";
 import { canReadProInsightBody } from "./audience";
-import type { InsightAudience } from "./types";
+import type { InsightAudience, InsightReaderView } from "./types";
 
 const BODY_KEYS = ["keyPoints", "sections", "whatToDo"] as const;
 
@@ -87,4 +87,39 @@ export function publicInsightDescription(article: InsightArticle): string {
     );
   }
   return article.bottomLine;
+}
+
+/**
+ * JSON payload a page or HTTP API may return. Callers must pass the
+ * *served* article from evaluateInsightForReaders — never the raw catalog
+ * — so Pro bodies withheld by ProBodySource cannot leak.
+ */
+export function insightApiDocument(
+  view: InsightReaderView,
+): Record<string, unknown> {
+  if (!view.ok) {
+    return { ok: false, slug: view.slug, reason: view.reason };
+  }
+  const includeBody = !view.bodyWithheld && !view.bodyRedacted;
+  const doc: Record<string, unknown> = {
+    ok: true,
+    slug: view.article.slug,
+    kind: view.article.kind,
+    title: view.article.title,
+    updatedAt: view.article.updatedAt,
+    tier: view.article.tier,
+    sports: view.article.sports ?? [],
+    tags: view.article.tags ?? [],
+    teaser: view.article.teaser ?? null,
+    visibility: view.visibility,
+    bodyRedacted: view.bodyRedacted,
+    bodyWithheld: view.bodyWithheld,
+    bottomLine: includeBody ? view.article.bottomLine : null,
+  };
+  if (includeBody) {
+    doc.keyPoints = view.article.keyPoints;
+    doc.sections = view.article.sections;
+    doc.whatToDo = view.article.whatToDo;
+  }
+  return doc;
 }

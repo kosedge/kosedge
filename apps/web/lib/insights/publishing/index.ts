@@ -11,6 +11,7 @@ export {
   ARCHIVED_METADATA_PREFIX,
   insightsThisWeekEmptyCopy,
   prefixArchivedMetadata,
+  PRO_ARTICLE_COMING_SOON,
 } from "./copy";
 export {
   evaluateInsightForReaders,
@@ -32,6 +33,7 @@ export {
   isInsightContentHash,
 } from "./hash";
 export {
+  insightApiDocument,
   insightDocumentContainsBody,
   presentInsightForAudience,
   publicInsightDescription,
@@ -39,6 +41,23 @@ export {
   redactInsightBody,
   toInsightListItem,
 } from "./payload";
+export {
+  CURRENT_PRO_INSIGHT_SLUGS,
+  INSIGHTS_PRO_BODY_PRIVATE_URL_ENV,
+  INSIGHTS_PRO_BODY_SOURCE_ENV,
+  LocalDevProBodySource,
+  NoneProBodySource,
+  PrivateProBodySource,
+  PRO_BODY_SOURCE_IDS,
+  isCurrentProInsightSlug,
+  parseProBodySourceId,
+  proBodySourceForId,
+  proBodySourceFromEnv,
+  resolveProBodySource,
+  resolveProBodySourceId,
+  type ProBodySource,
+  type ProBodySourceId,
+} from "./pro-body-source";
 export {
   ARCHIVED_DOCTRINE_SLUGS,
   CURRENT_DOCTRINE_SLUGS,

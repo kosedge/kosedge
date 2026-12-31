@@ -38,4 +38,19 @@ describe("Insights free/Pro boundary CTAs", () => {
       screen.getByText("Archived — this note is not current desk copy."),
     ).toBeTruthy();
   });
+
+  it("coming-soon Pro notes are neutral and do not show an upgrade CTA", () => {
+    render(<InsightArticleView article={article} comingSoon />);
+    expect(screen.getByTestId("pro-article-coming-soon").textContent).toBe(
+      "Pro article coming soon",
+    );
+    expect(screen.queryByTestId("upgrade-cta")).toBeNull();
+    expect(screen.queryByText("Key points")).toBeNull();
+  });
+
+  it("coming-soon cards list title and teaser without an upgrade CTA", () => {
+    render(<InsightCard article={article} comingSoon />);
+    expect(screen.getByText("Pro article coming soon")).toBeTruthy();
+    expect(screen.queryByTestId("upgrade-cta")).toBeNull();
+  });
 });

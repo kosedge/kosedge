@@ -149,4 +149,6 @@ Publish nothing new from this workflow until a later CoS publish PR.
 
 ## Known limitation
 
-Pro article bodies currently live in this public repository (TypeScript catalog). Anyone who can read the GitHub repo can read that copy. Server-side redaction only protects public site payloads, search, sitemap, and metadata. **Moving Pro bodies out of the public repo is an owner decision.** Do not add any new Pro article text in this repo while that limitation stands.
+Pro article bodies currently live in this public repository (TypeScript catalog). Anyone who can read the GitHub repo can read that copy. Server-side redaction only protects public site payloads, search, sitemap, and metadata. **Git history already exposes existing bodies.** Moving Pro bodies out of the public repo — and rewriting history — are owner decisions. Do not add any new Pro article text in this repo while that limitation stands.
+
+Production **serves** Pro bodies only through `ProBodySource`. The default is `none` (title + teaser; page shows “Pro article coming soon”). Options and attestation-sha carry-over: `docs/INSIGHTS_PRO_BODY_STORAGE_OPTIONS.md`. The CI guard is `scripts/ci/check-insights-pro-bodies.mjs`.

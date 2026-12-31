@@ -2,6 +2,7 @@ import Link from "next/link";
 import UpgradeCta from "@/components/subscription/UpgradeCta";
 import type { InsightArticle } from "@/lib/insights/types";
 import { formatInsightDate, sportLabel } from "@/lib/insights/format";
+import { PRO_ARTICLE_COMING_SOON } from "@/lib/insights/publishing/copy";
 
 function hrefFor(article: InsightArticle): string {
   if (article.kind === "doctrine") {
@@ -14,16 +15,20 @@ export default function InsightCard({
   article,
   teaserOnly = false,
   archived = false,
+  comingSoon = false,
 }: {
   article: InsightArticle;
   /** Show teaser + Pro CTA instead of bottom line deep dive. */
   teaserOnly?: boolean;
   archived?: boolean;
+  /** Pro body is not served — list title/teaser only, no upgrade CTA. */
+  comingSoon?: boolean;
 }) {
   const href = hrefFor(article);
-  const summary = teaserOnly
-    ? (article.teaser ?? article.bottomLine)
-    : article.bottomLine;
+  const summary =
+    teaserOnly || comingSoon
+      ? (article.teaser ?? article.bottomLine)
+      : article.bottomLine;
 
   return (
     <article className="rounded-2xl border border-kos-border bg-kos-surface/40 p-5 transition hover:border-kos-gold/35">
@@ -69,9 +74,18 @@ export default function InsightCard({
           href={href}
           className="text-sm font-semibold text-kos-gold hover:underline"
         >
-          {teaserOnly ? "Preview →" : "Read →"}
+          {comingSoon || teaserOnly ? "Preview →" : "Read →"}
         </Link>
-        {teaserOnly && <UpgradeCta intent="learn" variant="compact" />}
+        {comingSoon ? (
+          <span
+            data-testid="pro-article-coming-soon"
+            className="text-xs text-kos-text/55"
+          >
+            {PRO_ARTICLE_COMING_SOON}
+          </span>
+        ) : (
+          teaserOnly && <UpgradeCta intent="learn" variant="compact" />
+        )}
       </div>
     </article>
   );
