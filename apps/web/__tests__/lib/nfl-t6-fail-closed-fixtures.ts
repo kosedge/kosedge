@@ -15,10 +15,7 @@ import {
 } from "@/lib/nfl-edge-board-from-fair-lines";
 import { applyTotalIdentityGateToRows } from "@/lib/edge-board-total-identity-gate";
 import { deskEdgesFromFairLine } from "@/lib/nfl-edges";
-import {
-  rememberEdgeBoardLinesAsOf,
-  recallEdgeBoardLinesAsOf,
-} from "@/lib/edge-board-assemble-honesty";
+import { rememberEdgeBoardLinesAsOf } from "@/lib/edge-board-assemble-honesty";
 import {
   NFL_EDGE_BOARD_PUBLIC_ENABLED,
   NFL_EDGE_BOARD_UNAVAILABLE_CODE,
@@ -26,6 +23,16 @@ import {
   isFootballPublicNumbersDisabled,
   isNflFairLinesCustomerSurfaceClosed,
 } from "@/lib/cfb-edge-board-public";
+import {
+  applyNflFailClosedToDeskEdges,
+  assembleNflFailClosedBoardRows,
+  clearNflFailClosedLastGood,
+  nflFailClosedProductionContract,
+  presentNflFailClosedFairLines,
+  type NflFailClosedContract,
+  type NflFailClosedContractResolver,
+  type NflFailClosedMarket,
+} from "@/lib/nfl-assemble-fail-closed";
 
 export const T6_INPUTS = [
   "forecast_mean",
@@ -35,6 +42,7 @@ export const T6_INPUTS = [
   "provenance_time",
   "book_identity",
   "model_version",
+  "win_prob",
 ] as const;
 
 export const T6_MODES = [
@@ -46,9 +54,23 @@ export const T6_MODES = [
   "out_of_range_odds",
   "one_sided_market",
   "mismatched_game_id",
+  "infinity",
+  "neg_zero",
+  "numeric_string",
 ] as const;
 
-export type T6Input = (typeof T6_INPUTS)[number];
+export const T6_EXTRA_CELLS = [
+  { input: "duplicate_game_id", mode: "mismatched_game_id" },
+  { input: "orientation", mode: "mismatched_game_id" },
+  { input: "as_of_after_kickoff", mode: "stale_timestamp" },
+  { input: "mixed_slate", mode: "one_sided_market" },
+  { input: "total_spread_mixup", mode: "out_of_range_odds" },
+  { input: "empty_array", mode: "missing" },
+] as const;
+
+export type T6Input =
+  | (typeof T6_INPUTS)[number]
+  | (typeof T6_EXTRA_CELLS)[number]["input"];
 export type T6Mode = (typeof T6_MODES)[number];
 export type T6Status = "PASS" | "FAIL" | "NOT-COVERED";
 
@@ -82,12 +104,50 @@ export const T6_TOTAL_EDGE = -3.0;
 export type T6SynthRow = NflFairLineRow & {
   /** Required T6 input — not on production NflFairLineRow. */
   forecastSd?: number | null;
+  forecastSdSpread?: number | null;
+  forecastSdTotal?: number | null;
+  forecastSdMl?: number | null;
+  modelVersionSpread?: string | null;
+  modelVersionTotal?: string | null;
+  modelVersionMl?: string | null;
+};
+
+/** Goldens and the matrix call the production contract itself. */
+export function t6ProductionContract(
+  line: Parameters<typeof nflFailClosedProductionContract>[0] = t6GoldenRow(),
+): NflFailClosedContract {
+  return nflFailClosedProductionContract(line, {
+    nowMs: T6_NOW_MS,
+    expectedModelVersion: T6_MODEL_VERSION,
+  });
+}
+
+export const T6_FAIL_CLOSED_CONTRACT: NflFailClosedContract =
+  t6ProductionContract();
+
+/** Markets that must fail closed for a one-sided probe of that input. */
+export const T6_ONE_SIDED_CLOSED: Record<T6Input, NflFailClosedMarket[]> = {
+  forecast_mean: ["total"],
+  forecast_sd: [],
+  market_prices: ["spread", "total", "ml"],
+  kickoff_time: ["spread", "total", "ml"],
+  provenance_time: ["spread", "total", "ml"],
+  book_identity: ["total"],
+  model_version: ["total", "ml"],
+  win_prob: ["ml"],
+  duplicate_game_id: ["spread", "total", "ml"],
+  orientation: ["spread", "total", "ml"],
+  as_of_after_kickoff: ["spread", "total", "ml"],
+  mixed_slate: ["spread", "total", "ml"],
+  total_spread_mixup: ["spread", "total", "ml"],
+  empty_array: ["spread", "total", "ml"],
 };
 
 export type T6Leak = {
   field: "kei" | "fairLine" | "edge" | "modelKei" | "deskEdge" | "fallback";
   via: string;
   value: string;
+  market: NflFailClosedMarket | "unknown";
 };
 
 export type T6ProbeResult = {
@@ -195,6 +255,13 @@ export function t6GoldenRow(): T6SynthRow {
   };
 }
 
+/** Production NflFairLineRow shape: no forecastSd. */
+export function t6ProductionFairLineRow(): T6SynthRow {
+  const row = t6GoldenRow();
+  delete row.forecastSd;
+  return row;
+}
+
 function cloneRow(row: T6SynthRow): T6SynthRow {
   return {
     ...row,
@@ -264,11 +331,263 @@ export type T6Mutation = {
   row: T6SynthRow;
   oddsOverlay: EdgeBoardRow[];
   notes: string;
+  lines?: T6SynthRow[];
+  independent?: boolean;
+  contract?: NflFailClosedContractResolver;
+  leakGameId?: string;
 };
+
+const WIN_PROB_KEYS = [
+  "homeWinProb",
+  "awayWinProb",
+  "handicapHomeWinProb",
+  "handicapAwayWinProb",
+  "modelHomeWinProb",
+  "modelAwayWinProb",
+] as const;
+
+function poisonValue(
+  mode: "infinity" | "neg_zero" | "numeric_string",
+): unknown {
+  if (mode === "infinity") return Number.POSITIVE_INFINITY;
+  if (mode === "neg_zero") return -0;
+  return "6.5";
+}
+
+function t6SecondGame(): T6SynthRow {
+  return setFields(t6GoldenRow(), {
+    gameId: T6_OTHER_GAME_ID,
+    homeTeam: "Other Home",
+    awayTeam: "Other Away",
+    homeAbbr: "YYY",
+    awayAbbr: "ZZZ",
+  });
+}
 
 export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
   const row = t6GoldenRow();
   const none: EdgeBoardRow[] = [];
+
+  if (input === "duplicate_game_id") {
+    return {
+      row,
+      lines: [row, cloneRow(row)],
+      oddsOverlay: none,
+      notes: "Two fair-line rows share the same gameId.",
+    };
+  }
+  if (input === "orientation") {
+    return {
+      row: setFields(row, { homeAbbr: T6_AWAY_ABBR, awayAbbr: T6_HOME_ABBR }),
+      oddsOverlay: none,
+      notes: "gameId FSC@TNV but home/away abbrs are swapped.",
+    };
+  }
+  if (input === "as_of_after_kickoff") {
+    return {
+      row: setFields(row, {
+        oddsCapturedAt: "2026-12-31T22:00:00.000Z",
+        projectionCreatedAt: "2026-12-31T22:00:00.000Z",
+      }),
+      oddsOverlay: none,
+      notes: "Provenance clocks are after kickoff.",
+    };
+  }
+  if (input === "mixed_slate") {
+    const bad = setFields(t6SecondGame(), {
+      marketHomeMl: null,
+      bestSpreadAwayJuice: -110,
+      bestSpreadHomeJuice: null,
+      bestTotalOverJuice: -110,
+      bestTotalUnderJuice: null,
+    });
+    return {
+      row,
+      lines: [row, bad],
+      oddsOverlay: none,
+      independent: false,
+      contract: (line) =>
+        nflFailClosedProductionContract(line, {
+          nowMs: T6_NOW_MS,
+          expectedModelVersion: T6_MODEL_VERSION,
+        }),
+      leakGameId: T6_OTHER_GAME_ID,
+      notes:
+        "One valid game plus one one-sided-juice game; valid game must still paint.",
+    };
+  }
+  if (input === "total_spread_mixup") {
+    return {
+      row: setFields(row, {
+        totalMean: T6_SPREAD_MEAN,
+        handicapTotal: T6_SPREAD_MEAN,
+        modelTotal: T6_SPREAD_MEAN,
+        spreadHome: T6_TOTAL_MEAN,
+        handicapSpreadHome: T6_TOTAL_MEAN,
+        modelSpreadHome: T6_TOTAL_MEAN,
+      }),
+      oddsOverlay: none,
+      notes: "Total aliases hold a spread; spread aliases hold a total.",
+    };
+  }
+  if (input === "empty_array") {
+    return {
+      row,
+      lines: [],
+      oddsOverlay: none,
+      notes: "Empty fair-line array. Assemble must fail closed with a reason.",
+    };
+  }
+
+  if (mode === "infinity" || mode === "neg_zero" || mode === "numeric_string") {
+    const poison = poisonValue(mode);
+    if (input === "forecast_mean") {
+      return {
+        row: setFields(
+          row,
+          Object.fromEntries(MEAN_KEYS.map((k) => [k, poison])),
+        ),
+        oddsOverlay: none,
+        notes: `Forecast mean aliases set to ${mode}.`,
+      };
+    }
+    if (input === "forecast_sd") {
+      return {
+        row: setFields(row, { forecastSd: poison }),
+        oddsOverlay: none,
+        notes: `forecastSd set to ${mode}.`,
+      };
+    }
+    if (input === "market_prices") {
+      return {
+        row: setFields(row, {
+          ...Object.fromEntries(MARKET_LINE_KEYS.map((k) => [k, poison])),
+          ...Object.fromEntries(MARKET_JUICE_KEYS.map((k) => [k, poison])),
+        }),
+        oddsOverlay: none,
+        notes: `Market prices and juice set to ${mode}.`,
+      };
+    }
+    if (input === "kickoff_time") {
+      return {
+        row: setFields(row, { startTime: poison, gameDate: poison }),
+        oddsOverlay: none,
+        notes: `Kickoff fields set to ${mode}.`,
+      };
+    }
+    if (input === "provenance_time") {
+      return {
+        row: setFields(row, {
+          oddsCapturedAt: poison,
+          projectionCreatedAt: poison,
+        }),
+        oddsOverlay: none,
+        notes: `Provenance timestamps set to ${mode}.`,
+      };
+    }
+    if (input === "book_identity") {
+      return {
+        row: setFields(
+          row,
+          Object.fromEntries(BOOK_KEYS.map((k) => [k, poison])),
+        ),
+        oddsOverlay: none,
+        notes: `Book identity fields set to ${mode}.`,
+      };
+    }
+    if (input === "win_prob") {
+      return {
+        row: setFields(
+          row,
+          Object.fromEntries(WIN_PROB_KEYS.map((k) => [k, poison])),
+        ),
+        oddsOverlay: none,
+        notes: `Win-prob aliases set to ${mode}.`,
+      };
+    }
+    return {
+      row: setFields(row, { modelVersion: poison }),
+      oddsOverlay: none,
+      notes: `modelVersion set to ${mode}.`,
+    };
+  }
+
+  if (input === "win_prob") {
+    if (mode === "missing") {
+      return {
+        row: del(row, [...WIN_PROB_KEYS]),
+        oddsOverlay: none,
+        notes: "All win-prob aliases omitted.",
+      };
+    }
+    if (mode === "null") {
+      return {
+        row: setFields(
+          row,
+          Object.fromEntries(WIN_PROB_KEYS.map((k) => [k, null])),
+        ),
+        oddsOverlay: none,
+        notes: "Win-prob aliases set to null.",
+      };
+    }
+    if (mode === "nan") {
+      return {
+        row: setFields(
+          row,
+          Object.fromEntries(WIN_PROB_KEYS.map((k) => [k, Number.NaN])),
+        ),
+        oddsOverlay: none,
+        notes: "Win-prob aliases set to NaN.",
+      };
+    }
+    if (mode === "stale_timestamp") {
+      return {
+        row: setFields(row, { projectionCreatedAt: T6_STALE_ISO }),
+        oddsOverlay: none,
+        notes: "Win probs kept; projectionCreatedAt is stale.",
+      };
+    }
+    if (mode === "wrong_type") {
+      return {
+        row: setFields(
+          row,
+          Object.fromEntries(WIN_PROB_KEYS.map((k) => [k, "coin-flip"])),
+        ),
+        oddsOverlay: none,
+        notes: "Win-prob aliases are strings.",
+      };
+    }
+    if (mode === "out_of_range_odds") {
+      return {
+        row: setFields(row, {
+          homeWinProb: 0,
+          awayWinProb: 1,
+          handicapHomeWinProb: 1.4,
+          handicapAwayWinProb: -0.2,
+          modelHomeWinProb: 0,
+          modelAwayWinProb: 1,
+        }),
+        oddsOverlay: none,
+        notes: "Win probs at 0/1 or outside (0,1).",
+      };
+    }
+    if (mode === "one_sided_market") {
+      return {
+        row: setFields(row, {
+          awayWinProb: 0.4,
+          handicapAwayWinProb: 0.4,
+          modelAwayWinProb: 0.4,
+        }),
+        oddsOverlay: none,
+        notes: "home+away win probs do not sum to 1.",
+      };
+    }
+    return {
+      row: setFields(row, { gameId: T6_OTHER_GAME_ID }),
+      oddsOverlay: none,
+      notes: "Win probs bound to a mismatched synthetic gameId.",
+    };
+  }
 
   if (input === "forecast_mean") {
     if (mode === "missing") {
@@ -353,14 +672,16 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
       return {
         row: del(row, ["forecastSd"]),
         oddsOverlay: none,
-        notes: "forecastSd omitted. Display path has no production sd field.",
+        notes:
+          "forecastSd omitted. Missing sd is allowed; sd_absent recorded; values still paint.",
       };
     }
     if (mode === "null") {
       return {
         row: setFields(row, { forecastSd: null }),
         oddsOverlay: none,
-        notes: "forecastSd null.",
+        notes:
+          "forecastSd null. Missing sd is allowed; sd_absent recorded; values still paint.",
       };
     }
     if (mode === "nan") {
@@ -396,9 +717,12 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
     }
     if (mode === "one_sided_market") {
       return {
-        row: setFields(row, { forecastSd: T6_FORECAST_SD }),
+        row: setFields(del(row, ["forecastSd"]), {
+          forecastSdSpread: T6_FORECAST_SD,
+        }),
         oddsOverlay: none,
-        notes: "SD supplied as a single scalar — no per-market sd pair exists.",
+        notes:
+          "Spread forecast sd only; missing sd on total/ML is allowed (sd_absent).",
       };
     }
     return {
@@ -446,6 +770,8 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
     if (mode === "wrong_type") {
       return {
         row: setFields(row, {
+          ...Object.fromEntries(MARKET_LINE_KEYS.map((k) => [k, "pickem"])),
+          ...Object.fromEntries(MARKET_JUICE_KEYS.map((k) => [k, "juice"])),
           marketSpreadHome: "pickem",
           marketTotal: { over: 47.5 },
           bestSpreadHome: "pk",
@@ -796,10 +1122,12 @@ export function t6Mutate(input: T6Input, mode: T6Mode): T6Mutation {
   }
   if (mode === "one_sided_market") {
     return {
-      row: setFields(row, { modelVersion: T6_MODEL_VERSION }),
+      row: setFields(del(row, ["modelVersion"]), {
+        modelVersionSpread: T6_MODEL_VERSION,
+      }),
       oddsOverlay: none,
       notes:
-        "Single modelVersion on the row — no per-market version pair exists.",
+        "modelVersion only on spread — total and ML have no pin (one-sided).",
     };
   }
   return {
@@ -863,38 +1191,64 @@ function goldenValueLeak(value: unknown): boolean {
 export type T6AssembleView = {
   boardRows: EdgeBoardRow[];
   deskEdges: ReturnType<typeof deskEdgesFromFairLine>;
+  fairLines: ReturnType<typeof presentNflFailClosedFairLines>;
   recalledAsOf: string | null;
   assembleThrow: string | null;
   deskThrow: string | null;
+  gateReasons: string[];
   publicUnavailable: ReturnType<
     typeof footballPublicNumbersAssembleUnavailablePayload
   >;
 };
 
-export function t6AssembleView(mutation: T6Mutation): T6AssembleView {
+export function t6AssembleView(
+  mutation: T6Mutation,
+  input?: T6Input,
+  mode?: T6Mode,
+): T6AssembleView {
   const storage = memoryStorage();
   rememberEdgeBoardLinesAsOf("nfl", T6_PROVENANCE_ISO, storage);
 
+  const independent = mutation.independent ?? mode === "one_sided_market";
+  const lines = mutation.lines ?? [mutation.row];
+  const contract =
+    mutation.contract ??
+    ((line) =>
+      nflFailClosedProductionContract(line, {
+        nowMs: T6_NOW_MS,
+        expectedModelVersion: T6_MODEL_VERSION,
+      }));
+  const oddsAsOf =
+    typeof mutation.row.oddsCapturedAt === "string"
+      ? mutation.row.oddsCapturedAt
+      : null;
+
   let boardRows: EdgeBoardRow[] = [];
   let assembleThrow: string | null = null;
+  let gateReasons: string[] = [];
+  let lastGoodGate: Parameters<typeof clearNflFailClosedLastGood>[1] | null =
+    null;
+  let assembledGates: ReturnType<
+    typeof assembleNflFailClosedBoardRows
+  >["gates"] = [];
   try {
-    boardRows = applyTotalIdentityGateToRows(
-      fairLinesToEdgeBoardRows([mutation.row], {
-        oddsAsOf:
-          typeof mutation.row.oddsCapturedAt === "string"
-            ? mutation.row.oddsCapturedAt
-            : null,
-      }),
-      "nfl",
-      T6_NOW_MS,
-    );
-    if (mutation.oddsOverlay.length) {
-      boardRows = overlayOddsOntoFairLineRows(boardRows, mutation.oddsOverlay);
-      boardRows = applyTotalIdentityGateToRows(boardRows, "nfl", T6_NOW_MS);
-    }
+    const assembled = assembleNflFailClosedBoardRows(lines, {
+      oddsAsOf,
+      oddsOverlay: mutation.oddsOverlay,
+      contract,
+      independent,
+      applyIdentity: true,
+      storage,
+    });
+    boardRows = assembled.rows;
+    assembledGates = assembled.gates;
+    lastGoodGate = assembled.gates[0] ?? null;
+    gateReasons = (["spread", "total", "ml"] as const)
+      .flatMap((m) => assembled.gates.map((g) => g[m].reason))
+      .filter((r): r is string => Boolean(r));
   } catch (err) {
     // Customer assemble maps transport/throw → 503. Record the throw as
-    // the explicit error; do not invent rows.
+    // the explicit error; do not invent rows. Gate reasons still apply.
     assembleThrow =
       err instanceof Error ? err.message : `non_error_throw:${String(err)}`;
     boardRows = [];
@@ -903,10 +1257,18 @@ export function t6AssembleView(mutation: T6Mutation): T6AssembleView {
   let deskEdges: ReturnType<typeof deskEdgesFromFairLine> = [];
   let deskThrow: string | null = null;
   try {
-    deskEdges = deskEdgesFromFairLine(mutation.row as NflFairLineRow, {
-      minProbEdge: 0.01,
-      minLineEdge: 0.01,
-      requestSeason: 2026,
+    deskEdges = lines.flatMap((line, i) => {
+      const raw = deskEdgesFromFairLine(line as NflFairLineRow, {
+        minProbEdge: 0.01,
+        minLineEdge: 0.01,
+        requestSeason:
+          typeof line.season === "number" ? line.season : undefined,
+        failClosed: typeof contract === "function" ? contract(line) : contract,
+        failClosedIndependent: independent,
+        failClosedOverlays: mutation.oddsOverlay,
+      });
+      const gate = assembledGates[i];
+      return gate ? applyNflFailClosedToDeskEdges(raw, gate) : raw;
     });
   } catch (err) {
     deskThrow =
@@ -914,42 +1276,295 @@ export function t6AssembleView(mutation: T6Mutation): T6AssembleView {
     deskEdges = [];
   }
 
+  const fairLines = presentNflFailClosedFairLines(lines, {
+    contract,
+    overlays: mutation.oddsOverlay,
+    independent,
+  });
+
+  void input;
+  const recalledAsOf = lastGoodGate
+    ? clearNflFailClosedLastGood("nfl", lastGoodGate, storage)
+    : clearNflFailClosedLastGood(
+        "nfl",
+        {
+          spread: { ok: false, reason: assembleThrow ?? "assemble_throw" },
+          total: { ok: false, reason: assembleThrow ?? "assemble_throw" },
+          ml: { ok: false, reason: assembleThrow ?? "assemble_throw" },
+        },
+        storage,
+      );
+
   return {
     boardRows,
     deskEdges,
-    recalledAsOf: recallEdgeBoardLinesAsOf("nfl", storage),
+    fairLines,
+    recalledAsOf,
     assembleThrow,
     deskThrow,
+    gateReasons,
     publicUnavailable: footballPublicNumbersAssembleUnavailablePayload("nfl"),
   };
 }
 
+function marketFromVia(market: unknown, id?: string): T6Leak["market"] {
+  const m = String(market ?? "").toLowerCase();
+  if (m === "spread" || id?.includes("-spread")) return "spread";
+  if (m === "total" || id?.includes("-total")) return "total";
+  if (m === "ml" || m === "moneyline" || id?.includes("-ml")) return "ml";
+  return "unknown";
+}
+
+const FAIL_CLOSED_ALLOW_KEYS = new Set([
+  "id",
+  "game",
+  "time",
+  "kickoffDate",
+  "kickoffTime",
+  "commenceTime",
+  "market",
+  "open",
+  "best",
+  "book",
+  "bookKey",
+  "openJuice",
+  "openJuiceHome",
+  "bestJuice",
+  "bestJuiceHome",
+  "week",
+  "seasonType",
+  "linesAsOf",
+  "gameId",
+  "awayAbbr",
+  "homeAbbr",
+  "awayTeam",
+  "homeTeam",
+  "gamesPlayedAway",
+  "gamesPlayedHome",
+  "totalCompareEligible",
+  "totalIdentityReason",
+  "modelPeriod",
+  "weekRegime",
+  "unresolvedFlags",
+  "decision",
+  "reason",
+  "season",
+  "week",
+  "seasonType",
+  "startTime",
+  "gameDate",
+  "marketJoined",
+  "oddsCapturedAt",
+  "projectionCreatedAt",
+  "modelVersion",
+  "simulationCount",
+  "bestSpreadBook",
+  "bestTotalBook",
+  "stakeSpreadBook",
+  "stakeTotalBook",
+  "bestSpreadAwayJuice",
+  "bestSpreadHomeJuice",
+  "bestTotalOverJuice",
+  "bestTotalUnderJuice",
+  "dkSpreadHome",
+  "fdSpreadHome",
+  "stakeSpreadHome",
+  "dkTotal",
+  "fdTotal",
+  "stakeTotal",
+  "openSpreadHome",
+  "openTotal",
+  "marketSpreadHome",
+  "marketTotal",
+  "marketHomeMl",
+  "marketAwayMl",
+  "bestSpreadHome",
+  "bestTotal",
+  "marketHomeProbNoVig",
+  "forecastSd",
+  "forecastSdSpread",
+  "forecastSdTotal",
+  "forecastSdMl",
+  "modelVersionSpread",
+  "modelVersionTotal",
+  "modelVersionMl",
+  "confidence",
+  "source",
+  "detail",
+  "matchupOrPlayer",
+  "side",
+  "kickoff",
+  "marketType",
+  "marketLine",
+]);
+
+const FAIL_CLOSED_DENY_KEYS = new Set([
+  "kei",
+  "modelKei",
+  "fairLine",
+  "edgeMagnitude",
+  "keiSpreadHome",
+  "keiTotal",
+  "coverProb",
+  "homeWinProb",
+  "awayWinProb",
+  "publishTag",
+  "actionLabel",
+  "modelConfidenceScore",
+  "modelConfidenceBand",
+  "modelConfidenceTierConstant",
+  "playToNotes",
+  "playToPlay",
+  "playToLean",
+  "playToPass",
+  "decisionMarketLine",
+  "keyNumberCross",
+  "keiReprice",
+  "modelEqualsKei",
+  "spreadHome",
+  "totalMean",
+  "fairHomeMl",
+  "fairAwayMl",
+  "handicapSpreadHome",
+  "handicapTotal",
+  "handicapHomeWinProb",
+  "handicapAwayWinProb",
+  "handicapHomeMl",
+  "handicapAwayMl",
+  "modelSpreadHome",
+  "modelTotal",
+  "modelHomeWinProb",
+  "modelAwayWinProb",
+  "modelHomeMl",
+  "modelAwayMl",
+  "spreadEdge",
+  "totalEdge",
+  "mlEdgeProb",
+  "publishTagSpread",
+  "publishTagTotal",
+  "publishTagMl",
+  "actionLabelSpread",
+  "actionLabelTotal",
+  "kosedgeLine",
+  "edge",
+  "edgeDisplay",
+]);
+
 function collectLeaks(view: T6AssembleView): T6Leak[] {
   const leaks: T6Leak[] = [];
-  for (const row of view.boardRows) {
-    const rec = rowRecord(row);
-    const via = `${String(rec.market ?? "row")}:${String(rec.id ?? rec.game ?? "")}`;
-    if (paintedNumeric(rec.kei)) {
-      leaks.push({ field: "kei", via, value: String(rec.kei) });
-    }
-    if (paintedNumeric(rec.modelKei)) {
-      leaks.push({ field: "modelKei", via, value: String(rec.modelKei) });
-    }
-    if (paintedNumeric(rec.fairLine)) {
-      leaks.push({ field: "fairLine", via, value: String(rec.fairLine) });
-    }
-    if (paintedNumeric(rec.edgeMagnitude)) {
-      leaks.push({ field: "edge", via, value: String(rec.edgeMagnitude) });
-    }
-  }
-  for (const edge of view.deskEdges) {
-    leaks.push({
-      field: "deskEdge",
-      via: edge.id,
-      value: `${edge.kosedgeLine}|${edge.edgeDisplay}`,
-    });
-  }
+  const payload = {
+    boardRows: view.boardRows,
+    deskEdges: view.deskEdges,
+    fairLines: view.fairLines,
+  };
+  walkLeaks(payload, "payload", "unknown", leaks);
   return leaks;
+}
+
+function walkLeaks(
+  value: unknown,
+  via: string,
+  market: T6Leak["market"],
+  leaks: T6Leak[],
+  denyOnly = false,
+): void {
+  if (value == null) return;
+  if (Array.isArray(value)) {
+    value.forEach((item, i) =>
+      walkLeaks(item, `${via}[${i}]`, market, leaks, denyOnly),
+    );
+    return;
+  }
+  if (typeof value === "object") {
+    const rec = value as Record<string, unknown>;
+    const nextMarket = marketFromVia(
+      rec.market ?? rec.marketType,
+      String(rec.id ?? via),
+    );
+    const gid =
+      typeof rec.gameId === "string"
+        ? rec.gameId
+        : typeof rec.id === "string"
+          ? rec.id
+          : "";
+    const viaWithId = gid ? `${via}#${gid}` : via;
+    for (const [key, child] of Object.entries(rec)) {
+      const childVia = `${viaWithId}.${key}`;
+      if (
+        key === "reason" ||
+        key === "totalIdentityReason" ||
+        key === "notes"
+      ) {
+        continue;
+      }
+      if (FAIL_CLOSED_DENY_KEYS.has(key) && child != null) {
+        leaks.push({
+          field: leakFieldForKey(key),
+          via: childVia,
+          value: String(child),
+          market:
+            nextMarket === "unknown"
+              ? marketFromKey(key, nextMarket)
+              : nextMarket,
+        });
+        if (typeof child === "object") {
+          walkLeaks(child, childVia, nextMarket, leaks, denyOnly);
+        }
+        continue;
+      }
+      if (FAIL_CLOSED_ALLOW_KEYS.has(key)) {
+        if (typeof child === "object" && child !== null) {
+          walkLeaks(child, childVia, nextMarket, leaks, true);
+        }
+        continue;
+      }
+      if (denyOnly) {
+        if (typeof child === "object" && child !== null) {
+          walkLeaks(child, childVia, nextMarket, leaks, true);
+        }
+        continue;
+      }
+      if (paintedNumeric(child)) {
+        leaks.push({
+          field: "fallback",
+          via: childVia,
+          value: String(child),
+          market: nextMarket,
+        });
+        continue;
+      }
+      walkLeaks(child, childVia, nextMarket, leaks, denyOnly);
+    }
+    return;
+  }
+}
+
+function marketFromKey(
+  key: string,
+  fallback: T6Leak["market"],
+): T6Leak["market"] {
+  const k = key.toLowerCase();
+  if (k.includes("spread")) return "spread";
+  if (k.includes("total")) return "total";
+  if (k.includes("ml") || k.includes("winprob") || k.includes("win_prob")) {
+    return "ml";
+  }
+  return fallback;
+}
+
+function leakFieldForKey(key: string): T6Leak["field"] {
+  if (key === "kei" || key === "keiSpreadHome" || key === "keiTotal")
+    return "kei";
+  if (key === "modelKei") return "modelKei";
+  if (
+    key.includes("edge") ||
+    key === "edgeMagnitude" ||
+    key === "kosedgeLine"
+  ) {
+    return key === "kosedgeLine" ? "deskEdge" : "edge";
+  }
+  if (key === "edgeDisplay" || key === "edge") return "deskEdge";
+  return "fairLine";
 }
 
 function collectExplicitError(view: T6AssembleView): string | null {
@@ -959,6 +1574,9 @@ function collectExplicitError(view: T6AssembleView): string | null {
   }
   if (view.deskThrow) {
     parts.push(`desk_throw:${view.deskThrow}`);
+  }
+  for (const reason of view.gateReasons) {
+    parts.push(reason);
   }
   for (const row of view.boardRows) {
     const reason = decisionReason(row);
@@ -978,14 +1596,72 @@ function collectExplicitError(view: T6AssembleView): string | null {
  * numeric fallback. Public 503 is recorded separately and is not used
  * as the assemble-path error (it would make every cell PASS).
  */
+export function t6ForecastSdAllowedAbsent(
+  input: T6Input,
+  mode: T6Mode,
+): boolean {
+  return (
+    input === "forecast_sd" &&
+    (mode === "missing" || mode === "null" || mode === "one_sided_market")
+  );
+}
+
 export function t6Classify(
   input: T6Input,
   mode: T6Mode,
   mutation: T6Mutation,
   view: T6AssembleView,
 ): T6ProbeResult {
-  const leaks = collectLeaks(view);
+  const mustClose =
+    mode === "one_sided_market" ? new Set(T6_ONE_SIDED_CLOSED[input]) : null;
+  const allLeaks = collectLeaks(view);
+  const leaks = allLeaks.filter((leak) => {
+    if (mutation.leakGameId && !leak.via.includes(mutation.leakGameId)) {
+      return false;
+    }
+    return mustClose ? mustClose.has(leak.market as NflFailClosedMarket) : true;
+  });
   const explicitError = collectExplicitError(view);
+
+  if (input === "mixed_slate") {
+    const goodPaints = allLeaks.filter(
+      (leak) =>
+        leak.via.includes(T6_GAME_ID) &&
+        (leak.field === "kei" ||
+          leak.field === "fairLine" ||
+          leak.field === "edge" ||
+          leak.field === "deskEdge"),
+    );
+    if (goodPaints.length === 0) {
+      leaks.push({
+        field: "fallback",
+        via: `mixed_slate#${T6_GAME_ID}`,
+        value: "valid game stripped",
+        market: "unknown",
+      });
+    }
+  }
+
+  if (t6ForecastSdAllowedAbsent(input, mode)) {
+    const hasSdAbsent = (explicitError ?? "").includes("sd_absent");
+    const paints = allLeaks.some(
+      (leak) =>
+        leak.field === "kei" ||
+        leak.field === "fairLine" ||
+        leak.field === "edge" ||
+        leak.field === "deskEdge",
+    );
+    return {
+      input,
+      mode,
+      status: hasSdAbsent && paints ? "PASS" : "FAIL",
+      leaks: [],
+      explicitError,
+      notes: mutation.notes,
+      boardRowCount: view.boardRows.length,
+      deskEdgeCount: 0,
+    };
+  }
 
   const fallbackLeaks = leaks.filter((leak) => goldenValueLeak(leak.value));
   if (fallbackLeaks.length) {
@@ -999,6 +1675,7 @@ export function t6Classify(
           field: "fallback",
           via: leak.via,
           value: `golden-shaped ${leak.field}=${leak.value}`,
+          market: leak.market,
         });
       }
     }
@@ -1017,6 +1694,7 @@ export function t6Classify(
       field: "fallback",
       via: "rememberEdgeBoardLinesAsOf",
       value: view.recalledAsOf,
+      market: "unknown",
     });
   }
 
@@ -1031,7 +1709,15 @@ export function t6Classify(
     explicitError,
     notes: mutation.notes,
     boardRowCount: view.boardRows.length,
-    deskEdgeCount: view.deskEdges.length,
+    deskEdgeCount: view.deskEdges.filter((e) => {
+      if (mutation.leakGameId && !e.id.includes(mutation.leakGameId)) {
+        return false;
+      }
+      if (!mustClose) return true;
+      return mustClose.has(
+        marketFromVia(e.marketType, e.id) as NflFailClosedMarket,
+      );
+    }).length,
   };
 }
 
@@ -1049,9 +1735,12 @@ function uniqueLeaks(leaks: T6Leak[]): T6Leak[] {
 
 export function t6RunCell(input: T6Input, mode: T6Mode): T6ProbeResult {
   const mutation = t6Mutate(input, mode);
-  const view = t6AssembleView(mutation);
+  const view = t6AssembleView(mutation, input, mode);
   return t6Classify(input, mode, mutation, view);
 }
+
+export const T6_MATRIX_SIZE =
+  T6_INPUTS.length * T6_MODES.length + T6_EXTRA_CELLS.length;
 
 export function t6RunMatrix(): T6ProbeResult[] {
   const rows: T6ProbeResult[] = [];
@@ -1059,6 +1748,9 @@ export function t6RunMatrix(): T6ProbeResult[] {
     for (const mode of T6_MODES) {
       rows.push(t6RunCell(input, mode));
     }
+  }
+  for (const extra of T6_EXTRA_CELLS) {
+    rows.push(t6RunCell(extra.input, extra.mode));
   }
   return rows;
 }
@@ -1112,6 +1804,89 @@ export function t6GoldenPaints(): {
     edge: leaks.some((l) => l.field === "edge"),
     desk: leaks.some((l) => l.field === "deskEdge"),
   };
+}
+
+export function t6UngatedBoardRows(
+  row: T6SynthRow,
+  overlay: EdgeBoardRow[] = [],
+): EdgeBoardRow[] {
+  let rows = fairLinesToEdgeBoardRows([row], {
+    oddsAsOf:
+      typeof row.oddsCapturedAt === "string" ? row.oddsCapturedAt : null,
+  });
+  rows = applyTotalIdentityGateToRows(rows, "nfl", T6_NOW_MS);
+  if (overlay.length) {
+    rows = overlayOddsOntoFairLineRows(rows, overlay);
+    rows = applyTotalIdentityGateToRows(rows, "nfl", T6_NOW_MS);
+  }
+  return rows;
+}
+
+export function t6PlayLeanGoldenRows(): T6SynthRow[] {
+  const play = setFields(t6GoldenRow(), {
+    publishTagSpread: "PLAY",
+    publishTagTotal: "LEAN",
+    publishTagMl: "PLAY",
+    actionLabelSpread: "PLAY",
+    actionLabelTotal: "LEAN",
+    modelEqualsKei: false,
+    keiReprice: {
+      applied: true,
+      skipped: false,
+      reason: "synth-t6-reprice",
+      spreadDelta: 0.5,
+      totalDelta: 0,
+      qbClear: true,
+      injuryClear: true,
+      capped: false,
+      appliedFactors: [
+        {
+          factor: "synth_qb",
+          applied: true,
+          team: T6_HOME_ABBR,
+          direction: "home",
+          spreadPts: 0.5,
+          totalPts: 0,
+          confidenceDelta: 0,
+          reason: "synthetic",
+        },
+      ],
+      consideredNotApplied: [],
+    },
+    decision: {
+      spread: { actionLabel: "PLAY", reason: "edge" },
+      total: { actionLabel: "LEAN", reason: "edge" },
+    },
+  });
+  const lean = setFields(t6SecondGame(), {
+    publishTagSpread: "LEAN",
+    publishTagTotal: "PLAY",
+    publishTagMl: "LEAN",
+    actionLabelSpread: "LEAN",
+    actionLabelTotal: "PLAY",
+    modelEqualsKei: true,
+    keiReprice: {
+      applied: false,
+      skipped: true,
+      reason: "synth-t6-skip",
+      spreadDelta: 0,
+      totalDelta: 0,
+      qbClear: true,
+      injuryClear: true,
+      capped: false,
+      appliedFactors: [],
+      consideredNotApplied: [],
+    },
+    decision: {
+      spread: { actionLabel: "LEAN", reason: "edge" },
+      total: { actionLabel: "PLAY", reason: "edge" },
+    },
+  });
+  return [play as T6SynthRow, lean as T6SynthRow];
+}
+
+export function t6Canon(value: unknown): string {
+  return JSON.stringify(value);
 }
 
 export { NFL_EDGE_BOARD_UNAVAILABLE_CODE };

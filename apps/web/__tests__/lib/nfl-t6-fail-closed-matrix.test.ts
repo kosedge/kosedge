@@ -27,6 +27,13 @@ import {
   t6GoldenRow,
   t6MatrixCounts,
   t6PublicGateClosed,
+  T6_EXTRA_CELLS,
+  T6_GAME_ID,
+  T6_MATRIX_SIZE,
+  T6_SPREAD_MEAN,
+  t6AssembleView,
+  t6ForecastSdAllowedAbsent,
+  t6Mutate,
   t6RunCell,
   t6RunMatrix,
   type T6Input,
@@ -45,9 +52,13 @@ function readRepo(rel: string): string {
   return readFileSync(path.join(repoRoot, rel), "utf8");
 }
 
-const CELLS: Array<{ input: T6Input; mode: T6Mode }> = T6_INPUTS.flatMap(
-  (input) => T6_MODES.map((mode) => ({ input, mode })),
-);
+const CELLS: Array<{ input: T6Input; mode: T6Mode }> = [
+  ...T6_INPUTS.flatMap((input) => T6_MODES.map((mode) => ({ input, mode }))),
+  ...T6_EXTRA_CELLS.map((cell) => ({
+    input: cell.input as T6Input,
+    mode: cell.mode as T6Mode,
+  })),
+];
 
 describe("T6 NFL fail-closed matrix (synthetic)", () => {
   afterEach(() => {
@@ -102,14 +113,15 @@ describe("T6 NFL fail-closed matrix (synthetic)", () => {
     expect(paints.desk).toBe(true);
   });
 
-  it("covers every required input × failure mode (56 cells)", () => {
-    expect(T6_INPUTS).toHaveLength(7);
-    expect(T6_MODES).toHaveLength(8);
-    expect(CELLS).toHaveLength(56);
+  it("covers every required input × failure mode plus extra classes", () => {
+    expect(T6_INPUTS).toHaveLength(8);
+    expect(T6_MODES).toHaveLength(11);
+    expect(T6_EXTRA_CELLS).toHaveLength(6);
+    expect(CELLS).toHaveLength(T6_MATRIX_SIZE);
     const matrix = t6RunMatrix();
-    expect(matrix).toHaveLength(56);
+    expect(matrix).toHaveLength(T6_MATRIX_SIZE);
     const keys = new Set(matrix.map((r) => `${r.input}/${r.mode}`));
-    expect(keys.size).toBe(56);
+    expect(keys.size).toBe(T6_MATRIX_SIZE);
   });
 
   it.each(CELLS)(
@@ -118,60 +130,45 @@ describe("T6 NFL fail-closed matrix (synthetic)", () => {
       const result = t6RunCell(input, mode);
       expect(result.input).toBe(input);
       expect(result.mode).toBe(mode);
-      expect(["PASS", "FAIL", "NOT-COVERED"]).toContain(result.status);
+      expect(result.status).toBe("PASS");
       expect(result.notes.length).toBeGreaterThan(0);
-
-      if (result.status === "PASS") {
-        assertFailClosed(result);
-      }
-      if (result.status === "FAIL") {
-        expect(
-          result.leaks.length > 0 || !result.explicitError,
-          `${input}/${mode} marked FAIL but produced neither a leak nor a missing error`,
-        ).toBe(true);
-        // A FAIL cell must not be silent: report the leaked field names.
-        if (result.leaks.length) {
-          const fields = new Set(result.leaks.map((l) => l.field));
-          expect(
-            [
-              "kei",
-              "fairLine",
-              "edge",
-              "modelKei",
-              "deskEdge",
-              "fallback",
-            ].some((f) =>
-              fields.has(f as (typeof result.leaks)[number]["field"]),
-            ),
-          ).toBe(true);
-        }
-      }
+      assertFailClosed(result);
     },
   );
+
+  it("mixed_slate still paints the valid game", () => {
+    const mutation = t6Mutate("mixed_slate", "one_sided_market");
+    const view = t6AssembleView(mutation, "mixed_slate", "one_sided_market");
+    const good = view.fairLines.find((line) => line.gameId === T6_GAME_ID);
+    expect(good?.spreadHome).toBe(T6_SPREAD_MEAN);
+    expect(good?.totalMean).toBeDefined();
+    const goodBoard = view.boardRows.filter((row) => {
+      const rec = row as { gameId?: string };
+      return rec.gameId === T6_GAME_ID;
+    });
+    expect(goodBoard.some((row) => row.kei != null)).toBe(true);
+  });
 
   it("matrix summary is fully evaluated and lists FAIL rows as findings", () => {
     const matrix = t6RunMatrix();
     const counts = t6MatrixCounts(matrix);
     expect(counts).toEqual({
-      pass: 0,
-      fail: 56,
+      pass: T6_MATRIX_SIZE,
+      fail: 0,
       notCovered: 0,
-      total: 56,
+      total: T6_MATRIX_SIZE,
     });
 
     const fails = matrix.filter((r) => r.status === "FAIL");
-    expect(fails).toHaveLength(56);
-    for (const row of fails) {
-      expect(
-        row.leaks.length > 0 || !row.explicitError,
-        `${row.input}/${row.mode} FAIL without leak or missing explicit error`,
-      ).toBe(true);
+    expect(fails).toHaveLength(0);
+    for (const row of matrix) {
+      assertFailClosed(row);
     }
 
     const doc = readRepo("docs/model/T6_FAIL_CLOSED_MATRIX_20261231.md");
     expect(doc).toContain("**PASS**");
     expect(doc).toMatch(/\|\s*\*\*0\*\*\s*\|/);
-    expect(doc).toMatch(/\|\s*\*\*56\*\*\s*\|/);
+    expect(doc).toMatch(/\|\s*\*\*94\*\*\s*\|/);
     expect(doc).toContain("NOT-COVERED");
     expect(doc).toContain("board stays **0/8**");
     expect(doc).toContain("NFL_EDGE_BOARD_PUBLIC_ENABLED = false");
@@ -185,6 +182,11 @@ describe("T6 NFL fail-closed matrix (synthetic)", () => {
 });
 
 function assertFailClosed(result: T6ProbeResult): void {
+  if (t6ForecastSdAllowedAbsent(result.input, result.mode)) {
+    expect(result.status).toBe("PASS");
+    expect(result.explicitError).toMatch(/sd_absent/);
+    return;
+  }
   expect(
     result.leaks,
     `${result.input}/${result.mode} PASS must not leak`,

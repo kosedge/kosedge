@@ -29,6 +29,7 @@ import {
   fetchNflProductionReadiness,
   readinessBlocksPlay,
 } from "@/lib/nfl-production-readiness";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
 import { isFootballPublicNumbersDisabled } from "@/lib/cfb-edge-board-public";
 import FootballNumbersUnavailable from "@/components/FootballNumbersUnavailable";
 import SportHubShell from "@/components/pro/SportHubShell";
@@ -105,10 +106,13 @@ export default async function NflFantasyPickemPage({
     }),
     fetchNflProductionReadiness(),
   ]);
+  const lines = presentNflFailClosedFairLinesBoard(board.lines, {
+    expectedModelVersion: board.modelVersion,
+  });
 
-  const defaultWeek = resolvePickemDefaultWeek(board.lines, board.currentWeek);
+  const defaultWeek = resolvePickemDefaultWeek(lines, board.currentWeek);
   const week = parseWeek(firstValue(search.week), defaultWeek);
-  const weekLines = filterPickemWeekLines(board.lines, week, {
+  const weekLines = filterPickemWeekLines(lines, week, {
     seasonType: "REG",
   });
   const suCard = buildNflPickemCard(weekLines);
@@ -116,7 +120,7 @@ export default async function NflFantasyPickemPage({
   const card = tab === "su" ? suCard : atsCard;
   const researchOnlyTags = readinessBlocksPlay(readiness);
   const weekChips = PICKEM_REG_WEEK_CHIPS;
-  const boardHasLines = board.lines.length > 0;
+  const boardHasLines = lines.length > 0;
   const modelUnreachable =
     Boolean(board.error?.trim()) && !boardHasLines && card.length === 0;
   const weekFilterEmpty =

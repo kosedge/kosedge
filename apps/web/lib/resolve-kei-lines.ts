@@ -28,6 +28,7 @@ import { keiGamesFromNbaFairLines } from "@/lib/nba-kei-from-fair-lines";
 import { fetchNhlFairLines } from "@/lib/nhl-fair-lines";
 import { keiGamesFromNhlFairLines } from "@/lib/nhl-kei-from-fair-lines";
 import { fetchNflFairLines, type NflFairLineRow } from "@/lib/nfl-fair-lines";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
 import { fetchWnbaFairLines } from "@/lib/wnba-fair-lines";
 import { keiGamesFromWnbaFairLines } from "@/lib/wnba-kei-from-fair-lines";
 
@@ -97,11 +98,17 @@ export async function resolveKeiGames(
         daysAhead: 120,
         includePastDays: 7,
       });
-      if (board.lines.length > 0) {
-        return keiGamesFromNflFairLines(board.lines);
+      if (board.error || board.lines.length === 0) {
+        return [];
       }
+      return keiGamesFromNflFairLines(
+        presentNflFailClosedFairLinesBoard(board.lines, {
+          expectedModelVersion: board.modelVersion,
+        }),
+      );
     } catch {
-      // fall through to file export
+      // NFL: never fall through to the file-KEI export.
+      return [];
     }
   }
 

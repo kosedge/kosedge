@@ -6,6 +6,7 @@ import {
   formatTotal,
   type NflFairLineRow,
 } from "@/lib/nfl-fair-lines";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
 import {
   fetchEspnPreseasonSlate,
   type EspnNflGame,
@@ -331,7 +332,10 @@ export async function buildNflWeeklySlate(
         }),
   ]);
 
-  const fairCards = fairLines.lines.map(fairLineToCard);
+  const gatedLines = presentNflFailClosedFairLinesBoard(fairLines.lines, {
+    expectedModelVersion: fairLines.modelVersion,
+  });
+  const fairCards = gatedLines.map(fairLineToCard);
   // Schedule-proven week wins over a stale fair-lines currentWeek pin.
   const currentWeek = currentNflRegWeekFromSchedule();
 

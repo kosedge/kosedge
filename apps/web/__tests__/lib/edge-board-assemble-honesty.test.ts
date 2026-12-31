@@ -9,6 +9,7 @@ import {
 } from "@/lib/edge-board-assemble-honesty";
 import {
   MATCHUP_OVERVIEW_FLIPS_HEADING,
+  NFL_FAIL_CLOSED_CUSTOMER_INTERNAL_KEYS,
   scrubEdgeBoardAssembleCustomerRow,
   scrubEdgeBoardAssembleCustomerRows,
   scrubMatchupOverviewWatchHeading,
@@ -161,6 +162,43 @@ describe("Edge Board assemble quarantine scrub (#8 Phase C / NFL-V3)", () => {
     expect((rows[0] as { overview?: string }).overview).not.toMatch(
       /(^|\n)Watch(\n|$)/,
     );
+  });
+
+  it("scrubs fail-closed internals from customer assemble rows (N-C)", () => {
+    const dirty = {
+      game: "FSC @ TNV",
+      market: "Spread",
+      kei: "-6.5",
+      book: "draftkings",
+      bookKey: "draftkings",
+      bestJuice: "-110",
+      publishTag: "PASS",
+      modelVersion: "synth-t6-fail-closed-v1",
+      projectionCreatedAt: "2026-12-31T16:00:00.000Z",
+      oddsCapturedAt: "2026-12-31T16:00:00.000Z",
+      stakeSpreadBook: "draftkings",
+      stakeTotalBook: "draftkings",
+      stakeSpreadHome: -3.5,
+      stakeTotal: 47.5,
+      bestSpreadBook: "draftkings",
+      bestTotalBook: "draftkings",
+      bestSpreadAwayJuice: -110,
+      bestSpreadHomeJuice: -110,
+      bestTotalOverJuice: -110,
+      bestTotalUnderJuice: -110,
+      fairHomeMl: -260,
+      fairAwayMl: 210,
+      marketHomeMl: -240,
+      marketAwayMl: 200,
+    } as EdgeBoardRow;
+    const clean = scrubEdgeBoardAssembleCustomerRow(dirty);
+    expect(clean.kei).toBe("-6.5");
+    expect(clean.book).toBe("draftkings");
+    expect(clean.bestJuice).toBe("-110");
+    expect(clean.publishTag).toBe("PASS");
+    for (const key of NFL_FAIL_CLOSED_CUSTOMER_INTERNAL_KEYS) {
+      expect(clean).not.toHaveProperty(key);
+    }
   });
 
   it("renames Watch overview heading without inventing tags", () => {
