@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/cfb-edge-board-public", async (importOriginal) => {
   const actual =
@@ -24,11 +24,21 @@ import { loadAssembledEdgeBoardRows } from "@/lib/build-edge-board-rows";
 import { NFL_FAIL_CLOSED_CUSTOMER_INTERNAL_KEYS } from "@/lib/edge-board-assemble-quarantine";
 import { getEdgeBoardRows } from "@/lib/edge-board-tonight";
 import { fairLinesToEdgeBoardRows } from "@/lib/nfl-edge-board-from-fair-lines";
-import { t6ProductionFairLineRow } from "./nfl-t6-fail-closed-fixtures";
+import {
+  T6_NOW_MS,
+  t6ProductionFairLineRow,
+} from "./nfl-t6-fail-closed-fixtures";
 
 describe("getEdgeBoardRows NFL tonight (N-C)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Fixture kickoff is 2026-12-31T21:00Z; freeze before that so wall-clock
+    // after kickoff does not scrub KEI as as_of_after_kickoff.
+    vi.useFakeTimers({ now: T6_NOW_MS, toFake: ["Date"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("scrubs fail-closed internals on tonight rows", async () => {
