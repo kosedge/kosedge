@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ProPricing from "@/components/ProPricing";
+import FeatureComparisonTable from "@/components/subscription/FeatureComparisonTable";
+import ProductPreview from "@/components/subscription/ProductPreview";
 import SiteFooter from "@/components/layout/SiteFooter";
 import { isOpenAccessPreviewEnabled, isProUser } from "@/lib/auth/pro";
 
@@ -56,6 +58,14 @@ export default async function PricingPage() {
 
         <div className="mt-10">
           <ProPricing openAccessPreview={openAccessPreview} />
+        </div>
+
+        <div className="mt-14">
+          <FeatureComparisonTable upgradeIntent="upgrade" />
+        </div>
+
+        <div className="mt-14">
+          <ProductPreview />
         </div>
 
         <div className="mt-8 text-center text-xs text-gray-500">

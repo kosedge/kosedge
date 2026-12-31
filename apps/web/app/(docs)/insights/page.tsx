@@ -1,6 +1,7 @@
 import Link from "next/link";
 import InsightsHeader from "@/components/insights/InsightsHeader";
 import InsightCard from "@/components/insights/InsightCard";
+import UpgradeCta from "@/components/subscription/UpgradeCta";
 import { isEntitledProUser } from "@/lib/auth/pro";
 import {
   getRecentDeskNotes,
@@ -74,12 +75,7 @@ export default async function InsightsThisWeekPage() {
             <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
               Pro desk notes
             </h2>
-            <Link
-              href="/pro"
-              className="text-sm font-semibold text-kos-green hover:underline"
-            >
-              Go Pro for the full set →
-            </Link>
+            <UpgradeCta intent="learn" variant="compact" />
           </div>
           <p className="mt-2 text-sm text-kos-text/60">
             Deeper &quot;why this number,&quot; reprice diaries, and archives.
@@ -107,22 +103,9 @@ export default async function InsightsThisWeekPage() {
       )}
 
       {!isPro && (
-        <section className="mt-12 rounded-2xl border border-kos-gold/25 bg-kos-gold/5 p-6">
-          <h2 className="text-lg font-semibold text-kos-gold">
-            Why Pro for Insights?
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-kos-text/80">
-            Doctrine teaches you how the desk thinks — free. Pro unlocks the
-            ongoing weekly notes: full reprice logic, survivor trap callouts,
-            and archive access tied to live boards.
-          </p>
-          <Link
-            href="/pro"
-            className="mt-4 inline-flex rounded-xl bg-kos-gold px-5 py-3 text-sm font-semibold text-black hover:opacity-90"
-          >
-            See Pro
-          </Link>
-        </section>
+        <div className="mt-12">
+          <UpgradeCta intent="learn" variant="banner" showFreeLink />
+        </div>
       )}
     </main>
   );
