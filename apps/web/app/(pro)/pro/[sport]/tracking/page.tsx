@@ -1,11 +1,8 @@
 import Link from "next/link";
 import SportHubShell from "@/components/pro/SportHubShell";
 import { HonestStatusBanner } from "@/components/pro/HonestStatusBanner";
-import NflTruthStateBadge, {
-  NflTruthStateBadges,
-} from "@/components/pro/nfl/NflTruthStateBadge";
+import { NflTruthStateBadges } from "@/components/pro/nfl/NflTruthStateBadge";
 import { env } from "@/lib/config/env";
-import { loadNflClvBenchmarkReport } from "@/lib/nfl-clv-benchmark";
 import {
   NFL_CLV_BEAT_CLOSE_HINT,
   NFL_CLV_BEAT_CLOSE_LABEL,
@@ -17,7 +14,10 @@ import {
   liveClvHeroAllowed,
   type LiveClvTrust,
 } from "@/lib/nfl-clv-semantics";
-import { NFL_PRODUCT_SEASON, resolveNflTruthLabel } from "@/lib/nfl-truth-label";
+import {
+  NFL_PRODUCT_SEASON,
+  resolveNflTruthLabel,
+} from "@/lib/nfl-truth-label";
 import { resolveSportKey, sportDisplayLabel } from "@/lib/sports";
 
 export const dynamic = "force-dynamic";
@@ -118,10 +118,7 @@ export default async function TrackingPage({
   const base = `/pro/${sportKey || "nfl"}`;
 
   if (sportKey === "nfl") {
-    const [clv, report] = await Promise.all([
-      fetchNflClvSummary(),
-      Promise.resolve(loadNflClvBenchmarkReport()),
-    ]);
+    const clv = await fetchNflClvSummary();
     const entries = Object.entries(clv.markets);
     const truth = resolveNflTruthLabel({
       season: NFL_PRODUCT_SEASON,
@@ -143,9 +140,7 @@ export default async function TrackingPage({
               </h1>
               <NflTruthStateBadges
                 states={
-                  liveIncomplete
-                    ? ["PRESEASON", "MODEL"]
-                    : [truth.ui_state]
+                  liveIncomplete ? ["PRESEASON", "MODEL"] : [truth.ui_state]
                 }
               />
             </div>
@@ -153,8 +148,8 @@ export default async function TrackingPage({
               {NFL_CLV_DEFINITION}
             </p>
             <p className="mt-2 text-xs text-kos-text/55">
-              Model {clv.modelVersion || "—"} · lookback {clv.lookbackDays || "—"}{" "}
-              days · {truth.period_line}
+              Model {clv.modelVersion || "—"} · lookback{" "}
+              {clv.lookbackDays || "—"} days · {truth.period_line}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -271,54 +266,15 @@ export default async function TrackingPage({
             })}
             {entries.length === 0 && !clv.error ? (
               <div className="rounded-2xl border border-white/10 bg-black/30 p-6 text-sm text-kos-text/70 md:col-span-2">
-                No live attribution rows in this lookback. Historical completed
-                seasons are below — we do not invent a 2026 beat-close rate.
+                No live attribution rows in this lookback.
               </div>
             ) : null}
           </div>
         </section>
 
-        {report ? (
-          <section className="mt-10">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold text-kos-gold">
-                2024–2025 completed seasons
-              </h2>
-              <NflTruthStateBadge state="ARCHIVE" />
-            </div>
-            <p className="mt-1 text-sm text-kos-text/60">
-              {report.methodology.clvDefinition} n is plays with genuine edge vs
-              open — {report.methodology.excluded}
-            </p>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {(
-                [
-                  ["Moneyline", report.resultsCombined.moneyline, "implied win %"],
-                  ["Totals", report.resultsCombined.total, "points"],
-                ] as const
-              ).map(([label, row, unit]) => (
-                <article
-                  key={label}
-                  className="rounded-2xl border border-white/10 bg-black/35 p-5"
-                >
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-kos-gold">
-                    {label}
-                  </p>
-                  <p className="mt-3 text-2xl font-semibold text-edge-green">
-                    {(row.positiveRate * 100).toFixed(1)}%
-                    <span className="ml-2 text-sm font-normal text-kos-text/55">
-                      beat the close
-                    </span>
-                  </p>
-                  <p className="mt-1 text-sm text-kos-text/60">
-                    avg CLV {row.avgClv > 0 ? "+" : ""}
-                    {row.avgClv.toFixed(3)} ({unit}) · n = {row.n.toLocaleString()}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </section>
-        ) : null}
+        <p className="mt-10 text-sm text-kos-text/80">
+          CLV tracking is not currently available.
+        </p>
       </main>
     );
   }

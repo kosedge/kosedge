@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import {
-  getAllDeskNotes,
-  getDoctrineArticles,
-  getSportsWithInsights,
-} from "@/lib/insights/content";
+import { getSportsWithInsights } from "@/lib/insights/content";
+import { listPublicSitemapInsightEntries } from "@/lib/insights/publishing/evaluate";
 import {
   PUBLIC_PRO_PATH_PREFIXES,
   isPublicProPath,
@@ -198,21 +195,14 @@ export function buildPublicSitemap(): PublicSitemapEntry[] {
     });
   }
 
-  for (const article of getDoctrineArticles()) {
+  for (const article of listPublicSitemapInsightEntries()) {
     entries.push({
-      path: `/insights/doctrine/${article.slug}`,
-      lastModified: article.updatedAt,
-      changeFrequency: "monthly",
+      path: article.path,
+      lastModified: article.lastModified,
+      changeFrequency: article.path.includes("/doctrine/")
+        ? "monthly"
+        : "weekly",
       priority: 0.55,
-    });
-  }
-
-  for (const note of getAllDeskNotes()) {
-    entries.push({
-      path: `/insights/notes/${note.slug}`,
-      lastModified: note.updatedAt,
-      changeFrequency: "weekly",
-      priority: note.tier === "free" ? 0.55 : 0.4,
     });
   }
 

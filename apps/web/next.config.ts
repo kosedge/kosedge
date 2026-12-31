@@ -6,6 +6,12 @@ const withMDX = createMDX({
   extension: /\.mdx?$/,
 });
 
+/** Insights CLEAR reads source .md + attestation JSON at runtime. */
+const INSIGHTS_PUBLISH_TRACE = [
+  "../../content/insights/clearances/**/*",
+  "../../content/writers/**/*",
+] as const;
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Standalone causes pnpm monorepo issues on Vercel (missing workspace deps). Omit for Vercel.
@@ -80,15 +86,20 @@ const nextConfig: NextConfig = {
       "../../data/writers/**/*",
       "../../content/writers/camp-desk-2026/**/*",
     ],
-    "/pro/[sport]/tracking": ["../../data/ops/nfl-clv-benchmark-report.json"],
     "/pro/nfl/injuries": ["../../data/writers/**/*"],
     "/pro/prediction-market": [
       "../../data/ops/**/*",
       "../../content/writers/season-previews-2026/**/*",
     ],
     "/pro/power-ratings/[sport]": ["../../data/ops/**/*"],
-    "/pro/clv-tracker": ["../../data/ops/**/*"],
     "/pro/model-transparency": ["../../data/ops/**/*"],
+    "/insights": [...INSIGHTS_PUBLISH_TRACE],
+    "/insights/doctrine": [...INSIGHTS_PUBLISH_TRACE],
+    "/insights/doctrine/[slug]": [...INSIGHTS_PUBLISH_TRACE],
+    "/insights/notes/[slug]": [...INSIGHTS_PUBLISH_TRACE],
+    "/insights/sports": [...INSIGHTS_PUBLISH_TRACE],
+    "/insights/sports/[sport]": [...INSIGHTS_PUBLISH_TRACE],
+    "/insights/[slug]": [...INSIGHTS_PUBLISH_TRACE],
     // Public desk ATS/ROI record — ledger SoT under data/desk-record.
     "/record/[sport]": ["../../data/desk-record/**/*"],
     "/api/cron/desk-record-refresh": ["../../data/desk-record/**/*"],

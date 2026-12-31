@@ -13,10 +13,12 @@ function hrefFor(article: InsightArticle): string {
 export default function InsightCard({
   article,
   teaserOnly = false,
+  archived = false,
 }: {
   article: InsightArticle;
   /** Show teaser + Pro CTA instead of bottom line deep dive. */
   teaserOnly?: boolean;
+  archived?: boolean;
 }) {
   const href = hrefFor(article);
   const summary = teaserOnly
@@ -45,6 +47,11 @@ export default function InsightCard({
         {article.tier === "pro" && (
           <span className="rounded-md border border-kos-green/30 bg-kos-green/10 px-1.5 py-0.5 font-medium text-kos-green">
             Pro
+          </span>
+        )}
+        {archived && (
+          <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-100/80">
+            Archived
           </span>
         )}
       </div>

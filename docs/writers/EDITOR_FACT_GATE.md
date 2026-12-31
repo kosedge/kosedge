@@ -171,3 +171,4 @@ Fact-gate CLEAR does **not** create a grade. Required-read of prior graded lesso
 - Product chrome / voice split: `style-bible.md`
 - Research order: `research-standards.md`
 - Institutional memory: `docs/writers/INSTITUTIONAL_MEMORY.md` · ledger `data/knowledge/`
+- Insights publish hook (states + Riley CLEAR on source `.md` bytes + gate-note hash): `docs/writers/INSIGHTS_PUBLISHING_WORKFLOW_20261231.md`

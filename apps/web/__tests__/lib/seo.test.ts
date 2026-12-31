@@ -78,7 +78,8 @@ describe("public web SEO surface", () => {
     expect(paths).toContain("/edge-board/ncaam");
     expect(paths).toContain("/odds/cfb");
     expect(paths).toContain("/record/cfb");
-    expect(paths).toContain("/insights/notes/cfb-survivor-trap-spots");
+    expect(paths).not.toContain("/insights/notes/cfb-survivor-trap-spots");
+    expect(paths).not.toContain("/insights/notes/mlb-injury-reprice-logic");
     expect(paths).toContain("/insights/doctrine/threshold-discipline");
     for (const pathName of PUBLIC_PRO_PATH_PREFIXES) {
       expect(paths).toContain(pathName);

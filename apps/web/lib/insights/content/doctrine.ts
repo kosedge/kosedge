@@ -391,7 +391,6 @@ export const DOCTRINE: InsightArticle[] = [
     whatToDo: [
       {
         text: "Audit entries with CLV and open/close — not just wins and losses.",
-        link: { label: "CLV Tracker", href: "/pro/clv-tracker" },
       },
       {
         text: "Use weekly desk notes as process context, not as a pick sheet.",

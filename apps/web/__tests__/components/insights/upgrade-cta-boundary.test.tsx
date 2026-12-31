@@ -31,4 +31,11 @@ describe("Insights free/Pro boundary CTAs", () => {
     const cta = screen.getByTestId("upgrade-cta");
     expect(cta).toHaveAttribute("href", UPGRADE_LEARN_HREF);
   });
+
+  it("archived notes show a not-current banner", () => {
+    render(<InsightArticleView article={article} archived />);
+    expect(
+      screen.getByText("Archived — this note is not current desk copy."),
+    ).toBeTruthy();
+  });
 });

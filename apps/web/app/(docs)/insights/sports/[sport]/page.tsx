@@ -2,14 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import InsightsHeader from "@/components/insights/InsightsHeader";
 import InsightCard from "@/components/insights/InsightCard";
-import { isEntitledProUser } from "@/lib/auth/pro";
+import { getEntitledProAccessState } from "@/lib/auth/pro";
 import { getSport } from "@/lib/sports";
-import {
-  getDeskNotesBySport,
-  getDoctrineArticles,
-  partitionDeskNotesForUser,
-} from "@/lib/insights/content";
+import { insightAudienceFromProState } from "@/lib/insights/publishing/audience";
+import { listReadableInsights } from "@/lib/insights/publishing/evaluate";
+import { toInsightListItem } from "@/lib/insights/publishing/payload";
 import { publicPageMetadata } from "@/lib/seo";
+import type { InsightVisibleView } from "@/lib/insights/publishing/types";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +27,12 @@ export async function generateMetadata({
   });
 }
 
+function visibleOf(
+  views: ReturnType<typeof listReadableInsights>["current"],
+): InsightVisibleView[] {
+  return views.filter((v): v is InsightVisibleView => v.ok);
+}
+
 export default async function InsightsSportPage({
   params,
 }: {
@@ -37,13 +42,24 @@ export default async function InsightsSportPage({
   const sport = getSport(sportKey);
   if (!sport) return notFound();
 
-  const isPro = await isEntitledProUser();
-  const notes = getDeskNotesBySport(sportKey);
-  const doctrine = getDoctrineArticles().filter((d) =>
-    d.sports?.includes(sport.key),
+  const audience = insightAudienceFromProState(
+    await getEntitledProAccessState(),
   );
-  const { visible, teaserOnly } = partitionDeskNotesForUser(notes, isPro);
-  const hasContent = notes.length > 0 || doctrine.length > 0;
+  const notes = listReadableInsights(audience, "desk-note");
+  const doctrine = listReadableInsights(audience, "doctrine");
+  const tagged = (views: InsightVisibleView[]) =>
+    views.filter((v) => v.article.sports?.includes(sport.key));
+
+  const currentNotes = tagged(visibleOf(notes.current));
+  const archivedNotes = tagged(visibleOf(notes.archived));
+  const currentDoctrine = tagged(visibleOf(doctrine.current));
+  const archivedDoctrine = tagged(visibleOf(doctrine.archived));
+  const hasContent =
+    currentNotes.length +
+      archivedNotes.length +
+      currentDoctrine.length +
+      archivedDoctrine.length >
+    0;
 
   return (
     <main
@@ -90,30 +106,75 @@ export default async function InsightsSportPage({
         </p>
       )}
 
-      {visible.length + teaserOnly.length > 0 && (
+      {currentNotes.length > 0 && (
         <section className="mt-10">
           <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
             Desk notes
           </h3>
           <div className="mt-4 grid gap-4">
-            {visible.map((a) => (
-              <InsightCard key={a.slug} article={a} />
-            ))}
-            {teaserOnly.map((a) => (
-              <InsightCard key={a.slug} article={a} teaserOnly />
+            {currentNotes.map((v) => (
+              <InsightCard
+                key={v.slug}
+                article={toInsightListItem(v.article)}
+                teaserOnly={v.bodyRedacted}
+              />
             ))}
           </div>
         </section>
       )}
 
-      {doctrine.length > 0 && (
+      {archivedNotes.length > 0 && (
+        <section className="mt-10">
+          <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
+            Archived
+          </h3>
+          <p className="mt-2 text-sm text-kos-text/60">
+            Not current desk copy.
+          </p>
+          <div className="mt-4 grid gap-4">
+            {archivedNotes.map((v) => (
+              <InsightCard
+                key={v.slug}
+                article={toInsightListItem(v.article)}
+                teaserOnly={v.bodyRedacted}
+                archived
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {currentDoctrine.length > 0 && (
         <section className="mt-12">
           <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
             Related doctrine
           </h3>
           <div className="mt-4 grid gap-4">
-            {doctrine.map((a) => (
-              <InsightCard key={a.slug} article={a} />
+            {currentDoctrine.map((v) => (
+              <InsightCard
+                key={v.slug}
+                article={toInsightListItem(v.article)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {archivedDoctrine.length > 0 && (
+        <section className="mt-12">
+          <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
+            Archived doctrine
+          </h3>
+          <p className="mt-2 text-sm text-kos-text/60">
+            Not current desk copy.
+          </p>
+          <div className="mt-4 grid gap-4">
+            {archivedDoctrine.map((v) => (
+              <InsightCard
+                key={v.slug}
+                article={toInsightListItem(v.article)}
+                archived
+              />
             ))}
           </div>
         </section>

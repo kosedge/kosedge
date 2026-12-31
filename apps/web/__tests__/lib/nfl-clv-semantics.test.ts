@@ -14,7 +14,9 @@ describe("NFL CLV semantics copy", () => {
     expect(NFL_CLV_DEFINITION.toLowerCase()).toContain("beat the close");
     expect(NFL_CLV_DEFINITION.toLowerCase()).toContain("recommended side");
     expect(NFL_CLV_BEAT_CLOSE_LABEL).toBe("Beat later snapshot");
-    expect(NFL_CLV_BEAT_CLOSE_LABEL.toLowerCase()).not.toBe("positive clv rate");
+    expect(NFL_CLV_BEAT_CLOSE_LABEL.toLowerCase()).not.toBe(
+      "positive clv rate",
+    );
   });
 
   it("does not treat a push-heavy sample as a hero beat-close rate", () => {
@@ -30,9 +32,7 @@ describe("NFL CLV semantics copy", () => {
   });
 
   it("allows a hero rate only when live CLV is marked trustworthy", () => {
-    expect(
-      liveClvHeroAllowed({ trustworthy: true, decided_n: 80 }),
-    ).toBe(true);
+    expect(liveClvHeroAllowed({ trustworthy: true, decided_n: 80 })).toBe(true);
     expect(liveClvHeroAllowed({ trustworthy: true, decided_n: 0 })).toBe(false);
   });
 
@@ -47,7 +47,8 @@ describe("NFL CLV semantics copy", () => {
     expect(src).toContain("NFL_CLV_LIVE_INCOMPLETE_NOTE");
     expect(src).not.toMatch(/Positive CLV rate/);
     expect(src).toContain("PRESEASON");
-    expect(src).toContain("ARCHIVE");
+    expect(src).not.toContain("loadNflClvBenchmarkReport");
+    expect(src).toContain("CLV tracking is not currently available.");
   });
 
   it("incomplete note explains pushes are not beat-close misses", () => {
