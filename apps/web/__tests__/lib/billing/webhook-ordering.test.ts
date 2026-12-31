@@ -665,16 +665,18 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
     expect(db.userById("user_1")?.subscriptionStatus).toBe(
       SubscriptionStatus.EXPIRED,
     );
-    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_test_1");
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_new_2");
     expect(db.userById("user_1")?.refundRevokedAt).toBeNull();
     expect(db.userById("user_1")?.lastStripeEventCreated).toBe(
-      watermarkAfterRefund,
+      checkoutNewSub.created,
     );
+    expect(db.userById("user_1")?.lastStripeEventId).toBe(checkoutNewSub.id);
+    expect(watermarkAfterRefund).toBe(chargeRefundedFull.created);
     expect(db.userById("user_1")?.subscriptionEnd).toBeInstanceOf(Date);
 
     const newerOther = withCreated(
       subscriptionCreated,
-      2_000_000_200,
+      2_000_000_201,
       "evt_sub_after_checkout_clear",
     );
     newerOther.data.object.id = "sub_new_2";
@@ -683,6 +685,90 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
       SubscriptionStatus.ACTIVE,
     );
     expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_new_2");
+  });
+
+  it("P14 delta-5: paused sub-A update cannot reactivate after refund then checkout B", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.ACTIVE,
+    );
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_test_1");
+
+    let releaseRead: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      releaseRead = resolve;
+    });
+    let sawRead: (() => void) | undefined;
+    const readSeen = new Promise<void>((resolve) => {
+      sawRead = resolve;
+    });
+    let paused = false;
+    db.interceptUserFindUnique(async (_args, row) => {
+      if (
+        !paused &&
+        row?.subscriptionStatus === SubscriptionStatus.ACTIVE &&
+        row.stripeSubscriptionId === "sub_test_1"
+      ) {
+        paused = true;
+        const snapshot = { ...row };
+        sawRead?.();
+        await gate;
+        return snapshot;
+      }
+      return row;
+    });
+
+    const pausedA = withCreated(
+      subscriptionCreated,
+      2_000_000_250,
+      "evt_paused_sub_a_updated",
+    );
+    const aPromise = processStripeEvent(pausedA);
+    await readSeen;
+
+    expect(await processStripeEvent(asEvent(chargeRefundedFull))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
+    expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_test_1");
+
+    expect(await processStripeEvent(asEvent(checkoutNewSub))).toBe("processed");
+    expect(db.userById("user_1")?.refundRevokedAt).toBeNull();
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_new_2");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
+    expect(db.userById("user_1")?.lastStripeEventCreated).toBe(
+      checkoutNewSub.created,
+    );
+
+    releaseRead?.();
+    expect(await aPromise).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.EXPIRED,
+    );
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_new_2");
+    expect(db.userById("user_1")?.refundRevokedAt).toBeNull();
+    expect(db.userById("user_1")?.lastStripeEventId).toBe(checkoutNewSub.id);
+
+    const bGrant = withCreated(
+      subscriptionCreated,
+      2_000_000_300,
+      "evt_sub_b_after_race",
+    );
+    bGrant.data.object.id = "sub_new_2";
+    expect(await processStripeEvent(bGrant)).toBe("processed");
+    expect(db.userById("user_1")?.subscriptionStatus).toBe(
+      SubscriptionStatus.ACTIVE,
+    );
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_new_2");
+    expect(db.userById("user_1")?.refundRevokedAt).toBeNull();
   });
 
   it("B2 interleaving: checkout refund-clear loses when a concurrent earlier subscription update moves the watermark", async () => {

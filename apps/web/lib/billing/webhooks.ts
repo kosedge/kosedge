@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { SubscriptionStatus } from "#prisma";
+import { Prisma, SubscriptionStatus } from "#prisma";
 import { prisma } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { billingLogContext } from "@/lib/billing/log";
@@ -260,23 +260,40 @@ function revocationData(patch: UserBillingPatch): Record<string, unknown> {
   return data;
 }
 
+type GrantWriteOpts = {
+  allowRefundRevoked?: boolean;
+  subscriptionId?: string | null;
+};
+
 function grantingWhere(
   userId: string,
   event: { id: string; created: number },
-  opts: { allowRefundRevoked?: boolean } = {},
-) {
-  return {
+  opts: GrantWriteOpts = {},
+): Prisma.UserWhereInput {
+  const where: Prisma.UserWhereInput = {
     ...watermarkPrismaWhere(userId, event),
     billingDisputeOpen: false,
     ...(opts.allowRefundRevoked ? {} : { refundRevokedAt: null }),
   };
+  if (!opts.allowRefundRevoked) {
+    const storedSubOrNotExpired: Prisma.UserWhereInput[] = [
+      { subscriptionStatus: { not: SubscriptionStatus.EXPIRED } },
+    ];
+    if (opts.subscriptionId) {
+      storedSubOrNotExpired.unshift({
+        stripeSubscriptionId: opts.subscriptionId,
+      });
+    }
+    where.AND = [{ OR: storedSubOrNotExpired }];
+  }
+  return where;
 }
 
 async function applyPatch(
   userId: string,
   patch: UserBillingPatch,
   event: { id: string; created: number },
-  opts: { allowRefundRevoked?: boolean } = {},
+  opts: GrantWriteOpts = {},
 ): Promise<"applied" | "stale"> {
   const result = await prisma.user.updateMany({
     where: grantingWhere(userId, event, opts),
@@ -378,41 +395,34 @@ function winsWatermarkFor(
   );
 }
 
-function differentNewerActiveSubscription(
-  user: UserLookup,
-  subscriptionId: string | null,
-  mapped: SubscriptionStatus,
-  winsWatermark: boolean,
-): boolean {
-  return (
-    Boolean(subscriptionId) &&
-    subscriptionId !== user.stripeSubscriptionId &&
-    isNewActiveStatus(mapped) &&
-    winsWatermark
-  );
-}
-
-/** Refund EXPIRED clears only on a different, newer ACTIVE/TRIAL sub. */
+/**
+ * Refund EXPIRED clears on a different, newer ACTIVE/TRIAL sub while
+ * refundRevokedAt is still set. After checkout CAS has already cleared the
+ * flag and stored sub B, a matching B snapshot may grant. A different sub
+ * must not reactivate EXPIRED once the stored sub is already B.
+ */
 function canClearRefundRevocation(
   user: UserLookup,
   subscriptionId: string | null,
   mapped: SubscriptionStatus | null,
   winsWatermark: boolean,
 ): boolean {
-  const refundSticky =
-    user.refundRevokedAt != null ||
-    user.subscriptionStatus === SubscriptionStatus.EXPIRED;
-  return (
-    refundSticky &&
-    user.billingDisputeOpen !== true &&
-    mapped != null &&
-    differentNewerActiveSubscription(
-      user,
-      subscriptionId,
-      mapped,
-      winsWatermark,
-    )
-  );
+  if (user.billingDisputeOpen === true) return false;
+  if (!subscriptionId || mapped == null) return false;
+  if (!isNewActiveStatus(mapped) || !winsWatermark) return false;
+
+  const refundFlag = user.refundRevokedAt != null;
+  if (refundFlag && subscriptionId !== user.stripeSubscriptionId) {
+    return true;
+  }
+  if (
+    !refundFlag &&
+    user.subscriptionStatus === SubscriptionStatus.EXPIRED &&
+    subscriptionId === user.stripeSubscriptionId
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function canClearRefundViaCheckout(
@@ -541,6 +551,7 @@ async function syncSubscriptionObject(
   );
   await applyPatch(user.id, patch, event, {
     allowRefundRevoked: clearingRefund,
+    subscriptionId,
   });
 }
 
@@ -583,6 +594,7 @@ async function handleCheckoutCompleted(
   if (stickyRevoked(user)) {
     if (
       paidLike &&
+      subscriptionId &&
       canClearRefundViaCheckout(user, subscriptionId, winsWatermark)
     ) {
       const cleared = await prisma.user.updateMany({
@@ -592,7 +604,12 @@ async function handleCheckoutCompleted(
           refundRevokedAt: { not: null },
           stripeSubscriptionId: user.stripeSubscriptionId,
         },
-        data: { refundRevokedAt: null },
+        data: {
+          refundRevokedAt: null,
+          lastStripeEventCreated: event.created,
+          lastStripeEventId: event.id,
+          stripeSubscriptionId: subscriptionId,
+        },
       });
       if (cleared.count === 0) {
         logger.info(
@@ -696,6 +713,7 @@ async function handleSubscriptionDeleted(
       user,
     ),
     event,
+    { subscriptionId },
   );
 }
 
@@ -737,7 +755,7 @@ async function handleInvoicePaymentFailed(
     ),
     user,
   );
-  await applyPatch(user.id, patch, event);
+  await applyPatch(user.id, patch, event, { subscriptionId });
 }
 
 async function applyPendingClosedDispute(row: {

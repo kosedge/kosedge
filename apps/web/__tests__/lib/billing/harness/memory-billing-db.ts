@@ -237,6 +237,20 @@ function matchesUserClause(
       return false;
     }
   }
+  if ("subscriptionStatus" in clause) {
+    const expected = clause.subscriptionStatus;
+    if (
+      expected &&
+      typeof expected === "object" &&
+      "not" in (expected as object)
+    ) {
+      if (row.subscriptionStatus === (expected as { not?: unknown }).not) {
+        return false;
+      }
+    } else if (!matchesScalar(row.subscriptionStatus, expected)) {
+      return false;
+    }
+  }
   if (
     "stripeCustomerId" in clause &&
     clause.stripeCustomerId === null &&
@@ -253,6 +267,15 @@ function matchesUserClause(
   }
   if ("lastStripeEventId" in clause) {
     if (!matchesScalar(row.lastStripeEventId, clause.lastStripeEventId)) {
+      return false;
+    }
+  }
+  if (Array.isArray(clause.AND)) {
+    if (
+      !(clause.AND as Record<string, unknown>[]).every((part) =>
+        matchesUserClause(row, part),
+      )
+    ) {
       return false;
     }
   }
@@ -278,6 +301,15 @@ export function createMemoryBillingDb() {
   let updateManyImpl: ((args: unknown) => Promise<unknown>) | null = null;
   let beforeUserUpdateMany:
     | ((args: { where: Record<string, unknown> }) => void)
+    | null = null;
+  let afterUserFindUnique:
+    | ((
+        args: {
+          where: Record<string, unknown>;
+          select?: Record<string, boolean>;
+        },
+        row: Record<string, unknown> | null,
+      ) => Promise<Record<string, unknown> | null>)
     | null = null;
 
   function findUser(where: Record<string, unknown>): MemoryUser | undefined {
@@ -388,8 +420,11 @@ export function createMemoryBillingDb() {
       }) {
         if (findUniqueImpl) return findUniqueImpl(args);
         const row = findUser(args.where);
-        if (!row) return null;
-        return pick(row as unknown as Record<string, unknown>, args.select);
+        const picked = row
+          ? pick(row as unknown as Record<string, unknown>, args.select)
+          : null;
+        if (afterUserFindUnique) return afterUserFindUnique(args, picked);
+        return picked;
       },
       async findFirst(args: {
         where: Record<string, unknown>;
@@ -871,11 +906,25 @@ export function createMemoryBillingDb() {
       updateImpl = null;
       updateManyImpl = null;
       beforeUserUpdateMany = null;
+      afterUserFindUnique = null;
     },
     interceptUserUpdateMany(
       fn: ((args: { where: Record<string, unknown> }) => void) | null,
     ) {
       beforeUserUpdateMany = fn;
+    },
+    interceptUserFindUnique(
+      fn:
+        | ((
+            args: {
+              where: Record<string, unknown>;
+              select?: Record<string, boolean>;
+            },
+            row: Record<string, unknown> | null,
+          ) => Promise<Record<string, unknown> | null>)
+        | null,
+    ) {
+      afterUserFindUnique = fn;
     },
     failFindUnique(error: Error = new Error("db down")) {
       findUniqueImpl = async () => {
