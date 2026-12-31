@@ -137,6 +137,7 @@ const SPORT_NAV: Record<SportKey, SportNavConfig> = {
     }),
     tools: [
       ...sharedTools("ncaam"),
+      { href: "/pro/ncaam/calculator", label: "Odds calculator" },
       { href: "/pro/ncaam/standings", label: "Standings" },
       { href: "/pro/ncaam/stats", label: "Efficiency" },
     ],
@@ -177,6 +178,7 @@ const SPORT_NAV: Record<SportKey, SportNavConfig> = {
     }),
     tools: [
       ...sharedTools("nba"),
+      { href: "/pro/nba/calculator", label: "Odds calculator" },
       { href: "/pro/nba/fantasy", label: "Fantasy" },
       { href: "/pro/nba/injuries", label: "Injuries & News" },
       { href: "/pro/nba/standings", label: "Standings" },
