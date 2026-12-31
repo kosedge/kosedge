@@ -176,6 +176,8 @@ class NflGameInputs:
     info_velocity_away: Optional[float] = None
     hours_since_change_home: Optional[float] = None
     hours_since_change_away: Optional[float] = None
+    as_of: Optional[str] = None
+    kickoff_utc: Optional[str] = None
 
 
 def _clamp(v: float, lo: float, hi: float) -> float:
@@ -535,6 +537,9 @@ def simulate_nfl_game(
 
     matchup_adjustments = _build_matchup_adjustments(inputs)
     totals_adjustments = _build_totals_adjustments(inputs)
+    from src.services.nfl_adjustment_ledger import provenance_timestamp
+
+    _decomp_as_of = provenance_timestamp(inputs.as_of)
     decomposition = compute_nfl_projection_decomposition(
         offense_index_home=inputs.offense_index_home,
         offense_index_away=inputs.offense_index_away,
@@ -584,6 +589,7 @@ def simulate_nfl_game(
         hours_since_change_home=inputs.hours_since_change_home,
         hours_since_change_away=inputs.hours_since_change_away,
         config_overrides=config_overrides,
+        as_of=_decomp_as_of,
     )
 
     mean_home = max(7.5, float(decomposition["expected_home_points"]))
@@ -844,6 +850,11 @@ def simulate_nfl_game(
         "diagnostics": diagnostics,
         "decomposition": decomposition,
     }
+    if not _decomp_as_of:
+        from src.services.nfl_adjustment_ledger import LEDGER_STATUS_PROVENANCE_MISSING
+
+        result["ledger_status"] = LEDGER_STATUS_PROVENANCE_MISSING
+        result["fair_ledger_ok"] = False
     if not independent_fair:
         return result
     # Labeled Independent Fair payload — never attached on the default path.

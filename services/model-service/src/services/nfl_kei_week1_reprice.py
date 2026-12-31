@@ -265,6 +265,11 @@ class FactorEntry:
     reason: str
     confirmation: Optional[str] = None
     uncertainty: Optional[Dict[str, Any]] = None
+    timestamp: Optional[str] = None
+    source: Optional[str] = None
+    before: Optional[float] = None
+    after: Optional[float] = None
+    magnitude: Optional[float] = None
 
     def as_dict(self) -> Dict[str, Any]:
         d = asdict(self)
@@ -273,6 +278,24 @@ class FactorEntry:
             d.pop("confirmation", None)
         if not d.get("uncertainty"):
             d.pop("uncertainty", None)
+        if not self.applied:
+            for field in ("timestamp", "source", "before", "after", "magnitude"):
+                d.pop(field, None)
+            return d
+        mag = float(self.spread_pts) if self.magnitude is None else float(self.magnitude)
+        d["magnitude"] = mag
+        d["source"] = self.source or self.factor
+        d["timestamp"] = self.timestamp
+        d["before"] = None if self.before is None else float(self.before)
+        d["after"] = (
+            float(self.after)
+            if self.after is not None
+            else (
+                None
+                if self.before is None
+                else float(self.before) + mag
+            )
+        )
         return d
 
 
@@ -1380,7 +1403,7 @@ def apply_week1_kei_reprice(
             pass
     if game_card is not None:
         card = parse_game_card(game_card)
-        rw = apply_rest_weather_game_card(card=card)
+        rw = apply_rest_weather_game_card(card=card, as_of=pack.as_of or None)
         for e in rw.applied:
             # FactorLog → FactorEntry shape for the shared log.
             fe = _entry(
@@ -1391,6 +1414,11 @@ def apply_week1_kei_reprice(
                 total_pts=e.total_pts,
                 reason=e.reason,
             )
+            fe.timestamp = e.timestamp
+            fe.source = e.source
+            fe.before = e.before
+            fe.after = e.after
+            fe.magnitude = e.magnitude
             net_spread += e.spread_pts
             net_total += e.total_pts
             applied.append(fe)
@@ -1565,6 +1593,67 @@ def apply_week1_kei_reprice(
         confirmation=surface_level,
         extra={"confidence_delta": round(net_conf, 4)},
     )
+    from src.services.nfl_adjustment_ledger import (
+        LEDGER_STATUS_INVARIANT_FAILED,
+        LEDGER_STATUS_PROVENANCE_MISSING,
+        LEDGER_TOL,
+        LedgerInvariantError,
+        assert_chain_invariant,
+        provenance_timestamp,
+        stamp_running_logs,
+    )
+
+    ts = provenance_timestamp(pack.as_of)
+    running = stamp_running_logs(applied, raw=float(spread), timestamp=ts)
+    published = float(handicap_out["spread_home"])
+    log_fail_closed = bool(not ts)
+    if applied and abs(running - published) > 1e-12:
+        residual = published - running
+        if abs(residual) > LEDGER_TOL:
+            log_fail_closed = True
+        elif ts:
+            round_row = _entry(
+                factor="ledger_round",
+                applied=True,
+                reason="stored-precision rounding",
+                spread_pts=residual,
+            )
+            round_row.timestamp = ts
+            round_row.source = "ledger_round"
+            round_row.magnitude = residual
+            round_row.before = running
+            round_row.after = published
+            applied.append(round_row)
+        else:
+            log_fail_closed = True
+    for skipped_row in considered:
+        skipped_row.timestamp = None
+        skipped_row.before = None
+        skipped_row.after = None
+        skipped_row.magnitude = None
+        skipped_row.source = None
+    try:
+        applied_dicts = [
+            {
+                "timestamp": e.timestamp,
+                "magnitude": (
+                    e.magnitude if e.magnitude is not None else e.spread_pts
+                ),
+                "before": e.before,
+                "after": e.after,
+            }
+            for e in applied
+            if e.applied
+        ]
+        if applied_dicts:
+            assert_chain_invariant(
+                applied_dicts,  # type: ignore[arg-type]
+                raw=float(spread),
+                adjusted=published,
+                market="spread",
+            )
+    except LedgerInvariantError:
+        log_fail_closed = True
     log = {
         "scope": "week1_reg_2026",
         "applied": fires,
@@ -1591,6 +1680,14 @@ def apply_week1_kei_reprice(
             "weather_total": WEATHER_TOTAL_CAP,
             "ref_total": REF_TOTAL_CAP,
         },
+        "fair_ledger_ok": not log_fail_closed,
+        "ledger_status": (
+            LEDGER_STATUS_PROVENANCE_MISSING
+            if not ts
+            else LEDGER_STATUS_INVARIANT_FAILED
+            if log_fail_closed
+            else "ok"
+        ),
     }
     # info_overlap MVP — attach only; never alter handicap when market_ahead.
     from src.services.nfl_market_info_overlap import attach_info_overlap_to_kei_log

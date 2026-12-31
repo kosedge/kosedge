@@ -50,8 +50,8 @@ def test_pre_blend_derives_model_spread_and_total() -> None:
     assert derived is not None
     assert derived["spread_home"] == -4.2
     assert derived["total_mean"] == 43.1
-    # ML stays from published markets (no pre-blend ML).
-    assert derived["fair_home_ml"] == -140
+    # Missing model ML stays unavailable — never copy KEI ML.
+    assert derived.get("fair_home_ml") is None
 
 
 def test_annotate_model_role_stamps_split() -> None:
@@ -97,7 +97,7 @@ def test_handicap_role_preserves_prior_model() -> None:
     assert projection["handicap_markets"]["spread_home"] == -3.0
 
 
-def test_fair_lines_resolve_identity_fallback() -> None:
+def test_fair_lines_resolve_does_not_copy_handicap_into_model() -> None:
     model, handicap = resolve_model_and_handicap(
         projection=None,
         spread_home=-3.5,
@@ -107,10 +107,13 @@ def test_fair_lines_resolve_identity_fallback() -> None:
         fair_home_ml=-160,
         fair_away_ml=140,
     )
-    assert model["spread_home"] == handicap["spread_home"] == -3.5
+    assert handicap["spread_home"] == -3.5
+    assert model.get("spread_home") is None
     fields = fair_lines_model_handicap_fields(model=model, handicap=handicap)
-    assert fields["model_equals_kei"] is True
-    assert fields["model_spread_home"] == -3.5
+    assert fields["model_equals_kei"] is False
+    assert fields["model_spread_home"] is None
+    assert fields["kei_fair_spread_home"] == -3.5
+    assert fields["model_fair_spread_home"] is None
 
 
 def test_fair_lines_resolve_from_legacy_diagnostics() -> None:
@@ -131,6 +134,8 @@ def test_fair_lines_resolve_from_legacy_diagnostics() -> None:
     )
     assert handicap["spread_home"] == -1.5
     assert model["spread_home"] == -3.0
-    assert model["total_mean"] == 47.0  # no total blend → identity total
+    assert model.get("total_mean") is None  # missing total stays unavailable
     fields = fair_lines_model_handicap_fields(model=model, handicap=handicap)
     assert fields["model_equals_kei"] is False
+    assert fields["model_total_mean"] is None
+    assert fields["kei_fair_total"] == 47.0

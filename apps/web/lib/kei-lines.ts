@@ -5,8 +5,8 @@
  * Architecture:
  *   model_*     = pure sim / research fair
  *   handicap_*  = KEI product line (what edgeboard shows)
- *   proj* / row.kei = handicap (migration alias)
- *   If handicap missing → handicap = model (identity)
+ *   proj* / row.kei = deprecated alias of handicap
+ *   Missing model or KEI stays null — never copy one namespace into the other.
  *
  * Gate B: server-only. Do not import from client components.
  */
@@ -57,8 +57,8 @@ export type KeiLineGame = {
 };
 
 /**
- * Resolve handicap fields with identity fallback to model / legacy proj*.
- * Edgeboard and tags always consume these values.
+ * Resolve handicap fields from handicap_* / deprecated proj* only.
+ * Missing KEI stays null — never copy model into handicap.
  */
 export function resolveHandicapFields(game: KeiLineGame): {
   spreadHome: number | null;
@@ -67,45 +67,25 @@ export function resolveHandicapFields(game: KeiLineGame): {
   awayMl: number | null;
   homeWinProb: number | null;
 } {
-  const spreadHome =
-    game.handicapSpreadHome ??
-    game.projSpreadHome ??
-    game.modelSpreadHome ??
-    null;
-  const total = game.handicapTotal ?? game.projTotal ?? game.modelTotal ?? null;
-  const homeMl =
-    game.handicapHomeMl ?? game.projHomeMl ?? game.modelHomeMl ?? null;
-  const awayMl =
-    game.handicapAwayMl ?? game.projAwayMl ?? game.modelAwayMl ?? null;
-  const homeWinProb =
-    game.handicapHomeWinProb ??
-    game.homeWinProb ??
-    game.modelHomeWinProb ??
-    null;
+  const spreadHome = game.handicapSpreadHome ?? game.projSpreadHome ?? null;
+  const total = game.handicapTotal ?? game.projTotal ?? null;
+  const homeMl = game.handicapHomeMl ?? game.projHomeMl ?? null;
+  const awayMl = game.handicapAwayMl ?? game.projAwayMl ?? null;
+  const homeWinProb = game.handicapHomeWinProb ?? game.homeWinProb ?? null;
   return { spreadHome, total, homeMl, awayMl, homeWinProb };
 }
 
 /**
- * Apply identity: when handicap missing, copy model into handicap + proj aliases.
+ * Align deprecated proj* aliases with handicap. Missing model or KEI stays
+ * null — never copy one namespace onto the other.
  * Mutates and returns the same game for chaining.
  */
 export function applyHandicapIdentity(game: KeiLineGame): KeiLineGame {
-  const handicapSpread =
-    game.handicapSpreadHome ??
-    game.projSpreadHome ??
-    game.modelSpreadHome ??
-    null;
-  const handicapTotal =
-    game.handicapTotal ?? game.projTotal ?? game.modelTotal ?? null;
-  const handicapHomeMl =
-    game.handicapHomeMl ?? game.projHomeMl ?? game.modelHomeMl ?? null;
-  const handicapAwayMl =
-    game.handicapAwayMl ?? game.projAwayMl ?? game.modelAwayMl ?? null;
-  const handicapWin =
-    game.handicapHomeWinProb ??
-    game.homeWinProb ??
-    game.modelHomeWinProb ??
-    null;
+  const handicapSpread = game.handicapSpreadHome ?? game.projSpreadHome ?? null;
+  const handicapTotal = game.handicapTotal ?? game.projTotal ?? null;
+  const handicapHomeMl = game.handicapHomeMl ?? game.projHomeMl ?? null;
+  const handicapAwayMl = game.handicapAwayMl ?? game.projAwayMl ?? null;
+  const handicapWin = game.handicapHomeWinProb ?? game.homeWinProb ?? null;
 
   game.handicapSpreadHome = handicapSpread;
   game.handicapTotal = handicapTotal;
@@ -113,19 +93,18 @@ export function applyHandicapIdentity(game: KeiLineGame): KeiLineGame {
   game.handicapAwayMl = handicapAwayMl;
   game.handicapHomeWinProb = handicapWin;
 
-  // Migration aliases: proj* / homeWinProb = handicap
+  // Deprecated aliases: proj* / homeWinProb = handicap (not model)
   game.projSpreadHome = handicapSpread;
   game.projTotal = handicapTotal;
   game.projHomeMl = handicapHomeMl;
   game.projAwayMl = handicapAwayMl;
   game.homeWinProb = handicapWin;
 
-  // Model identity when absent
-  if (game.modelSpreadHome == null) game.modelSpreadHome = handicapSpread;
-  if (game.modelTotal == null) game.modelTotal = handicapTotal;
-  if (game.modelHomeMl == null) game.modelHomeMl = handicapHomeMl;
-  if (game.modelAwayMl == null) game.modelAwayMl = handicapAwayMl;
-  if (game.modelHomeWinProb == null) game.modelHomeWinProb = handicapWin;
+  if (game.modelSpreadHome === undefined) game.modelSpreadHome = null;
+  if (game.modelTotal === undefined) game.modelTotal = null;
+  if (game.modelHomeMl === undefined) game.modelHomeMl = null;
+  if (game.modelAwayMl === undefined) game.modelAwayMl = null;
+  if (game.modelHomeWinProb === undefined) game.modelHomeWinProb = null;
 
   return game;
 }

@@ -190,7 +190,11 @@ def decompose_matchup(
     rest_days_home: float = 7.0,
     rest_days_away: float = 7.0,
     strength_source: str,
+    as_of: Optional[str] = None,
+    kickoff_utc: Optional[str] = None,
 ) -> Dict[str, Any]:
+    from src.services.nfl_adjustment_ledger import provenance_timestamp
+
     decomp = compute_nfl_projection_decomposition(
         offense_index_home=float(offense_index_home),
         offense_index_away=float(offense_index_away),
@@ -210,6 +214,7 @@ def decompose_matchup(
         injury_nowcast_offense_multiplier_away=None,
         injury_nowcast_defense_multiplier_home=None,
         injury_nowcast_defense_multiplier_away=None,
+        as_of=provenance_timestamp(as_of),
     )
     factors = decomp.get("factor_contributions") if isinstance(decomp.get("factor_contributions"), dict) else {}
     components = {
@@ -238,6 +243,7 @@ def decompose_matchup(
             else None
         ),
         "components": components,
+        "factor_contributions": factors,
     }
 
 

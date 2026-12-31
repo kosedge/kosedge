@@ -46,8 +46,8 @@ def main() -> int:
                   sch.season, sch.week,
                   sch.spread_line, sch.total_line,
                   sch.home_score, sch.away_score,
-                  p.spread_home AS model_spread_home,
-                  p.total_mean AS model_total,
+                  p.spread_home AS kei_spread_home,
+                  p.total_mean AS kei_total,
                   p.projection
                 FROM nfl_dp_schedules sch
                 JOIN games g ON g.external_id = sch.game_id
@@ -92,8 +92,28 @@ def main() -> int:
             or markets.get("pre_blend_spread_home")
         )
         pre_total = mb.get("pre_blend_total") or mb.get("pre_total") or markets.get("pre_blend_total")
-        model_spread = float(m["model_spread_home"]) if m["model_spread_home"] is not None else None
-        model_total = float(m["model_total"]) if m["model_total"] is not None else None
+        mm = proj.get("model_markets") if isinstance(proj.get("model_markets"), dict) else {}
+        model_spread = (
+            float(mm["spread_home"])
+            if mm.get("spread_home") is not None
+            else float(proj["model_spread_home"])
+            if proj.get("model_spread_home") is not None
+            else float(proj["model_fair_spread_home"])
+            if proj.get("model_fair_spread_home") is not None
+            else None
+        )
+        model_total = (
+            float(mm["total_mean"])
+            if mm.get("total_mean") is not None
+            else float(proj["model_total_mean"])
+            if proj.get("model_total_mean") is not None
+            else float(proj["model_fair_total"])
+            if proj.get("model_fair_total") is not None
+            else None
+        )
+        kei_spread = float(m["kei_spread_home"]) if m.get("kei_spread_home") is not None else None
+        kei_total = float(m["kei_total"]) if m.get("kei_total") is not None else None
+        # Invert blend from research model only. Do not treat the KEI alias as model.
         if model_spread is None or model_total is None:
             continue
         market_spread_api = -float(m["spread_line"])
