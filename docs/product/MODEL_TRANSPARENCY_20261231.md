@@ -11,7 +11,7 @@
 | A4  | Update cadence documented                                                                     | Injury → KEI windows Thu 16:00 ET, Fri 16:00 ET, gameday ~90 min, post-game no KEI          | PASS                                              |
 | A5  | Known limitations on `/limitations`                                                           | NFL not independently validated / edges off; PLAY locks; publish identity; data gaps        | PASS                                              |
 | A6  | Historical performance section says reporting is pending independent validation               | C-PERF-1 on methodology, limitations, and hub                                               | PASS                                              |
-| A7  | No historical performance, record, ROI, win rate, CLV figure, or backtest number is published | empty `verified-performance-records.json`; vegas holdout stripped from hub; copy scan tests | PASS                                              |
+| A7  | No historical performance, record, ROI, win rate, CLV figure, or backtest number is published | empty `verified-performance-records.json`; historical benchmark stripped from hub; copy scan tests | PASS                                              |
 | A8  | Performance component renders **nothing** when the config is empty                            | `VerifiedPerformanceRecords` + `verified-performance-records.test.ts`                       | PASS                                              |
 | A9  | Component renders only schema-valid approved records                                          | `selectApprovedRecords` / Zod schema; unapproved rows dropped                               | PASS                                              |
 | A10 | Shipped config is empty, with schema and tests                                                | `schemaVersion: 1`, `records: []`                                                           | PASS                                              |
@@ -31,4 +31,4 @@
 - Account auth
 - C10 secret-header / Gate B closure docs
 - production-smoke and CFB soak CI
-- Sealed `data/` seasons
+- Restricted internal `data/` seasons

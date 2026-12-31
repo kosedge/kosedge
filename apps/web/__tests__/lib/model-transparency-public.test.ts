@@ -59,7 +59,7 @@ describe("public model transparency copy", () => {
       readWeb(PAGE_FILES.limitations),
       readWeb(PAGE_FILES.hub),
     ].join("\n");
-    expect(blob).not.toMatch(/held-out 2025/i);
+    expect(blob).not.toMatch(/held-out \d{4}/i);
     expect(blob).not.toMatch(/13-season/i);
     expect(blob).not.toMatch(/beats the market by/i);
     expect(blob).not.toMatch(/win rate of/i);
@@ -92,7 +92,7 @@ describe("public model transparency copy", () => {
   it("strips the vegas holdout benchmark from the public hub", () => {
     const src = readWeb(PAGE_FILES.hub);
     expect(src).not.toContain("loadNflVegasBenchmarkReport");
-    expect(src).not.toContain("results2025Holdout");
+    expect(src).not.toMatch(/results\d{4}Holdout/);
     expect(src).not.toContain("percentBetter");
     expect(src).toContain("VerifiedPerformanceRecords");
     expect(src).toContain(LIMITATIONS_HREF);

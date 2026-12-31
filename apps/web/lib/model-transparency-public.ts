@@ -312,7 +312,7 @@ export const FORBIDDEN_PUBLIC_PERFORMANCE_PATTERNS = [
   /lock of the (day|week)/i,
   /must bet/i,
   /can't lose/i,
-  /held-out 2025/i,
+  /held-out \d{4}/i,
   /held out/i,
   /held-out/i,
   /sealed.?season/i,
