@@ -131,7 +131,7 @@ function SignInForm() {
             <div className="mt-4 text-center text-sm">
               <Link
                 href="/auth/forgot-password"
-                className="text-kos-gold hover:text-kos-gold/80 font-semibold"
+                className="inline-flex min-h-11 items-center text-kos-gold hover:text-kos-gold/80 font-semibold"
               >
                 Forgot password?
               </Link>
@@ -141,7 +141,7 @@ function SignInForm() {
               Don&apos;t have an account?{" "}
               <Link
                 href={`/auth/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`}
-                className="text-kos-gold hover:text-kos-gold/80 font-semibold"
+                className="inline-flex min-h-11 items-center text-kos-gold hover:text-kos-gold/80 font-semibold"
               >
                 Sign up
               </Link>
@@ -150,7 +150,7 @@ function SignInForm() {
             <div className="mt-4 text-center">
               <Link
                 href="/"
-                className="text-xs text-gray-400 hover:text-gray-300"
+                className="inline-flex min-h-11 items-center text-xs text-gray-400 hover:text-gray-300"
               >
                 ← Back to home
               </Link>

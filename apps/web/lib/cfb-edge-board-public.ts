@@ -31,6 +31,16 @@
 export const CFB_EDGE_BOARD_PUBLIC_ENABLED = false;
 export const NFL_EDGE_BOARD_PUBLIC_ENABLED = false;
 
+/** Chrome-only: Coming soon placement while the named public flag is off. */
+export function isFootballPublicFlagOff(sport: string): boolean {
+  const key = String(sport ?? "")
+    .trim()
+    .toLowerCase();
+  if (key === "nfl") return NFL_EDGE_BOARD_PUBLIC_ENABLED !== true;
+  if (key === "cfb") return CFB_EDGE_BOARD_PUBLIC_ENABLED !== true;
+  return false;
+}
+
 /** Independent NFL Fair Lines market gates. Not a public CLEAR. */
 export const NFL_FAIR_LINES_PUBLIC_SPREAD_ENABLED = false;
 export const NFL_FAIR_LINES_PUBLIC_ML_ENABLED = false;
