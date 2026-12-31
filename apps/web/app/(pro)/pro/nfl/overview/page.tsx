@@ -8,6 +8,8 @@ import OverviewSportShell from "@/components/pro/OverviewSportShell";
 import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { loadOverviewSlateGames } from "@/lib/overview-slate-games";
 
+export const dynamic = "force-dynamic";
+
 export default async function NflOverviewPage() {
   if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
     return (

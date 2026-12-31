@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
-import { footballUncertifiedForecastHttpResponse } from "@/lib/football-internal-qa";
+import {
+  footballForecastJsonResponse,
+  footballUncertifiedForecastHttpResponse,
+} from "@/lib/football-internal-qa";
 import { findCfbKeiGame } from "@/lib/cfb-kei-artifacts";
 import { fetchCfbProjectGame } from "@/lib/cfb-season-engine";
 
@@ -93,7 +96,7 @@ export async function POST(req: Request) {
     return NextResponse.json(result, { status });
   }
   const published = findCfbKeiGame(body.homeTeam, body.awayTeam, body.week);
-  return NextResponse.json({
+  return footballForecastJsonResponse({
     ...result,
     published_kei_spread_home: published?.kei?.kei_spread_home ?? null,
     published_kei_tag: published?.kei?.tag ?? null,

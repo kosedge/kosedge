@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
-import { footballUncertifiedForecastHttpResponse } from "@/lib/football-internal-qa";
+import {
+  footballForecastJsonResponse,
+  footballUncertifiedForecastHttpResponse,
+} from "@/lib/football-internal-qa";
 import { fetchSeasonEngineGameBoxes } from "@/lib/nfl-season-engine";
 import {
   NFL_DEFAULT_N_GAME_BOX,
@@ -104,7 +107,7 @@ export async function GET(req: Request) {
     const status = result.error.includes("must") ? 400 : 502;
     return NextResponse.json(result, { status });
   }
-  return NextResponse.json(result);
+  return footballForecastJsonResponse(result);
 }
 
 export async function POST(req: Request) {
@@ -140,5 +143,5 @@ export async function POST(req: Request) {
     const status = result.error.includes("must") ? 400 : 502;
     return NextResponse.json(result, { status });
   }
-  return NextResponse.json(result);
+  return footballForecastJsonResponse(result);
 }

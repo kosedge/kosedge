@@ -106,7 +106,58 @@ export const NFL_FORECAST_LEAK_FIELD_KEYS = [
   "pickText",
   "pick_text",
   "playText",
+  "winProb",
+  "win_prob",
+  "homeWinProb",
+  "awayWinProb",
+  "coverProb",
+  "spreadHome",
+  "spread_home",
+  "edgePct",
+  "edge_pct",
+  "lean",
+  "playTag",
 ] as const;
+
+const FORECAST_VALUE_TOKEN_RE = /\b(PLAY|LEAN)\b/;
+const FORECAST_KEY_RE =
+  /kei|fairLine|fair_line|fairSpread|fairTotal|winProb|win_prob|spreadHome|spread_home|edgePct|edge_pts|publishTag|kelly|playTag|\blean\b/i;
+
+export function t8ScanForecastPayload(body: unknown): string[] {
+  const hits = new Set<string>();
+  const walk = (value: unknown, key?: string): void => {
+    if (key && FORECAST_KEY_RE.test(key)) hits.add(`key:${key}`);
+    if (typeof value === "string") {
+      if (FORECAST_VALUE_TOKEN_RE.test(value)) hits.add(`token:${value}`);
+      for (const sentinel of t8LeakSentinels()) {
+        if (sentinel && value.includes(sentinel))
+          hits.add(`sentinel:${sentinel}`);
+      }
+    } else if (typeof value === "number") {
+      if (
+        value === T8_SYNTHETIC_KEI_SPREAD ||
+        value === T8_SYNTHETIC_KEI_TOTAL ||
+        value === T8_SYNTHETIC_EDGE
+      ) {
+        hits.add(`number:${value}`);
+      }
+    } else if (Array.isArray(value)) {
+      for (const item of value) walk(item, key);
+    } else if (value && typeof value === "object") {
+      for (const [childKey, child] of Object.entries(
+        value as Record<string, unknown>,
+      )) {
+        walk(child, childKey);
+      }
+    }
+  };
+  if (typeof body === "string") {
+    walk({ text: body });
+  } else {
+    walk(body);
+  }
+  return [...hits].sort();
+}
 
 export type T8SurfaceKind =
   | "page_rsc"
@@ -277,10 +328,11 @@ export const T8_SURFACES: readonly T8Surface[] = [
     id: "pro-nfl-props",
     path: "/pro/nfl/props",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/props/page.tsx",
-    ownedBy: "t6-743",
-    consultsReleaseGate: false,
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-projections",
@@ -306,37 +358,41 @@ export const T8_SURFACES: readonly T8Surface[] = [
     id: "pro-nfl-survivor",
     path: "/pro/nfl/survivor",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/nfl/survivor/page.tsx",
-    ownedBy: "t6-743",
-    consultsReleaseGate: false,
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
   },
   {
     id: "pro-prediction-market",
     path: "/pro/prediction-market",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/prediction-market/page.tsx",
-    ownedBy: "t6-743",
-    consultsReleaseGate: false,
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-execution",
     path: "/pro/nfl/execution",
     kind: "page_rsc",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/(pro)/pro/[sport]/execution/page.tsx",
-    ownedBy: "t6-743",
-    consultsReleaseGate: false,
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
   },
   {
     id: "resolve-kei-lines",
     path: "lib/resolve-kei-lines.ts",
     kind: "api",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "lib/resolve-kei-lines.ts",
-    ownedBy: "t6-743",
-    consultsReleaseGate: false,
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
   },
   {
     id: "pro-nfl-game-boxes",
@@ -452,28 +508,31 @@ export const T8_SURFACES: readonly T8Surface[] = [
     id: "api-nfl-survivor",
     path: "/api/nfl/season-engine/survivor",
     kind: "api",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/api/nfl/season-engine/survivor/route.ts",
-    ownedBy: "t6-743",
-    consultsReleaseGate: false,
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
   },
   {
     id: "api-nfl-survivor-plan",
     path: "/api/nfl/season-engine/survivor/plan",
     kind: "api",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/api/nfl/season-engine/survivor/plan/route.ts",
-    ownedBy: "t6-743",
-    consultsReleaseGate: false,
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
   },
   {
     id: "api-nfl-survivor-suggest",
     path: "/api/nfl/season-engine/survivor/suggest-paths",
     kind: "api",
-    gate: "ungated_nfl_desk",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/api/nfl/season-engine/survivor/suggest-paths/route.ts",
-    ownedBy: "t6-743",
-    consultsReleaseGate: false,
+    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
   },
   {
     id: "api-nfl-true-pr",
@@ -501,7 +560,7 @@ export const T8_SURFACES: readonly T8Surface[] = [
     kind: "api",
     gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/api/line-curve/route.ts",
-    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
+    requiredSourceToken: "footballUncertifiedLineCurveHttpResponse",
     ownedBy: "t8",
     consultsReleaseGate: true,
   },
@@ -511,7 +570,7 @@ export const T8_SURFACES: readonly T8Surface[] = [
     kind: "api",
     gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "app/api/line-curve/optimize/route.ts",
-    requiredSourceToken: "footballUncertifiedForecastHttpResponse",
+    requiredSourceToken: "footballUncertifiedLineCurveOptimizeResponse",
     ownedBy: "t8",
     consultsReleaseGate: true,
   },
@@ -550,7 +609,7 @@ export const T8_SURFACES: readonly T8Surface[] = [
     kind: "retention",
     gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "lib/retention/alert-rules.ts",
-    requiredSourceToken: "evaluateNflSubscriberForecastRelease",
+    requiredSourceToken: "evaluateCfbSubscriberForecastRelease",
     ownedBy: "t8",
     consultsReleaseGate: true,
   },
@@ -560,7 +619,7 @@ export const T8_SURFACES: readonly T8Surface[] = [
     kind: "retention",
     gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
     sourceFile: "lib/retention/report.ts",
-    requiredSourceToken: "scrubUncertifiedNflForecastText",
+    requiredSourceToken: "footballForecastAllowed",
     ownedBy: "t8",
     consultsReleaseGate: true,
   },
@@ -1012,6 +1071,112 @@ export const T8_SURFACES: readonly T8Surface[] = [
     consultsReleaseGate: false,
     exemptionReason:
       "Directory + warehouse intel (actual W–L, EPA, pass rate). Model E[wins] / True PR live on standings and team overview, which are gated.",
+  },
+  {
+    id: "record-sport",
+    path: "/record/[sport]",
+    kind: "page_rsc",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
+    sourceFile: "app/record/[sport]/page.tsx",
+    requiredSourceToken: "evaluateNflSubscriberForecastReleaseForRequest",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "cron-warm-page-data",
+    path: "/api/cron/warm-page-data",
+    kind: "api",
+    gate: "exempt_no_model_numbers",
+    sourceFile: "app/api/cron/warm-page-data/route.ts",
+    requiredSourceToken:
+      "T8 exempt: cron secret only; warms assemble which already fail-closes.",
+    ownedBy: "t8",
+    consultsReleaseGate: false,
+    exemptionReason:
+      "Cron secret only. Warms entitled assemble, which already fail-closes. Not a subscriber paint path.",
+  },
+  {
+    id: "cron-desk-record-refresh",
+    path: "/api/cron/desk-record-refresh",
+    kind: "api",
+    gate: "exempt_no_model_numbers",
+    sourceFile: "app/api/cron/desk-record-refresh/route.ts",
+    requiredSourceToken:
+      "T8 exempt: cron secret only; read-only desk-record summary for ops.",
+    ownedBy: "t8",
+    consultsReleaseGate: false,
+    exemptionReason:
+      "Cron secret only. Read-only ops summary of settled desk tickets. Not subscriber forecast paint.",
+  },
+  {
+    id: "api-odds-widget",
+    path: "/api/odds-widget/[sport]",
+    kind: "api",
+    gate: "exempt_no_model_numbers",
+    sourceFile: "app/api/odds-widget/[sport]/route.ts",
+    requiredSourceToken:
+      "T8 exempt: third-party The Odds API market widget. No house KEI/fair/PLAY.",
+    ownedBy: "t8",
+    consultsReleaseGate: false,
+    exemptionReason:
+      "Third-party The Odds API market widget HTML. No house KEI, fair, edge, or PLAY.",
+  },
+  {
+    id: "android-odds-widget",
+    path: "apps/android-odds-widget",
+    kind: "api",
+    gate: "exempt_no_model_numbers",
+    sourceFile:
+      "../../apps/android-odds-widget/app/src/main/kotlin/com/kosedge/oddswidget/OddsWorker.kt",
+    requiredSourceToken:
+      "T8 exempt: NCAAM market odds widget, not NFL/CFB house forecast.",
+    ownedBy: "t8",
+    consultsReleaseGate: false,
+    exemptionReason:
+      "Android NCAAM market-odds widget. Not an NFL/CFB house forecast surface.",
+  },
+  {
+    id: "dev-edge-board-mobile-qa",
+    path: "/dev/edge-board-mobile-qa",
+    kind: "page_rsc",
+    gate: "auth/staff",
+    sourceFile: "app/dev/edge-board-mobile-qa/page.tsx",
+    requiredSourceToken: "getStaffAccessState",
+    ownedBy: "t8",
+    consultsReleaseGate: false,
+  },
+  {
+    id: "wall-chart-nfl",
+    path: "/wall-chart/nfl-2026",
+    kind: "page_rsc",
+    gate: "exempt_no_model_numbers",
+    sourceFile: "app/wall-chart/nfl-2026/page.tsx",
+    requiredSourceToken:
+      "T8 exempt: official schedule grid (opponent labels only). No KEI/fair/edge.",
+    ownedBy: "t8",
+    consultsReleaseGate: false,
+    exemptionReason:
+      "Printable official schedule grid (opponent labels only). No KEI, fair, edge, or PLAY.",
+  },
+  {
+    id: "api-pro-retention-report",
+    path: "/api/pro/retention/report",
+    kind: "retention",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
+    sourceFile: "app/api/pro/retention/report/route.ts",
+    requiredSourceToken: "generateWeeklyReport",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
+  },
+  {
+    id: "api-pro-retention-alerts-preview",
+    path: "/api/pro/retention/alerts/preview",
+    kind: "retention",
+    gate: "NFL_EDGE_BOARD_PUBLIC_ENABLED+cert",
+    sourceFile: "app/api/pro/retention/alerts/preview/route.ts",
+    requiredSourceToken: "evaluateAlertRules",
+    ownedBy: "t8",
+    consultsReleaseGate: true,
   },
 ] as const;
 

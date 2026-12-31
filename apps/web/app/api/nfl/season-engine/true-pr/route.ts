@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
-import { footballUncertifiedForecastHttpResponse } from "@/lib/football-internal-qa";
+import {
+  footballForecastJsonResponse,
+  footballUncertifiedForecastHttpResponse,
+} from "@/lib/football-internal-qa";
 import { fetchTruePrProductSurface } from "@/lib/nfl-true-pr";
 
 export const dynamic = "force-dynamic";
@@ -26,5 +29,5 @@ export async function GET(request: Request) {
   if (surface.error && !surface.teams.length) {
     return NextResponse.json(surface, { status: 502 });
   }
-  return NextResponse.json(surface);
+  return footballForecastJsonResponse(surface);
 }

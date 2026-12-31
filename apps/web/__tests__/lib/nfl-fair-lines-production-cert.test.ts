@@ -235,6 +235,12 @@ describe("NFL Fair Lines PRODUCTION-CERT Product harness", () => {
         fixtureBinding({ sha256: "not-a-sha" }),
       ).reason,
     ).toBe("invalid_sha256");
+    expect(
+      bindNflFairLinesCertifiedRun(observedOk, {
+        ...expected,
+        certifiedAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      }).reason,
+    ).toBe("future_certified_at");
   });
 
   it("treats INTERNAL env as QA only — not a public CLEAR", () => {

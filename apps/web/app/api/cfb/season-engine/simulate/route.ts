@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
-import { footballUncertifiedForecastHttpResponse } from "@/lib/football-internal-qa";
+import {
+  footballForecastJsonResponse,
+  footballUncertifiedForecastHttpResponse,
+} from "@/lib/football-internal-qa";
 import { fetchCfbSimulate } from "@/lib/cfb-season-engine";
 
 export const dynamic = "force-dynamic";
@@ -61,5 +64,5 @@ export async function POST(req: Request) {
     const status = result.error.includes("must") ? 400 : 502;
     return NextResponse.json(result, { status });
   }
-  return NextResponse.json(result);
+  return footballForecastJsonResponse(result);
 }

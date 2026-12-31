@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
+import {
+  footballForecastJsonResponse,
+  footballUncertifiedForecastHttpResponse,
+} from "@/lib/football-internal-qa";
 import { fetchSeasonEngineSurvivorPlan } from "@/lib/nfl-season-engine";
 import {
   duplicateSurvivorPlanTeams,
@@ -43,6 +47,8 @@ async function withKeiOverlay(
 export async function POST(req: Request) {
   const denied = await gateEntitledOrInternalSecret(req);
   if (denied) return denied;
+  const uncertified = await footballUncertifiedForecastHttpResponse("nfl");
+  if (uncertified) return uncertified;
   let raw: Record<string, unknown> = {};
   try {
     raw = (await req.json()) as Record<string, unknown>;
@@ -116,7 +122,7 @@ export async function POST(req: Request) {
       const base = includeDiagnostics
         ? (cached as Record<string, unknown>)
         : slimInteractiveSurvivorPlan(cached as Record<string, unknown>);
-      return NextResponse.json(await withKeiOverlay(base, season));
+      return footballForecastJsonResponse(await withKeiOverlay(base, season));
     }
   }
 
@@ -159,5 +165,5 @@ export async function POST(req: Request) {
     : slimInteractiveSurvivorPlan(result as unknown as Record<string, unknown>);
   const withKei = await withKeiOverlay(payload, season);
   if (cacheKey) setEmptySurvivorPlan(cacheKey, withKei);
-  return NextResponse.json(withKei);
+  return footballForecastJsonResponse(withKei);
 }

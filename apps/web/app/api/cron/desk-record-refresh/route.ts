@@ -5,6 +5,8 @@ import { loadDeskRecord } from "@/lib/desk-record";
 
 export const dynamic = "force-dynamic";
 
+/** T8 exempt: cron secret only; read-only desk-record summary for ops. */
+
 /**
  * Morning desk-record refresh stub.
  * Auth mirrors /api/cron/warm-page-data (CRON_SECRET Bearer).

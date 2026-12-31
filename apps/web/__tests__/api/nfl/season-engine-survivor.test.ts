@@ -8,15 +8,50 @@ vi.mock("@/lib/nfl-season-engine", () => ({
   fetchSeasonEngineSurvivor: vi.fn(),
 }));
 
+vi.mock("@/lib/football-internal-qa", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/football-internal-qa")>();
+  return {
+    ...actual,
+    footballUncertifiedForecastHttpResponse: vi.fn(async () => null),
+  };
+});
+
 import { NextResponse } from "next/server";
 import { POST } from "@/app/api/nfl/season-engine/survivor/route";
 import { fetchSeasonEngineSurvivor } from "@/lib/nfl-season-engine";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
+import { footballUncertifiedForecastHttpResponse } from "@/lib/football-internal-qa";
 
 describe("POST /api/nfl/season-engine/survivor", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(gateEntitledOrInternalSecret).mockResolvedValue(null);
+    vi.mocked(footballUncertifiedForecastHttpResponse).mockResolvedValue(null);
+  });
+
+  it("fails closed with 503 cert:0 when NFL forecasts are uncertified", async () => {
+    vi.mocked(footballUncertifiedForecastHttpResponse).mockResolvedValueOnce(
+      NextResponse.json(
+        {
+          error: "nfl_edge_board_unavailable",
+          reason: "public_flag_off",
+          cert: 0,
+        },
+        { status: 503 },
+      ),
+    );
+    const res = await POST(
+      new Request("http://localhost/api/nfl/season-engine/survivor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ week: 5, alreadyUsed: ["KC"] }),
+      }),
+    );
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.cert).toBe(0);
+    expect(fetchSeasonEngineSurvivor).not.toHaveBeenCalled();
   });
 
   it("fails closed when Gate B denies", async () => {

@@ -1,4 +1,7 @@
-import { evaluateNflSubscriberForecastRelease } from "@/lib/cfb-edge-board-public";
+import {
+  evaluateCfbSubscriberForecastRelease,
+  evaluateNflSubscriberForecastRelease,
+} from "@/lib/cfb-edge-board-public";
 import type {
   AlertPreviewHit,
   GameStartEvent,
@@ -124,6 +127,12 @@ export function evaluateAlertRules(
       if (
         event.sportKey === "nfl" &&
         !evaluateNflSubscriberForecastRelease().allowed
+      ) {
+        continue;
+      }
+      if (
+        event.sportKey === "cfb" &&
+        !evaluateCfbSubscriberForecastRelease().allowed
       ) {
         continue;
       }

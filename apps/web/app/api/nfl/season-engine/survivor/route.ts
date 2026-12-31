@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
+import {
+  footballForecastJsonResponse,
+  footballUncertifiedForecastHttpResponse,
+} from "@/lib/football-internal-qa";
 import { fetchSeasonEngineSurvivor } from "@/lib/nfl-season-engine";
 import type { InjuryPathInput } from "@/lib/nfl-season-engine-format";
 import { fetchNflFairLines } from "@/lib/nfl-fair-lines";
@@ -11,6 +15,8 @@ export const maxDuration = 180;
 export async function POST(req: Request) {
   const denied = await gateEntitledOrInternalSecret(req);
   if (denied) return denied;
+  const uncertified = await footballUncertifiedForecastHttpResponse("nfl");
+  if (uncertified) return uncertified;
   let raw: Record<string, unknown> = {};
   try {
     raw = (await req.json()) as Record<string, unknown>;
@@ -88,7 +94,7 @@ export async function POST(req: Request) {
       board.lines.length &&
       Array.isArray(result.ranked_picks)
     ) {
-      return NextResponse.json({
+      return footballForecastJsonResponse({
         ...result,
         ranked_picks: overlaySurvivorHelperPicksWithKei(
           result.ranked_picks,
@@ -101,5 +107,5 @@ export async function POST(req: Request) {
     // Keep engine payload when fair-lines miss.
   }
 
-  return NextResponse.json(result);
+  return footballForecastJsonResponse(result);
 }

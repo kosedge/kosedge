@@ -127,23 +127,11 @@ describe("T8 uncertified NFL forecast leak matrix", () => {
         expect(leaks).toEqual([]);
       });
 
-      it("records FINDING leaks on ungated desks without T8 patching those files", () => {
+      it("records zero FINDING surfaces (T8 cert gate wired on every model desk)", () => {
         const findings = T8_SURFACES.filter(
           (surface) => t8ExpectedVerdict(surface) === "FINDING",
         );
-        expect(findings.length).toBeGreaterThan(0);
-        for (const surface of findings) {
-          const painted = paintNflSubscriberSurface(
-            surface,
-            forecast,
-            scenario,
-          );
-          expect(painted.verdict).toBe("FINDING");
-          expect(painted.allowed).toBe(true);
-          expect(painted.reason).toBe("ungated_nfl_desk");
-          const found = leakedSentinelsIn(painted.body, forecast);
-          expect(found, surface.id).not.toEqual([]);
-        }
+        expect(findings.map((s) => s.id)).toEqual([]);
       });
     });
   }
@@ -155,7 +143,7 @@ describe("T8 uncertified NFL forecast leak matrix", () => {
         t8ExpectedVerdict(surface) !== "PASS",
     ).map((surface) => surface.id);
     expect(leftover).toEqual([]);
-    expect(t8MatrixCounts()).toEqual({ total: 86, pass: 78, finding: 8 });
+    expect(t8MatrixCounts()).toEqual({ total: 95, pass: 95, finding: 0 });
   });
 
   it("documents schedule/intel exemptions with reasons", () => {
@@ -163,33 +151,39 @@ describe("T8 uncertified NFL forecast leak matrix", () => {
       (surface) => surface.gate === "exempt_no_model_numbers",
     );
     expect(exempt.map((s) => s.id).sort()).toEqual(
-      ["pro-cfb-slate", "pro-nfl-teams"].sort(),
+      [
+        "android-odds-widget",
+        "api-odds-widget",
+        "cron-desk-record-refresh",
+        "cron-warm-page-data",
+        "pro-cfb-slate",
+        "pro-nfl-teams",
+        "wall-chart-nfl",
+      ].sort(),
     );
     for (const surface of exempt) {
       expect(surface.exemptionReason, surface.id).toBeTruthy();
     }
   });
 
-  it("attributes #743 ungated FINDINGs to draft PR 743, not T8 file patches", () => {
-    const ids = T8_SURFACES.filter(
-      (surface) =>
-        t8SurfaceOwner(surface) === "t6-743" &&
-        t8ExpectedVerdict(surface) === "FINDING",
-    )
-      .map((surface) => surface.id)
-      .sort();
-    expect(ids).toEqual(
-      [
-        "api-nfl-survivor",
-        "api-nfl-survivor-plan",
-        "api-nfl-survivor-suggest",
-        "pro-nfl-execution",
-        "pro-nfl-props",
-        "pro-nfl-survivor",
-        "pro-prediction-market",
-        "resolve-kei-lines",
-      ].sort(),
-    );
+  it("wires T8 cert gate on former #743 FINDING desks so the matrix is 95/95", () => {
+    const ids = [
+      "api-nfl-survivor",
+      "api-nfl-survivor-plan",
+      "api-nfl-survivor-suggest",
+      "pro-nfl-execution",
+      "pro-nfl-props",
+      "pro-nfl-survivor",
+      "pro-prediction-market",
+      "resolve-kei-lines",
+    ];
+    for (const id of ids) {
+      const surface = T8_SURFACES.find((row) => row.id === id);
+      expect(surface, id).toBeTruthy();
+      expect(t8ExpectedVerdict(surface!)).toBe("PASS");
+      expect(surface!.consultsReleaseGate).toBe(true);
+      expect(surface!.requiredSourceToken).toBeTruthy();
+    }
   });
 
   it("T8-owned editorial and gated surfaces never leak the injected forecast", () => {
@@ -302,7 +296,8 @@ describe("T8 uncertified NFL forecast leak matrix", () => {
       now: "2024-09-08T16:00:00.000Z",
     });
     expect(report.html).not.toContain(forecast.pickText);
-    expect(report.html).not.toContain(forecast.homeTeam);
+    expect(report.html).not.toContain("What would have fired");
+    expect(report.html).not.toContain("Insights on your teams");
     expect(report.sent).toBe(false);
   });
 

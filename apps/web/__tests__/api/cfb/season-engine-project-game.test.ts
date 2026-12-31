@@ -12,9 +12,14 @@ vi.mock("@/lib/cfb-kei-artifacts", () => ({
   findCfbKeiGame: vi.fn(() => null),
 }));
 
-vi.mock("@/lib/football-internal-qa", () => ({
-  footballUncertifiedForecastHttpResponse: vi.fn(async () => null),
-}));
+vi.mock("@/lib/football-internal-qa", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/football-internal-qa")>();
+  return {
+    ...actual,
+    footballUncertifiedForecastHttpResponse: vi.fn(async () => null),
+  };
+});
 
 import { NextResponse } from "next/server";
 import { POST } from "@/app/api/cfb/season-engine/project-game/route";

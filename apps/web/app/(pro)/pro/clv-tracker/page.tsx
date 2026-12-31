@@ -4,6 +4,8 @@ import NflProShell from "@/components/pro/nfl/NflProShell";
 import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { loadNflClvBenchmarkReport } from "@/lib/nfl-clv-benchmark";
 
+export const dynamic = "force-dynamic";
+
 function ClvCard({
   label,
   n,

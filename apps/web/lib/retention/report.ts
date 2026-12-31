@@ -1,3 +1,7 @@
+import {
+  evaluateCfbSubscriberForecastRelease,
+  evaluateNflSubscriberForecastRelease,
+} from "@/lib/cfb-edge-board-public";
 import { evaluateAlertRules, NEW_INSIGHT_LOOKBACK_MS } from "./alert-rules";
 import { escapeHtml } from "./html";
 import {
@@ -7,7 +11,6 @@ import {
   SYNTHETIC_TEAMS,
   syntheticAlertEvents,
 } from "./synthetic-fixtures";
-import { scrubUncertifiedNflForecastText } from "@/lib/nfl-t8-uncertified-leak";
 import type {
   RetentionAlertRule,
   RetentionWatchlistItem,
@@ -45,9 +48,19 @@ function itemLabel(item: RetentionWatchlistItem): string {
   return `${item.label} (${gameLabel(item.targetId)})`;
 }
 
+function footballForecastAllowed(sportKey: string): boolean {
+  if (sportKey === "nfl") return evaluateNflSubscriberForecastRelease().allowed;
+  if (sportKey === "cfb" || sportKey === "ncaaf") {
+    return evaluateCfbSubscriberForecastRelease().allowed;
+  }
+  return true;
+}
+
 /**
  * Renders a weekly HTML digest from the subscriber watchlist + DEV fixtures.
  * Never accepts a delivery channel; callers must not send this document.
+ * Uncertified NFL/CFB forecast sections are omitted structurally — not
+ * generated and then string-replaced.
  */
 export function generateWeeklyReport(input: WeeklyReportInput): WeeklyReport {
   const generatedAt = input.now ?? SYNTHETIC_NOW_ISO;
@@ -70,18 +83,9 @@ export function generateWeeklyReport(input: WeeklyReportInput): WeeklyReport {
           )
           .join("");
 
-  const hitRows =
-    hits.length === 0
-      ? `<tr><td colspan="3">No alert rules would fire on this synthetic slate.</td></tr>`
-      : hits
-          .map(
-            (hit) =>
-              `<tr><td>${escapeHtml(hit.ruleKind)}</td><td>${escapeHtml(hit.label)}</td><td>${escapeHtml(hit.reason)}</td></tr>`,
-          )
-          .join("");
-
   const nowMs = Date.parse(generatedAt);
-  const insightRows = SYNTHETIC_INSIGHTS.filter((insight) => {
+  const insights = SYNTHETIC_INSIGHTS.filter((insight) => {
+    if (!footballForecastAllowed(insight.sportKey)) return false;
     const published = Date.parse(insight.publishedAt);
     if (!Number.isFinite(published)) return false;
     if (nowMs - published > NEW_INSIGHT_LOOKBACK_MS) return false;
@@ -94,12 +98,34 @@ export function generateWeeklyReport(input: WeeklyReportInput): WeeklyReport {
         (item) => item.kind === "GAME" && item.targetId === insight.gameId,
       )
     );
-  })
+  });
+
+  const hitSection =
+    hits.length === 0
+      ? ""
+      : `  <h2>What would have fired</h2>
+  <table>
+    <thead><tr><th>Rule</th><th>Event</th><th>Why</th></tr></thead>
+    <tbody>${hits
+      .map(
+        (hit) =>
+          `<tr><td>${escapeHtml(hit.ruleKind)}</td><td>${escapeHtml(hit.label)}</td><td>${escapeHtml(hit.reason)}</td></tr>`,
+      )
+      .join("")}</tbody>
+  </table>
+`;
+
+  const insightSection =
+    insights.length === 0
+      ? ""
+      : `  <h2>Insights on your teams</h2>
+  <ul>${insights
     .map(
       (insight) =>
         `<li><strong>${escapeHtml(insight.title)}</strong> — ${escapeHtml(insight.bottomLine)}</li>`,
     )
-    .join("");
+    .join("")}</ul>
+`;
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -127,19 +153,12 @@ export function generateWeeklyReport(input: WeeklyReportInput): WeeklyReport {
     <thead><tr><th>Kind</th><th>Sport</th><th>Item</th></tr></thead>
     <tbody>${watchRows}</tbody>
   </table>
-  <h2>What would have fired</h2>
-  <table>
-    <thead><tr><th>Rule</th><th>Event</th><th>Why</th></tr></thead>
-    <tbody>${hitRows}</tbody>
-  </table>
-  <h2>Insights on your teams</h2>
-  <ul>${insightRows || "<li class='muted'>No synthetic Insights matched this watchlist.</li>"}</ul>
-  <p class="muted">Digest schedule: ${escapeHtml(input.prefs.weeklyDigestDay)} ${String(input.prefs.weeklyDigestHour).padStart(2, "0")}:00 ${escapeHtml(input.prefs.timezone)}. Not sent.</p>
+${hitSection}${insightSection}  <p class="muted">Digest schedule: ${escapeHtml(input.prefs.weeklyDigestDay)} ${String(input.prefs.weeklyDigestHour).padStart(2, "0")}:00 ${escapeHtml(input.prefs.timezone)}. Not sent.</p>
 </body>
 </html>`;
 
   return {
-    html: scrubUncertifiedNflForecastText(html),
+    html,
     generatedAt,
     source: "synthetic",
     sent: false,
