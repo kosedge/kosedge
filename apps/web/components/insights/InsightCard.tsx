@@ -1,4 +1,5 @@
 import Link from "next/link";
+import UpgradeCta from "@/components/subscription/UpgradeCta";
 import type { InsightArticle } from "@/lib/insights/types";
 import { formatInsightDate, sportLabel } from "@/lib/insights/format";
 
@@ -63,14 +64,7 @@ export default function InsightCard({
         >
           {teaserOnly ? "Preview →" : "Read →"}
         </Link>
-        {teaserOnly && (
-          <Link
-            href="/pro"
-            className="text-sm font-semibold text-kos-green hover:underline"
-          >
-            Unlock with Pro →
-          </Link>
-        )}
+        {teaserOnly && <UpgradeCta intent="learn" variant="compact" />}
       </div>
     </article>
   );

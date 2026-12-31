@@ -1,7 +1,8 @@
 // apps/web/app/page.tsx
 import Link from "next/link";
 import Image from "next/image";
-import EdgeBoard from "@/components/EdgeBoard";
+import FeatureComparisonTable from "@/components/subscription/FeatureComparisonTable";
+import ProductPreview from "@/components/subscription/ProductPreview";
 import SiteFooter from "@/components/layout/SiteFooter";
 
 type Accent = "gold" | "green";
@@ -167,6 +168,13 @@ export default function Home() {
               >
                 How the Model Works
               </Link>
+
+              <Link
+                href="/pricing#subscription-compare"
+                className="px-7 py-4 rounded-xl bg-black/30 border border-white/15 text-white font-semibold text-center hover:border-kos-gold/35 hover:bg-black/40 transition"
+              >
+                Free vs Pro
+              </Link>
             </div>
 
             <div className="mt-5 text-sm text-gray-400">
@@ -174,8 +182,17 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Homepage visual: Edge Board card (stamped CFB Week 1 rows) */}
-          <EdgeBoard variant="home" />
+          <div className="lg:col-span-5 self-start min-w-0">
+            <ProductPreview compact showUpgrade={false} />
+          </div>
+        </div>
+
+        <div className="mt-12 sm:mt-16">
+          <FeatureComparisonTable
+            featuredOnly
+            showUpgrade
+            upgradeIntent="learn"
+          />
         </div>
 
         <div className="mt-16 sm:mt-20 lg:mt-24 grid lg:grid-cols-12 gap-6 lg:gap-8">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import UpgradeCta from "@/components/subscription/UpgradeCta";
 import type { InsightArticle, InsightBlock } from "@/lib/insights/types";
 import { formatInsightDate, sportLabel } from "@/lib/insights/format";
 
@@ -81,12 +82,9 @@ export default function InsightArticleView({
             Full weekly desk notes and archives are for Pro members. Doctrine
             stays free.
           </p>
-          <Link
-            href="/pro"
-            className="mt-5 inline-flex rounded-xl bg-kos-gold px-5 py-3 text-sm font-semibold text-black hover:opacity-90"
-          >
-            Go Pro
-          </Link>
+          <div className="mt-5">
+            <UpgradeCta intent="learn" variant="inline" />
+          </div>
         </div>
       ) : (
         <>
