@@ -31,6 +31,7 @@ import {
   MemoryAccountLifecycleStore,
   createMemoryIssueRateLimiter,
 } from "@/lib/auth/account-lifecycle-store";
+import { resetDeleteReauthLimiterForTests } from "@/lib/auth/delete-reauth-limit";
 import { NoOpMailSender } from "@/lib/auth/mail-sender";
 
 function req(
@@ -59,6 +60,7 @@ function req(
 describe("POST/GET /api/account/data-request", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetDeleteReauthLimiterForTests();
     compareMock.mockResolvedValue(false);
     findUniqueMock.mockResolvedValue({ password: "hashed" });
     setAccountLifecycleForTests(
@@ -142,5 +144,24 @@ describe("POST/GET /api/account/data-request", () => {
       }),
     );
     expect(res.status).toBe(403);
+  });
+
+  it("rate-limits delete reauth before bcrypt after five failed attempts", async () => {
+    authMock.mockResolvedValue({ user: { id: "user-1" } });
+    compareMock.mockResolvedValue(false);
+    for (let i = 0; i < 5; i += 1) {
+      const res = await POST(
+        req("POST", { type: "delete", confirmPassword: "wrong" }),
+      );
+      expect(res.status).toBe(401);
+    }
+    expect(compareMock).toHaveBeenCalledTimes(5);
+    const limited = await POST(
+      req("POST", { type: "delete", confirmPassword: "wrong" }),
+    );
+    const body = await limited.json();
+    expect(limited.status).toBe(429);
+    expect(body.error).toBe("Request failed. Please try again.");
+    expect(compareMock).toHaveBeenCalledTimes(5);
   });
 });

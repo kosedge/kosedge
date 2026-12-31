@@ -3,11 +3,12 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { withErrorHandler, ApiError } from "@/lib/api/error-handler";
 import { getAccountLifecycle } from "@/lib/auth/account-lifecycle";
-import { readJsonObject } from "@/lib/auth/request-ip";
+import { readClientIp, readJsonObject } from "@/lib/auth/request-ip";
 import {
   CSRF_REJECT_CODE,
   isSameOriginBrowserRequest,
 } from "@/lib/auth/same-origin";
+import { takeDeleteReauthAttempt } from "@/lib/auth/delete-reauth-limit";
 import { comparePasswordOrDummy } from "@/lib/auth/password";
 import { prisma } from "@/lib/db";
 
@@ -34,9 +35,14 @@ async function requireUserId(): Promise<string> {
 }
 
 async function requireDeleteReauth(
+  req: Request,
   userId: string,
   confirmPassword: string | undefined,
 ): Promise<void> {
+  const ip = readClientIp(req);
+  if (!takeDeleteReauthAttempt(userId, ip)) {
+    throw new ApiError(429, GENERIC_ACTION_ERROR, "RATE_LIMIT_EXCEEDED");
+  }
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { password: true },
@@ -64,7 +70,7 @@ async function postHandler(req: Request): Promise<NextResponse> {
   }
 
   if (parsed.data.type === "delete") {
-    await requireDeleteReauth(userId, parsed.data.confirmPassword);
+    await requireDeleteReauth(req, userId, parsed.data.confirmPassword);
   }
 
   const type = parsed.data.type === "export" ? "EXPORT" : "DELETE";

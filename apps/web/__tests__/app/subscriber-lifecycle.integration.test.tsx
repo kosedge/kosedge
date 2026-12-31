@@ -187,7 +187,10 @@ describe("P14 cookie and destructive-stub defenses", () => {
     expect(route).toContain("Fulfillment is not implemented in this draft.");
     expect(route).toContain("requireDeleteReauth");
     expect(route).toContain("isSameOriginBrowserRequest");
+    expect(route).toContain("takeDeleteReauthAttempt");
     expect(route).not.toMatch(/prisma\.user\.delete/);
+    const origin = source("lib/auth/same-origin.ts");
+    expect(origin).not.toMatch(/x-forwarded-host|headers\.get\("host"\)/i);
   });
 
   it("keeps age-gate and cookie OK at 44px touch targets", () => {

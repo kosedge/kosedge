@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { isSameOriginBrowserRequest } from "@/lib/auth/same-origin";
+import { SITE_ORIGIN } from "@/lib/seo";
 
 function req(
   headers: Record<string, string>,
@@ -7,6 +8,23 @@ function req(
 ) {
   return new Request(url, { method: "POST", headers });
 }
+
+const previous = {
+  nodeEnv: process.env.NODE_ENV,
+  vercelEnv: process.env.VERCEL_ENV,
+  vercelUrl: process.env.VERCEL_URL,
+  vercelBranch: process.env.VERCEL_BRANCH_URL,
+};
+
+afterEach(() => {
+  process.env.NODE_ENV = previous.nodeEnv;
+  if (previous.vercelEnv === undefined) delete process.env.VERCEL_ENV;
+  else process.env.VERCEL_ENV = previous.vercelEnv;
+  if (previous.vercelUrl === undefined) delete process.env.VERCEL_URL;
+  else process.env.VERCEL_URL = previous.vercelUrl;
+  if (previous.vercelBranch === undefined) delete process.env.VERCEL_BRANCH_URL;
+  else process.env.VERCEL_BRANCH_URL = previous.vercelBranch;
+});
 
 describe("isSameOriginBrowserRequest", () => {
   it("accepts matching Origin", () => {
@@ -27,8 +45,26 @@ describe("isSameOriginBrowserRequest", () => {
     expect(isSameOriginBrowserRequest(req({}))).toBe(false);
   });
 
-  it("rejects Origin null", () => {
-    expect(isSameOriginBrowserRequest(req({ Origin: "null" }))).toBe(false);
+  it("rejects Origin null even when Referer matches", () => {
+    expect(
+      isSameOriginBrowserRequest(
+        req({
+          Origin: "null",
+          Referer: "http://localhost/account",
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("rejects an unparsable Origin even when Referer matches", () => {
+    expect(
+      isSameOriginBrowserRequest(
+        req({
+          Origin: "not a url",
+          Referer: "http://localhost/account",
+        }),
+      ),
+    ).toBe(false);
   });
 
   it("rejects a different Origin", () => {
@@ -59,18 +95,51 @@ describe("isSameOriginBrowserRequest", () => {
     ).toBe(false);
   });
 
-  it("accepts forwarded host that matches Origin", () => {
+  it("rejects Origin https://evil.example even when Host says evil.example", () => {
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL_ENV = "production";
+    delete process.env.VERCEL_URL;
+    delete process.env.VERCEL_BRANCH_URL;
     expect(
       isSameOriginBrowserRequest(
-        new Request("http://127.0.0.1/api/account/data-request", {
+        new Request("https://www.kosedge.com/api/account/data-request", {
           method: "POST",
           headers: {
-            Origin: "https://www.kosedge.com",
-            Host: "127.0.0.1",
-            "X-Forwarded-Host": "www.kosedge.com",
+            Origin: "https://evil.example",
+            Host: "evil.example",
+          },
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("rejects Origin https://evil.example even when X-Forwarded-Host says evil.example", () => {
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL_ENV = "production";
+    delete process.env.VERCEL_URL;
+    delete process.env.VERCEL_BRANCH_URL;
+    expect(
+      isSameOriginBrowserRequest(
+        new Request("https://www.kosedge.com/api/account/data-request", {
+          method: "POST",
+          headers: {
+            Origin: "https://evil.example",
+            Host: "www.kosedge.com",
+            "X-Forwarded-Host": "evil.example",
             "X-Forwarded-Proto": "https",
           },
         }),
+      ),
+    ).toBe(false);
+  });
+
+  it("accepts the configured canonical site origin", () => {
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL_ENV = "production";
+    delete process.env.VERCEL_URL;
+    expect(
+      isSameOriginBrowserRequest(
+        req({ Origin: SITE_ORIGIN }, `${SITE_ORIGIN}/api/account/data-request`),
       ),
     ).toBe(true);
   });

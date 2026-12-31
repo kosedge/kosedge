@@ -24,6 +24,7 @@ export default defineConfig({
       "__tests__/lib/auth/account-unavailable.test.ts",
       "__tests__/lib/auth/safe-callback-url.test.ts",
       "__tests__/lib/auth/same-origin.test.ts",
+      "__tests__/lib/auth/delete-reauth-limit.test.ts",
       "__tests__/api/account/data-request.test.ts",
       "__tests__/api/auth/nextauth-route.test.ts",
       "__tests__/lib/logger.test.ts",
