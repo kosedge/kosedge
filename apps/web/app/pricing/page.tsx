@@ -5,6 +5,8 @@ import FeatureComparisonTable from "@/components/subscription/FeatureComparisonT
 import ProductPreview from "@/components/subscription/ProductPreview";
 import SiteFooter from "@/components/layout/SiteFooter";
 import { isOpenAccessPreviewEnabled, isProUser } from "@/lib/auth/pro";
+import { getPublicPlans } from "@/lib/billing/plans";
+import { isBillingCheckoutConfigured } from "@/lib/billing/config";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +15,8 @@ export default async function PricingPage() {
   if (!openAccessPreview && (await isProUser())) {
     redirect("/pro/welcome");
   }
+  const plans = getPublicPlans();
+  const checkoutConfigured = isBillingCheckoutConfigured();
 
   return (
     <div className="min-h-screen bg-[#070A0F] text-gray-100 font-inter relative overflow-hidden">
@@ -57,7 +61,11 @@ export default async function PricingPage() {
         </div>
 
         <div className="mt-10">
-          <ProPricing openAccessPreview={openAccessPreview} />
+          <ProPricing
+            openAccessPreview={openAccessPreview}
+            plans={plans}
+            checkoutConfigured={checkoutConfigured}
+          />
         </div>
 
         <div className="mt-14">
