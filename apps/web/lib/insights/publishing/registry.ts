@@ -25,6 +25,47 @@ export const LEGACY_GRANDFATHERED_SLUGS = [
   "cbb-market-vs-power",
 ] as const;
 
+export type LegacyGrandfatheredSlug =
+  (typeof LEGACY_GRANDFATHERED_SLUGS)[number];
+
+/**
+ * Frozen hashRenderedCatalog values at grandfather time.
+ * Do not restamp after an edit — an edited legacy article is hidden
+ * until it is converted off LEGACY and Riley issues a CLEAR attestation.
+ */
+export const LEGACY_CONTENT_HASHES: Record<LegacyGrandfatheredSlug, string> = {
+  "make-our-number-first":
+    "209b505f8edfe784a7dc783fee2f50f670d370d136a33a090e01b99fe02838b5",
+  "model-vs-kei-vs-market":
+    "3ef8ae5e1fb2da4090536d5707323c517212e7e29a49a4fc9d140edfb5081fdc",
+  "threshold-discipline":
+    "2929826289acd032362f062eb5c253c38a9e0b2170011b08b7f1cd19b222560e",
+  "clv-is-a-diagnostic":
+    "64a011c01060184a700ac8cdf309b22d70f1c177ed66898a4655e779eec0f7b7",
+  "information-has-tiers":
+    "4bd7b66c2270abda487fc1f6dae9c8d19b31eab99d090f1febe3b201cce7d75b",
+  "price-matters":
+    "9db8a32f609e59a2370cf7562f2d3725b06aeac267d1982170160ff9310d01cd",
+  "bankroll-and-variance":
+    "e5c89420c258275a47673aed25a793a475e539f363222f047078c9b346f8a56f",
+  "no-forced-action":
+    "84cf0f1b89100c0979615b7a0624b1439036639fb9ec095bc8c27df64b4b7bbb",
+  "process-over-outcomes":
+    "45982fd8851ed4b21359d67adf6070fe7055c4ec42156b3b884121e012527900",
+  "from-simulation-to-price":
+    "52964cbee28768ed4449cdc86d19396e158561fd94383df595db1b8ea19f38b6",
+  "nfl-week-premarket-disagreement":
+    "bfce60a393cd46b8109d176a48e7f0f44476848f292ff550d9c72942b382f29c",
+  "cfb-survivor-trap-spots":
+    "0b6b53f09dd5720edb93af899d0c7795a6e52ea24a34584134e0c3ced09380ed",
+  "mlb-injury-reprice-logic":
+    "1901b2e624c9b8ad602b77a47dfb264f76d232985cd5b7035bccd64b4d109e52",
+  "nba-process-note-thin-slate":
+    "e3c33f3feacc2034520b535d9074064774c58bb3a78f93355ada43b7ba6fffec",
+  "cbb-market-vs-power":
+    "2f106775ed2d75eff9bfcf1867dab37a4fe0281f9caf2a1ede6295c5189c9b52",
+};
+
 export const CURRENT_DOCTRINE_SLUGS = [
   "threshold-discipline",
   "bankroll-and-variance",
@@ -44,21 +85,20 @@ export const ARCHIVED_DOCTRINE_SLUGS = [
 const LEGACY_SLUG_SET = new Set<string>(LEGACY_GRANDFATHERED_SLUGS);
 const ARCHIVED_DOCTRINE_SET = new Set<string>(ARCHIVED_DOCTRINE_SLUGS);
 
-export function isLegacyGrandfatheredSlug(slug: string): boolean {
+export function isLegacyGrandfatheredSlug(
+  slug: string,
+): slug is LegacyGrandfatheredSlug {
   return LEGACY_SLUG_SET.has(slug);
 }
 
 function legacyRecord(args: {
-  slug: string;
+  slug: LegacyGrandfatheredSlug;
   kind: InsightPublishRecord["kind"];
   tier: InsightPublishRecord["tier"];
   state: InsightPublishRecord["state"];
   publishAt: string;
   expiresAt?: string;
 }): InsightPublishRecord {
-  if (!isLegacyGrandfatheredSlug(args.slug)) {
-    throw new Error(`legacy grandfather does not cover ${args.slug}`);
-  }
   return {
     slug: args.slug,
     kind: args.kind,
@@ -71,11 +111,12 @@ function legacyRecord(args: {
     legacy: {
       status: LEGACY_GRANDFATHER_STATUS,
       recordedAt: LEGACY_RECORDED_AT,
+      contentHash: LEGACY_CONTENT_HASHES[args.slug],
     },
   };
 }
 
-function legacyDoctrine(slug: string): InsightPublishRecord {
+function legacyDoctrine(slug: LegacyGrandfatheredSlug): InsightPublishRecord {
   const archived = ARCHIVED_DOCTRINE_SET.has(slug);
   return legacyRecord({
     slug,
@@ -87,7 +128,7 @@ function legacyDoctrine(slug: string): InsightPublishRecord {
 }
 
 function legacyDeskNote(args: {
-  slug: string;
+  slug: LegacyGrandfatheredSlug;
   tier: "free" | "pro";
   publishAt: string;
   expiresAt: string;
@@ -108,11 +149,13 @@ function legacyDeskNote(args: {
  *
  * Adding a new article to the catalog does **not** publish it. Missing
  * records fail closed. Existing rows are LEGACY_GRANDFATHERED — never CLEAR.
+ * An edited legacy essay is hidden (hash mismatch) until it leaves LEGACY
+ * and Riley issues a CLEAR attestation.
  *
  * Doctrine kept current: Threshold Discipline, Bankroll and Variance,
- * No Forced Action, Process Over Outcomes. The other six doctrine essays
- * are archived (no text edits) because they make present-tense product
- * claims the desk cannot back today.
+ * No Forced Action. Process Over Outcomes is in the current set but is
+ * hidden until Riley re-gates the CLV Tracker link removal.
+ * The other six doctrine essays are archived (no text edits).
  */
 export const INSIGHT_PUBLISH_REGISTRY: Readonly<
   Record<string, InsightPublishRecord>

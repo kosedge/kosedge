@@ -25,29 +25,23 @@ export type InsightAudience = "anonymous" | "free" | "pro";
 /** Only Riley Nash may issue a new Insights CLEAR. */
 export const RILEY_NASH_EDITOR = "Riley Nash" as const;
 
-export type InsightFactGateSources = {
-  /** Repo-relative path to the filed source markdown. */
-  sourceMdPath: string;
-  /** SHA-256 hex of those exact file bytes. */
-  sourceMdSha256: string;
-  /** Repo-relative path to Riley's filed gate note. */
-  gateNotePath: string;
-  /** SHA-256 hex of the gate-note file bytes. */
-  gateNoteSha256: string;
-};
-
 /**
- * A CLEAR binds to the sha256 of the filed source .md bytes, plus the
- * gate-note path and that note's sha256. Catalog-field hashes are not a CLEAR.
+ * Minimal committed attestation. Riley files the full gate note
+ * internally; only this JSON is committed to the public repo.
+ * `gateNotePath` is an internal reference string — the evaluator
+ * does not read that file.
  */
-export type InsightFactGateClearance = {
-  /** Binding hash: sha256(sourceMdSha256 + gateNotePath + gateNoteSha256). */
-  contentHash: string;
-  /** ISO-8601 stamp, America/New_York. */
+export type InsightClearanceAttestation = {
+  slug: string;
+  verdict: string;
+  editor: string;
+  sourceMdSha256: string;
+  catalogSha256: string;
+  gateNoteSha256: string;
+  gateNotePath: string;
   clearedAt: string;
-  editor: typeof RILEY_NASH_EDITOR;
-  verdict: "CLEAR";
-  sources: InsightFactGateSources;
+  /** Test-only. Production rejects fixture attestations. */
+  fixture?: boolean;
 };
 
 export const LEGACY_GRANDFATHER_STATUS = "LEGACY_GRANDFATHERED" as const;
@@ -55,6 +49,8 @@ export const LEGACY_GRANDFATHER_STATUS = "LEGACY_GRANDFATHERED" as const;
 export type InsightLegacyGrandfather = {
   status: typeof LEGACY_GRANDFATHER_STATUS;
   recordedAt: string;
+  /** Frozen hashRenderedCatalog at grandfather time. */
+  contentHash: string;
 };
 
 export type InsightPublishRecord = {
@@ -62,8 +58,13 @@ export type InsightPublishRecord = {
   kind: InsightKind;
   state: InsightPublishState;
   tier: InsightTier;
-  /** New CLEARs only. Existing live copy uses `legacy` instead. */
-  factGate?: InsightFactGateClearance | null;
+  /**
+   * Repo-relative path to the committed attestation JSON
+   * (`content/insights/clearances/<slug>.json`). Required for new CLEARs.
+   */
+  attestationPath?: string | null;
+  /** Repo-relative path to the filed source markdown. Required for new CLEARs. */
+  sourceMdPath?: string | null;
   /** Existing catalog only — never stored as CLEAR. */
   legacy?: InsightLegacyGrandfather | null;
   /** When state is scheduled, readers see the article only at/after this instant. */
@@ -85,6 +86,12 @@ export type InsightPublishContext = {
   records: Readonly<Record<string, InsightPublishRecord>>;
   now?: Date;
   readSourceBytes?: InsightSourceBytesReader;
+  /**
+   * Honor attestations marked `fixture` or stored under `__tests__/`.
+   * Defaults to true only when NODE_ENV==='test' (or INSIGHTS_ALLOW_FIXTURE_CLEARANCES=1).
+   * Production must leave this unset/false.
+   */
+  honorFixtureClearances?: boolean;
 };
 
 export type InsightHideReason =

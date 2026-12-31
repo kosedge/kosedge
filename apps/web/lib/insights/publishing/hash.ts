@@ -1,17 +1,24 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { InsightArticle } from "@/lib/insights/types";
-import type { InsightFactGateSources } from "./types";
+import type { InsightArticle, InsightTier } from "@/lib/insights/types";
 
 const HASH_HEX = /^[a-f0-9]{64}$/;
 
-const ALLOWED_SOURCE_PREFIXES = [
+const ALLOWED_PREFIXES = [
   "content/writers/",
-  "docs/writers/",
+  "content/insights/clearances/",
+  "apps/web/content/insights/clearances/",
   "__tests__/lib/insights/fixtures/",
   "apps/web/__tests__/lib/insights/fixtures/",
 ] as const;
+
+export type CatalogPublishFields = {
+  expiresAt?: string | null;
+  reviewBy?: string | null;
+  publishAt?: string | null;
+  tier?: InsightTier | null;
+};
 
 export function isInsightContentHash(value: unknown): value is string {
   return typeof value === "string" && HASH_HEX.test(value);
@@ -21,16 +28,6 @@ export function hashUtf8Bytes(bytes: Buffer | string): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-/**
- * CLEAR binding: sha256 of the source .md bytes, plus Riley's gate-note
- * path and that note's sha256. Not a hash of catalog TypeScript fields.
- */
-export function hashClearBinding(sources: InsightFactGateSources): string {
-  return hashUtf8Bytes(
-    `${sources.sourceMdSha256}\n${sources.gateNotePath}\n${sources.gateNoteSha256}\n`,
-  );
-}
-
 export function normalizeInsightSourcePath(value: string): string {
   return value.replace(/\\/g, "/").replace(/^\.\//, "");
 }
@@ -38,12 +35,18 @@ export function normalizeInsightSourcePath(value: string): string {
 export function isAllowedInsightSourcePath(value: unknown): value is string {
   if (typeof value !== "string") return false;
   const n = normalizeInsightSourcePath(value);
-  if (!n.endsWith(".md")) return false;
   if (n.startsWith("/") || n.includes("..")) return false;
   const lower = n.toLowerCase();
   if (lower.startsWith("data/") || lower.includes("/data/")) return false;
   if (lower.startsWith("ops/") || lower.includes("/ops/")) return false;
-  return ALLOWED_SOURCE_PREFIXES.some((prefix) => n.startsWith(prefix));
+  const allowedExt = n.endsWith(".md") || n.endsWith(".json");
+  if (!allowedExt) return false;
+  return ALLOWED_PREFIXES.some((prefix) => n.startsWith(prefix));
+}
+
+export function isFixtureClearancePath(value: string): boolean {
+  const n = normalizeInsightSourcePath(value);
+  return n.includes("__tests__/") || n.includes("/fixtures/");
 }
 
 export function defaultReadSourceBytes(
@@ -83,10 +86,14 @@ function canonicalize(value: unknown): unknown {
 }
 
 /**
- * Catalog fingerprint only. Not a fact-gate CLEAR. Kept so tests can
- * detect accidental TS edits; CLEAR binds to filed .md bytes instead.
+ * Canonical hash of every catalog field that affects rendering or
+ * entitlement (tier/isPro, title, body, expiry). Any edit invalidates
+ * LEGACY contentHash and CLEAR catalogSha256.
  */
-export function insightContentCanonicalJson(article: InsightArticle): string {
+export function insightContentCanonicalJson(
+  article: InsightArticle,
+  publish?: CatalogPublishFields,
+): string {
   return JSON.stringify(
     canonicalize({
       slug: article.slug,
@@ -94,6 +101,7 @@ export function insightContentCanonicalJson(article: InsightArticle): string {
       title: article.title,
       updatedAt: article.updatedAt,
       tier: article.tier,
+      isPro: article.tier === "pro",
       sports: article.sports ?? [],
       tags: article.tags ?? [],
       bottomLine: article.bottomLine,
@@ -101,10 +109,22 @@ export function insightContentCanonicalJson(article: InsightArticle): string {
       sections: article.sections,
       whatToDo: article.whatToDo,
       teaser: article.teaser ?? null,
+      expiresAt: publish?.expiresAt ?? null,
+      reviewBy: publish?.reviewBy ?? null,
+      publishAt: publish?.publishAt ?? null,
+      recordTier: publish?.tier ?? article.tier,
     }),
   );
 }
 
+export function hashRenderedCatalog(
+  article: InsightArticle,
+  publish?: CatalogPublishFields,
+): string {
+  return hashUtf8Bytes(insightContentCanonicalJson(article, publish));
+}
+
+/** @deprecated Prefer hashRenderedCatalog with publish expiry fields. */
 export function hashInsightContent(article: InsightArticle): string {
-  return hashUtf8Bytes(insightContentCanonicalJson(article));
+  return hashRenderedCatalog(article);
 }

@@ -10,10 +10,11 @@ import {
   ARCHIVED_DOCTRINE_SLUGS,
   CURRENT_DOCTRINE_SLUGS,
   evaluateInsightForReaders,
-  hashClearBinding,
+  hashRenderedCatalog,
   hashUtf8Bytes,
   insightDocumentContainsBody,
   insightsThisWeekEmptyCopy,
+  isAllowedInsightSourcePath,
   LEGACY_GRANDFATHER_STATUS,
   LEGACY_GRANDFATHERED_SLUGS,
   listPublicSitemapInsightEntries,
@@ -25,7 +26,7 @@ import {
   toInsightListItem,
   INSIGHT_PUBLISH_REGISTRY,
   type InsightAudience,
-  type InsightFactGateClearance,
+  type InsightClearanceAttestation,
   type InsightPublishContext,
   type InsightPublishRecord,
 } from "@/lib/insights/publishing";
@@ -38,7 +39,14 @@ const PRO_BODY_SNIPPET =
 
 const FIXTURE_DIR = path.join(__dirname, "fixtures");
 const SOURCE_MD_PATH = "__tests__/lib/insights/fixtures/synthetic-desk-note.md";
-const GATE_NOTE_PATH = "__tests__/lib/insights/fixtures/riley-gate-note.md";
+const ATTESTATION_PATH =
+  "__tests__/lib/insights/fixtures/clearances/synthetic.json";
+const INTERNAL_GATE_NOTE_PATH = "internal:riley-gate-notes/synthetic-desk-note";
+const INTERNAL_GATE_NOTE_BYTES = Buffer.from(
+  "internal-gate-note-bytes-not-in-repo",
+);
+const ZERO_HASH =
+  "0000000000000000000000000000000000000000000000000000000000000000";
 
 function fixtureBytes(rel: string): Buffer | null {
   const name = rel.split("/").pop();
@@ -48,27 +56,6 @@ function fixtureBytes(rel: string): Buffer | null {
   } catch {
     return null;
   }
-}
-
-function rileyClearance(): InsightFactGateClearance {
-  const sourceBytes = fixtureBytes(SOURCE_MD_PATH);
-  const noteBytes = fixtureBytes(GATE_NOTE_PATH);
-  if (!sourceBytes || !noteBytes) {
-    throw new Error("missing CLEAR test fixtures");
-  }
-  const sources = {
-    sourceMdPath: SOURCE_MD_PATH,
-    sourceMdSha256: hashUtf8Bytes(sourceBytes),
-    gateNotePath: GATE_NOTE_PATH,
-    gateNoteSha256: hashUtf8Bytes(noteBytes),
-  };
-  return {
-    verdict: "CLEAR",
-    editor: RILEY_NASH_EDITOR,
-    clearedAt: "2026-12-01T12:00:00-05:00",
-    contentHash: hashClearBinding(sources),
-    sources,
-  };
 }
 
 function sampleArticle(
@@ -103,27 +90,81 @@ function clearedRecord(
     state: "published",
     tier: article.tier,
     publishAt: "2026-12-01T12:00:00-05:00",
-    factGate: rileyClearance(),
+    sourceMdPath: SOURCE_MD_PATH,
+    attestationPath: ATTESTATION_PATH,
     ...overrides,
   };
 }
 
-function ctx(
-  articles: InsightArticle[],
-  records: Record<string, InsightPublishRecord>,
-  now: Date = MIGRATION_NOW,
+function attestationFor(
+  article: InsightArticle,
+  record: InsightPublishRecord,
+  extra: Partial<InsightClearanceAttestation> = {},
+): InsightClearanceAttestation {
+  const sourceBytes = fixtureBytes(SOURCE_MD_PATH);
+  if (!sourceBytes) throw new Error("missing CLEAR test fixtures");
+  return {
+    slug: article.slug,
+    verdict: "CLEAR",
+    editor: RILEY_NASH_EDITOR,
+    sourceMdSha256: hashUtf8Bytes(sourceBytes),
+    catalogSha256: hashRenderedCatalog(article, record),
+    gateNoteSha256: hashUtf8Bytes(INTERNAL_GATE_NOTE_BYTES),
+    gateNotePath: INTERNAL_GATE_NOTE_PATH,
+    clearedAt: "2026-12-01T12:00:00-05:00",
+    fixture: true,
+    ...extra,
+  };
+}
+
+function ctxForClear(
+  article: InsightArticle,
+  record: InsightPublishRecord,
+  opts: {
+    now?: Date;
+    honorFixtureClearances?: boolean;
+    attestation?: Partial<InsightClearanceAttestation>;
+    catalogArticle?: InsightArticle;
+    readSourceBytes?: InsightPublishContext["readSourceBytes"];
+  } = {},
 ): InsightPublishContext {
-  return { articles, records, now, readSourceBytes: fixtureBytes };
+  const path = record.attestationPath ?? ATTESTATION_PATH;
+  const json = JSON.stringify(
+    attestationFor(opts.catalogArticle ?? article, record, opts.attestation),
+  );
+  return {
+    articles: [article],
+    records: { [article.slug]: record },
+    now: opts.now ?? MIGRATION_NOW,
+    honorFixtureClearances: opts.honorFixtureClearances ?? true,
+    readSourceBytes:
+      opts.readSourceBytes ??
+      ((rel) => {
+        if (rel === path) return Buffer.from(json);
+        return fixtureBytes(rel);
+      }),
+  };
+}
+
+function liveCtx(): InsightPublishContext {
+  return {
+    articles: [...DOCTRINE, ...DESK_NOTES],
+    records: INSIGHT_PUBLISH_REGISTRY,
+    now: MIGRATION_NOW,
+  };
 }
 
 describe("insights publishing workflow", () => {
   it("fails closed when clearance is missing", () => {
     const article = sampleArticle({ slug: "missing-clearance" });
-    const record = clearedRecord(article, { factGate: null });
+    const record = clearedRecord(article, {
+      attestationPath: null,
+      sourceMdPath: null,
+    });
     const view = evaluateInsightForReaders(
       article.slug,
       "anonymous",
-      ctx([article], { [article.slug]: record }),
+      ctxForClear(article, record),
     );
     expect(view.ok).toBe(false);
     if (!view.ok) expect(view.reason).toBe("missing_clearance");
@@ -132,57 +173,107 @@ describe("insights publishing workflow", () => {
   it("fails closed when source .md bytes change after CLEAR", () => {
     const article = sampleArticle({ slug: "edited-after-clear" });
     const record = clearedRecord(article);
-    const mutated: InsightPublishContext = {
-      ...ctx([article], { [article.slug]: record }),
-      readSourceBytes: (rel) => {
-        if (rel === SOURCE_MD_PATH) {
-          return Buffer.from("mutated source after CLEAR\n");
-        }
-        return fixtureBytes(rel);
-      },
-    };
-    const view = evaluateInsightForReaders(article.slug, "anonymous", mutated);
+    const view = evaluateInsightForReaders(
+      article.slug,
+      "anonymous",
+      ctxForClear(article, record, {
+        readSourceBytes: (rel) => {
+          if (rel === SOURCE_MD_PATH) {
+            return Buffer.from("mutated source after CLEAR\n");
+          }
+          if (rel === ATTESTATION_PATH) {
+            return Buffer.from(JSON.stringify(attestationFor(article, record)));
+          }
+          return fixtureBytes(rel);
+        },
+      }),
+    );
     expect(view.ok).toBe(false);
     if (!view.ok) expect(view.reason).toBe("clearance_hash_mismatch");
   });
 
   it("rejects CLEAR from any editor other than Riley Nash", () => {
     const article = sampleArticle({ slug: "wrong-editor" });
-    const record = clearedRecord(article, {
-      factGate: {
-        ...rileyClearance(),
-        editor: "Casey Voss" as typeof RILEY_NASH_EDITOR,
-      },
-    });
+    const record = clearedRecord(article);
     const view = evaluateInsightForReaders(
       article.slug,
       "anonymous",
-      ctx([article], { [article.slug]: record }),
+      ctxForClear(article, record, { attestation: { editor: "Casey Voss" } }),
     );
     expect(view.ok).toBe(false);
     if (!view.ok) expect(view.reason).toBe("invalid_clearance");
   });
 
-  it("rejects CLEAR missing a filed source or gate-note path", () => {
+  it("rejects a RETURN verdict", () => {
+    const article = sampleArticle({ slug: "returned-note" });
+    const record = clearedRecord(article);
+    const view = evaluateInsightForReaders(
+      article.slug,
+      "anonymous",
+      ctxForClear(article, record, { attestation: { verdict: "RETURN" } }),
+    );
+    expect(view.ok).toBe(false);
+    if (!view.ok) expect(view.reason).toBe("invalid_clearance");
+  });
+
+  it("rejects fixture clearances outside tests", () => {
+    const article = sampleArticle({ slug: "fixture-in-prod" });
+    const record = clearedRecord(article);
+    const view = evaluateInsightForReaders(
+      article.slug,
+      "anonymous",
+      ctxForClear(article, record, { honorFixtureClearances: false }),
+    );
+    expect(view.ok).toBe(false);
+    if (!view.ok) expect(view.reason).toBe("invalid_clearance");
+  });
+
+  it("rejects CLEAR when the rendered catalog hash no longer matches", () => {
+    const article = sampleArticle({ slug: "catalog-mismatch" });
+    const record = clearedRecord(article);
+    const view = evaluateInsightForReaders(
+      article.slug,
+      "anonymous",
+      ctxForClear(article, record, {
+        attestation: { catalogSha256: ZERO_HASH },
+      }),
+    );
+    expect(view.ok).toBe(false);
+    if (!view.ok) expect(view.reason).toBe("clearance_hash_mismatch");
+  });
+
+  it("hides a Pro article flipped to free under an existing CLEAR", () => {
+    const pro = sampleArticle({
+      slug: "pro-to-free",
+      tier: "pro",
+      keyPoints: ["Pro-only key point unique."],
+      sections: [{ heading: "Pro body", blocks: ["Pro-only section unique."] }],
+    });
+    const proRecord = clearedRecord(pro);
+    const free = { ...pro, tier: "free" as const };
+    const freeRecord = { ...proRecord, tier: "free" as const };
+    const view = evaluateInsightForReaders(
+      free.slug,
+      "anonymous",
+      ctxForClear(free, freeRecord, { catalogArticle: pro }),
+    );
+    expect(view.ok).toBe(false);
+    if (!view.ok) expect(view.reason).toBe("clearance_hash_mismatch");
+  });
+
+  it("rejects CLEAR missing a filed source or attestation path", () => {
     const article = sampleArticle({ slug: "missing-sources" });
-    const gate = rileyClearance();
     const record = clearedRecord(article, {
-      factGate: {
-        ...gate,
-        sources: {
-          ...gate.sources,
-          sourceMdPath: "",
-          gateNotePath: "",
-        },
-      },
+      sourceMdPath: "",
+      attestationPath: "",
     });
     const view = evaluateInsightForReaders(
       article.slug,
       "anonymous",
-      ctx([article], { [article.slug]: record }),
+      ctxForClear(article, record),
     );
     expect(view.ok).toBe(false);
-    if (!view.ok) expect(view.reason).toBe("invalid_clearance");
+    if (!view.ok) expect(view.reason).toBe("missing_clearance");
   });
 
   it("rejects LEGACY_GRANDFATHERED on a slug outside the existing catalog", () => {
@@ -196,15 +287,39 @@ describe("insights publishing workflow", () => {
       legacy: {
         status: LEGACY_GRANDFATHER_STATUS,
         recordedAt: "2026-12-31T12:00:00-05:00",
+        contentHash: hashRenderedCatalog(article),
       },
     };
-    const view = evaluateInsightForReaders(
-      article.slug,
-      "anonymous",
-      ctx([article], { [article.slug]: record }),
-    );
+    const view = evaluateInsightForReaders(article.slug, "anonymous", {
+      articles: [article],
+      records: { [article.slug]: record },
+      now: MIGRATION_NOW,
+    });
     expect(view.ok).toBe(false);
     if (!view.ok) expect(view.reason).toBe("invalid_clearance");
+  });
+
+  it("hides an edited LEGACY_GRANDFATHERED article", () => {
+    const original = DOCTRINE.find((a) => a.slug === "threshold-discipline");
+    expect(original).toBeTruthy();
+    const edited = { ...original!, title: `${original!.title} (edited)` };
+    const view = evaluateInsightForReaders(edited.slug, "anonymous", {
+      articles: [edited],
+      records: INSIGHT_PUBLISH_REGISTRY,
+      now: MIGRATION_NOW,
+    });
+    expect(view.ok).toBe(false);
+    if (!view.ok) expect(view.reason).toBe("clearance_hash_mismatch");
+  });
+
+  it("hides process-over-outcomes until Riley re-gates the catalog edit", () => {
+    const view = evaluateInsightForReaders(
+      "process-over-outcomes",
+      "anonymous",
+      liveCtx(),
+    );
+    expect(view.ok).toBe(false);
+    if (!view.ok) expect(view.reason).toBe("clearance_hash_mismatch");
   });
 
   it("hides scheduled notes before publishAt and shows them after", () => {
@@ -213,12 +328,13 @@ describe("insights publishing workflow", () => {
       state: "scheduled",
       publishAt: "2027-01-15T12:00:00-05:00",
     });
-    const records = { [article.slug]: record };
 
     const before = evaluateInsightForReaders(
       article.slug,
       "anonymous",
-      ctx([article], records, new Date("2027-01-15T11:59:00-05:00")),
+      ctxForClear(article, record, {
+        now: new Date("2027-01-15T11:59:00-05:00"),
+      }),
     );
     expect(before.ok).toBe(false);
     if (!before.ok) expect(before.reason).toBe("scheduled");
@@ -226,7 +342,9 @@ describe("insights publishing workflow", () => {
     const after = evaluateInsightForReaders(
       article.slug,
       "anonymous",
-      ctx([article], records, new Date("2027-01-15T12:00:01-05:00")),
+      ctxForClear(article, record, {
+        now: new Date("2027-01-15T12:00:01-05:00"),
+      }),
     );
     expect(after.ok).toBe(true);
     if (after.ok) expect(after.visibility).toBe("current");
@@ -240,11 +358,10 @@ describe("insights publishing workflow", () => {
       sections: [{ heading: "Pro body", blocks: ["Pro-only section unique."] }],
     });
     const record = clearedRecord(article);
-    const records = { [article.slug]: record };
-    const articles = [article];
+    const context = ctxForClear(article, record);
 
     const check = (audience: InsightAudience) =>
-      evaluateInsightForReaders(article.slug, audience, ctx(articles, records));
+      evaluateInsightForReaders(article.slug, audience, context);
 
     for (const audience of ["anonymous", "free"] as const) {
       const view = check(audience);
@@ -279,7 +396,7 @@ describe("insights publishing workflow", () => {
     const view = evaluateInsightForReaders(
       article.slug,
       "anonymous",
-      ctx([article], { [article.slug]: record }),
+      ctxForClear(article, record),
     );
     expect(view.ok).toBe(true);
     if (view.ok) {
@@ -292,7 +409,7 @@ describe("insights publishing workflow", () => {
     const manualView = evaluateInsightForReaders(
       manual.slug,
       "anonymous",
-      ctx([manual], { [manual.slug]: manualRecord }),
+      ctxForClear(manual, manualRecord),
     );
     expect(manualView.ok).toBe(true);
     if (manualView.ok) {
@@ -308,9 +425,10 @@ describe("insights publishing workflow", () => {
     const unknown = evaluateInsightForReaders(
       article.slug,
       "anonymous",
-      ctx([article], {
-        [article.slug]: { ...base, state: "live" } as InsightPublishRecord,
-      }),
+      ctxForClear(article, {
+        ...base,
+        state: "live",
+      } as InsightPublishRecord),
     );
     expect(unknown.ok).toBe(false);
     if (!unknown.ok) expect(unknown.reason).toBe("unknown_state");
@@ -318,12 +436,10 @@ describe("insights publishing workflow", () => {
     const missing = evaluateInsightForReaders(
       article.slug,
       "anonymous",
-      ctx([article], {
-        [article.slug]: {
-          ...base,
-          state: undefined,
-        } as unknown as InsightPublishRecord,
-      }),
+      ctxForClear(article, {
+        ...base,
+        state: undefined,
+      } as unknown as InsightPublishRecord),
     );
     expect(missing.ok).toBe(false);
     if (!missing.ok) expect(missing.reason).toBe("missing_state");
@@ -331,7 +447,7 @@ describe("insights publishing workflow", () => {
     const draft = evaluateInsightForReaders(
       article.slug,
       "anonymous",
-      ctx([article], { [article.slug]: { ...base, state: "draft" } }),
+      ctxForClear(article, { ...base, state: "draft" }),
     );
     expect(draft.ok).toBe(false);
     if (!draft.ok) expect(draft.reason).toBe("draft");
@@ -339,9 +455,7 @@ describe("insights publishing workflow", () => {
     const clearedOnly = evaluateInsightForReaders(
       article.slug,
       "anonymous",
-      ctx([article], {
-        [article.slug]: { ...base, state: "fact_gate_cleared" },
-      }),
+      ctxForClear(article, { ...base, state: "fact_gate_cleared" }),
     );
     expect(clearedOnly.ok).toBe(false);
     if (!clearedOnly.ok) expect(clearedOnly.reason).toBe("fact_gate_cleared");
@@ -349,16 +463,16 @@ describe("insights publishing workflow", () => {
     const withdrawn = evaluateInsightForReaders(
       article.slug,
       "anonymous",
-      ctx([article], { [article.slug]: { ...base, state: "withdrawn" } }),
+      ctxForClear(article, { ...base, state: "withdrawn" }),
     );
     expect(withdrawn.ok).toBe(false);
     if (!withdrawn.ok) expect(withdrawn.reason).toBe("withdrawn");
 
-    const noRecord = evaluateInsightForReaders(
-      article.slug,
-      "anonymous",
-      ctx([article], {}),
-    );
+    const noRecord = evaluateInsightForReaders(article.slug, "anonymous", {
+      articles: [article],
+      records: {},
+      now: MIGRATION_NOW,
+    });
     expect(noRecord.ok).toBe(false);
     if (!noRecord.ok) expect(noRecord.reason).toBe("missing_record");
   });
@@ -377,20 +491,30 @@ describe("insights publishing workflow", () => {
     expect(CURRENT_DOCTRINE_SLUGS).toHaveLength(4);
     expect(ARCHIVED_DOCTRINE_SLUGS).toHaveLength(6);
 
-    const context = ctx(catalog, INSIGHT_PUBLISH_REGISTRY, MIGRATION_NOW);
+    const context = liveCtx();
 
     for (const article of catalog) {
       const record = INSIGHT_PUBLISH_REGISTRY[article.slug];
       expect(record).toBeTruthy();
       expect(record.migration).toBe("legacy-published-20261231");
       expect(record.legacy?.status).toBe(LEGACY_GRANDFATHER_STATUS);
-      expect(record.factGate).toBeUndefined();
+      expect(record.attestationPath).toBeUndefined();
+      expect(record.legacy?.contentHash).toMatch(/^[a-f0-9]{64}$/);
 
       const anonymous = evaluateInsightForReaders(
         article.slug,
         "anonymous",
         context,
       );
+
+      if (article.slug === "process-over-outcomes") {
+        expect(anonymous.ok).toBe(false);
+        if (!anonymous.ok) {
+          expect(anonymous.reason).toBe("clearance_hash_mismatch");
+        }
+        continue;
+      }
+
       expect(anonymous.ok).toBe(true);
       if (!anonymous.ok) continue;
 
@@ -428,16 +552,18 @@ describe("insights publishing workflow", () => {
     ).toBe(true);
     expect(
       sitemap.some(
+        (e) => e.path === "/insights/doctrine/process-over-outcomes",
+      ),
+    ).toBe(false);
+    expect(
+      sitemap.some(
         (e) => e.path === "/insights/doctrine/make-our-number-first",
       ),
     ).toBe(false);
     expect(sitemap.every((e) => e.tier === "free")).toBe(true);
 
     for (const audience of ["anonymous", "free"] as const) {
-      const docs = listSearchableInsightDocuments(
-        audience,
-        ctx([...DOCTRINE, ...DESK_NOTES], INSIGHT_PUBLISH_REGISTRY),
-      );
+      const docs = listSearchableInsightDocuments(audience, liveCtx());
       const blob = JSON.stringify(docs);
       expect(blob).not.toContain(PRO_BODY_SNIPPET);
       expect(docs.some((d) => d.slug === "mlb-injury-reprice-logic")).toBe(
@@ -445,12 +571,14 @@ describe("insights publishing workflow", () => {
       );
       expect(docs.some((d) => d.kind === "desk-note")).toBe(false);
       expect(docs.some((d) => d.slug === "make-our-number-first")).toBe(false);
+      expect(docs.some((d) => d.slug === "process-over-outcomes")).toBe(false);
     }
 
     const publicSitemap = buildPublicSitemap();
     const paths = publicSitemap.map((e) => e.path);
     expect(paths).toContain("/insights/doctrine/threshold-discipline");
     expect(paths).not.toContain("/insights/doctrine/make-our-number-first");
+    expect(paths).not.toContain("/insights/doctrine/process-over-outcomes");
     expect(paths).not.toContain("/insights/notes/cfb-survivor-trap-spots");
     expect(paths).not.toContain("/insights/notes/mlb-injury-reprice-logic");
     expect(JSON.stringify(publicSitemap)).not.toContain(PRO_BODY_SNIPPET);
@@ -460,7 +588,7 @@ describe("insights publishing workflow", () => {
     const { current, archived } = listReadableInsights(
       "anonymous",
       "desk-note",
-      ctx([...DOCTRINE, ...DESK_NOTES], INSIGHT_PUBLISH_REGISTRY),
+      liveCtx(),
     );
     expect(current).toHaveLength(0);
     expect(archived.length).toBe(DESK_NOTES.length);
@@ -481,7 +609,7 @@ describe("insights publishing workflow", () => {
     const pro = evaluateInsightForReaders(
       "mlb-injury-reprice-logic",
       "anonymous",
-      ctx([...DOCTRINE, ...DESK_NOTES], INSIGHT_PUBLISH_REGISTRY),
+      liveCtx(),
     );
     const proMeta = insightRouteMetadata(pro);
     expect(proMeta.robots).toEqual({
@@ -500,7 +628,7 @@ describe("insights publishing workflow", () => {
     const doctrine = evaluateInsightForReaders(
       "threshold-discipline",
       "anonymous",
-      ctx([...DOCTRINE, ...DESK_NOTES], INSIGHT_PUBLISH_REGISTRY),
+      liveCtx(),
     );
     const doctrineMeta = insightRouteMetadata(doctrine);
     expect(doctrineMeta.robots).toEqual({ index: true, follow: true });
@@ -555,5 +683,42 @@ describe("insights publishing workflow", () => {
     expect(prefixArchivedMetadata("Price Matters — Doctrine")).toBe(
       "Archived — Price Matters — Doctrine",
     );
+  });
+
+  it("traces Insights source markdown and clearance attestations in the Next bundle", () => {
+    const cfg = readFileSync(
+      path.join(__dirname, "../../../next.config.ts"),
+      "utf8",
+    );
+    expect(cfg).toContain("../../content/insights/clearances/**/*");
+    expect(cfg).toContain("../../content/writers/**/*");
+    for (const route of [
+      '"/insights"',
+      '"/insights/doctrine"',
+      '"/insights/doctrine/[slug]"',
+      '"/insights/notes/[slug]"',
+      '"/insights/sports"',
+      '"/insights/sports/[sport]"',
+      '"/insights/[slug]"',
+    ]) {
+      expect(cfg).toContain(route);
+    }
+    expect(cfg).not.toContain('"/pro/clv-tracker"');
+    expect(
+      isAllowedInsightSourcePath("content/insights/clearances/x.json"),
+    ).toBe(true);
+    expect(isAllowedInsightSourcePath("content/writers/example.md")).toBe(true);
+    expect(isAllowedInsightSourcePath("data/ops/secret.json")).toBe(false);
+  });
+
+  it("does not import CLV data into the tracker page", () => {
+    const page = readFileSync(
+      path.join(__dirname, "../../../app/(pro)/pro/clv-tracker/page.tsx"),
+      "utf8",
+    );
+    expect(page).toContain("CLV Tracker is not currently available.");
+    expect(page).toContain("NflProShell");
+    expect(page).not.toContain("loadNflClvBenchmarkReport");
+    expect(page).not.toContain("restricted internal data");
   });
 });

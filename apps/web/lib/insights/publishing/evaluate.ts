@@ -3,11 +3,18 @@ import { DESK_NOTES } from "@/lib/insights/content/desk-notes";
 import type { InsightArticle } from "@/lib/insights/types";
 import { canReadProInsightBody } from "./audience";
 import {
+  isFixtureAttestation,
+  isRileyClearVerdict,
+  loadClearanceAttestation,
+  shouldHonorFixtureClearances,
+} from "./attestation";
+import {
   defaultReadSourceBytes,
-  hashClearBinding,
+  hashRenderedCatalog,
   hashUtf8Bytes,
   isAllowedInsightSourcePath,
   isInsightContentHash,
+  normalizeInsightSourcePath,
 } from "./hash";
 import { presentInsightForAudience, publicInsightDescription } from "./payload";
 import {
@@ -18,7 +25,6 @@ import {
   INSIGHT_PUBLISH_STATES,
   INSIGHTS_PUBLISH_TZ,
   LEGACY_GRANDFATHER_STATUS,
-  RILEY_NASH_EDITOR,
   type InsightAudience,
   type InsightHideReason,
   type InsightPublishContext,
@@ -138,46 +144,64 @@ function clearanceOk(
   ctx: InsightPublishContext | undefined,
 ): InsightHideReason | null {
   if (record.slug !== article.slug) return "invalid_clearance";
+
   if (record.legacy?.status === LEGACY_GRANDFATHER_STATUS) {
-    if (record.factGate != null) return "invalid_clearance";
+    if (record.attestationPath) return "invalid_clearance";
+    if (record.sourceMdPath) return "invalid_clearance";
     if (!isLegacyGrandfatheredSlug(record.slug)) return "invalid_clearance";
+    if (!isInsightContentHash(record.legacy.contentHash)) {
+      return "invalid_clearance";
+    }
+    const live = hashRenderedCatalog(article, record);
+    if (live !== record.legacy.contentHash) {
+      return "clearance_hash_mismatch";
+    }
     return null;
   }
 
-  const gate = record.factGate;
-  if (!gate) return "missing_clearance";
-  if (gate.verdict !== "CLEAR") return "invalid_clearance";
-  if (gate.editor !== RILEY_NASH_EDITOR) return "invalid_clearance";
-  const sources = gate.sources;
-  if (!sources) return "invalid_clearance";
-  if (!isAllowedInsightSourcePath(sources.sourceMdPath)) {
-    return "invalid_clearance";
-  }
-  if (!isAllowedInsightSourcePath(sources.gateNotePath)) {
-    return "invalid_clearance";
-  }
+  const attestationPath = record.attestationPath;
+  const sourceMdPath = record.sourceMdPath;
+  if (!attestationPath || !sourceMdPath) return "missing_clearance";
   if (
-    !isInsightContentHash(sources.sourceMdSha256) ||
-    !isInsightContentHash(sources.gateNoteSha256) ||
-    !isInsightContentHash(gate.contentHash)
+    !isAllowedInsightSourcePath(attestationPath) ||
+    !isAllowedInsightSourcePath(sourceMdPath)
   ) {
     return "invalid_clearance";
   }
-  const clearedAt = timestampOrInvalid(gate.clearedAt, "start");
+  if (!normalizeInsightSourcePath(attestationPath).endsWith(".json")) {
+    return "invalid_clearance";
+  }
+  if (!normalizeInsightSourcePath(sourceMdPath).endsWith(".md")) {
+    return "invalid_clearance";
+  }
+
+  const attestation = loadClearanceAttestation(attestationPath, ctx);
+  if (!attestation) return "invalid_clearance";
+  if (attestation.slug !== record.slug) return "invalid_clearance";
+
+  if (
+    isFixtureAttestation(attestation, { attestationPath, sourceMdPath }) &&
+    !shouldHonorFixtureClearances(ctx)
+  ) {
+    return "invalid_clearance";
+  }
+
+  if (!isRileyClearVerdict(attestation)) return "invalid_clearance";
+
+  const clearedAt = timestampOrInvalid(attestation.clearedAt, "start");
   if (!clearedAt.ok || !clearedAt.at) return "invalid_clearance";
 
-  const sourceBytes = readSource(sources.sourceMdPath, ctx);
-  const noteBytes = readSource(sources.gateNotePath, ctx);
-  if (!sourceBytes || !noteBytes) return "clearance_hash_mismatch";
-  if (hashUtf8Bytes(sourceBytes) !== sources.sourceMdSha256) {
+  const liveCatalog = hashRenderedCatalog(article, record);
+  if (liveCatalog !== attestation.catalogSha256) {
     return "clearance_hash_mismatch";
   }
-  if (hashUtf8Bytes(noteBytes) !== sources.gateNoteSha256) {
+
+  const sourceBytes = readSource(sourceMdPath, ctx);
+  if (!sourceBytes) return "clearance_hash_mismatch";
+  if (hashUtf8Bytes(sourceBytes) !== attestation.sourceMdSha256) {
     return "clearance_hash_mismatch";
   }
-  if (hashClearBinding(sources) !== gate.contentHash) {
-    return "clearance_hash_mismatch";
-  }
+
   return null;
 }
 
@@ -212,7 +236,6 @@ function effectiveState(args: {
     case "withdrawn":
       return { ok: false, reason: "withdrawn" };
     case "expired":
-      // Manual archive (no review-by / expiry) is archived, not "needs review".
       return { ok: true, state: "expired", needsReview: pastExpiry };
     case "scheduled": {
       if (!publishAt.at) return { ok: false, reason: "invalid_timestamp" };
@@ -331,7 +354,6 @@ export function listSearchableInsightDocuments(
   const docs: Array<Record<string, unknown>> = [];
   for (const view of current) {
     if (!view.ok) continue;
-    // Public search/sitemap-shaped docs never include Pro copy.
     if (view.article.tier === "pro" && !canReadProInsightBody(audience)) {
       continue;
     }

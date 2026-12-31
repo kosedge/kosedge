@@ -10,10 +10,10 @@ An Insights article reaches readers only when **all** of the following hold:
 1. It exists in the catalog (`doctrine.ts` or `desk-notes.ts`).
 2. It has a publish record in `INSIGHT_PUBLISH_REGISTRY`.
 3. The record state is `published`, or `scheduled` with `now >= publishAt`, or `expired` / past `expiresAt` (archived, not current).
-4. Either **LEGACY_GRANDFATHERED** (existing catalog only) **or** a Riley Nash **CLEAR**.
-5. A **CLEAR** is issued only by **Riley Nash**, with a filed gate note (path + sha256 required). It binds to the sha256 of the **filed source `.md` file bytes**, plus that gate-note path and the gate-note sha256. Catalog-field hashes are not a CLEAR. Any other editor name is rejected. Editing the `.md` invalidates CLEAR.
+4. Either **LEGACY_GRANDFATHERED** with a matching frozen catalog hash (unedited existing catalog only) **or** a Riley Nash **CLEAR** attestation.
+5. A **CLEAR** is issued only by **Riley Nash**. Riley files the full gate note **internally**. The public repo commits only a minimal attestation JSON (`content/insights/clearances/<slug>.json`) binding `sourceMdSha256`, `catalogSha256`, `gateNoteSha256`, and `gateNotePath` (internal reference string — the evaluator does not read the gate-note file). Verdict must be `CLEAR` and editor must be `Riley Nash`. Catalog-field edits (including `tier` / `isPro`, title, body, expiry) invalidate CLEAR. Editing the source `.md` invalidates CLEAR.
 
-Unknown or missing state, missing record, missing CLEAR (on non-legacy), kickback, wrong editor, missing sources, or hash mismatch → **fail closed**. Draft and fact-gate-cleared never reach readers.
+Unknown or missing state, missing record, missing CLEAR (on non-legacy), RETURN / kickback, wrong editor, missing attestation, fixture used outside tests, or hash mismatch → **fail closed**. Draft and fact-gate-cleared never reach readers.
 
 ---
 
@@ -54,19 +54,40 @@ Do **not** copy `content/writers/launch-2027/` into Insights. Do **not** add a n
 
 **Who stamps the registry:** Riley Nash. Writers and CoS do not self-CLEAR. Any editor name other than `Riley Nash` is rejected.
 
+**Attestation vs full gate note:** Riley files the full gate note internally (not in this public repo). The committed artifact is the attestation JSON. `gateNotePath` is an internal reference string only.
+
 **How a filed `.md` maps to the catalog:**
 
 1. Writer files the article as markdown under `content/writers/` (or the desk’s current filing tree).
 2. CoS maps that file into `doctrine.ts` or `desk-notes.ts` with a stable `slug`. The TypeScript catalog is the renderable form; the `.md` is the filed source of truth for CLEAR.
-3. The publish record’s `factGate.sources.sourceMdPath` points at that `.md`. `gateNotePath` points at Riley’s filed gate note.
+3. The publish record’s `sourceMdPath` points at that `.md`. `attestationPath` points at `content/insights/clearances/<slug>.json`.
 
-For copy that already lives in `apps/web/lib/insights/content/` (the existing catalog): do **not** issue a CLEAR. Those rows stay `LEGACY_GRANDFATHERED`.
+For copy that already lives in `apps/web/lib/insights/content/` (the existing catalog) and has **not** been edited: do **not** issue a CLEAR. Those rows stay `LEGACY_GRANDFATHERED` bound to a frozen catalog hash.
 
-For **new** copy:
+**If a legacy essay is edited, it loses LEGACY status.** Do not restamp `legacy.contentHash`. Drop `legacy` from the record. The article is not shown until Riley issues a full CLEAR via an attestation JSON. Process Over Outcomes (CLV Tracker link removed) is in that state until Riley re-gates.
+
+For **new** copy (and for edited former-legacy copy):
 
 1. **File** the `.md`. Map it into `doctrine.ts` or `desk-notes.ts`. Leave it out of the registry (or set `state: "draft"`). It cannot reach readers.
-2. **Riley** runs `docs/writers/EDITOR_FACT_GATE.md` A–F against the filed `.md`. Voice stays untouched. Unverified → KICK BACK. Do not invent. File a gate note (path required).
-3. **On CLEAR**, hash the **source `.md` bytes** and the **gate-note bytes**. Binding hash = sha256 of `sourceMdSha256 + gateNotePath + gateNoteSha256`. Riley stamps `INSIGHT_PUBLISH_REGISTRY[<slug>]`:
+2. **Riley** runs `docs/writers/EDITOR_FACT_GATE.md` A–F against the filed `.md`. Voice stays untouched. Unverified → KICK BACK. Do not invent. File the full gate note **internally**.
+3. **On CLEAR**, hash the **source `.md` bytes** and the **rendered catalog** (every field that affects rendering or entitlement, including `tier` / `isPro`, title, body, expiry). Hash the internal gate note. Commit only:
+
+   `content/insights/clearances/<slug>.json`
+
+   ```json
+   {
+     "slug": "<slug>",
+     "verdict": "CLEAR",
+     "editor": "Riley Nash",
+     "sourceMdSha256": "<sha256 of the filed source .md bytes>",
+     "catalogSha256": "<sha256 of the rendered catalog fields>",
+     "gateNoteSha256": "<sha256 of the internal gate note>",
+     "gateNotePath": "internal:<desk-reference-only>",
+     "clearedAt": "<ISO America/New_York>"
+   }
+   ```
+
+   Riley stamps `INSIGHT_PUBLISH_REGISTRY[<slug>]`:
 
    ```ts
    {
@@ -74,35 +95,40 @@ For **new** copy:
      kind: "desk-note", // or "doctrine"
      state: "fact_gate_cleared",
      tier: "free", // paid articles need Ryan approval before publish
-     factGate: {
-       verdict: "CLEAR",
-       editor: "Riley Nash",
-       clearedAt: "<ISO America/New_York>",
-       contentHash: "<binding sha256 hex>",
-       sources: {
-         sourceMdPath: "content/writers/<file>.md",
-         sourceMdSha256: "<sha256 of those file bytes>",
-         gateNotePath: "docs/writers/<riley-gate-note>.md",
-         gateNoteSha256: "<sha256 of the gate-note bytes>",
-       },
-     },
+     sourceMdPath: "content/writers/<file>.md",
+     attestationPath: "content/insights/clearances/<slug>.json",
+     publishAt: null,
+     expiresAt: null,
+     reviewBy: null,
    }
    ```
 
+   Anything other than `verdict: "CLEAR"` (including RETURN) means not shown. Fixture attestations (`fixture: true` or paths under `__tests__/`) are honored only when `NODE_ENV==='test'` (or `INSIGHTS_ALLOW_FIXTURE_CLEARANCES=1`). Production rejects them.
+
 4. **CoS** sets `publishAt` and flips `state` to `scheduled` or `published` after Ryan’s paid-article approval when `tier` is `pro`. Set `expiresAt` / `reviewBy` on time-sensitive desk notes so they cannot look current after that instant.
-5. **Refile / changed lines:** if the source `.md` is refiled, bytes change and CLEAR no longer matches. Readers see nothing until Riley re-gates the **changed lines** and restamps path + hashes. Do not reuse an old CLEAR on new bytes.
+5. **Refile / changed lines / catalog edits:** if the source `.md` is refiled, or any rendered catalog field changes (including flipping Pro → free), CLEAR no longer matches. Readers see nothing until Riley re-gates and restamps the attestation. Do not reuse an old CLEAR on new bytes or a new catalog hash.
 
 Pro `tier` articles: teasers may list; **bodies never** go in public payloads, search, sitemap, or metadata. Entitlement is `getEntitledProAccessState()` (open-access preview is ignored).
+
+### Deployed file tracing
+
+Insights routes read the source `.md` and attestation JSON at runtime. `apps/web/next.config.ts` `outputFileTracingIncludes` lists those files for `/insights`, `/insights/doctrine`, `/insights/doctrine/[slug]`, `/insights/notes/[slug]`, `/insights/sports`, `/insights/sports/[sport]`, and `/insights/[slug]`:
+
+- `../../content/insights/clearances/**/*`
+- `../../content/writers/**/*`
+
+A publishing-engine test asserts those includes. Do not drop them.
 
 ---
 
 ## Existing live articles (this PR)
 
-Forward-only `LEGACY_GRANDFATHERED` (`legacy-published-20261231`). **Never stored as CLEAR.** Covers only the existing catalog slugs.
+Forward-only `LEGACY_GRANDFATHERED` (`legacy-published-20261231`). **Never stored as CLEAR.** Covers only the existing catalog slugs, bound to frozen catalog hashes. **An edited legacy essay loses LEGACY and needs a full Riley CLEAR via an attestation** — do not restamp the frozen hash.
 
 | Set                                                                                                                                                                                    | Reader behavior                                                                                                                                                                     |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 4 doctrine essays kept current (Threshold Discipline, Bankroll and Variance, No Forced Action, Process Over Outcomes)                                                                  | Unchanged URLs, full free body, still in sitemap                                                                                                                                    |
+| 3 doctrine essays kept current (Threshold Discipline, Bankroll and Variance, No Forced Action)                                                                                         | Unchanged URLs, full free body, still in sitemap                                                                                                                                    |
+| Process Over Outcomes                                                                                                                                                                  | Catalog edited (CLV Tracker link removed). Hidden until Riley re-gates via an attestation. Not in sitemap.                                                                          |
 | 6 doctrine essays archived with **no text edits** (Make Our Number First, Model vs KEI vs Market, CLV Is a Diagnostic, Information Has Tiers, Price Matters, From Simulation to Price) | Same URLs still resolve. Shown as **Archived — this note is not current desk copy.** Dropped from sitemap/search. Present-tense product claims writers can revise and re-gate later |
 | 5 August desk notes                                                                                                                                                                    | Same URLs still resolve. Archived (review-by passed). Dropped from sitemap/search                                                                                                   |
 
@@ -112,6 +138,8 @@ Forward-only `LEGACY_GRANDFATHERED` (`legacy-published-20261231`). **Never store
 - Pro note bodies are stripped before public render; Pro URLs are noindex and out of the sitemap.
 - Archived notes get an archive banner that is true for both expiry and manual archive. Metadata titles, descriptions, and OG previews are prefixed `Archived — `.
 - Launch-2027 packets remain unpublished.
+- Process Over Outcomes is hidden pending Riley re-gate of the CLV Tracker link removal.
+- `/pro/clv-tracker` shows “CLV Tracker is not currently available.” Auth wrappers stay. Nothing from the CLV data file renders on that page.
 
 Publish nothing new from this workflow until a later CoS publish PR.
 

@@ -1,5 +1,12 @@
 export { insightAudienceFromProState, canReadProInsightBody } from "./audience";
 export {
+  isFixtureAttestation,
+  isRileyClearVerdict,
+  loadClearanceAttestation,
+  parseClearanceAttestation,
+  shouldHonorFixtureClearances,
+} from "./attestation";
+export {
   ARCHIVED_BANNER,
   ARCHIVED_METADATA_PREFIX,
   insightsThisWeekEmptyCopy,
@@ -16,11 +23,12 @@ export {
 } from "./evaluate";
 export {
   defaultReadSourceBytes,
-  hashClearBinding,
   hashInsightContent,
+  hashRenderedCatalog,
   hashUtf8Bytes,
   insightContentCanonicalJson,
   isAllowedInsightSourcePath,
+  isFixtureClearancePath,
   isInsightContentHash,
 } from "./hash";
 export {
@@ -35,6 +43,7 @@ export {
   ARCHIVED_DOCTRINE_SLUGS,
   CURRENT_DOCTRINE_SLUGS,
   INSIGHT_PUBLISH_REGISTRY,
+  LEGACY_CONTENT_HASHES,
   LEGACY_GRANDFATHERED_SLUGS,
   isLegacyGrandfatheredSlug,
 } from "./registry";
@@ -45,8 +54,7 @@ export {
   LEGACY_MIGRATION,
   RILEY_NASH_EDITOR,
   type InsightAudience,
-  type InsightFactGateClearance,
-  type InsightFactGateSources,
+  type InsightClearanceAttestation,
   type InsightHideReason,
   type InsightLegacyGrandfather,
   type InsightPublishContext,
