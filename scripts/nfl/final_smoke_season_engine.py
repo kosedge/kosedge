@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 import time
 import urllib.error
@@ -25,6 +26,39 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = ROOT / "data" / "ops" / f"nfl-season-engine-final-smoke-{date.today().strftime('%Y%m%d')}"
 
 
+def _internal_secret() -> str:
+    """Live INTERNAL_API_SECRET read. Empty when unset/whitespace — never send that."""
+    return (os.environ.get("INTERNAL_API_SECRET") or "").strip()
+
+
+def _auth_headers() -> dict[str, str]:
+    """Send x-kosedge-secret only when INTERNAL_API_SECRET is non-empty."""
+    secret = _internal_secret()
+    if not secret:
+        return {}
+    return {"x-kosedge-secret": secret}
+
+
+def _auth_gate_detail(http_code: int) -> str:
+    """Clear 401/503 copy. Names the env var; never prints the value."""
+    if http_code not in (401, 503):
+        return ""
+    if _internal_secret():
+        return (
+            f"HTTP {http_code} with x-kosedge-secret present "
+            "(mismatch, Pro-only route, or server INTERNAL_API_SECRET unset)."
+        )
+    if http_code == 503:
+        return (
+            "HTTP 503: INTERNAL_API_SECRET unset on this runner and the BFF "
+            "fail-closed (no session). Set INTERNAL_API_SECRET to send x-kosedge-secret."
+        )
+    return (
+        "HTTP 401: INTERNAL_API_SECRET unset and no Pro session. "
+        "Set INTERNAL_API_SECRET to send x-kosedge-secret."
+    )
+
+
 def _req(
     method: str,
     url: str,
@@ -32,7 +66,7 @@ def _req(
     timeout: float = 120.0,
 ) -> tuple[int, dict[str, Any], float]:
     data = None
-    headers = {"Accept": "application/json"}
+    headers = {"Accept": "application/json", **_auth_headers()}
     if body is not None:
         data = json.dumps(body).encode("utf-8")
         headers["Content-Type"] = "application/json"
@@ -272,6 +306,26 @@ def main() -> int:
     code, status, elapsed = _req("GET", f"{base}/api/nfl/season-engine/status")
     (out_dir / "status.json").write_text(json.dumps(status, indent=2) + "\n")
     report["artifacts"].append("status.json")
+    auth_detail = _auth_gate_detail(code)
+    if auth_detail:
+        print(f"[FAIL] auth_gate_b  {auth_detail}", file=sys.stderr)
+        report["checks"].append(
+            {
+                "level": "fail",
+                "check": "auth_gate_b",
+                "http": code,
+                "elapsed_s": round(elapsed, 2),
+                "detail": {
+                    "secret_env_present": bool(_internal_secret()),
+                    "message": auth_detail,
+                    "error": status.get("error") or status.get("detail"),
+                },
+            }
+        )
+        report["summary"] = {"pass": 0, "weak": 0, "fail": 1}
+        (out_dir / "smoke-report.json").write_text(json.dumps(report, indent=2) + "\n")
+        print(json.dumps({"out_dir": str(out_dir), "summary": report["summary"]}, indent=2))
+        return 1
     ok_status = (
         code == 200
         and status.get("mode") == "real"

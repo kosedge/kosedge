@@ -57,6 +57,8 @@ This draft **does not read** Railway variables, Vercel env, `.env`, or
 `odds-api-keys.ts`. Presence is unverified until a separately authorized
 names-only RO check.
 
+Post-merge closure (draft, names only): `docs/security/C10_GATE_B_CLOSURE_20261231.md`.
+
 ## What this draft does not do
 
 No merge to `deploy-vercel`. No Railway CLEAR. No restore. No credential

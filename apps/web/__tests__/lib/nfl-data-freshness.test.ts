@@ -108,11 +108,46 @@ describe("shouldShowNflDataFreshnessBanner", () => {
 });
 
 describe("fetchNflDataFreshness", () => {
+  const prevSecret = process.env.INTERNAL_API_SECRET;
+  const SYNTHETIC = "test-synthetic-secret-not-real"; // pragma: allowlist secret
+
+  afterEach(() => {
+    if (prevSecret === undefined) delete process.env.INTERNAL_API_SECRET;
+    else process.env.INTERNAL_API_SECRET = prevSecret;
+  });
+
   it("caps freshness probe timeout for hang protection", () => {
     expect(NFL_DATA_FRESHNESS_TIMEOUT_MS).toBeLessThanOrEqual(3_000);
   });
 
+  it("fail-closes without fetching when INTERNAL_API_SECRET is unset", async () => {
+    delete process.env.INTERNAL_API_SECRET;
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const result = await fetchNflDataFreshness();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(result.status).toBe("probe_unavailable");
+    expect(result.blockers).toContain("internal_secret_not_configured");
+    expect(result.error).toContain("not configured");
+    expect(shouldShowNflDataFreshnessBanner(result)).toBe(false);
+  });
+
+  it("sends x-kosedge-secret and never an empty header", async () => {
+    process.env.INTERNAL_API_SECRET = SYNTHETIC;
+    const fetchSpy = vi.fn(async (_url: string, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      expect(headers.get("x-kosedge-secret")).toBe(SYNTHETIC);
+      expect(headers.get("x-kosedge-secret")).not.toBe("");
+      return new Response(JSON.stringify({ status: "ok" }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    const result = await fetchNflDataFreshness();
+    expect(fetchSpy).toHaveBeenCalled();
+    expect(result.status).toBe("ok");
+  });
+
   it("maps UpstreamTimeoutError to probe_unavailable (no degraded banner)", async () => {
+    process.env.INTERNAL_API_SECRET = SYNTHETIC;
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
@@ -126,6 +161,7 @@ describe("fetchNflDataFreshness", () => {
   });
 
   it("keeps real degraded payload from 503 detail", async () => {
+    process.env.INTERNAL_API_SECRET = SYNTHETIC;
     vi.stubGlobal(
       "fetch",
       vi.fn(
