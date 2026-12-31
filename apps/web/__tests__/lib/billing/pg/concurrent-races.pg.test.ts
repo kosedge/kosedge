@@ -108,12 +108,15 @@ function stampCheckout(
   created: number,
   eventId: string,
   paymentStatus?: string,
+  subscriptionStatus?: string,
 ): StripeEventLike {
   const event = withCreated(raw, created, eventId);
   const obj = event.data.object;
   obj.client_reference_id = ids.userId;
   obj.customer = ids.customer;
-  obj.subscription = subId;
+  obj.subscription = subscriptionStatus
+    ? { id: subId, object: "subscription", status: subscriptionStatus }
+    : subId;
   if (paymentStatus) obj.payment_status = paymentStatus;
   obj.metadata = { userId: ids.userId, plan: "monthly" };
   return event;
@@ -508,6 +511,7 @@ describe.skipIf(!required)(
             2_000_000_200,
             `${ids.prefix}_paid_checkout`,
             "paid",
+            "active",
           ),
         ),
       ).toBe("processed");
@@ -515,6 +519,117 @@ describe.skipIf(!required)(
       expect(afterPaid?.refundRevokedAt).toBeNull();
       expect(afterPaid?.stripeSubscriptionId).toBe(ids.subB);
       expect(afterPaid?.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
+    });
+
+    it("refund then paid trial checkout (setup fee) stays revoked", async () => {
+      const ids = nextIds();
+      await seedUser(ids);
+      expect(
+        await processStripeEvent(
+          stampSubscription(
+            subscriptionCreated,
+            ids,
+            ids.subA,
+            1_700_000_000,
+            `${ids.prefix}_sub_created`,
+          ),
+        ),
+      ).toBe("processed");
+      expect(
+        await processStripeEvent(
+          stampRefund(
+            chargeRefundedFull,
+            ids,
+            1_700_008_300,
+            `${ids.prefix}_refund`,
+          ),
+        ),
+      ).toBe("processed");
+      expect((await loadUser(ids.userId))?.refundRevokedAt).toBeInstanceOf(
+        Date,
+      );
+
+      expect(
+        await processStripeEvent(
+          stampCheckout(
+            checkoutNewSub,
+            ids,
+            ids.subB,
+            2_000_000_210,
+            `${ids.prefix}_paid_trial_checkout`,
+            "paid",
+            "trialing",
+          ),
+        ),
+      ).toBe("processed");
+      const afterPaidTrial = await loadUser(ids.userId);
+      expect(afterPaidTrial?.subscriptionStatus).toBe(
+        SubscriptionStatus.EXPIRED,
+      );
+      expect(afterPaidTrial?.stripeSubscriptionId).toBe(ids.subA);
+      expect(afterPaidTrial?.refundRevokedAt).toBeInstanceOf(Date);
+    });
+
+    it("refund then trial later becoming active on the new sub clears", async () => {
+      const ids = nextIds();
+      await seedUser(ids);
+      expect(
+        await processStripeEvent(
+          stampSubscription(
+            subscriptionCreated,
+            ids,
+            ids.subA,
+            1_700_000_000,
+            `${ids.prefix}_sub_created`,
+          ),
+        ),
+      ).toBe("processed");
+      expect(
+        await processStripeEvent(
+          stampRefund(
+            chargeRefundedFull,
+            ids,
+            1_700_008_300,
+            `${ids.prefix}_refund`,
+          ),
+        ),
+      ).toBe("processed");
+      expect((await loadUser(ids.userId))?.refundRevokedAt).toBeInstanceOf(
+        Date,
+      );
+      expect((await loadUser(ids.userId))?.stripeSubscriptionId).toBe(ids.subA);
+
+      expect(
+        await processStripeEvent(
+          stampCheckout(
+            checkoutNewSub,
+            ids,
+            ids.subB,
+            2_000_000_210,
+            `${ids.prefix}_trial_checkout`,
+            "paid",
+            "trialing",
+          ),
+        ),
+      ).toBe("processed");
+      expect((await loadUser(ids.userId))?.refundRevokedAt).toBeInstanceOf(
+        Date,
+      );
+      expect((await loadUser(ids.userId))?.stripeSubscriptionId).toBe(ids.subA);
+
+      const laterActive = stampSubscription(
+        subscriptionCreated,
+        ids,
+        ids.subB,
+        2_000_000_250,
+        `${ids.prefix}_sub_b_active`,
+      );
+      laterActive.data.object.status = "active";
+      expect(await processStripeEvent(laterActive)).toBe("processed");
+      const granted = await loadUser(ids.userId);
+      expect(granted?.refundRevokedAt).toBeNull();
+      expect(granted?.subscriptionStatus).toBe(SubscriptionStatus.ACTIVE);
+      expect(granted?.stripeSubscriptionId).toBe(ids.subB);
     });
 
     it("paused sub-A update cannot reactivate after refund then paid checkout B", async () => {
@@ -591,6 +706,7 @@ describe.skipIf(!required)(
         2_000_000_200,
         `${ids.prefix}_checkout_b`,
         "paid",
+        "active",
       );
       expect(await processStripeEvent(checkoutEvt)).toBe("processed");
       const afterCheckout = await loadUser(ids.userId);

@@ -61,6 +61,18 @@ function withCreated(
   return event;
 }
 
+function withCheckoutSubStatus(raw: unknown, status: string): StripeEventLike {
+  const event = asEvent(raw);
+  const existing = event.data.object.subscription;
+  const subId = typeof existing === "string" ? existing : "sub_new_2";
+  event.data.object.subscription = {
+    id: subId,
+    object: "subscription",
+    status,
+  };
+  return event;
+}
+
 function withPii(raw: unknown): StripeEventLike {
   const event = asEvent(raw);
   const obj = event.data.object;
@@ -661,7 +673,9 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
     );
     expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
     const watermarkAfterRefund = db.userById("user_1")!.lastStripeEventCreated;
-    expect(await processStripeEvent(asEvent(checkoutNewSub))).toBe("processed");
+    expect(
+      await processStripeEvent(withCheckoutSubStatus(checkoutNewSub, "active")),
+    ).toBe("processed");
     expect(db.userById("user_1")?.subscriptionStatus).toBe(
       SubscriptionStatus.EXPIRED,
     );
@@ -738,7 +752,9 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
     expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
     expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_test_1");
 
-    expect(await processStripeEvent(asEvent(checkoutNewSub))).toBe("processed");
+    expect(
+      await processStripeEvent(withCheckoutSubStatus(checkoutNewSub, "active")),
+    ).toBe("processed");
     expect(db.userById("user_1")?.refundRevokedAt).toBeNull();
     expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_new_2");
     expect(db.userById("user_1")?.subscriptionStatus).toBe(
@@ -797,7 +813,9 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
       }
     });
 
-    expect(await processStripeEvent(asEvent(checkoutNewSub))).toBe("processed");
+    expect(
+      await processStripeEvent(withCheckoutSubStatus(checkoutNewSub, "active")),
+    ).toBe("processed");
     const user = db.userById("user_1")!;
     expect(user.refundRevokedAt).toBeInstanceOf(Date);
     expect(user.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
@@ -882,10 +900,63 @@ describe("stripe webhook event ordering (synthetic fixtures)", () => {
       "processed",
     );
     expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
-    expect(await processStripeEvent(asEvent(checkoutNewSub))).toBe("processed");
+    expect(
+      await processStripeEvent(withCheckoutSubStatus(checkoutNewSub, "active")),
+    ).toBe("processed");
     const user = db.userById("user_1")!;
     expect(user.refundRevokedAt).toBeNull();
     expect(user.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
+    expect(user.stripeSubscriptionId).toBe("sub_new_2");
+  });
+
+  it("refund then paid trial checkout (setup fee) stays revoked", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(chargeRefundedFull))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
+    const paidTrial = withCheckoutSubStatus(checkoutNewSub, "trialing");
+    paidTrial.id = "evt_test_checkout_paid_trial";
+    paidTrial.data.object.payment_status = "paid";
+    expect(await processStripeEvent(paidTrial)).toBe("processed");
+    const user = db.userById("user_1")!;
+    expect(user.refundRevokedAt).toBeInstanceOf(Date);
+    expect(user.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
+    expect(user.stripeSubscriptionId).toBe("sub_test_1");
+  });
+
+  it("refund then trial later becoming active on the new sub clears", async () => {
+    await seedUser();
+    expect(await processStripeEvent(asEvent(subscriptionCreated))).toBe(
+      "processed",
+    );
+    expect(await processStripeEvent(asEvent(chargeRefundedFull))).toBe(
+      "processed",
+    );
+    expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_test_1");
+
+    const paidTrial = withCheckoutSubStatus(checkoutNewSub, "trialing");
+    paidTrial.id = "evt_test_checkout_trial_then_active";
+    paidTrial.data.object.payment_status = "paid";
+    expect(await processStripeEvent(paidTrial)).toBe("processed");
+    expect(db.userById("user_1")?.refundRevokedAt).toBeInstanceOf(Date);
+    expect(db.userById("user_1")?.stripeSubscriptionId).toBe("sub_test_1");
+
+    const laterActive = withCreated(
+      subscriptionCreated,
+      2_000_000_250,
+      "evt_sub_b_becomes_active",
+    );
+    laterActive.data.object.id = "sub_new_2";
+    laterActive.data.object.status = "active";
+    expect(await processStripeEvent(laterActive)).toBe("processed");
+    const user = db.userById("user_1")!;
+    expect(user.refundRevokedAt).toBeNull();
+    expect(user.subscriptionStatus).toBe(SubscriptionStatus.ACTIVE);
     expect(user.stripeSubscriptionId).toBe("sub_new_2");
   });
 
