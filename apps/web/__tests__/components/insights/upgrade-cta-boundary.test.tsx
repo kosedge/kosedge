@@ -67,6 +67,8 @@ describe("Insights free/Pro boundary CTAs", () => {
     render(<InsightCard article={article} archived comingSoon />);
     expect(screen.getByText("Archived")).toBeTruthy();
     expect(screen.queryByText("Pro article coming soon")).toBeNull();
+    expect(screen.getByText("Preview →")).toBeTruthy();
+    expect(screen.queryByText("Read →")).toBeNull();
   });
 
   it("never falls back to bottomLine when a withheld card has no teaser", () => {

@@ -74,7 +74,7 @@ export default function InsightCard({
           href={href}
           className="text-sm font-semibold text-kos-gold hover:underline"
         >
-          {showComingSoon || teaserOnly ? "Preview →" : "Read →"}
+          {comingSoon || teaserOnly ? "Preview →" : "Read →"}
         </Link>
         {showComingSoon ? (
           <span

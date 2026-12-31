@@ -212,7 +212,82 @@ function tsBodyLength(block) {
   return parts.join("\n").trim().length;
 }
 
-function extractTsProArticles(text) {
+/**
+ * Keep only this object's own keys so a parent `{ ...free, ...pro }`
+ * cannot inherit a nested `tier: "pro"` or the first nested `slug`.
+ */
+function sliceTopLevel(block) {
+  if (!block || block[0] !== "{") return block;
+  let depth = 0;
+  let inStr = false;
+  let quote = "";
+  let escape = false;
+  let out = "";
+  for (let i = 0; i < block.length; i += 1) {
+    const c = block[i];
+    if (inStr) {
+      if (depth === 1) out += c;
+      if (escape) {
+        escape = false;
+        continue;
+      }
+      if (c === "\\") {
+        escape = true;
+        continue;
+      }
+      if (c === quote) inStr = false;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      inStr = true;
+      quote = c;
+      if (depth === 1) out += c;
+      continue;
+    }
+    if (c === "{") {
+      depth += 1;
+      if (depth === 1) out += c;
+      continue;
+    }
+    if (c === "}") {
+      if (depth === 1) out += c;
+      depth -= 1;
+      continue;
+    }
+    if (depth === 1) out += c;
+  }
+  return out;
+}
+
+function recordIsPro(top) {
+  return (
+    /\btier\s*:\s*["']pro["']/.test(top) ||
+    /\bisPro\s*:\s*true/.test(top) ||
+    /\baudience\s*:\s*["']pro["']/.test(top)
+  );
+}
+
+function recordFromBlock(block) {
+  const top = sliceTopLevel(block);
+  const slug = extractQuotedField(top, "slug");
+  if (!slug) return null;
+  const teaser = extractQuotedField(top, "teaser");
+  return {
+    slug,
+    isPro: recordIsPro(top),
+    teaserLen: teaser.trim().length,
+    bodyLen: tsBodyLength(block),
+    sourceMdPath: extractQuotedField(top, "sourceMdPath"),
+    attestationPath: extractQuotedField(top, "attestationPath"),
+  };
+}
+
+/**
+ * Pre-fix parser: first `{` that contains a slug and any nested
+ * `tier: "pro"` is treated as one Pro article. Exported so tests
+ * prove Riley's free+Pro registry hole on this algorithm.
+ */
+export function extractTsProArticlesLegacy(text) {
   const results = [];
   const seen = new Set();
   for (let i = 0; i < text.length; i += 1) {
@@ -231,6 +306,7 @@ function extractTsProArticles(text) {
     const teaser = extractQuotedField(block, "teaser");
     results.push({
       slug,
+      isPro: true,
       teaserLen: teaser.trim().length,
       bodyLen: tsBodyLength(block),
       sourceMdPath: extractQuotedField(block, "sourceMdPath"),
@@ -239,6 +315,31 @@ function extractTsProArticles(text) {
     i = end;
   }
   return results;
+}
+
+/** Every TS object with a top-level slug — Pro and free, classified per record. */
+export function extractTsRecords(text) {
+  const results = [];
+  const seen = new Set();
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] !== "{") continue;
+    const end = matchPair(text, i, "{", "}");
+    if (end < 0) continue;
+    const row = recordFromBlock(text.slice(i, end + 1));
+    if (!row) continue;
+    if (seen.has(row.slug)) {
+      i = end;
+      continue;
+    }
+    seen.add(row.slug);
+    results.push(row);
+    i = end;
+  }
+  return results;
+}
+
+export function extractTsProArticles(text) {
+  return extractTsRecords(text).filter((row) => row.isPro);
 }
 
 function measureMarkdown(filePath, text, forceSlug) {
@@ -451,8 +552,9 @@ export function scanRepoProBodies(repoRoot, opts = {}) {
   const registryText = readText(registryAbs);
   const linked = [];
   if (registryText != null) {
-    const records = extractTsProArticles(registryText);
+    const records = extractTsRecords(registryText);
     for (const row of records) {
+      if (!row.isPro) continue;
       pushRow(acc, root, registryAbs, row, failExisting);
       for (const rel of [row.sourceMdPath, row.attestationPath]) {
         const linkedAbs = resolveLinked(root, rel);
