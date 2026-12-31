@@ -34,6 +34,14 @@ import {
   sanitizeNflSpread,
   sanitizeNflTotal,
 } from "@/lib/nfl-market-line-hygiene";
+import {
+  applyNflFailClosedToDeskEdges,
+  evaluateNflAssembleFailClosed,
+  nflFailClosedProductionContract,
+  sealNflFailClosedGate,
+  type NflFailClosedContract,
+  type NflFailClosedOverlay,
+} from "@/lib/nfl-assemble-fail-closed";
 
 export type {
   DeskEdgeRow,
@@ -80,6 +88,10 @@ export function deskEdgesFromFairLine(
     minProbEdge: number;
     minLineEdge: number;
     requestSeason?: number | null;
+    /** When set, strip desk edges the assemble gate would hide. `false` skips. */
+    failClosed?: NflFailClosedContract | false;
+    failClosedIndependent?: boolean;
+    failClosedOverlays?: NflFailClosedOverlay[];
   },
 ): DeskEdgeRow[] {
   const { minProbEdge, minLineEdge } = opts;
@@ -211,6 +223,19 @@ export function deskEdgesFromFairLine(
         source: "fair-lines",
       });
     }
+  }
+
+  const failClosedContract = opts.failClosed;
+  if (failClosedContract) {
+    const gate = sealNflFailClosedGate(
+      evaluateNflAssembleFailClosed(
+        row,
+        failClosedContract,
+        opts.failClosedOverlays,
+      ),
+      opts.failClosedIndependent ?? false,
+    );
+    return applyNflFailClosedToDeskEdges(out, gate);
   }
 
   return out;
@@ -439,14 +464,37 @@ export async function fetchNflEdgesDesk(params: {
       minProbEdge,
       minLineEdge,
       requestSeason: params.season,
+      failClosed: nflFailClosedProductionContract(line, {
+        expectedModelVersion: fairBoard.modelVersion,
+      }),
+      failClosedIndependent: true,
     }),
   );
   const todayIds = new Set(
     todayBoard.rows.map((row) => row.id.replace("-today-ml", "-ml")),
   );
+  const todayGated = todayBoard.rows.filter((row) => {
+    const line = weekLines.find(
+      (candidate) =>
+        row.id === `${candidate.gameId}-today-ml` ||
+        row.id === `${candidate.gameId}-ml` ||
+        row.id.startsWith(`${candidate.gameId}-`),
+    );
+    if (!line) return false;
+    const gate = sealNflFailClosedGate(
+      evaluateNflAssembleFailClosed(
+        line,
+        nflFailClosedProductionContract(line, {
+          expectedModelVersion: fairBoard.modelVersion,
+        }),
+      ),
+      true,
+    );
+    return gate.ml.ok;
+  });
   const mergedGame = [
     ...fairEdges,
-    ...todayBoard.rows.filter(
+    ...todayGated.filter(
       (row) => !todayIds.has(row.id.replace("-today-ml", "-ml")),
     ),
   ];

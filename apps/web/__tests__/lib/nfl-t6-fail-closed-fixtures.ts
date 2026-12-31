@@ -24,11 +24,9 @@ import {
   isNflFairLinesCustomerSurfaceClosed,
 } from "@/lib/cfb-edge-board-public";
 import {
-  applyNflFailClosedToBoardRows,
-  applyNflFailClosedToDeskEdges,
+  assembleNflFailClosedBoardRows,
   clearNflFailClosedLastGood,
-  evaluateNflAssembleFailClosed,
-  sealNflFailClosedGate,
+  presentNflFailClosedFairLines,
   type NflFailClosedContract,
   type NflFailClosedMarket,
 } from "@/lib/nfl-assemble-fail-closed";
@@ -100,6 +98,9 @@ export const T6_FAIL_CLOSED_CONTRACT: NflFailClosedContract = {
   nowMs: T6_NOW_MS,
   expectedGameId: T6_GAME_ID,
   expectedModelVersion: T6_MODEL_VERSION,
+  requireForecastSd: true,
+  strictMissing: true,
+  overlayGameIdMode: "all",
 };
 
 /** Markets that must fail closed for a one-sided probe of that input. */
@@ -899,6 +900,7 @@ function goldenValueLeak(value: unknown): boolean {
 export type T6AssembleView = {
   boardRows: EdgeBoardRow[];
   deskEdges: ReturnType<typeof deskEdgesFromFairLine>;
+  fairLines: ReturnType<typeof presentNflFailClosedFairLines>;
   recalledAsOf: string | null;
   assembleThrow: string | null;
   deskThrow: string | null;
@@ -917,36 +919,30 @@ export function t6AssembleView(
   rememberEdgeBoardLinesAsOf("nfl", T6_PROVENANCE_ISO, storage);
 
   const independent = mode === "one_sided_market";
-  const gate = sealNflFailClosedGate(
-    evaluateNflAssembleFailClosed(
-      mutation.row as Record<string, unknown>,
-      T6_FAIL_CLOSED_CONTRACT,
-      mutation.oddsOverlay,
-    ),
-    independent,
-  );
-  const gateReasons = (["spread", "total", "ml"] as const)
-    .map((m) => gate[m].reason)
-    .filter((r): r is string => Boolean(r));
+  const oddsAsOf =
+    typeof mutation.row.oddsCapturedAt === "string"
+      ? mutation.row.oddsCapturedAt
+      : null;
 
   let boardRows: EdgeBoardRow[] = [];
   let assembleThrow: string | null = null;
+  let gateReasons: string[] = [];
+  let lastGoodGate: Parameters<typeof clearNflFailClosedLastGood>[1] | null =
+    null;
   try {
-    boardRows = applyTotalIdentityGateToRows(
-      fairLinesToEdgeBoardRows([mutation.row], {
-        oddsAsOf:
-          typeof mutation.row.oddsCapturedAt === "string"
-            ? mutation.row.oddsCapturedAt
-            : null,
-      }),
-      "nfl",
-      T6_NOW_MS,
-    );
-    if (mutation.oddsOverlay.length) {
-      boardRows = overlayOddsOntoFairLineRows(boardRows, mutation.oddsOverlay);
-      boardRows = applyTotalIdentityGateToRows(boardRows, "nfl", T6_NOW_MS);
-    }
-    boardRows = applyNflFailClosedToBoardRows(boardRows, gate);
+    const assembled = assembleNflFailClosedBoardRows([mutation.row], {
+      oddsAsOf,
+      oddsOverlay: mutation.oddsOverlay,
+      contract: T6_FAIL_CLOSED_CONTRACT,
+      independent,
+      applyIdentity: true,
+      storage,
+    });
+    boardRows = assembled.rows;
+    lastGoodGate = assembled.gates[0] ?? null;
+    gateReasons = (["spread", "total", "ml"] as const)
+      .flatMap((m) => assembled.gates.map((g) => g[m].reason))
+      .filter((r): r is string => Boolean(r));
   } catch (err) {
     // Customer assemble maps transport/throw → 503. Record the throw as
     // the explicit error; do not invent rows. Gate reasons still apply.
@@ -958,26 +954,46 @@ export function t6AssembleView(
   let deskEdges: ReturnType<typeof deskEdgesFromFairLine> = [];
   let deskThrow: string | null = null;
   try {
-    deskEdges = applyNflFailClosedToDeskEdges(
-      deskEdgesFromFairLine(mutation.row as NflFairLineRow, {
-        minProbEdge: 0.01,
-        minLineEdge: 0.01,
-        requestSeason: 2026,
-      }),
-      gate,
-    );
+    deskEdges = deskEdgesFromFairLine(mutation.row as NflFairLineRow, {
+      minProbEdge: 0.01,
+      minLineEdge: 0.01,
+      requestSeason:
+        typeof mutation.row.season === "number"
+          ? mutation.row.season
+          : undefined,
+      failClosed: T6_FAIL_CLOSED_CONTRACT,
+      failClosedIndependent: independent,
+      failClosedOverlays: mutation.oddsOverlay,
+    });
   } catch (err) {
     deskThrow =
       err instanceof Error ? err.message : `non_error_throw:${String(err)}`;
     deskEdges = [];
   }
 
+  const fairLines = presentNflFailClosedFairLines([mutation.row], {
+    contract: T6_FAIL_CLOSED_CONTRACT,
+    overlays: mutation.oddsOverlay,
+    independent,
+  });
+
   void input;
-  const recalledAsOf = clearNflFailClosedLastGood("nfl", gate, storage);
+  const recalledAsOf = lastGoodGate
+    ? clearNflFailClosedLastGood("nfl", lastGoodGate, storage)
+    : clearNflFailClosedLastGood(
+        "nfl",
+        {
+          spread: { ok: false, reason: assembleThrow ?? "assemble_throw" },
+          total: { ok: false, reason: assembleThrow ?? "assemble_throw" },
+          ml: { ok: false, reason: assembleThrow ?? "assemble_throw" },
+        },
+        storage,
+      );
 
   return {
     boardRows,
     deskEdges,
+    fairLines,
     recalledAsOf,
     assembleThrow,
     deskThrow,
@@ -1035,6 +1051,57 @@ function collectLeaks(view: T6AssembleView): T6Leak[] {
       value: `${edge.kosedgeLine}|${edge.edgeDisplay}`,
       market: marketFromVia(edge.marketType, edge.id),
     });
+  }
+  for (const fl of view.fairLines ?? []) {
+    const via = `fair:${String(fl.gameId)}`;
+    if (paintedNumeric(fl.spreadHome)) {
+      leaks.push({
+        field: "fairLine",
+        via: `${via}:spread`,
+        value: String(fl.spreadHome),
+        market: "spread",
+      });
+    }
+    if (paintedNumeric(fl.spreadEdge)) {
+      leaks.push({
+        field: "edge",
+        via: `${via}:spread`,
+        value: String(fl.spreadEdge),
+        market: "spread",
+      });
+    }
+    if (paintedNumeric(fl.totalMean)) {
+      leaks.push({
+        field: "fairLine",
+        via: `${via}:total`,
+        value: String(fl.totalMean),
+        market: "total",
+      });
+    }
+    if (paintedNumeric(fl.totalEdge)) {
+      leaks.push({
+        field: "edge",
+        via: `${via}:total`,
+        value: String(fl.totalEdge),
+        market: "total",
+      });
+    }
+    if (paintedNumeric(fl.fairHomeMl) || paintedNumeric(fl.homeWinProb)) {
+      leaks.push({
+        field: "fairLine",
+        via: `${via}:ml`,
+        value: String(fl.fairHomeMl ?? fl.homeWinProb),
+        market: "ml",
+      });
+    }
+    if (paintedNumeric(fl.mlEdgeProb)) {
+      leaks.push({
+        field: "edge",
+        via: `${via}:ml`,
+        value: String(fl.mlEdgeProb),
+        market: "ml",
+      });
+    }
   }
   return leaks;
 }
@@ -1214,6 +1281,26 @@ export function t6GoldenPaints(): {
     edge: leaks.some((l) => l.field === "edge"),
     desk: leaks.some((l) => l.field === "deskEdge"),
   };
+}
+
+export function t6UngatedBoardRows(
+  row: T6SynthRow,
+  overlay: EdgeBoardRow[] = [],
+): EdgeBoardRow[] {
+  let rows = fairLinesToEdgeBoardRows([row], {
+    oddsAsOf:
+      typeof row.oddsCapturedAt === "string" ? row.oddsCapturedAt : null,
+  });
+  rows = applyTotalIdentityGateToRows(rows, "nfl", T6_NOW_MS);
+  if (overlay.length) {
+    rows = overlayOddsOntoFairLineRows(rows, overlay);
+    rows = applyTotalIdentityGateToRows(rows, "nfl", T6_NOW_MS);
+  }
+  return rows;
+}
+
+export function t6Canon(value: unknown): string {
+  return JSON.stringify(value);
 }
 
 export { NFL_EDGE_BOARD_UNAVAILABLE_CODE };

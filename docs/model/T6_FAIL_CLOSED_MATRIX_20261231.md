@@ -27,17 +27,26 @@ Customer-facing NFL Edge Board / fair-lines APIs still return **503** `nfl_edge_
 
 ## Path under test
 
-Library path (what INTERNAL assemble would paint):
+The 56 cells call the **production display functions** (not a test-only helper):
 
-1. `evaluateNflAssembleFailClosed` + `sealNflFailClosedGate` (`apps/web/lib/nfl-assemble-fail-closed.ts`)
-2. `fairLinesToEdgeBoardRows` (`apps/web/lib/nfl-edge-board-from-fair-lines.ts`)
-3. `applyTotalIdentityGateToRows` (`apps/web/lib/edge-board-total-identity-gate.ts`)
-4. `overlayOddsOntoFairLineRows` when the cell is a mismatched-game overlay
-5. `applyNflFailClosedToBoardRows` / `applyNflFailClosedToDeskEdges`
-6. `deskEdgesFromFairLine` (`apps/web/lib/nfl-edges.ts`)
-7. `clearNflFailClosedLastGood` — invalid provenance/kickoff **clears** last-good as-of (no recall)
+1. `assembleNflFailClosedBoardRows` → `fairLinesToEdgeBoardRows` + identity + overlay + `applyNflFailClosedFromFairLines`
+2. `deskEdgesFromFairLine(..., { failClosed })` — same opts `fetchNflEdgesDesk` passes
+3. `presentNflFailClosedFairLines` — same present `GET /api/nfl/fair-lines` applies after fetch
 
-Customer gate (asserted separately; flags stay false):
+Production entrypoints (gate on the real request path):
+
+| Entrypoint                                                                     | File                                                                            | Gate                                                                             |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /api/edge-board/nfl/assemble` week1                                       | `assemble/route.ts` → `loadAssembledEdgeBoardRows` → `assembleNflEdgeBoardRows` | `applyNflFailClosedFromFairLines`                                                |
+| `GET /api/edge-board/nfl/assemble` full                                        | `assemble/route.ts` governed snapshot                                           | `applyNflFailClosedToAssembledBoard`                                             |
+| `GET /api/edge-board/nfl/today`                                                | `today/route.ts` → `assembleEdgeBoardRows`                                      | same as week1 assemble                                                           |
+| `getEdgeBoardRows` / `getTonightGames`                                         | `edge-board-tonight.ts` → `loadAssembledEdgeBoardRows`                          | same as week1 assemble                                                           |
+| `GET /api/nfl/edges-desk`                                                      | `edges-desk/route.ts` → `fetchNflEdgesDesk`                                     | `deskEdgesFromFairLine({ failClosed })` + today-ML gate                          |
+| `GET /api/nfl/fair-lines`                                                      | `fair-lines/route.ts` → `fetchNflFairLines` then present                        | `presentNflFailClosedFairLines`                                                  |
+| NFL fair-lines / edges / edge-board RSC shells                                 | `app/(pro)/pro/nfl/{fair-lines,edges,edge-board}/page.tsx`                      | client-fetch the APIs above (or Coming-soon 503)                                 |
+| Pick'em / survivor / prediction-market / execution / slate `fetchNflFairLines` | raw model mapping (not KEI/edge display)                                        | no — means stay for those surfaces; board/desk/fair-line customer APIs are gated |
+
+Customer public gate (asserted separately; flags stay false):
 
 - `GET /api/edge-board/nfl/assemble` → 503 `nfl_edge_board_unavailable`, `rows: []`
 - `GET /api/edge-board/nfl/today` → 503 same payload
@@ -125,7 +134,9 @@ One validation layer at the assemble boundary (`nfl-assemble-fail-closed.ts`):
 - Missing book is left blank — never rewritten to `"market"`. Displayed book must equal stake book.
 - `sanitizeMarketCaptureIso` returns `null` on NaN / non-string (no throw). Invalid provenance/kickoff **clears** last-good as-of.
 - Hygiene constants are reused, not retuned (`SPREAD_MIN/MAX`, `TOTAL_MIN/MAX`, `ML_AMERICAN_ABS_MIN`, `MARKET_ASOF_STALE_MS`).
-- Default `fairLinesToEdgeBoardRows` / `deskEdgesFromFairLine` callers are unchanged so existing NFL, Gate B, and #717 tests stay green. The T6 probe applies the gate at the assemble boundary.
+- Inner math helpers (`fairLinesToEdgeBoardRows` without the wrap, `deskEdgesFromFairLine` without `failClosed`) stay ungated so unit tests of convert/desk arithmetic stay green. Production board / desk / fair-line **display** entrypoints always run the gate.
+- Production contract is payload-pinned (`strictMissing: false`, `requireForecastSd: false`, overlay mode `self`) so optional blanks on live rows do not wipe the board; present-but-invalid values still fail closed. The T6 matrix passes the strict T6 contract into those same functions.
+- Golden: valid synthetic input is byte-identical gated vs ungated (board, desk, fair-line present).
 
 `play_triple_cleared` / `totals_play_sat` / `outside_spread_play_v2_cap7` remain tag-lock reasons on a still-valid one-sided market. They are not counted as the data-gap reason; the gated market always carries an explicit T6 code.
 
