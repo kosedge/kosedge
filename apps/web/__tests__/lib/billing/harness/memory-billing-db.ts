@@ -28,8 +28,27 @@ export type MemoryUser = {
   lastStripeEventId: string | null;
   billingDisputeId: string | null;
   billingDisputeEventCreated: number | null;
+  refundRevokedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+};
+
+export type MemoryPaymentMapping = {
+  id: string;
+  chargeId: string | null;
+  paymentIntentId: string | null;
+  userId: string;
+  subscriptionId: string | null;
+};
+
+export type MemoryPendingCheckout = {
+  id: string;
+  userId: string;
+  plan: string;
+  sessionId: string | null;
+  idempotencyKey: string;
+  expiresAt: Date;
+  createdAt: Date;
 };
 
 export type MemoryWebhookEvent = {
@@ -113,12 +132,91 @@ function pick(
   return out;
 }
 
+function matchesScalar(actual: unknown, expected: unknown): boolean {
+  if (expected === undefined) return true;
+  if (expected === null) return actual == null;
+  if (
+    expected &&
+    typeof expected === "object" &&
+    "lt" in (expected as object)
+  ) {
+    const lt = (expected as { lt?: unknown }).lt;
+    if (typeof lt === "number" && typeof actual === "number") {
+      return actual < lt;
+    }
+    if (typeof lt === "string" && typeof actual === "string") {
+      return actual < lt;
+    }
+    return false;
+  }
+  return actual === expected;
+}
+
+function matchesUserClause(
+  row: MemoryUser,
+  clause: Record<string, unknown>,
+): boolean {
+  if (typeof clause.id === "string" && row.id !== clause.id) return false;
+  if ("billingDisputeOpen" in clause) {
+    if (row.billingDisputeOpen !== clause.billingDisputeOpen) return false;
+  }
+  if ("refundRevokedAt" in clause) {
+    if (clause.refundRevokedAt === null && row.refundRevokedAt != null) {
+      return false;
+    }
+    if (
+      clause.refundRevokedAt !== null &&
+      clause.refundRevokedAt !== undefined &&
+      row.refundRevokedAt !== clause.refundRevokedAt
+    ) {
+      return false;
+    }
+  }
+  if (
+    "stripeSubscriptionId" in clause &&
+    clause.stripeSubscriptionId === null &&
+    row.stripeSubscriptionId !== null
+  ) {
+    return false;
+  }
+  if (
+    "stripeCustomerId" in clause &&
+    clause.stripeCustomerId === null &&
+    row.stripeCustomerId !== null
+  ) {
+    return false;
+  }
+  if ("lastStripeEventCreated" in clause) {
+    if (
+      !matchesScalar(row.lastStripeEventCreated, clause.lastStripeEventCreated)
+    ) {
+      return false;
+    }
+  }
+  if ("lastStripeEventId" in clause) {
+    if (!matchesScalar(row.lastStripeEventId, clause.lastStripeEventId)) {
+      return false;
+    }
+  }
+  if (Array.isArray(clause.OR)) {
+    return (clause.OR as Record<string, unknown>[]).some((part) =>
+      matchesUserClause(row, part),
+    );
+  }
+  return true;
+}
+
 export function createMemoryBillingDb() {
   const users: MemoryUser[] = [];
   const events: MemoryWebhookEvent[] = [];
+  const mappings: MemoryPaymentMapping[] = [];
+  const pendingCheckouts: MemoryPendingCheckout[] = [];
   let findUniqueImpl: ((args: unknown) => Promise<unknown>) | null = null;
   let updateImpl: ((args: unknown) => Promise<unknown>) | null = null;
   let updateManyImpl: ((args: unknown) => Promise<unknown>) | null = null;
+  let beforeUserUpdateMany:
+    | ((args: { where: Record<string, unknown> }) => void)
+    | null = null;
 
   function findUser(where: Record<string, unknown>): MemoryUser | undefined {
     if (typeof where.id === "string") {
@@ -288,6 +386,7 @@ export function createMemoryBillingDb() {
           lastStripeEventId: data.lastStripeEventId ?? null,
           billingDisputeId: data.billingDisputeId ?? null,
           billingDisputeEventCreated: data.billingDisputeEventCreated ?? null,
+          refundRevokedAt: data.refundRevokedAt ?? null,
           createdAt: now,
           updatedAt: now,
         };
@@ -333,35 +432,19 @@ export function createMemoryBillingDb() {
         where,
         data,
       }: {
-        where: {
-          id: string;
-          OR?: unknown;
-          stripeSubscriptionId?: string | null;
-          stripeCustomerId?: string | null;
-        };
+        where: Record<string, unknown> & { id: string };
         data: Partial<MemoryUser> & {
           lastStripeEventCreated?: number;
           lastStripeEventId?: string;
         };
       }) {
+        if (beforeUserUpdateMany) beforeUserUpdateMany({ where });
         if (updateManyImpl) return updateManyImpl({ where, data });
         const row = findUser({ id: where.id });
         if (!row) return { count: 0 };
+        if (!matchesUserClause(row, where)) return { count: 0 };
         if (
-          "stripeSubscriptionId" in where &&
-          where.stripeSubscriptionId === null &&
-          row.stripeSubscriptionId !== null
-        ) {
-          return { count: 0 };
-        }
-        if (
-          "stripeCustomerId" in where &&
-          where.stripeCustomerId === null &&
-          row.stripeCustomerId !== null
-        ) {
-          return { count: 0 };
-        }
-        if (
+          !Array.isArray(where.OR) &&
           typeof data.lastStripeEventCreated === "number" &&
           typeof data.lastStripeEventId === "string" &&
           !watermarkAllows(
@@ -383,8 +466,192 @@ export function createMemoryBillingDb() {
         ) {
           throw uniqueConstraintError();
         }
+        if (
+          typeof data.stripeCustomerId === "string" &&
+          users.some(
+            (u) =>
+              u.id !== row.id && u.stripeCustomerId === data.stripeCustomerId,
+          )
+        ) {
+          throw uniqueConstraintError();
+        }
         Object.assign(row, data, { updatedAt: new Date() });
         return { count: 1 };
+      },
+    },
+    stripePaymentMapping: {
+      async findUnique({
+        where,
+        select,
+      }: {
+        where: {
+          chargeId?: string;
+          paymentIntentId?: string;
+          id?: string;
+        };
+        select?: Record<string, boolean>;
+      }) {
+        const row = mappings.find((m) => {
+          if (where.chargeId) return m.chargeId === where.chargeId;
+          if (where.paymentIntentId)
+            return m.paymentIntentId === where.paymentIntentId;
+          if (where.id) return m.id === where.id;
+          return false;
+        });
+        if (!row) return null;
+        return pick(row as unknown as Record<string, unknown>, select);
+      },
+      async create({
+        data,
+      }: {
+        data: Partial<MemoryPaymentMapping> & { userId: string };
+      }) {
+        if (
+          data.chargeId &&
+          mappings.some((m) => m.chargeId === data.chargeId)
+        ) {
+          throw uniqueConstraintError();
+        }
+        if (
+          data.paymentIntentId &&
+          mappings.some((m) => m.paymentIntentId === data.paymentIntentId)
+        ) {
+          throw uniqueConstraintError();
+        }
+        const row: MemoryPaymentMapping = {
+          id: data.id ?? `map_${mappings.length + 1}`,
+          chargeId: data.chargeId ?? null,
+          paymentIntentId: data.paymentIntentId ?? null,
+          userId: data.userId,
+          subscriptionId: data.subscriptionId ?? null,
+        };
+        mappings.push(row);
+        return { ...row };
+      },
+      async update({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: Partial<MemoryPaymentMapping>;
+      }) {
+        const row = mappings.find((m) => m.id === where.id);
+        if (!row) throw notFoundError();
+        Object.assign(row, data);
+        return { ...row };
+      },
+      async upsert({
+        where,
+        create,
+        update,
+      }: {
+        where: { chargeId?: string; paymentIntentId?: string };
+        create: Partial<MemoryPaymentMapping> & { userId: string };
+        update: Partial<MemoryPaymentMapping>;
+      }) {
+        const existing = mappings.find((m) => {
+          if (where.chargeId) return m.chargeId === where.chargeId;
+          if (where.paymentIntentId)
+            return m.paymentIntentId === where.paymentIntentId;
+          return false;
+        });
+        if (existing) {
+          Object.assign(existing, update);
+          return { ...existing };
+        }
+        const row: MemoryPaymentMapping = {
+          id: create.id ?? `map_${mappings.length + 1}`,
+          chargeId: create.chargeId ?? where.chargeId ?? null,
+          paymentIntentId: create.paymentIntentId ?? null,
+          userId: create.userId,
+          subscriptionId: create.subscriptionId ?? null,
+        };
+        mappings.push(row);
+        return { ...row };
+      },
+    },
+    stripePendingCheckout: {
+      async findUnique({
+        where,
+      }: {
+        where: {
+          id?: string;
+          userId_plan?: { userId: string; plan: string };
+          idempotencyKey?: string;
+        };
+      }) {
+        return (
+          pendingCheckouts.find((p) => {
+            if (where.id) return p.id === where.id;
+            if (where.idempotencyKey)
+              return p.idempotencyKey === where.idempotencyKey;
+            if (where.userId_plan) {
+              return (
+                p.userId === where.userId_plan.userId &&
+                p.plan === where.userId_plan.plan
+              );
+            }
+            return false;
+          }) ?? null
+        );
+      },
+      async create({
+        data,
+      }: {
+        data: Partial<MemoryPendingCheckout> & {
+          userId: string;
+          plan: string;
+          idempotencyKey: string;
+          expiresAt: Date;
+        };
+      }) {
+        if (
+          pendingCheckouts.some(
+            (p) => p.userId === data.userId && p.plan === data.plan,
+          ) ||
+          pendingCheckouts.some((p) => p.idempotencyKey === data.idempotencyKey)
+        ) {
+          throw uniqueConstraintError();
+        }
+        const row: MemoryPendingCheckout = {
+          id: data.id ?? `pend_${pendingCheckouts.length + 1}`,
+          userId: data.userId,
+          plan: data.plan,
+          sessionId: data.sessionId ?? null,
+          idempotencyKey: data.idempotencyKey,
+          expiresAt: data.expiresAt,
+          createdAt: data.createdAt ?? new Date(),
+        };
+        pendingCheckouts.push(row);
+        return { ...row };
+      },
+      async update({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: Partial<MemoryPendingCheckout>;
+      }) {
+        const row = pendingCheckouts.find((p) => p.id === where.id);
+        if (!row) throw notFoundError();
+        Object.assign(row, data);
+        return { ...row };
+      },
+      async delete({ where }: { where: { id: string } }) {
+        const idx = pendingCheckouts.findIndex((p) => p.id === where.id);
+        if (idx < 0) throw notFoundError();
+        pendingCheckouts.splice(idx, 1);
+        return {};
+      },
+      async deleteMany({ where }: { where: { userId: string } }) {
+        let count = 0;
+        for (let i = pendingCheckouts.length - 1; i >= 0; i -= 1) {
+          if (pendingCheckouts[i].userId === where.userId) {
+            pendingCheckouts.splice(i, 1);
+            count += 1;
+          }
+        }
+        return { count };
       },
     },
   };
@@ -393,12 +660,22 @@ export function createMemoryBillingDb() {
     prisma,
     users,
     events,
+    mappings,
+    pendingCheckouts,
     reset() {
       users.length = 0;
       events.length = 0;
+      mappings.length = 0;
+      pendingCheckouts.length = 0;
       findUniqueImpl = null;
       updateImpl = null;
       updateManyImpl = null;
+      beforeUserUpdateMany = null;
+    },
+    interceptUserUpdateMany(
+      fn: ((args: { where: Record<string, unknown> }) => void) | null,
+    ) {
+      beforeUserUpdateMany = fn;
     },
     failFindUnique(error: Error = new Error("db down")) {
       findUniqueImpl = async () => {

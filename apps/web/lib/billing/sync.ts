@@ -39,6 +39,7 @@ export type UserBillingPatch = {
   lastStripeEventId?: string | null;
   billingDisputeId?: string | null;
   billingDisputeEventCreated?: number | null;
+  refundRevokedAt?: Date | null;
 };
 
 export type PeriodFields = {
@@ -121,7 +122,7 @@ export function mapStripeStatus(snapshot: {
 
 export function snapshotToUserPatch(
   snapshot: SubscriptionSnapshot,
-  options: { now?: Date; disputeOpen?: boolean } = {},
+  options: { now?: Date; disputeOpen?: boolean; clearRefund?: boolean } = {},
 ): UserBillingPatch {
   const now = options.now ?? new Date();
   const status = mapStripeStatus(snapshot);
@@ -151,6 +152,7 @@ export function snapshotToUserPatch(
     lastStripeEventId: null,
     billingDisputeId: undefined,
     billingDisputeEventCreated: undefined,
+    refundRevokedAt: options.clearRefund ? null : undefined,
   };
 }
 
@@ -174,6 +176,7 @@ export function expiredPatch(
     lastStripeEventId: extra.lastStripeEventId ?? null,
     billingDisputeId: extra.billingDisputeId,
     billingDisputeEventCreated: extra.billingDisputeEventCreated,
+    refundRevokedAt: extra.refundRevokedAt,
   };
 }
 
@@ -281,19 +284,18 @@ function customerIdFromUnknown(value: unknown): string | null {
 export function subscriptionIdFromInvoice(invoice: unknown): string | null {
   if (!invoice || typeof invoice !== "object") return null;
   const rec = invoice as Record<string, unknown>;
-  const legacy = idFromExpandable(rec.subscription);
-  if (legacy) return legacy;
   const parent = rec.parent;
   if (parent && typeof parent === "object") {
     const details = (parent as { subscription_details?: unknown })
       .subscription_details;
     if (details && typeof details === "object") {
-      return idFromExpandable(
+      const fromParent = idFromExpandable(
         (details as { subscription?: unknown }).subscription,
       );
+      if (fromParent) return fromParent;
     }
   }
-  return null;
+  return idFromExpandable(rec.subscription);
 }
 
 /**

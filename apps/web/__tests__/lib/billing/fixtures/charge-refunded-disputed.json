@@ -12,6 +12,7 @@
       "amount": 1299,
       "amount_refunded": 1299,
       "customer": "cus_test_1",
+      "payment_intent": "pi_test_refund_disputed",
       "disputed": true,
       "paid": true,
       "refunded": true,

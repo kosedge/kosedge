@@ -5,6 +5,17 @@ const auth = vi.fn();
 const findUnique = vi.fn();
 const sessionsCreate = vi.fn();
 
+type PendingRow = {
+  id: string;
+  userId: string;
+  plan: string;
+  sessionId: string | null;
+  idempotencyKey: string;
+  expiresAt: Date;
+};
+
+const pendingRows: PendingRow[] = [];
+
 vi.mock("@/lib/auth", () => ({
   auth: () => auth(),
 }));
@@ -13,6 +24,73 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     user: {
       findUnique: (...args: unknown[]) => findUnique(...args),
+    },
+    stripePendingCheckout: {
+      findUnique: async ({
+        where,
+      }: {
+        where: { userId_plan?: { userId: string; plan: string }; id?: string };
+      }) => {
+        if (where.id) {
+          return pendingRows.find((row) => row.id === where.id) ?? null;
+        }
+        if (where.userId_plan) {
+          return (
+            pendingRows.find(
+              (row) =>
+                row.userId === where.userId_plan!.userId &&
+                row.plan === where.userId_plan!.plan,
+            ) ?? null
+          );
+        }
+        return null;
+      },
+      create: async ({
+        data,
+      }: {
+        data: Omit<PendingRow, "id" | "sessionId"> & {
+          id?: string;
+          sessionId?: string | null;
+        };
+      }) => {
+        const row: PendingRow = {
+          id: data.id ?? `pend_${pendingRows.length + 1}`,
+          userId: data.userId,
+          plan: data.plan,
+          sessionId: data.sessionId ?? null,
+          idempotencyKey: data.idempotencyKey,
+          expiresAt: data.expiresAt,
+        };
+        pendingRows.push(row);
+        return row;
+      },
+      delete: async ({ where }: { where: { id: string } }) => {
+        const idx = pendingRows.findIndex((row) => row.id === where.id);
+        if (idx >= 0) pendingRows.splice(idx, 1);
+        return {};
+      },
+      update: async ({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: Partial<PendingRow>;
+      }) => {
+        const row = pendingRows.find((item) => item.id === where.id);
+        if (!row) throw Object.assign(new Error("missing"), { code: "P2025" });
+        Object.assign(row, data);
+        return row;
+      },
+      deleteMany: async ({ where }: { where: { userId: string } }) => {
+        let count = 0;
+        for (let i = pendingRows.length - 1; i >= 0; i -= 1) {
+          if (pendingRows[i].userId === where.userId) {
+            pendingRows.splice(i, 1);
+            count += 1;
+          }
+        }
+        return { count };
+      },
     },
   },
 }));
@@ -26,6 +104,7 @@ vi.mock("@/lib/billing/stripe", () => ({
 describe("POST /api/billing/checkout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    pendingRows.length = 0;
     process.env.STRIPE_SECRET_KEY = "sk_test_placeholder_not_real";
     process.env.STRIPE_PRICE_MONTHLY = "price_test_monthly";
     process.env.AUTH_URL = "http://localhost:3000";
@@ -63,7 +142,7 @@ describe("POST /api/billing/checkout", () => {
         line_items: [{ price: "price_test_monthly", quantity: 1 }],
       }),
       expect.objectContaining({
-        idempotencyKey: "checkout:user_1:monthly",
+        idempotencyKey: expect.stringMatching(/^checkout:user_1:monthly:/),
       }),
     );
   });
@@ -135,6 +214,24 @@ describe("POST /api/billing/checkout", () => {
     expect(sessionsCreate).not.toHaveBeenCalled();
   });
 
+  it("issues a new idempotency key after the pending checkout expires", async () => {
+    const { POST } = await import("@/app/api/billing/checkout/route");
+    const req = () =>
+      new Request("http://localhost/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "monthly" }),
+      });
+    expect((await POST(req())).status).toBe(200);
+    const firstKey = sessionsCreate.mock.calls[0][1].idempotencyKey as string;
+    pendingRows[0].expiresAt = new Date(Date.now() - 1_000);
+    sessionsCreate.mockClear();
+    expect((await POST(req())).status).toBe(200);
+    const secondKey = sessionsCreate.mock.calls[0][1].idempotencyKey as string;
+    expect(secondKey).not.toBe(firstKey);
+    expect(secondKey).toMatch(/^checkout:user_1:monthly:/);
+  });
+
   it("returns 409 with a fixed body on Stripe idempotency conflicts", async () => {
     sessionsCreate.mockRejectedValue({ type: "idempotency_error" });
     const { POST } = await import("@/app/api/billing/checkout/route");
@@ -149,7 +246,7 @@ describe("POST /api/billing/checkout", () => {
     const body = await res.json();
     expect(body.code).toBe("CHECKOUT_IN_PROGRESS");
     expect(body.error).toBe(
-      "A checkout session is already in progress. Manage it from billing.",
+      "Checkout could not be started. Please try again later.",
     );
   });
 });

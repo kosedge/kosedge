@@ -321,6 +321,7 @@ describe("BillingStatusPanel state matrix", () => {
     });
     expect(screen.getByText("Pro access has ended.")).toBeTruthy();
     expect(screen.queryByText("Access until")).toBeNull();
+    expect(screen.queryByText("Cancel at period end")).toBeNull();
     expect(screen.getByText("Current period end")).toBeTruthy();
     expect(screen.getByText("Free")).toBeTruthy();
   });
@@ -508,6 +509,8 @@ describe.each([UserRole.PRO, UserRole.ADMIN] as const)(
         dispute: true,
       });
       expect(screen.queryByText("Pro access has ended.")).toBeNull();
+      expect(screen.queryByText("Pro access revoked")).toBeNull();
+      expect(screen.getByText("Billing dispute open")).toBeTruthy();
       expect(screen.getByText("Pro")).toBeTruthy();
     });
   },

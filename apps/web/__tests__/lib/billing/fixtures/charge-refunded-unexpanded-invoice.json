@@ -12,7 +12,7 @@
       "amount": 1299,
       "amount_refunded": 1299,
       "customer": "cus_test_1",
-      "invoice": "in_test_unexpanded",
+      "payment_intent": "pi_test_unexpanded_invoice",
       "disputed": false,
       "paid": true,
       "refunded": true,

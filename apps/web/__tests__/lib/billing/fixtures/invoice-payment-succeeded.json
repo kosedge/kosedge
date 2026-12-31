@@ -1,0 +1,38 @@
+{
+  "id": "evt_test_invoice_payment_succeeded",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1700000110,
+  "livemode": false,
+  "type": "invoice.payment_succeeded",
+  "data": {
+    "object": {
+      "id": "in_test_succeeded",
+      "object": "invoice",
+      "customer": "cus_test_1",
+      "parent": {
+        "type": "subscription_details",
+        "quote_details": null,
+        "subscription_details": {
+          "subscription": "sub_test_1",
+          "metadata": { "userId": "user_1" }
+        }
+      },
+      "payments": {
+        "object": "list",
+        "data": [
+          {
+            "id": "inpay_test_succeeded",
+            "object": "invoice_payment",
+            "payment": {
+              "type": "payment_intent",
+              "charge": "ch_test_succeeded",
+              "payment_intent": "pi_test_succeeded"
+            }
+          }
+        ]
+      },
+      "metadata": { "userId": "user_1" }
+    }
+  }
+}

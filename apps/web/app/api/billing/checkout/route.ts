@@ -11,6 +11,10 @@ import {
 import { getStripe } from "@/lib/billing/stripe";
 import { getStripePriceId, isPlanId } from "@/lib/billing/plans";
 import { hasBlockingPaidSubscription } from "@/lib/billing/entitlement";
+import {
+  attachPendingCheckoutSession,
+  claimPendingCheckout,
+} from "@/lib/billing/pending-checkout";
 import { billingLogContext } from "@/lib/billing/log";
 import { logger } from "@/lib/logger";
 
@@ -80,7 +84,7 @@ async function checkoutHandler(req: Request): Promise<NextResponse> {
 
   const origin = getBillingOrigin();
   const stripe = getStripe();
-  const idempotencyKey = `checkout:${user.id}:${plan}`;
+  const pending = await claimPendingCheckout(user.id, plan);
 
   let checkout;
   try {
@@ -99,7 +103,7 @@ async function checkoutHandler(req: Request): Promise<NextResponse> {
         },
         allow_promotion_codes: true,
       },
-      { idempotencyKey },
+      { idempotencyKey: pending.idempotencyKey },
     );
   } catch (err) {
     if (isStripeIdempotencyError(err)) {
@@ -109,7 +113,7 @@ async function checkoutHandler(req: Request): Promise<NextResponse> {
       );
       throw new ApiError(
         409,
-        "A checkout session is already in progress. Manage it from billing.",
+        "Checkout could not be started. Please try again later.",
         "CHECKOUT_IN_PROGRESS",
       );
     }
@@ -120,6 +124,7 @@ async function checkoutHandler(req: Request): Promise<NextResponse> {
     throw new ApiError(502, "Checkout session missing URL", "CHECKOUT_NO_URL");
   }
 
+  await attachPendingCheckoutSession(pending.id, checkout.id);
   return NextResponse.json({ url: checkout.url, id: checkout.id });
 }
 

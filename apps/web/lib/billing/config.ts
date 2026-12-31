@@ -3,6 +3,10 @@
  *
  * Test-mode is the default. Live keys are refused unless STRIPE_LIVE_ENABLED
  * is the exact server string "true" (owner CLEAR). Missing config fails closed.
+ *
+ * Webhook endpoint API version (Dashboard) must equal the pinned
+ * `2026-12-16.endive` (`STRIPE_API_VERSION` in stripe.ts) before live.
+ * This process does not call Stripe to read or set that version.
  */
 
 export class BillingConfigError extends Error {

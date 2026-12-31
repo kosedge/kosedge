@@ -12,20 +12,7 @@
       "amount": 1299,
       "amount_refunded": 1299,
       "customer": "cus_test_1",
-      "payment_intent": {
-        "id": "pi_test_refund_old",
-        "object": "payment_intent",
-        "invoice": {
-          "id": "in_test_refund_old",
-          "object": "invoice",
-          "parent": {
-            "type": "subscription_details",
-            "subscription_details": {
-              "subscription": "sub_old_1"
-            }
-          }
-        }
-      },
+      "payment_intent": "pi_test_refund_old",
       "disputed": false,
       "paid": true,
       "refunded": true,

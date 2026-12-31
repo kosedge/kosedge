@@ -188,14 +188,20 @@ export function BillingStatusPanel({
           <dt className="text-gray-400">{periodLabel}</dt>
           <dd>{formatBillingDate(subscriptionEnd)}</dd>
         </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-gray-400">Cancel at period end</dt>
-          <dd>{cancelAtPeriodEnd ? "Yes" : "No"}</dd>
-        </div>
+        {subscriptionStatus !== SubscriptionStatus.EXPIRED ? (
+          <div className="flex justify-between gap-4">
+            <dt className="text-gray-400">Cancel at period end</dt>
+            <dd>{cancelAtPeriodEnd ? "Yes" : "No"}</dd>
+          </div>
+        ) : null}
         {billingDisputeOpen ? (
           <div className="flex justify-between gap-4 text-red-400">
             <dt>Dispute</dt>
-            <dd>Open — Pro access revoked</dd>
+            <dd>
+              {roleEntitled
+                ? "Billing dispute open"
+                : "Open — Pro access revoked"}
+            </dd>
           </div>
         ) : null}
       </dl>

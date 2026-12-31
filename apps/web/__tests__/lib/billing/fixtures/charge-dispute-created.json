@@ -9,11 +9,8 @@
     "object": {
       "id": "dp_test_1",
       "object": "dispute",
-      "charge": {
-        "id": "ch_test_1",
-        "customer": "cus_test_1"
-      },
-      "customer": "cus_test_1",
+      "charge": "ch_test_1",
+      "payment_intent": "pi_test_1",
       "status": "needs_response"
     }
   }

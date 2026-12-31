@@ -6,6 +6,7 @@ import subscriptionCreated from "./fixtures/subscription-created-future-period.j
 import subscriptionCancelAtPeriodEnd from "./fixtures/subscription-updated-cancel-at-period-end.json";
 import subscriptionDeleted from "./fixtures/subscription-deleted-after-cancel.json";
 import invoiceFailed from "./fixtures/invoice-payment-failed.json";
+import invoicePaid from "./fixtures/invoice-paid.json";
 import disputeCreated from "./fixtures/charge-dispute-created.json";
 import chargeRefundedFull from "./fixtures/charge-refunded-full.json";
 import chargeRefundedPartial from "./fixtures/charge-refunded-partial.json";
@@ -124,6 +125,9 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
       "customer.subscription.created",
       "customer.subscription.updated",
       "customer.subscription.deleted",
+      "invoice.paid",
+      "invoice.payment_succeeded",
+      "invoice_payment.paid",
       "invoice.payment_failed",
       "charge.dispute.created",
       "charge.dispute.closed",
@@ -197,7 +201,7 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
         line_items: [{ price: "price_test_monthly", quantity: 1 }],
       }),
       expect.objectContaining({
-        idempotencyKey: "checkout:user_1:monthly",
+        idempotencyKey: expect.stringMatching(/^checkout:user_1:monthly:/),
       }),
     );
 
@@ -371,6 +375,8 @@ describe("paid subscription lifecycle (in-memory DB, no Stripe network)", () => 
     await processStripeEvent(asEvent(checkoutCompleted));
     await processStripeEvent(asEvent(subscriptionCreated));
     expect(await getProAccessState()).toBe("authorized");
+
+    await processStripeEvent(asEvent(invoicePaid));
 
     expect(await processStripeEvent(asEvent(invoiceFailed))).toBe("processed");
     const pastDue = db.userById("user_1")!;

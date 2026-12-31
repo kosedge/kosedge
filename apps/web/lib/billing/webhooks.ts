@@ -10,22 +10,43 @@ import {
   refundEntitlementAction,
   refundRevokeDecision,
   snapshotToUserPatch,
+  subscriptionIdFromInvoice,
   unixToDate,
   watermarkAllows,
   type PeriodFields,
   type UserBillingPatch,
 } from "@/lib/billing/sync";
+import {
+  lookupPaymentMapping,
+  paymentIdsFromInvoice,
+  paymentIdsFromInvoicePayment,
+  upsertPaymentMapping,
+} from "@/lib/billing/payment-mapping";
+import { clearPendingCheckoutsForUser } from "@/lib/billing/pending-checkout";
 
 export const HANDLED_STRIPE_EVENT_TYPES = [
   "checkout.session.completed",
   "customer.subscription.created",
   "customer.subscription.updated",
   "customer.subscription.deleted",
+  "invoice.paid",
+  "invoice.payment_succeeded",
+  "invoice_payment.paid",
   "invoice.payment_failed",
   "charge.dispute.created",
   "charge.dispute.closed",
   "charge.refunded",
 ] as const;
+
+export const UNRESOLVED_DISPUTE_CODE = "UNRESOLVED_DISPUTE";
+
+export class UnresolvedStripeDisputeError extends Error {
+  readonly code = UNRESOLVED_DISPUTE_CODE;
+  constructor() {
+    super(UNRESOLVED_DISPUTE_CODE);
+    this.name = "UnresolvedStripeDisputeError";
+  }
+}
 
 export type HandledStripeEventType =
   (typeof HANDLED_STRIPE_EVENT_TYPES)[number];
@@ -100,6 +121,7 @@ type UserLookup = {
   billingDisputeOpen: boolean;
   billingDisputeId: string | null;
   billingDisputeEventCreated: number | null;
+  refundRevokedAt: Date | null;
 };
 
 const userBillingSelect = {
@@ -112,6 +134,7 @@ const userBillingSelect = {
   billingDisputeOpen: true,
   billingDisputeId: true,
   billingDisputeEventCreated: true,
+  refundRevokedAt: true,
 } as const;
 
 async function findUserForEvent(params: {
@@ -187,6 +210,9 @@ function patchToUpdateData(
   if (patch.billingDisputeEventCreated !== undefined) {
     data.billingDisputeEventCreated = patch.billingDisputeEventCreated;
   }
+  if (patch.refundRevokedAt !== undefined) {
+    data.refundRevokedAt = patch.refundRevokedAt;
+  }
   return data;
 }
 
@@ -209,16 +235,32 @@ function revocationData(patch: UserBillingPatch): Record<string, unknown> {
   if (patch.billingDisputeEventCreated !== undefined) {
     data.billingDisputeEventCreated = patch.billingDisputeEventCreated;
   }
+  if (patch.refundRevokedAt !== undefined) {
+    data.refundRevokedAt = patch.refundRevokedAt;
+  }
   return data;
+}
+
+function grantingWhere(
+  userId: string,
+  event: { id: string; created: number },
+  opts: { allowRefundRevoked?: boolean } = {},
+) {
+  return {
+    ...watermarkPrismaWhere(userId, event),
+    billingDisputeOpen: false,
+    ...(opts.allowRefundRevoked ? {} : { refundRevokedAt: null }),
+  };
 }
 
 async function applyPatch(
   userId: string,
   patch: UserBillingPatch,
   event: { id: string; created: number },
+  opts: { allowRefundRevoked?: boolean } = {},
 ): Promise<"applied" | "stale"> {
   const result = await prisma.user.updateMany({
-    where: watermarkPrismaWhere(userId, event),
+    where: grantingWhere(userId, event, opts),
     data: patchToUpdateData(patch, event),
   });
   if (result.count === 0) {
@@ -297,8 +339,103 @@ function metadataUserId(obj: Record<string, unknown>): string | null {
 function stickyRevoked(user: UserLookup): boolean {
   return (
     user.billingDisputeOpen === true ||
+    user.refundRevokedAt != null ||
     user.subscriptionStatus === SubscriptionStatus.EXPIRED
   );
+}
+
+function winsWatermarkFor(
+  user: UserLookup,
+  event: { id: string; created: number },
+): boolean {
+  return watermarkAllows(
+    user.lastStripeEventCreated,
+    user.lastStripeEventId,
+    event.created,
+    event.id,
+  );
+}
+
+function differentNewerActiveSubscription(
+  user: UserLookup,
+  subscriptionId: string | null,
+  mapped: SubscriptionStatus,
+  winsWatermark: boolean,
+): boolean {
+  return (
+    Boolean(subscriptionId) &&
+    subscriptionId !== user.stripeSubscriptionId &&
+    isNewActiveStatus(mapped) &&
+    winsWatermark
+  );
+}
+
+/** Refund EXPIRED clears only on a different, newer ACTIVE/TRIAL sub. */
+function canClearRefundRevocation(
+  user: UserLookup,
+  subscriptionId: string | null,
+  mapped: SubscriptionStatus | null,
+  winsWatermark: boolean,
+): boolean {
+  const refundSticky =
+    user.refundRevokedAt != null ||
+    user.subscriptionStatus === SubscriptionStatus.EXPIRED;
+  return (
+    refundSticky &&
+    user.billingDisputeOpen !== true &&
+    mapped != null &&
+    differentNewerActiveSubscription(
+      user,
+      subscriptionId,
+      mapped,
+      winsWatermark,
+    )
+  );
+}
+
+function canClearRefundViaCheckout(
+  user: UserLookup,
+  subscriptionId: string | null,
+  winsWatermark: boolean,
+): boolean {
+  const refundSticky =
+    user.refundRevokedAt != null ||
+    user.subscriptionStatus === SubscriptionStatus.EXPIRED;
+  return (
+    refundSticky &&
+    user.billingDisputeOpen !== true &&
+    Boolean(subscriptionId) &&
+    subscriptionId !== user.stripeSubscriptionId &&
+    winsWatermark
+  );
+}
+
+function preserveDisputeFields(
+  patch: UserBillingPatch,
+  user: UserLookup,
+): UserBillingPatch {
+  if (!user.billingDisputeOpen) return patch;
+  patch.billingDisputeOpen = true;
+  patch.billingDisputeId = user.billingDisputeId;
+  patch.billingDisputeEventCreated = user.billingDisputeEventCreated;
+  return patch;
+}
+
+async function holdStickyRevocation(
+  user: UserLookup,
+  event: StripeEventLike,
+): Promise<void> {
+  logger.info(
+    billingLogContext({
+      eventId: event.id,
+      type: event.type,
+      result: "STICKY_REVOKE_HELD",
+    }),
+    "stripe webhook held sticky revocation",
+  );
+  if (winsWatermarkFor(user, event)) {
+    await applyWatermarkOnly(user.id, event);
+  }
 }
 
 async function syncSubscriptionObject(
@@ -343,43 +480,46 @@ async function syncSubscriptionObject(
   const status = asString(obj.status) ?? "canceled";
   const cancelAtPeriodEnd = obj.cancel_at_period_end === true;
   const mapped = mapStripeStatus({ status, cancelAtPeriodEnd });
-  const winsWatermark = watermarkAllows(
-    user.lastStripeEventCreated,
-    user.lastStripeEventId,
-    event.created,
-    event.id,
-  );
-  const differentNewerActive =
-    Boolean(subscriptionId) &&
-    subscriptionId !== user.stripeSubscriptionId &&
-    isNewActiveStatus(mapped) &&
-    winsWatermark;
+  const winsWatermark = winsWatermarkFor(user, event);
 
-  if (stickyRevoked(user) && !differentNewerActive) {
-    if (winsWatermark) await applyWatermarkOnly(user.id, event);
-    return;
+  if (stickyRevoked(user)) {
+    if (
+      !canClearRefundRevocation(user, subscriptionId, mapped, winsWatermark)
+    ) {
+      await holdStickyRevocation(user, event);
+      return;
+    }
   }
 
-  const clearSticky = stickyRevoked(user) && differentNewerActive;
-  const patch = snapshotToUserPatch(
-    {
-      stripeCustomerId: customerId,
-      stripeSubscriptionId: subscriptionId,
-      stripePriceId: period.priceId ?? asString(obj.stripePriceId),
-      status,
-      cancelAtPeriodEnd,
-      currentPeriodStart: period.start,
-      currentPeriodEnd: period.end,
-      eventCreated: event.created,
-    },
-    { disputeOpen: clearSticky ? false : extras.disputeOpen },
+  const clearingRefund = canClearRefundRevocation(
+    user,
+    subscriptionId,
+    mapped,
+    winsWatermark,
   );
-  if (clearSticky) {
-    patch.billingDisputeId = null;
-    patch.billingDisputeEventCreated = null;
-    patch.billingDisputeOpen = false;
-  }
-  await applyPatch(user.id, patch, event);
+  const patch = preserveDisputeFields(
+    snapshotToUserPatch(
+      {
+        stripeCustomerId: customerId,
+        stripeSubscriptionId: subscriptionId,
+        stripePriceId: period.priceId ?? asString(obj.stripePriceId),
+        status,
+        cancelAtPeriodEnd,
+        currentPeriodStart: period.start,
+        currentPeriodEnd: period.end,
+        eventCreated: event.created,
+      },
+      {
+        disputeOpen:
+          user.billingDisputeOpen === true || extras.disputeOpen === true,
+        clearRefund: clearingRefund,
+      },
+    ),
+    user,
+  );
+  await applyPatch(user.id, patch, event, {
+    allowRefundRevoked: clearingRefund,
+  });
 }
 
 async function handleCheckoutCompleted(
@@ -413,12 +553,37 @@ async function handleCheckoutCompleted(
     logDualPaidSubscription(event);
   }
 
-  const winsWatermark = watermarkAllows(
-    user.lastStripeEventCreated,
-    user.lastStripeEventId,
-    event.created,
-    event.id,
-  );
+  const winsWatermark = winsWatermarkFor(user, event);
+  const paymentIntentId = customerIdFrom(obj.payment_intent);
+
+  if (stickyRevoked(user)) {
+    if (canClearRefundViaCheckout(user, subscriptionId, winsWatermark)) {
+      const patch = snapshotToUserPatch(
+        {
+          stripeCustomerId: customerId ?? user.stripeCustomerId ?? "",
+          stripeSubscriptionId: subscriptionId,
+          stripePriceId: null,
+          status: "active",
+          cancelAtPeriodEnd: false,
+          currentPeriodStart: null,
+          currentPeriodEnd: null,
+          eventCreated: event.created,
+        },
+        { disputeOpen: false, clearRefund: true },
+      );
+      await applyPatch(user.id, patch, event, { allowRefundRevoked: true });
+      await upsertPaymentMapping({
+        userId: user.id,
+        subscriptionId,
+        chargeId: null,
+        paymentIntentId,
+      });
+      await clearPendingCheckoutsForUser(user.id);
+      return;
+    }
+    await holdStickyRevocation(user, event);
+    return;
+  }
 
   const data: Record<string, unknown> = {};
   if (customerId && (!user.stripeCustomerId || winsWatermark)) {
@@ -433,37 +598,24 @@ async function handleCheckoutCompleted(
   if (winsWatermark) {
     data.lastStripeEventCreated = event.created;
     data.lastStripeEventId = event.id;
-    try {
-      const result = await prisma.user.updateMany({
-        where: watermarkPrismaWhere(user.id, event),
-        data,
-      });
-      if (result.count === 0 && (customerId || subscriptionId)) {
-        await fillNullCheckoutIds(
-          user.id,
-          customerId,
-          subscriptionId,
-          event.id,
-        );
-      }
-    } catch (err) {
-      if (isUniqueConstraintError(err)) {
-        logger.info(
-          billingLogContext({
-            eventId: event.id,
-            type: event.type,
-            result: "unique_conflict",
-          }),
-          "checkout.session.completed unique constraint handled",
-        );
-        return;
-      }
-      throw err;
+    const result = await prisma.user.updateMany({
+      where: grantingWhere(user.id, event),
+      data,
+    });
+    if (result.count === 0 && (customerId || subscriptionId)) {
+      await fillNullCheckoutIds(user.id, customerId, subscriptionId, event.id);
     }
-    return;
+  } else {
+    await fillNullCheckoutIds(user.id, customerId, subscriptionId, event.id);
   }
 
-  await fillNullCheckoutIds(user.id, customerId, subscriptionId, event.id);
+  await upsertPaymentMapping({
+    userId: user.id,
+    subscriptionId,
+    chargeId: null,
+    paymentIntentId,
+  });
+  await clearPendingCheckoutsForUser(user.id);
 }
 
 async function fillNullCheckoutIds(
@@ -491,11 +643,11 @@ async function fillNullCheckoutIds(
         billingLogContext({
           eventId,
           type: "checkout.session.completed",
-          result: "unique_conflict",
+          code: "CHECKOUT_ID_UNIQUE_CONFLICT",
         }),
-        "checkout.session.completed unique constraint handled",
+        "checkout.session.completed unique constraint",
       );
-      return;
+      throw err;
     }
     throw err;
   }
@@ -514,18 +666,29 @@ async function handleSubscriptionDeleted(
   });
   if (!user || !customerId) return;
 
+  await clearPendingCheckoutsForUser(user.id);
+
+  if (stickyRevoked(user)) {
+    await holdStickyRevocation(user, event);
+    return;
+  }
+
   const period = periodFromStripeObject(obj as PeriodFields);
   const endedAt =
     unixToDate(typeof obj.ended_at === "number" ? obj.ended_at : null) ??
     new Date(event.created * 1000);
   await applyPatch(
     user.id,
-    expiredPatch(customerId, event.created, {
-      stripeSubscriptionId: subscriptionId,
-      stripePriceId: period.priceId,
-      subscriptionStart: period.start,
-      subscriptionEnd: endedAt,
-    }),
+    preserveDisputeFields(
+      expiredPatch(customerId, event.created, {
+        stripeSubscriptionId: subscriptionId,
+        stripePriceId: period.priceId,
+        subscriptionStart: period.start,
+        subscriptionEnd: endedAt,
+        billingDisputeOpen: user.billingDisputeOpen === true,
+      }),
+      user,
+    ),
     event,
   );
 }
@@ -535,7 +698,7 @@ async function handleInvoicePaymentFailed(
   obj: Record<string, unknown>,
 ): Promise<void> {
   const customerId = customerIdFrom(obj.customer);
-  const subscriptionId = customerIdFrom(obj.subscription);
+  const subscriptionId = subscriptionIdFromInvoice(obj);
   const user = await findUserForEvent({
     userId: metadataUserId(obj),
     customerId,
@@ -543,49 +706,160 @@ async function handleInvoicePaymentFailed(
   });
   if (!user || !customerId) return;
 
+  if (stickyRevoked(user)) {
+    await holdStickyRevocation(user, event);
+    return;
+  }
+
   const periodEnd = unixToDate(
     typeof obj.period_end === "number" ? obj.period_end : null,
   );
 
-  const patch = snapshotToUserPatch(
-    {
-      stripeCustomerId: customerId,
-      stripeSubscriptionId: subscriptionId ?? user.stripeSubscriptionId,
-      stripePriceId: null,
-      status: "past_due",
-      cancelAtPeriodEnd: false,
-      currentPeriodStart: null,
-      currentPeriodEnd: periodEnd,
-      eventCreated: event.created,
-    },
-    { disputeOpen: false },
+  const patch = preserveDisputeFields(
+    snapshotToUserPatch(
+      {
+        stripeCustomerId: customerId,
+        stripeSubscriptionId: subscriptionId ?? user.stripeSubscriptionId,
+        stripePriceId: null,
+        status: "past_due",
+        cancelAtPeriodEnd: false,
+        currentPeriodStart: null,
+        currentPeriodEnd: periodEnd,
+        eventCreated: event.created,
+      },
+      { disputeOpen: user.billingDisputeOpen === true },
+    ),
+    user,
   );
   await applyPatch(user.id, patch, event);
+}
+
+async function recordInvoicePaymentMapping(
+  event: StripeEventLike,
+  obj: Record<string, unknown>,
+): Promise<void> {
+  const ids = paymentIdsFromInvoice(obj);
+  const customerId = customerIdFrom(obj.customer);
+  const user = await findUserForEvent({
+    userId: metadataUserId(obj),
+    customerId,
+    subscriptionId: ids.subscriptionId,
+  });
+  if (!user) return;
+
+  await upsertPaymentMapping({
+    userId: user.id,
+    subscriptionId: ids.subscriptionId ?? user.stripeSubscriptionId,
+    chargeId: ids.chargeId,
+    paymentIntentId: ids.paymentIntentId,
+  });
+
+  if (stickyRevoked(user)) {
+    await holdStickyRevocation(user, event);
+    return;
+  }
+  if (winsWatermarkFor(user, event)) {
+    await applyWatermarkOnly(user.id, event);
+  }
+}
+
+async function handleInvoicePaymentPaid(
+  event: StripeEventLike,
+  obj: Record<string, unknown>,
+): Promise<void> {
+  const ids = paymentIdsFromInvoicePayment(obj);
+  const customerId = customerIdFrom(obj.customer);
+  let user = await findUserForEvent({
+    userId: metadataUserId(obj),
+    customerId,
+  });
+  if (!user) {
+    const mapping = await lookupPaymentMapping(ids);
+    if (mapping) {
+      user = await findUserForEvent({ userId: mapping.userId });
+    }
+  }
+  if (!user) return;
+
+  await upsertPaymentMapping({
+    userId: user.id,
+    subscriptionId: user.stripeSubscriptionId,
+    chargeId: ids.chargeId,
+    paymentIntentId: ids.paymentIntentId,
+  });
+
+  if (stickyRevoked(user)) {
+    await holdStickyRevocation(user, event);
+    return;
+  }
+  if (winsWatermarkFor(user, event)) {
+    await applyWatermarkOnly(user.id, event);
+  }
+}
+
+async function resolveMappedUser(input: {
+  chargeId: string | null;
+  paymentIntentId: string | null;
+}): Promise<{
+  user: UserLookup;
+  mapping: { userId: string; subscriptionId: string | null };
+} | null> {
+  const mapping = await lookupPaymentMapping(input);
+  if (!mapping) return null;
+  const user = await findUserForEvent({ userId: mapping.userId });
+  if (!user) return null;
+  return { user, mapping };
+}
+
+function mappingTargetsCurrentSubscription(
+  mapping: { subscriptionId: string | null },
+  user: UserLookup,
+): boolean {
+  if (!mapping.subscriptionId || !user.stripeSubscriptionId) return true;
+  return mapping.subscriptionId === user.stripeSubscriptionId;
+}
+
+async function failUnresolvedDispute(event: StripeEventLike): Promise<never> {
+  logger.warn(
+    billingLogContext({
+      eventId: event.id,
+      type: event.type,
+      code: UNRESOLVED_DISPUTE_CODE,
+    }),
+    "unresolved stripe dispute",
+  );
+  throw new UnresolvedStripeDisputeError();
 }
 
 async function handleDisputeCreated(
   event: StripeEventLike,
   obj: Record<string, unknown>,
 ): Promise<void> {
-  const charge = obj.charge;
-  const nestedCustomer =
-    charge && typeof charge === "object"
-      ? customerIdFrom((charge as { customer?: unknown }).customer)
-      : null;
-  const customerId = customerIdFrom(obj.customer) ?? nestedCustomer;
-  const user = await findUserForEvent({ customerId });
-  if (!user || !customerId) {
-    logger.warn(
-      billingLogContext({ eventId: event.id, type: event.type }),
-      "charge.dispute user not found",
+  const chargeId = customerIdFrom(obj.charge);
+  const paymentIntentId = customerIdFrom(obj.payment_intent);
+  const resolved = await resolveMappedUser({ chargeId, paymentIntentId });
+  if (!resolved) {
+    return await failUnresolvedDispute(event);
+  }
+  const { user, mapping } = resolved;
+
+  if (!mappingTargetsCurrentSubscription(mapping, user)) {
+    logger.info(
+      billingLogContext({
+        eventId: event.id,
+        type: event.type,
+        result: "ignored_entitlement",
+      }),
+      "charge.dispute.created ignored; charge is not on the current subscription",
     );
+    await applyWatermarkOnly(user.id, event);
     return;
   }
 
   const disputeId = asString(obj.id);
   await applyRevocation(
     user.id,
-    expiredPatch(customerId, event.created, {
+    expiredPatch(user.stripeCustomerId ?? "", event.created, {
       stripeSubscriptionId: user.stripeSubscriptionId,
       billingDisputeOpen: true,
       billingDisputeId: disputeId,
@@ -605,6 +879,44 @@ async function handleChargeRefunded(
       billingLogContext({ eventId: event.id, type: event.type }),
       "charge.refunded left entitlement unchanged (partial or disputed)",
     );
+    return;
+  }
+
+  const chargeId = asString(obj.id);
+  const paymentIntentId = customerIdFrom(obj.payment_intent);
+  const mapping = await lookupPaymentMapping({ chargeId, paymentIntentId });
+
+  if (mapping) {
+    const user = await findUserForEvent({ userId: mapping.userId });
+    if (!user) {
+      logger.warn(
+        billingLogContext({ eventId: event.id, type: event.type }),
+        "charge.refunded user not found",
+      );
+      return;
+    }
+    if (!mappingTargetsCurrentSubscription(mapping, user)) {
+      logger.info(
+        billingLogContext({
+          eventId: event.id,
+          type: event.type,
+          result: "ignored_entitlement",
+        }),
+        "charge.refunded ignored; charge is not on the current subscription",
+      );
+      await applyWatermarkOnly(user.id, event);
+      return;
+    }
+    await applyRevocation(
+      user.id,
+      expiredPatch(user.stripeCustomerId ?? "", event.created, {
+        stripeSubscriptionId: user.stripeSubscriptionId,
+        billingDisputeOpen: user.billingDisputeOpen === true,
+        refundRevokedAt: new Date(event.created * 1000),
+      }),
+      event,
+    );
+    await clearPendingCheckoutsForUser(user.id);
     return;
   }
 
@@ -644,18 +956,24 @@ async function handleChargeRefunded(
     expiredPatch(customerId, event.created, {
       stripeSubscriptionId: user.stripeSubscriptionId,
       billingDisputeOpen: user.billingDisputeOpen === true,
+      refundRevokedAt: new Date(event.created * 1000),
     }),
     event,
   );
+  await clearPendingCheckoutsForUser(user.id);
 }
 
 async function handleDisputeClosed(
   event: StripeEventLike,
   obj: Record<string, unknown>,
 ): Promise<void> {
-  const customerId = customerIdFrom(obj.customer);
-  const user = await findUserForEvent({ customerId });
-  if (!user) return;
+  const chargeId = customerIdFrom(obj.charge);
+  const paymentIntentId = customerIdFrom(obj.payment_intent);
+  const resolved = await resolveMappedUser({ chargeId, paymentIntentId });
+  if (!resolved) {
+    return await failUnresolvedDispute(event);
+  }
+  const { user } = resolved;
 
   const disputeId = asString(obj.id);
   const status = asString(obj.status);
@@ -702,9 +1020,9 @@ async function handleDisputeClosed(
     return;
   }
 
-  await applyPatch(
+  await applyRevocation(
     user.id,
-    expiredPatch(user.stripeCustomerId ?? customerId ?? "", event.created, {
+    expiredPatch(user.stripeCustomerId ?? "", event.created, {
       stripeSubscriptionId: user.stripeSubscriptionId,
       billingDisputeOpen: true,
       billingDisputeId: user.billingDisputeId,
@@ -728,6 +1046,13 @@ export async function dispatchStripeEvent(
       return;
     case "customer.subscription.deleted":
       await handleSubscriptionDeleted(event, obj);
+      return;
+    case "invoice.paid":
+    case "invoice.payment_succeeded":
+      await recordInvoicePaymentMapping(event, obj);
+      return;
+    case "invoice_payment.paid":
+      await handleInvoicePaymentPaid(event, obj);
       return;
     case "invoice.payment_failed":
       await handleInvoicePaymentFailed(event, obj);

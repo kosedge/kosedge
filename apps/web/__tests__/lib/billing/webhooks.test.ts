@@ -17,6 +17,11 @@ const deleteEvent = vi.fn();
 const findUnique = vi.fn();
 const updateUser = vi.fn();
 const updateManyUser = vi.fn();
+const findMapping = vi.fn();
+const upsertMapping = vi.fn();
+const createMapping = vi.fn();
+const updateMapping = vi.fn();
+const deletePending = vi.fn();
 
 vi.mock("@/lib/db", () => ({
   prisma: {
@@ -31,6 +36,15 @@ vi.mock("@/lib/db", () => ({
       findUnique: (...args: unknown[]) => findUnique(...args),
       update: (...args: unknown[]) => updateUser(...args),
       updateMany: (...args: unknown[]) => updateManyUser(...args),
+    },
+    stripePaymentMapping: {
+      findUnique: (...args: unknown[]) => findMapping(...args),
+      upsert: (...args: unknown[]) => upsertMapping(...args),
+      create: (...args: unknown[]) => createMapping(...args),
+      update: (...args: unknown[]) => updateMapping(...args),
+    },
+    stripePendingCheckout: {
+      deleteMany: (...args: unknown[]) => deletePending(...args),
     },
   },
 }));
@@ -51,6 +65,7 @@ const userRow = {
   billingDisputeOpen: false,
   billingDisputeId: null,
   billingDisputeEventCreated: null,
+  refundRevokedAt: null,
 };
 
 function asEvent(raw: unknown): StripeEventLike {
@@ -68,6 +83,14 @@ describe("processStripeEvent", () => {
     findUnique.mockResolvedValue(userRow);
     updateUser.mockResolvedValue({});
     updateManyUser.mockResolvedValue({ count: 1 });
+    findMapping.mockResolvedValue({
+      userId: "user_1",
+      subscriptionId: "sub_test_1",
+    });
+    upsertMapping.mockResolvedValue({});
+    createMapping.mockResolvedValue({});
+    updateMapping.mockResolvedValue({});
+    deletePending.mockResolvedValue({ count: 0 });
     process.env.STRIPE_GRACE_PERIOD_DAYS = "3";
     process.env.STRIPE_PRICE_MONTHLY = "price_test_monthly";
   });
@@ -133,6 +156,20 @@ describe("processStripeEvent", () => {
     expect(data.subscriptionStatus).toBe(SubscriptionStatus.EXPIRED);
     expect(data.graceUntil).toBeNull();
     expect(data.billingDisputeOpen).toBe(false);
+    expect(data.refundRevokedAt).toBeInstanceOf(Date);
+  });
+
+  it("fails closed on an unmapped dispute (UNRESOLVED_DISPUTE)", async () => {
+    findMapping.mockResolvedValue(null);
+    await expect(
+      processStripeEvent(asEvent(disputeCreated)),
+    ).rejects.toMatchObject({ code: "UNRESOLVED_DISPUTE" });
+    expect(updateManyUser).not.toHaveBeenCalled();
+    expect(updateManyEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "FAILED" }),
+      }),
+    );
   });
 
   it("leaves entitlement unchanged on a partial refund", async () => {

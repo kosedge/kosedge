@@ -1,7 +1,12 @@
 import Stripe from "stripe";
 import { getStripeSecretKey } from "@/lib/billing/config";
 
-/** Pinned to this Stripe Node SDK's LatestApiVersion. Charge.invoice is absent. */
+/**
+ * Pinned to this Stripe Node SDK's LatestApiVersion. Charge.invoice is absent.
+ *
+ * Launch prereq: the Stripe Dashboard webhook endpoint API version must equal
+ * `2026-12-16.endive` before live. Do not call Stripe to inspect or set it.
+ */
 export const STRIPE_API_VERSION = "2026-12-16.endive" as const;
 
 /**
