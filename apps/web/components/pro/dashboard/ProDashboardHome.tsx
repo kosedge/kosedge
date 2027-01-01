@@ -189,6 +189,13 @@ export default function ProDashboardHome({
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
+            href="/pro/tools/market-calculator"
+            className="inline-flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 px-4 text-sm hover:border-kos-gold/40"
+            data-testid="pro-home-calculator-link"
+          >
+            Odds calculator
+          </Link>
+          <Link
             href={PRO_BILLING_HREF}
             className="inline-flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 px-4 text-sm hover:border-kos-gold/40"
           >

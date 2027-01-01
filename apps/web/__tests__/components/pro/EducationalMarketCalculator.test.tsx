@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import EducationalMarketCalculator from "@/components/pro/EducationalMarketCalculator";
@@ -8,6 +8,11 @@ import {
 } from "@/lib/market-calculator";
 
 describe("EducationalMarketCalculator", () => {
+  // Prototype stores the last inputs in localStorage; start each case with no saved draft.
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   it("labels itself educational and starts with no invented prices", () => {
     render(<EducationalMarketCalculator sportLabel="NBA" />);
     expect(screen.getByTestId("educational-label")).toHaveTextContent(
