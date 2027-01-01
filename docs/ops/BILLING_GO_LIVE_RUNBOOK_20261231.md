@@ -95,6 +95,38 @@ ORDER BY table_name, column_name;
 
 ## 4. Apply 058 → 059 → 060 in order — **RYAN APPROVAL REQUIRED** (apply on that environment)
 
+### 4a. Required Prisma base (check before 058)
+
+058 alters `User` and `StripeWebhookEvent`, which come from the Prisma migrations, not from 058–060. Before applying 058, confirm the target account DB already has the Prisma base through `20261231120000_stripe_billing` (tables `User` and `StripeWebhookEvent` exist):
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "
+SELECT to_regclass('public.\"User\"') AS user_table,
+       to_regclass('public.\"StripeWebhookEvent\"') AS webhook_event_table;
+SELECT migration_name, finished_at FROM \"_prisma_migrations\" ORDER BY started_at;
+"
+```
+
+**Pass:** both tables exist, and `20261231120000_stripe_billing` is listed as finished. Otherwise **stop**; do not apply 058–060 on an incomplete base.
+
+**Fresh or disaster-recovery database (empty DB), baseline sequence:**
+
+```bash
+# From apps/web, with DATABASE_URL pointing at the NEW empty DB (never the live name).
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/migrations/20260129194513_init/migration.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/file_only_migrations/integration_base_web_user.sql
+pnpm exec prisma migrate resolve --applied 20260129194513_init
+pnpm exec prisma migrate deploy
+```
+
+Why: `prisma migrate deploy` on an empty DB fails at `20261231120000_stripe_billing` (P3018 / SQLSTATE 42704, `type "SubscriptionStatus" does not exist`), because `20260129194513_init` creates the sports tables but not `User`/`Account`/`Session`/`VerificationToken`. Those come from `integration_base_web_user.sql`, which is not a Prisma migration. Applying that file without baselining makes `prisma migrate deploy` fail with P3005 (non-empty schema without migration history). Then re-run the check above, and only then apply **058 → 059 → 060, in that order**.
+
+### 4b. Warnings
+
+- **Apply 058, 059 and 060 BEFORE #747's code serves webhooks.** If #747's code goes live first, `POST /api/webhooks/stripe` returns `500 HANDLER_FAILED` for Stripe events, and paying customers do not get Pro (observed in the Dec 31 rehearsal, pre-058 probe).
+- **Never glob `05*.sql`.** A mirror copy of 057, `apps/web/prisma/file_only_migrations/057_nfl_model_kei_fair_columns.sql`, sits beside 058–060. 057 belongs to the NFL warehouse and must not be applied to the account DB. Name each billing file explicitly.
+- **059 marks every legacy `EXPIRED` user as refund-revoked** (`refundRevokedAt` set). Pre-059 rows do not record whether `EXPIRED` came from a natural expiry or a refund, so after 059 the two cannot be told apart. Those users regain access only through a newer, different `active` subscription (see 1f). Do not clear `refundRevokedAt` by hand to "fix" this.
+
 Files (still not Prisma migrate revisions):
 
 - `apps/web/prisma/file_only_migrations/058_billing_webhook_watermark.sql`
@@ -125,14 +157,15 @@ SELECT COUNT(*) FILTER (WHERE status IS NULL) AS null_status
 
 058 expected: those User columns exist (`text` / `int4`); webhook `status` is enum `StripeWebhookEventStatus`; `claimedAt` is `timestamp`; `null_status = 0`.
 
+Pre-059 snapshot: one row per `subscriptionStatus` with its count. Do **not** select `refundRevokedAt` here; the column is added by 059, and querying it before 059 fails with `ERROR: column "refundRevokedAt" does not exist`. The `refundRevokedAt` checks are the post-059 queries below.
+
 Then 059. **059 marks every current `EXPIRED` user as refund-revoked** (`refundRevokedAt = COALESCE(refundRevokedAt, updatedAt, NOW())` where status is `EXPIRED` and the column is null). ACTIVE / other statuses stay `refundRevokedAt IS NULL`.
 
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "
-SELECT \"subscriptionStatus\", COUNT(*) AS n,
-       COUNT(*) FILTER (WHERE \"refundRevokedAt\" IS NULL) AS refund_null
-  FROM \"User\" GROUP BY 1;
-"   # snapshot BEFORE 059
+SELECT \"subscriptionStatus\", COUNT(*) AS n
+  FROM \"User\" GROUP BY 1 ORDER BY 1;
+"   # snapshot BEFORE 059 (no refundRevokedAt: that column does not exist until 059)
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET TIME ZONE 'UTC';" \
   -f apps/web/prisma/file_only_migrations/059_billing_payment_mapping.sql
