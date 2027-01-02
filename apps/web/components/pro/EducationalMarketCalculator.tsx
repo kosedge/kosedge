@@ -1,6 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  clearCalculatorDraft,
+  loadCalculatorDraft,
+  saveCalculatorDraft,
+} from "@/lib/calculator-draft";
 import {
   CALCULATOR_MARKETS,
   EDUCATIONAL_CALCULATOR_DISCLAIMER,
@@ -159,20 +164,69 @@ function OddsField({
   );
 }
 
-export default function EducationalMarketCalculator({
-  sportLabel,
-}: {
+const subscribeToHydration = () => () => {};
+
+export default function EducationalMarketCalculator(props: {
   sportLabel?: string;
 }) {
-  const [market, setMarket] = useState<CalculatorMarket>("spread");
-  const [bookA, setBookA] = useState<BookFields>({
-    ...EMPTY_BOOK,
-    label: "Book A",
-  });
-  const [bookB, setBookB] = useState<BookFields>({
-    ...EMPTY_BOOK,
-    label: "Book B",
-  });
+  // Keep server and hydration markup identical, then restore browser inputs.
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
+  return (
+    <EducationalMarketCalculatorContent
+      {...props}
+      key={hydrated ? "client" : "server"}
+      hydrated={hydrated}
+    />
+  );
+}
+
+function EducationalMarketCalculatorContent({
+  sportLabel,
+  hydrated,
+}: {
+  sportLabel?: string;
+  hydrated: boolean;
+}) {
+  // LOCAL PROTOTYPE: restore last inputs from this browser only.
+  const [initialDraft] = useState(() =>
+    hydrated ? loadCalculatorDraft() : null,
+  );
+  const [market, setMarket] = useState<CalculatorMarket>(
+    initialDraft?.market ?? "spread",
+  );
+  const [bookA, setBookA] = useState<BookFields>(
+    () =>
+      initialDraft?.bookA ?? {
+        ...EMPTY_BOOK,
+        label: "Book A",
+      },
+  );
+  const [bookB, setBookB] = useState<BookFields>(
+    () =>
+      initialDraft?.bookB ?? {
+        ...EMPTY_BOOK,
+        label: "Book B",
+      },
+  );
+
+  const [restoredAt, setRestoredAt] = useState<string | null>(
+    initialDraft ? initialDraft.savedAt || "saved" : null,
+  );
+  useEffect(() => {
+    if (!hydrated) return;
+    saveCalculatorDraft({ market, bookA, bookB });
+  }, [hydrated, market, bookA, bookB]);
+  const clearDraft = () => {
+    clearCalculatorDraft();
+    setMarket("spread");
+    setBookA({ ...EMPTY_BOOK, label: "Book A" });
+    setBookB({ ...EMPTY_BOOK, label: "Book B" });
+    setRestoredAt(null);
+  };
 
   const labels = MARKET_SIDE_LABELS[market];
 
@@ -228,6 +282,25 @@ export default function EducationalMarketCalculator({
         User-entered inputs. Spread, total, and moneyline use the same two-way
         American-odds math. Even money is +100.
       </p>
+
+      <div
+        className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-white/12 bg-black/30 p-3 text-xs text-kos-text/75"
+        data-testid="calculator-draft-bar"
+      >
+        <span data-testid="calculator-draft-status">
+          {restoredAt
+            ? "Restored your last inputs from this browser."
+            : "Your inputs are remembered in this browser only. Nothing is saved to your account."}
+        </span>
+        <button
+          type="button"
+          onClick={clearDraft}
+          data-testid="calculator-draft-clear"
+          className="rounded-lg border border-white/15 px-3 py-1.5 font-semibold text-kos-text hover:border-kos-gold/40"
+        >
+          Clear saved inputs
+        </button>
+      </div>
 
       <fieldset className="mt-5">
         <legend className="text-sm font-semibold text-kos-text">Market</legend>
