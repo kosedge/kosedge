@@ -64,10 +64,12 @@ describe("nflverse injury updates generator", () => {
       ],
       2026,
     );
-    expect(item.change).toBe("downgraded from Questionable to Out");
+    expect(item.change).toBe("listed as Out (Week 16 report: Questionable)");
     expect(item.text).toContain("Test Player (BUF, WR)");
     expect(item.text).toContain("Injury: Knee");
-    expect(item.text).toContain("previous report");
+    expect(item.text).toContain(
+      "Practice: Did Not Participate In Practice (Week 16 report: Limited Participation in Practice).",
+    );
   });
 
   it("describes new designations and practice-only reports", () => {
@@ -93,7 +95,7 @@ describe("nflverse injury updates generator", () => {
     );
     expect(
       items.find((i) => i.player === "Test Player" && i.week === 17)?.change,
-    ).toBe("newly listed as Questionable");
+    ).toBe("listed as Questionable (Week 16 report: no game designation)");
     expect(items.find((i) => i.player === "New Player")?.change).toBe(
       "newly listed as Doubtful",
     );
@@ -101,6 +103,54 @@ describe("nflverse injury updates generator", () => {
       "newly added to the injury report with no game designation. Injury: Hamstring.",
     );
   });
+
+  it("uses neutral wording when the recorded injury differs between weeks", () => {
+    const [item] = generateNflInjuryUpdates(
+      [
+        row({
+          week: "16",
+          report_status: "Questionable",
+          report_primary_injury: "Concussion",
+          practice_status: "Limited Participation in Practice",
+        }),
+        row({
+          week: "17",
+          report_status: "Out",
+          report_primary_injury: "Stinger",
+          practice_status: "Did Not Participate In Practice",
+        }),
+      ],
+      2026,
+    );
+    expect(item.change).toBe("listed as Out (Week 16 report: Questionable)");
+    expect(item.text).toBe(
+      "Test Player (BUF, WR): listed as Out (Week 16 report: Questionable). Injury: Stinger. Practice: Did Not Participate In Practice (Week 16 report: Limited Participation in Practice).",
+    );
+    expect(item.text).not.toMatch(/upgrad|downgrad|still listed|newly listed/i);
+  });
+
+  it.each([
+    ["Out", "Questionable", "listed as Questionable (Week 10 report: Out)"],
+    ["Out", "Out", "listed as Out (Week 10 report: Out)"],
+    [
+      "Questionable",
+      "",
+      "no game designation listed (Week 10 report: Questionable)",
+    ],
+  ])(
+    "names the earlier report week for %s followed by %s",
+    (previousStatus, currentStatus, expected) => {
+      const [item] = generateNflInjuryUpdates(
+        [
+          row({ week: "10", report_status: previousStatus }),
+          row({ week: "17", report_status: currentStatus }),
+        ],
+        2026,
+      );
+      expect(item.change).toBe(expected);
+      expect(item.text).not.toMatch(/upgrad|downgrad|still listed|newly listed/i);
+    },
+  );
 
   it("shows ET report times and time unavailable for missing or invalid dates", () => {
     const items = generateNflInjuryUpdates(
@@ -203,7 +253,7 @@ describe("nflverse injury updates feed", () => {
       screen.getByText(/As of Jan 2, 2027, 2:01 AM EST/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/downgraded from Questionable to Out/),
+      screen.getByText(/listed as Out \(Week 16 report: Questionable\)/),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Report updated: time unavailable/),

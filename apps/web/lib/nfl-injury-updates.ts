@@ -32,12 +32,6 @@ export type NflInjuryUpdatesResult = {
   error?: string;
 };
 
-const SEVERITY = new Map([
-  ["Questionable", 1],
-  ["Doubtful", 2],
-  ["Out", 3],
-]);
-
 function clean(value: string | undefined): string {
   const text = (value ?? "").trim();
   return text === "NA" ? "" : text;
@@ -105,7 +99,6 @@ export function formatInjuryTime(value: string | null | undefined): string {
 function describeChange(
   current: string,
   previous: InjuryRow | undefined,
-  week: number,
 ): { change: string; changed: boolean } {
   if (!previous) {
     return {
@@ -116,31 +109,20 @@ function describeChange(
     };
   }
   const before = status(previous);
-  let change: string;
-  if (current === before) {
-    change = current
-      ? `still listed as ${current}`
-      : "no game designation listed";
-  } else if (!before) {
-    change = `newly listed as ${current}`;
-  } else if (!current) {
-    change = `no game designation listed (previous report: ${before})`;
-  } else {
-    const a = SEVERITY.get(before);
-    const b = SEVERITY.get(current);
-    const verb =
-      a !== undefined && b !== undefined
-        ? b > a
-          ? "downgraded"
-          : "upgraded"
-        : "changed";
-    change = `${verb} from ${before} to ${current}`;
-  }
-  const previousWeek = Number(previous.week);
-  if (previousWeek < week - 1) {
-    change += ` (compared with the Week ${previousWeek} report)`;
-  }
-  return { change, changed: current !== before };
+  const currentText = current
+    ? "listed as " + current
+    : "no game designation listed";
+  const previousText = before || "no game designation";
+  return {
+    change:
+      currentText +
+      " (Week " +
+      Number(previous.week) +
+      " report: " +
+      previousText +
+      ")",
+    changed: current !== before,
+  };
 }
 
 /** Generate wording only from nflverse fields. Team filters never affect fetching. */
@@ -203,7 +185,7 @@ export function generateNflInjuryUpdates(
       ].filter(Boolean);
     }
     const injury = [...new Set(injuries)].join(" / ");
-    const { change, changed } = describeChange(reportStatus, previous, week);
+    const { change, changed } = describeChange(reportStatus, previous);
 
     let practice = `Practice: ${practiceStatus || "not listed"}`;
     const previousPractice = previous ? clean(previous.practice_status) : "";
@@ -211,7 +193,7 @@ export function generateNflInjuryUpdates(
       previousPractice && practiceStatus && previousPractice !== practiceStatus,
     );
     if (practiceChanged) {
-      practice += ` (previous report: ${previousPractice})`;
+      practice += " (Week " + Number(previous!.week) + " report: " + previousPractice + ")";
     }
     const injuryLabel = injury.toLowerCase().startsWith("not injury related")
       ? "Reason"
