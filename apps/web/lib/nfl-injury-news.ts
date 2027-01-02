@@ -67,12 +67,18 @@ function parseRssItems(xml: string): Array<{
   return items;
 }
 
+/** Third-party injury headlines stay off unless explicitly enabled. */
+export function isThirdPartyInjuryNewsEnabled(): boolean {
+  return process.env.NFL_THIRD_PARTY_INJURY_NEWS_ENABLED === "true";
+}
+
 async function fetchRssInjuryNews(
   url: string,
   source: EspnNflNewsItem["source"],
   sourceLabel: string,
   limit: number,
 ): Promise<InjuryNewsItem[]> {
+  if (!isThirdPartyInjuryNewsEnabled()) return [];
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
@@ -168,6 +174,7 @@ function sourceLabelFor(item: EspnNflNewsItem): string {
 export async function fetchInjuryNewsFeed(
   limit = 12,
 ): Promise<InjuryNewsItem[]> {
+  if (!isThirdPartyInjuryNewsEnabled()) return [];
   const [espn, rotowire, rotoworld, vsin] = await Promise.all([
     fetchEspnInjuryNews(Math.max(limit, 10)),
     fetchRssInjuryNews(

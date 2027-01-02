@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { fetchNflInjuryUpdates } from "@/lib/nfl-injury-updates";
 import InjuryNewsFeedSection from "@/components/pro/InjuryNewsFeedSection";
 import NflIntelTablePage from "@/components/pro/NflIntelTablePage";
 import {
@@ -45,16 +46,17 @@ export default async function InjuriesPage({
       ? filters.team.trim().toUpperCase()
       : undefined;
 
-  const injuryNews = await fetchSportInjuryNewsFeed(sportKey, 10);
+  const nflUpdates =
+    sportKey === "nfl"
+      ? await fetchNflInjuryUpdates({ team, limit: 10 })
+      : null;
 
   if (sportKey === "nfl") {
     return (
       <div>
         <InjuryNewsFeedSection
-          sportLabel={config.sportLabel}
-          items={injuryNews}
-          sourceSummary={config.sourceSummary}
-          emptyHint={config.emptyHint}
+          sportLabel="NFL"
+          updates={nflUpdates ?? undefined}
           campHref={config.campHref}
         />
         <NflIntelTablePage
@@ -70,6 +72,8 @@ export default async function InjuriesPage({
       </div>
     );
   }
+
+  const injuryNews = await fetchSportInjuryNewsFeed(sportKey, 10);
 
   return (
     <main className="pb-10">
@@ -88,8 +92,7 @@ export default async function InjuriesPage({
           <p className="mt-2 max-w-3xl text-sm text-kos-text/70">
             Weekly injury designations and practice participation for{" "}
             {config.sportLabel} will populate here when the model intel tables
-            are wired for this sport. Headlines above stay live from public
-            feeds — KosEdge does not invent injury status.
+            are wired for this sport. KosEdge does not invent injury status.
           </p>
           <p className="mt-4 text-sm font-medium text-kos-gold/90">
             Empty designation · intel pipeline pending

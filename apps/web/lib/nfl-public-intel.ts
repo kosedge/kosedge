@@ -44,7 +44,7 @@ export type NflPublicIntelResult = {
   error?: string;
 };
 
-const DEFAULT_NFL_SEASON = 2026;
+export const DEFAULT_NFL_SEASON = 2026;
 const NFLVERSE_ROSTER_URL = (season: number) =>
   `https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_${season}.csv`;
 const NFLVERSE_INJURIES_URL = (season: number) =>
@@ -177,6 +177,14 @@ async function fetchCsvCached(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Raw current-season injury history, sharing the bounded nflverse CSV cache. */
+export async function fetchNflPublicInjuryRows() {
+  const fetched = await fetchCsvCached(
+    NFLVERSE_INJURIES_URL(DEFAULT_NFL_SEASON),
+  );
+  return { season: DEFAULT_NFL_SEASON, fetched };
 }
 
 export function isSupportedNflPublicSeason(season: number): boolean {

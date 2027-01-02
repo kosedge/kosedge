@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import DepthChartRenderer from "@/components/pro/DepthChartRenderer";
 import InjuryStatusPanel from "@/components/pro/InjuryStatusPanel";
+import TeamInjuryUpdates from "@/components/pro/TeamInjuryUpdates";
 import TruePrTeamStrip from "@/components/pro/nfl/TruePrTeamStrip";
 import TeamIntelFilterBar from "@/components/pro/TeamIntelFilterBar";
 import TeamIntelSectionNav from "@/components/pro/TeamIntelSectionNav";
@@ -583,6 +584,7 @@ export default async function NflTeamIntelViewPage({
         {view === "injuries" ? (
           <div>
             <NflPublicDataStamp data={injuries} />
+            <TeamInjuryUpdates team={canonicalTeam} />
             <InjuryStatusPanel rows={injuries.rows} />
           </div>
         ) : null}
