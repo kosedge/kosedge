@@ -150,7 +150,7 @@ export default async function AccountBillingPage({
                   href="/pricing"
                   className="rounded-2xl bg-kos-gold px-4 py-3 text-sm font-semibold text-black hover:brightness-110"
                 >
-                  Subscribe
+                  View pricing
                 </Link>
               )}
               <Link

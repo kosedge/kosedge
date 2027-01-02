@@ -5,8 +5,6 @@ import {
   planCellLabel,
   SUBSCRIPTION_FEATURES,
   UPGRADE_LEARN_HREF,
-  UPGRADE_PAYWALL_LABEL,
-  UPGRADE_SIGNUP_HREF,
 } from "@/lib/config/subscription-value";
 
 describe("FeatureComparisonTable", () => {
@@ -44,13 +42,18 @@ describe("FeatureComparisonTable", () => {
     }
   });
 
-  it("puts an upgrade CTA at the Free/Pro boundary", () => {
+  it("puts a non-clickable coming-soon Pro label at the Free/Pro boundary", () => {
     render(<FeatureComparisonTable upgradeIntent="upgrade" />);
     const cta = screen.getByTestId("upgrade-cta");
     expect(cta).toHaveAttribute("data-cta-intent", "upgrade");
+    const label = within(cta).getByText("Pro — coming soon");
+    expect(label.closest("a")).toBeNull();
     expect(
-      within(cta).getByRole("link", { name: UPGRADE_PAYWALL_LABEL }),
-    ).toHaveAttribute("href", UPGRADE_SIGNUP_HREF);
+      within(cta).queryByRole("link", { name: "Pro — coming soon" }),
+    ).toBeNull();
+    for (const link of within(cta).getAllByRole("link")) {
+      expect(link.getAttribute("href") ?? "").not.toMatch(/signup|waitlist/i);
+    }
   });
 
   it("featured-only still links learn CTAs at the comparison", () => {

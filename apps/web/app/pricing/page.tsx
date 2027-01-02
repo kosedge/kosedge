@@ -93,7 +93,7 @@ export default async function PricingPage() {
         </div>
 
         <div className="mt-8 text-center text-xs text-gray-500">
-          Taxes may apply. Cancel anytime. Upgrade/downgrade anytime.
+          Taxes may apply. Cancel anytime.
         </div>
       </main>
       <SiteFooter />

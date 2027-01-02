@@ -19,7 +19,7 @@ export const UPGRADE_SIGNUP_HREF = "/auth/signup?callbackUrl=/pricing";
 export const FREE_DESK_HREF = "/edge-board/ncaam";
 
 export const UPGRADE_LEARN_LABEL = "See what’s free vs Pro";
-export const UPGRADE_PAYWALL_LABEL = "Upgrade to Pro";
+export const UPGRADE_PAYWALL_LABEL = "Pro — coming soon";
 export const FREE_DESK_LABEL = "Browse the free desk";
 
 /**
