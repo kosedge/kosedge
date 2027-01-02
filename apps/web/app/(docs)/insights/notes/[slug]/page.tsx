@@ -6,6 +6,7 @@ import {
   canReadFullArticle,
   getAllDeskNotes,
   getDeskNoteBySlug,
+  getRecentDeskNotes,
 } from "@/lib/insights/content";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export default async function DeskNotePage({
   // Entitlement only — ignore OPEN_ACCESS_PREVIEW for Pro desk notes.
   const isPro = await isEntitledProUser();
   const locked = !canReadFullArticle(article, isPro);
+  const archived = !getRecentDeskNotes(21).some((n) => n.slug === article.slug);
 
   return (
     <main className="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-14">
@@ -47,9 +49,15 @@ export default async function DeskNotePage({
         href="/insights"
         className="text-sm font-medium text-kos-text/60 hover:text-kos-gold"
       >
-        ← This Week
+        ← Desk notes
       </Link>
       <div className="mt-8">
+        {archived && (
+          <p className="mx-auto mb-6 max-w-3xl rounded-xl border border-kos-gold/30 px-4 py-3 text-sm text-kos-text/75">
+            Archived desk note. This note reflects the date shown below and is
+            not a current update.
+          </p>
+        )}
         <InsightArticleView article={article} locked={locked} />
       </div>
     </main>

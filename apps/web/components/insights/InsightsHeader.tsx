@@ -25,8 +25,22 @@ const COPY: Record<
   },
 };
 
-export default function InsightsHeader({ active }: { active: InsightsTab }) {
-  const copy = COPY[active];
+export default function InsightsHeader({
+  active,
+  archived = false,
+}: {
+  active: InsightsTab;
+  archived?: boolean;
+}) {
+  const copy =
+    active === "this-week" && archived
+      ? {
+          eyebrow: "Archive",
+          title: "Archived desk notes",
+          blurb:
+            "No desk notes have been published in the last 21 days. The dated notes below reflect when they were written. Free gets a few open notes; Pro gets the full set.",
+        }
+      : COPY[active];
 
   return (
     <div>

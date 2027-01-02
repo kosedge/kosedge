@@ -99,6 +99,10 @@ export default function ModelTransparencyPage() {
         {report ? (
           <>
             <section>
+              <p className="mb-3 text-sm text-kos-gold">
+                Archived report generated {report.generatedAt}. Descriptions of
+                the 2026 season reflect the state at that time.
+              </p>
               <h2 className="text-lg font-semibold text-kos-gold">
                 NFL — held-out 2025 season (never used to tune the model)
               </h2>

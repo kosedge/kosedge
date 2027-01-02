@@ -1,4 +1,6 @@
 import SportProHeader from "@/components/pro/SportProHeader";
+import { Suspense } from "react";
+import PublicNflDataPreview from "@/components/PublicNflDataPreview";
 import EdgeBoardSportClient from "@/components/EdgeBoardSportClient";
 import FootballNumbersUnavailable from "@/components/FootballNumbersUnavailable";
 import { normalizeNflEdgeBoardSlate } from "@/lib/build-edge-board-rows";
@@ -101,6 +103,17 @@ export default async function EdgeBoardSportPage({
             slate={slate}
             cfbWeek={cfbWeek}
           />
+        )}
+        {sportKey === "nfl" && (
+          <Suspense
+            fallback={
+              <p className="mt-10 text-sm text-gray-400">
+                Loading NFL roster and injury data…
+              </p>
+            }
+          >
+            <PublicNflDataPreview />
+          </Suspense>
         )}
       </main>
     </div>

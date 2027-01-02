@@ -225,7 +225,7 @@ export const DOCTRINE: InsightArticle[] = [
       },
       {
         text: "Scan This Week for injury/reprice desk notes when the slate is live.",
-        link: { label: "This Week", href: "/insights" },
+        link: { label: "Desk notes", href: "/insights" },
       },
     ],
   },
@@ -355,7 +355,7 @@ export const DOCTRINE: InsightArticle[] = [
       },
       {
         text: "Read This Week for trap callouts — not a mandate to fill a card.",
-        link: { label: "This Week", href: "/insights" },
+        link: { label: "Desk notes", href: "/insights" },
       },
     ],
   },
@@ -395,7 +395,7 @@ export const DOCTRINE: InsightArticle[] = [
       },
       {
         text: "Use weekly desk notes as process context, not as a pick sheet.",
-        link: { label: "This Week", href: "/insights" },
+        link: { label: "Desk notes", href: "/insights" },
       },
     ],
   },

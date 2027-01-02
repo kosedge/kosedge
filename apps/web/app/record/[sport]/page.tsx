@@ -200,9 +200,7 @@ export default async function DeskRecordPage({
               No tickets yet
             </h2>
             <p className="mt-2 text-sm leading-6 text-white/70">
-              Honest empty — no desk PLAY/LEAN ledger rows for {label} {SEASON}.
-              CFB Week 1 is seeded from desk packages; other sports stay blank
-              until graded.
+              No desk PLAY/LEAN ledger rows for {label} {SEASON}.
             </p>
           </section>
         ) : (

@@ -107,6 +107,28 @@ describe("public NFL feed safety", () => {
     expect(safeHttpUrl(undefined)).toBeNull();
   });
 
+  it("rejects protocol-relative and backslash-prefixed links", () => {
+    const feed = "https://www.espn.com/espn/rss";
+    const links = [
+      "//evil.com/x",
+      "//www.espn.com/nfl",
+      String.raw`\\evil.com/x`,
+      String.raw`/\evil.com/x`,
+      String.raw`\/evil.com/x`,
+      "   //evil.com/x",
+    ];
+    for (const link of links) {
+      expect(safeHttpUrl(link), link).toBeNull();
+      expect(safeHttpUrl(link, feed), link).toBeNull();
+    }
+    expect(safeHttpUrl("/nfl/news/1", feed)).toBe(
+      "https://www.espn.com/nfl/news/1",
+    );
+    expect(safeHttpUrl("https://www.espn.com/nfl", feed)).toBe(
+      "https://www.espn.com/nfl",
+    );
+  });
+
   it("resolves relative links against the feed origin or drops them", () => {
     const feed = "https://www.rotowire.com/rss/news.php?sport=NFL";
     expect(safeHttpUrl("/nfl/news/1")).toBeNull();

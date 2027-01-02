@@ -12,7 +12,7 @@ export default function NflLaunchNotesPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-kos-gold">
-        Week 1 REG live · PRE off board
+        NFL guide · model features coming soon
       </p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-kos-text sm:text-4xl">
         How to read the NFL desk
