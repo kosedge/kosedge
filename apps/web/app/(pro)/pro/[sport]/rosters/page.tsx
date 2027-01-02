@@ -32,7 +32,7 @@ export default async function RostersPage({
     <NflIntelTablePage
       endpoint="rosters"
       title="NFL Team Intel · Rosters"
-      description="Team roster context with inferred role hierarchy and current injury status."
+      description="NFL roster and latest available injury report."
       emptyHint="Roster intel is not available yet for the selected season/week."
       season={season}
       week={week}

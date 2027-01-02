@@ -10,6 +10,27 @@ import {
 import { formatCompetitionAwareIntelCell } from "@/lib/nfl-depth-pack-freshness";
 import { buildMetricRankMaps } from "@/lib/intel-ranking";
 import { resolveNflTruthLabel } from "@/lib/nfl-truth-label";
+import {
+  NflverseAttribution,
+  PublicNflverseBadge,
+  publicNflversePeriod,
+  publicNflverseTimeText,
+} from "@/components/pro/NflPublicDataStamp";
+
+function formatIntelAsOf(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const ts = Date.parse(value);
+  if (!Number.isFinite(ts)) return value;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/New_York",
+    timeZoneName: "short",
+  }).format(new Date(ts));
+}
 
 function formatIntelTableCell(
   columnKey: string,
@@ -43,7 +64,7 @@ export default async function NflIntelTablePage({
   endpoint,
   title,
   description,
-  columns,
+  columns: requestedColumns,
   emptyHint,
   season,
   week,
@@ -66,6 +87,27 @@ export default async function NflIntelTablePage({
   campHref?: string;
 }) {
   const data = await fetchNflIntel(endpoint, { season, week, team });
+  const isPublicNflverse =
+    (endpoint === "rosters" &&
+      data.source_label === "nflverse public rosters") ||
+    (endpoint === "injuries" &&
+      data.source_label === "nflverse public injuries");
+  const isPublicRoster = endpoint === "rosters" && isPublicNflverse;
+  const columns: ColumnSpec[] = isPublicRoster
+    ? requestedColumns.flatMap((column) => {
+        if (column.key === "role_confidence") {
+          return [{ key: "status", label: "Roster status" }];
+        }
+        if (
+          column.key === "depth_slot" ||
+          column.key === "depth_order" ||
+          column.key.startsWith("role_")
+        ) {
+          return [];
+        }
+        return [column];
+      })
+    : requestedColumns;
   const rows = data.rows as NflIntelResponseRow[];
   const standingsGroups =
     endpoint === "standings" ? groupStandingsRows(rows) : [];
@@ -95,11 +137,13 @@ export default async function NflIntelTablePage({
     latestSeason,
     latestWeek,
   });
+  const publicPeriod = isPublicNflverse ? publicNflversePeriod(data) : null;
+  const honestyNote = publicPeriod ? null : truth.honesty_note;
   const requestedHadNoData =
     data.selection?.requested_availability?.has_data === false;
-  const showFallbackHint = Boolean(truth.honesty_note);
+  const showFallbackHint = Boolean(honestyNote);
   const showRequestedEmptyHint = Boolean(
-    rows.length === 0 && requestedHadNoData && truth.honesty_note,
+    rows.length === 0 && requestedHadNoData && honestyNote,
   );
 
   return (
@@ -110,20 +154,33 @@ export default async function NflIntelTablePage({
             {title}
           </h1>
           <p className="mt-2 max-w-3xl text-sm text-kos-text/75">
-            {description}
+            {isPublicRoster
+              ? "NFL roster and latest available injury report."
+              : description}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <NflTruthStateBadge state={truth.ui_state} />
+            {isPublicNflverse ? (
+              <PublicNflverseBadge data={data} />
+            ) : (
+              <NflTruthStateBadge state={truth.ui_state} />
+            )}
             <p className="text-xs text-kos-text/60">
-              {truth.period_line}
-              {` · ${data.count} rows`}
-              {truth.is_current ? "" : " · not current"}
+              {publicPeriod ? "" : truth.period_line}
+              {publicPeriod
+                ? data.count + " rows"
+                : " · " + data.count + " rows"}
+              {truth.is_current || publicPeriod ? "" : " · not current"}
+              {isPublicNflverse
+                ? publicNflverseTimeText(data)
+                : data.as_of
+                  ? " · As of " + formatIntelAsOf(data.as_of)
+                  : ""}
+              {data.source_label ? ` · ${data.source_label}` : ""}
             </p>
           </div>
-          {showFallbackHint && truth.honesty_note ? (
-            <p className="mt-1 text-xs text-kos-gold/80">
-              {truth.honesty_note}
-            </p>
+          {isPublicNflverse ? <NflverseAttribution /> : null}
+          {showFallbackHint && honestyNote ? (
+            <p className="mt-1 text-xs text-kos-gold/80">{honestyNote}</p>
           ) : null}
           {sourceHonesty ? (
             <p
@@ -131,7 +188,7 @@ export default async function NflIntelTablePage({
               data-testid={sourceHonestyTestId ?? "nfl-intel-source-stamp"}
             >
               {sourceHonesty}
-              {` As-of: ${truth.period_line}.`}
+              {" As-of: " + (publicPeriod ?? truth.period_line) + "."}
               {campHref ? (
                 <>
                   {" "}
@@ -157,6 +214,14 @@ export default async function NflIntelTablePage({
       </div>
 
       <section className="mt-6 rounded-2xl border border-white/10 bg-black/30 p-5 backdrop-blur-xl sm:p-6">
+        {isPublicRoster && data.injuries_error ? (
+          <div
+            className="mb-4 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-200"
+            data-testid="nfl-injuries-unavailable"
+          >
+            {data.injuries_error}
+          </div>
+        ) : null}
         {data.error ? (
           <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-200">
             {data.error}
@@ -167,7 +232,7 @@ export default async function NflIntelTablePage({
             {emptyHint}
             {showRequestedEmptyHint ? (
               <p className="mt-2 text-xs text-kos-text/60">
-                No data for selected period. {truth.honesty_note}
+                No data for selected period. {honestyNote}
               </p>
             ) : null}
           </div>

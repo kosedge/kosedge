@@ -1,17 +1,17 @@
 import "server-only";
+import { fetchEspnInjuryNews, type EspnNflNewsItem } from "@/lib/nfl-espn-news";
 import {
-  fetchEspnInjuryNews,
-  type EspnNflNewsItem,
-} from "@/lib/nfl-espn-news";
+  MAX_NEWS_BYTES,
+  readResponseTextLimited,
+  safeHttpUrl,
+} from "@/lib/public-feed-safety";
 
 export type InjuryNewsItem = EspnNflNewsItem & {
   sourceLabel: string;
 };
 
-const ROTOWIRE_RSS =
-  "https://www.rotowire.com/rss/news.php?sport=NFL";
-const ROTOWORLD_RSS =
-  "https://www.rotoworld.com/rss/feed.aspx?s=16";
+const ROTOWIRE_RSS = "https://www.rotowire.com/rss/news.php?sport=NFL";
+const ROTOWORLD_RSS = "https://www.rotoworld.com/rss/feed.aspx?s=16";
 const VSIN_NFL_RSS = "https://vsin.com/category/nfl/feed/";
 
 function decodeXmlEntities(value: string): string {
@@ -57,7 +57,10 @@ function parseRssItems(xml: string): Array<{
     items.push({
       title,
       link,
-      description: description.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
+      description: description
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
       pubDate: pubDateRaw || null,
     });
   }
@@ -79,7 +82,11 @@ async function fetchRssInjuryNews(
       headers: { accept: "application/rss+xml, application/xml, text/xml" },
     });
     if (!response.ok) return [];
-    const xml = await response.text();
+    const xml = await readResponseTextLimited(
+      response,
+      controller,
+      MAX_NEWS_BYTES,
+    );
     const injuryKeywords = [
       "injur",
       "out ",
@@ -97,7 +104,9 @@ async function fetchRssInjuryNews(
       " dnp",
     ];
     return parseRssItems(xml)
+      .map((item) => ({ ...item, link: safeHttpUrl(item.link, url) ?? "" }))
       .filter((item) => {
+        if (!item.link) return false;
         const blob = `${item.title} ${item.description}`.toLowerCase();
         return injuryKeywords.some((kw) => blob.includes(kw));
       })
@@ -119,7 +128,10 @@ async function fetchRssInjuryNews(
 }
 
 function normalizeHeadline(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 function dedupeNews(items: InjuryNewsItem[]): InjuryNewsItem[] {
@@ -170,12 +182,7 @@ export async function fetchInjuryNewsFeed(
       "Rotoworld",
       Math.max(limit, 8),
     ),
-    fetchRssInjuryNews(
-      VSIN_NFL_RSS,
-      "vsin-rss",
-      "VSiN",
-      Math.max(limit, 8),
-    ),
+    fetchRssInjuryNews(VSIN_NFL_RSS, "vsin-rss", "VSiN", Math.max(limit, 8)),
   ]);
 
   const merged = dedupeNews([

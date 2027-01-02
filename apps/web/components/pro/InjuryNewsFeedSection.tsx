@@ -66,7 +66,7 @@ export default function InjuryNewsFeedSection({
                   className="block rounded-xl border border-white/10 bg-black/25 p-3 transition hover:border-kos-gold/35"
                 >
                   <p className="text-[11px] uppercase tracking-wide text-kos-text/50">
-                    {item.sourceLabel}
+                    Source: {item.sourceLabel}
                     {item.published
                       ? ` · ${formatPublished(item.published)}`
                       : ""}
@@ -74,11 +74,6 @@ export default function InjuryNewsFeedSection({
                   <p className="mt-1 font-medium text-kos-text">
                     {item.headline}
                   </p>
-                  {item.description ? (
-                    <p className="mt-1 text-sm text-kos-text/65">
-                      {item.description}
-                    </p>
-                  ) : null}
                 </a>
               </li>
             ))}
