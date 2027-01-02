@@ -14,6 +14,7 @@ import {
   espnItemIsCampRelevant,
   espnItemIsInjuryRelevant,
   fetchEspnNflArticles,
+  isNflLiveNewsWireEnabled,
   type EspnNflNewsItem,
 } from "@/lib/nfl-espn-news";
 import { NFL_TEAM_DIRECTORY } from "@/lib/nfl-team-intel";
@@ -236,7 +237,9 @@ export async function buildNflCampDesk(opts?: {
   const now = opts?.now ?? new Date();
   const inCamp = isNflCalendarPreseason(NFL_PRODUCT_SEASON, now);
   const registry = loadBeatRegistry();
-  const articles = await fetchEspnNflArticles(50);
+  const articles: CampNewsItem[] = isNflLiveNewsWireEnabled()
+    ? await fetchEspnNflArticles(50)
+    : [];
   const wire = articles
     .filter(espnItemIsCampRelevant)
     .filter((item) => wireItemInWindow(item, now, inCamp))
