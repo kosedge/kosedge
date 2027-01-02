@@ -127,12 +127,8 @@ export default function ModelTransparencyPage() {
                 />
                 <StatCard
                   label="Win probability calibration (Brier)"
-                  model={
-                    report.results2025Holdout.winProbabilityBrier.model
-                  }
-                  market={
-                    report.results2025Holdout.winProbabilityBrier.vegas
-                  }
+                  model={report.results2025Holdout.winProbabilityBrier.model}
+                  market={report.results2025Holdout.winProbabilityBrier.vegas}
                   unit="brier"
                 />
               </div>
@@ -228,8 +224,8 @@ export default function ModelTransparencyPage() {
             >
               CLV Tracker
             </Link>
-            . It is a live sample as the season plays out — not a substitute
-            for the held-out check above.
+            . It is a live sample as the season plays out — not a substitute for
+            the held-out check above.
           </p>
         </section>
 
@@ -267,10 +263,7 @@ export default function ModelTransparencyPage() {
         </section>
 
         <section className="mt-10" aria-labelledby="show-vs-dont">
-          <h2
-            id="show-vs-dont"
-            className="text-xl font-semibold text-kos-gold"
-          >
+          <h2 id="show-vs-dont" className="text-xl font-semibold text-kos-gold">
             What we show vs what we don&apos;t
           </h2>
           <p className="mt-3 text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/45">
