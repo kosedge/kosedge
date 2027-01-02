@@ -48,7 +48,7 @@ const cards: HubCard[] = [
   },
   {
     title: "Props Center",
-    desc: "Cross-sport prop scan — NFL weekly player props gated; season desk is live.",
+    desc: "Links to player props pages by sport.",
     href: "/pro/props-center",
     accent: "green",
   },
@@ -122,8 +122,7 @@ export default function ProWelcomeHub() {
                 </span>
               </div>
               <div className="text-sm text-gray-400 mt-1">
-                Beat the <span className="text-white">Number</span> with real{" "}
-                <span className="text-kos-gold">Edge</span>
+                Educational tools, Insights summaries, and sport boards
               </div>
             </div>
           </div>

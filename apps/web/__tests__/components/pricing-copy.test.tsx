@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import ProPricing from "@/components/ProPricing";
+import { getPublicPlans } from "@/lib/billing/plans";
 import ProWelcomeHub from "@/components/ProWelcomeHub";
 import {
   MONTHLY_PLAN,
@@ -45,6 +46,24 @@ describe("pricing copy describes only what works today", () => {
     ).toBeInTheDocument();
   });
 
+  it("pins the display descriptions shown on the plan cards", () => {
+    const plans = getPublicPlans();
+    expect(plans.find((p) => p.id === "weekly")?.description).toBe(
+      "Pro access for a short look. Cancel anytime.",
+    );
+    expect(plans.find((p) => p.id === "monthly")?.description).toBe(
+      "Monthly Pro access.",
+    );
+    render(<ProPricing plans={plans} />);
+    expect(
+      screen.getByText("Pro access for a short look. Cancel anytime."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Monthly Pro access.")).toBeInTheDocument();
+    expect(document.body.textContent ?? "").not.toMatch(
+      /Full Pro desk|ongoing season desk/,
+    );
+  });
+
   it("keeps prices unchanged", () => {
     expect(WEEKLY_PLAN.price).toBe("$5.99");
     expect(MONTHLY_PLAN.price).toBe("$12.99");
@@ -61,6 +80,17 @@ describe("welcome hub copy", () => {
     expect(screen.getByTestId("welcome-highlighted-sample")).toHaveTextContent(
       SAMPLE_DATA_DISCLAIMER,
     );
+  });
+
+  it("uses plain tagline and Props Center copy without edge or live claims", () => {
+    render(<ProWelcomeHub />);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain(
+      "Educational tools, Insights summaries, and sport boards",
+    );
+    expect(text).not.toMatch(/Beat the Number|with real Edge/);
+    expect(text).toContain("Links to player props pages by sport.");
+    expect(text).not.toMatch(/season desk is live/);
   });
 
   it("does not say NFL is live and marks CLV Tracker as coming soon", () => {
