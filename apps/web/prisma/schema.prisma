@@ -291,3 +291,70 @@ model TeamProfileWeekly {
   @@unique([teamId, weekStart])
   @@index([weekStart])
 }
+
+// ============================================
+// Retention (P4) — namespaced, no User @relation
+// Runtime store is in-memory (no production DB writes).
+// Do not share field names with onboarding prefs.
+// ============================================
+
+enum RetentionWatchlistKind {
+  TEAM
+  GAME
+}
+
+enum RetentionAlertKind {
+  LINE_MOVE
+  GAME_START
+  NEW_INSIGHT
+}
+
+/// Subscriber watchlist of teams and games. No FK to User so onboarding
+/// / account agents can extend User without colliding on this branch.
+model RetentionWatchlistItem {
+  id        String                 @id @default(cuid())
+  userId    String
+  kind      RetentionWatchlistKind
+  sportKey  String
+  targetId  String
+  label     String
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+
+  @@unique([userId, kind, sportKey, targetId])
+  @@index([userId])
+}
+
+model RetentionAlertRule {
+  id          String             @id @default(cuid())
+  userId      String
+  kind        RetentionAlertKind
+  enabled     Boolean            @default(true)
+  sportKey    String?
+  targetId    String?
+  /// Absolute line move in points (LINE_MOVE).
+  threshold   Float?
+  /// Minutes before kickoff (GAME_START).
+  leadMinutes Int?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([userId])
+  @@index([userId, kind])
+}
+
+/// Namespaced retention preferences. Onboarding owns its own model
+/// (do not reuse these field names on a shared UserPrefs table).
+model UserRetentionPrefs {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  timezone            String   @default("America/New_York")
+  weeklyDigestDay     String   @default("monday")
+  weeklyDigestHour    Int      @default(8)
+  alertLineMoves      Boolean  @default(true)
+  alertGameStarts     Boolean  @default(true)
+  alertNewInsights    Boolean  @default(true)
+  defaultSportKey     String   @default("cfb")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
