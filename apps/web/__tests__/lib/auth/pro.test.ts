@@ -157,6 +157,40 @@ describe("Auth Pro Utilities", () => {
       expect(result).toBe(true);
     });
 
+    it("should return true when PAST_DUE is still in grace", async () => {
+      authMock.mockResolvedValue({
+        user: { id: "user-1", email: "test@example.com", role: UserRole.USER },
+      } as any);
+      const futureDate = new Date();
+      futureDate.setDate(futureDate.getDate() + 3);
+      findUniqueMock.mockResolvedValue({
+        id: "user-1",
+        role: UserRole.USER,
+        subscriptionStatus: SubscriptionStatus.PAST_DUE,
+        subscriptionEnd: futureDate,
+        subscriptionGraceUntil: futureDate,
+      } as any);
+
+      expect(await isProUser()).toBe(true);
+    });
+
+    it("should return true when CANCELLED but period has not ended", async () => {
+      authMock.mockResolvedValue({
+        user: { id: "user-1", email: "test@example.com", role: UserRole.USER },
+      } as any);
+      const futureDate = new Date();
+      futureDate.setDate(futureDate.getDate() + 10);
+      findUniqueMock.mockResolvedValue({
+        id: "user-1",
+        role: UserRole.USER,
+        subscriptionStatus: SubscriptionStatus.CANCELLED,
+        subscriptionEnd: futureDate,
+        subscriptionGraceUntil: null,
+      } as any);
+
+      expect(await isProUser()).toBe(true);
+    });
+
     it("should return false when subscription has expired", async () => {
       authMock.mockResolvedValue({
         user: { id: "user-1", email: "test@example.com", role: UserRole.USER },

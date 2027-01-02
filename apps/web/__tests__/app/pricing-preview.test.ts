@@ -5,6 +5,7 @@ const redirect = vi.fn((url: string) => {
 });
 const isOpenAccessPreviewEnabled = vi.fn();
 const isProUser = vi.fn();
+const authMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => redirect(url),
@@ -15,11 +16,20 @@ vi.mock("@/lib/auth/pro", () => ({
   isProUser: () => isProUser(),
 }));
 
+vi.mock("@/lib/auth", () => ({
+  auth: () => authMock(),
+}));
+
+vi.mock("@/lib/billing/plans", () => ({
+  getPlanCatalog: () => [],
+}));
+
 const { default: PricingPage } = await import("@/app/pricing/page");
 
 describe("pricing page preview behavior (A6)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    authMock.mockResolvedValue(null);
   });
 
   it("with preview false, entitled users redirect to /pro/welcome", async () => {

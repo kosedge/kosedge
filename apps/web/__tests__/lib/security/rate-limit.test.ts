@@ -68,4 +68,16 @@ describe("rateLimit", () => {
     expect(res).not.toBeNull();
     expect(res!.status).toBe(429);
   });
+
+  it("does not rate-limit Stripe webhook POSTs", async () => {
+    const clientIp = "stripe-webhook-" + Date.now();
+    for (let i = 0; i < 15; i++) {
+      const req = new NextRequest("http://localhost/api/webhooks/stripe", {
+        method: "POST",
+        headers: { "x-forwarded-for": clientIp },
+      });
+      const res = await rateLimit(req);
+      expect(res).toBeNull();
+    }
+  });
 });

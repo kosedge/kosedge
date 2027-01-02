@@ -132,8 +132,17 @@ exports.Prisma.UserScalarFieldEnum = {
   subscriptionPlan: 'subscriptionPlan',
   subscriptionStart: 'subscriptionStart',
   subscriptionEnd: 'subscriptionEnd',
+  subscriptionGraceUntil: 'subscriptionGraceUntil',
+  stripeCustomerId: 'stripeCustomerId',
+  stripeSubscriptionId: 'stripeSubscriptionId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
+};
+
+exports.Prisma.StripeWebhookEventScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  processedAt: 'processedAt'
 };
 
 exports.Prisma.AccountScalarFieldEnum = {
@@ -287,6 +296,7 @@ exports.UserRole = exports.$Enums.UserRole = {
 
 exports.SubscriptionStatus = exports.$Enums.SubscriptionStatus = {
   ACTIVE: 'ACTIVE',
+  PAST_DUE: 'PAST_DUE',
   CANCELLED: 'CANCELLED',
   EXPIRED: 'EXPIRED',
   TRIAL: 'TRIAL'
@@ -313,6 +323,7 @@ exports.InjuryImpact = exports.$Enums.InjuryImpact = {
 
 exports.Prisma.ModelName = {
   User: 'User',
+  StripeWebhookEvent: 'StripeWebhookEvent',
   Account: 'Account',
   Session: 'Session',
   VerificationToken: 'VerificationToken',

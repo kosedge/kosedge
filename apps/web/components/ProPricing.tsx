@@ -1,53 +1,6 @@
-"use client";
-
 import Link from "next/link";
-
-type Plan = {
-  title: string;
-  price: string;
-  cadence: string;
-  sub?: string;
-  highlight?: boolean;
-  badge?: string;
-  cta: string;
-};
-
-const free: Plan = {
-  title: "Free",
-  price: "$0",
-  cadence: "",
-  sub: "Public Edge Board, odds comparison, free Insights Doctrine, and limited weekly notes. No card required.",
-  badge: "Start Here",
-  cta: "Go to Hub",
-};
-
-const weekly: Plan = {
-  title: "Weekly",
-  price: "$5.99",
-  cadence: "per week",
-  sub: "Full Pro desk for a short look. Cancel anytime.",
-  badge: "Check Us Out",
-  cta: "Explore Pro",
-};
-
-const monthly: Plan = {
-  title: "Monthly",
-  price: "$12.99",
-  cadence: "per month",
-  sub: "Most popular for the ongoing season desk.",
-  highlight: true,
-  badge: "Most Popular",
-  cta: "Explore Pro",
-};
-
-const yearly: Plan = {
-  title: "Yearly",
-  price: "$116.91",
-  cadence: "per year",
-  sub: "Best long-term rate for a full season process.",
-  badge: "Best Value",
-  cta: "Explore Pro",
-};
+import CheckoutButton from "@/components/billing/CheckoutButton";
+import type { PublicPlan } from "@/lib/billing/plan-types";
 
 const FREE_FEATURES = [
   "Multi-sport Edge Board (public slate)",
@@ -67,26 +20,28 @@ const PRO_FEATURES = [
   "Sport hubs, power ratings, and deeper Pro tools",
 ];
 
-function goToUpgradeFlow(planTitle: string, openAccessPreview: boolean) {
-  if (openAccessPreview || planTitle === "Free") {
-    window.location.href = "/pro/welcome";
-    return;
-  }
-  // Until checkout is fully launched, route paid-plan users through signup/pricing.
-  window.location.href = "/auth/signup?callbackUrl=/pricing";
+function planCtaLabel(
+  plan: PublicPlan,
+  openAccessPreview: boolean,
+  signedIn: boolean,
+): string {
+  if (openAccessPreview) return "Explore Pro";
+  if (!plan.configured) return "Unavailable";
+  if (!signedIn) return "Sign in to subscribe";
+  return "Subscribe";
 }
 
 export default function ProPricing({
   openAccessPreview = false,
+  signedIn = false,
+  plans,
 }: {
   openAccessPreview?: boolean;
+  signedIn?: boolean;
+  plans: PublicPlan[];
 }) {
-  const labelForPlan = (plan: Plan): string => {
-    if (!openAccessPreview) {
-      return plan.title === "Free" ? "Go to Hub" : plan.cta;
-    }
-    return plan.title === "Free" ? "Go to Hub" : "Explore Pro";
-  };
+  const featured = plans.find((p) => p.key === "yearly") ?? null;
+  const cards = plans.filter((p) => p.key !== "yearly");
 
   return (
     <section className="w-full">
@@ -141,9 +96,35 @@ export default function ProPricing({
       </div>
 
       <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-5">
-        {[free, weekly, monthly].map((p) => (
+        <div className="relative rounded-3xl border backdrop-blur-xl p-6 sm:p-7 bg-black/30 border-white/12">
+          <div className="absolute -top-3 left-6 rounded-full px-3 py-1 text-xs font-bold shadow-lg bg-white/10 text-gray-300 border border-white/20">
+            Start Here
+          </div>
+          <div className="text-sm text-gray-400">Free</div>
+          <div className="mt-2 flex items-end gap-2">
+            <div className="text-5xl font-bebas tracking-tight text-gray-100">
+              $0
+            </div>
+          </div>
+          <div className="mt-2 text-sm text-gray-300/80 leading-6">
+            Public Edge Board, odds comparison, free Insights Doctrine, and
+            limited weekly notes. No card required.
+          </div>
+          <Link
+            href="/pro/welcome"
+            className="mt-6 inline-flex w-full items-center justify-center px-4 py-3 rounded-2xl font-semibold bg-white/5 border border-white/12 hover:border-kos-gold/35 hover:bg-white/10 transition"
+          >
+            Go to Hub
+          </Link>
+          <p className="mt-2 text-xs text-gray-500">
+            Explore the public desk before you upgrade.
+          </p>
+          <div className="mt-3 text-xs text-gray-500">No card required</div>
+        </div>
+
+        {cards.map((p) => (
           <div
-            key={p.title}
+            key={p.key}
             className={[
               "relative rounded-3xl border backdrop-blur-xl p-6 sm:p-7 transition",
               p.highlight
@@ -168,84 +149,78 @@ export default function ProPricing({
 
             <div className="mt-2 flex items-end gap-2">
               <div className="text-5xl font-bebas tracking-tight text-gray-100">
-                {p.price}
+                {p.displayPrice}
               </div>
               {p.cadence && (
                 <div className="pb-2 text-sm text-gray-400">{p.cadence}</div>
               )}
             </div>
 
-            {p.sub && (
-              <div className="mt-2 text-sm text-gray-300/80 leading-6">
-                {p.sub}
-              </div>
-            )}
+            <div className="mt-2 text-sm text-gray-300/80 leading-6">
+              {p.description}
+            </div>
 
-            <button
-              type="button"
-              className={[
-                "mt-6 w-full px-4 py-3 rounded-2xl font-semibold transition",
-                p.highlight
-                  ? "bg-kos-gold text-black hover:brightness-110 shadow-lg shadow-kos-gold/25"
-                  : "bg-white/5 border border-white/12 hover:border-kos-gold/35 hover:bg-white/10",
-              ].join(" ")}
-              onClick={() => goToUpgradeFlow(p.title, openAccessPreview)}
-            >
-              {labelForPlan(p)}
-            </button>
-            {p.title === "Free" && (
-              <p className="mt-2 text-xs text-gray-500">
-                Explore the public desk before you upgrade.
-              </p>
-            )}
+            <CheckoutButton
+              planKey={p.key}
+              configured={p.configured}
+              signedIn={signedIn}
+              openAccessPreview={openAccessPreview}
+              highlight={p.highlight}
+              label={planCtaLabel(p, openAccessPreview, signedIn)}
+            />
 
             <div className="mt-3 text-xs text-gray-500">
-              {p.title === "Free"
-                ? "No card required"
-                : "Cancel anytime • Instant access"}
+              Cancel anytime • Managed in Stripe test mode
             </div>
           </div>
         ))}
       </div>
 
-      <div className="mt-6">
-        <div className="relative rounded-3xl border bg-black/50 border-kos-gold/50 backdrop-blur-xl p-7 shadow-xl shadow-kos-gold/25">
-          <div className="absolute -top-3 left-6 rounded-full bg-kos-gold text-black px-3 py-1 text-xs font-bold shadow-lg shadow-kos-gold/30">
-            {yearly.badge}
-          </div>
+      {featured && (
+        <div className="mt-6">
+          <div className="relative rounded-3xl border bg-black/50 border-kos-gold/50 backdrop-blur-xl p-7 shadow-xl shadow-kos-gold/25">
+            {featured.badge && (
+              <div className="absolute -top-3 left-6 rounded-full bg-kos-gold text-black px-3 py-1 text-xs font-bold shadow-lg shadow-kos-gold/30">
+                {featured.badge}
+              </div>
+            )}
 
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-            <div>
-              <div className="text-sm text-gray-300/90">{yearly.title}</div>
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+              <div>
+                <div className="text-sm text-gray-300/90">{featured.title}</div>
 
-              <div className="mt-2 flex items-end gap-3">
-                <div className="text-6xl font-bebas tracking-tight text-kos-gold">
-                  {yearly.price}
+                <div className="mt-2 flex items-end gap-3">
+                  <div className="text-6xl font-bebas tracking-tight text-kos-gold">
+                    {featured.displayPrice}
+                  </div>
+                  <div className="pb-2 text-sm text-gray-400">
+                    {featured.cadence}
+                  </div>
                 </div>
-                <div className="pb-2 text-sm text-gray-400">
-                  {yearly.cadence}
+
+                <div className="mt-2 text-sm text-gray-200/80">
+                  {featured.description}
                 </div>
               </div>
 
-              <div className="mt-2 text-sm text-gray-200/80">{yearly.sub}</div>
-            </div>
+              <div className="w-full md:w-[320px]">
+                <CheckoutButton
+                  planKey={featured.key}
+                  configured={featured.configured}
+                  signedIn={signedIn}
+                  openAccessPreview={openAccessPreview}
+                  highlight
+                  label={planCtaLabel(featured, openAccessPreview, signedIn)}
+                />
 
-            <div className="w-full md:w-[320px]">
-              <button
-                type="button"
-                className="w-full px-4 py-3 rounded-2xl font-semibold bg-kos-gold text-black hover:brightness-110 transition shadow-lg shadow-kos-gold/30"
-                onClick={() => goToUpgradeFlow(yearly.title, openAccessPreview)}
-              >
-                {labelForPlan(yearly)}
-              </button>
-
-              <div className="mt-3 text-xs text-gray-500 text-center">
-                Lowest effective rate • Built for long-term edge
+                <div className="mt-3 text-xs text-gray-500 text-center">
+                  Lowest effective rate • Built for long-term edge
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-xs text-gray-500">
         <Link href="/methodology" className="hover:text-gray-300 transition">
@@ -261,6 +236,13 @@ export default function ProPricing({
           className="hover:text-gray-300 transition"
         >
           Insights Doctrine
+        </Link>
+        <span className="opacity-40">•</span>
+        <Link
+          href="/account/billing"
+          className="hover:text-gray-300 transition"
+        >
+          Billing
         </Link>
       </div>
     </section>

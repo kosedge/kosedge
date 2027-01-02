@@ -48,6 +48,18 @@ const EnvSchema = z.object({
   // Redis (optional)
   REDIS_URL: optionalUrl,
   SITE_URL: optionalUrl,
+
+  // Stripe test-mode billing (optional until checkout is configured).
+  // Values are never logged. Live keys are refused at the Stripe client factory.
+  STRIPE_SECRET_KEY: optionalString,
+  STRIPE_WEBHOOK_SECRET: optionalString,
+  STRIPE_PRICE_ID_WEEKLY: optionalString,
+  STRIPE_PRICE_ID_MONTHLY: optionalString,
+  STRIPE_PRICE_ID_YEARLY: optionalString,
+  STRIPE_PRICE_DISPLAY_WEEKLY: optionalString,
+  STRIPE_PRICE_DISPLAY_MONTHLY: optionalString,
+  STRIPE_PRICE_DISPLAY_YEARLY: optionalString,
+  STRIPE_GRACE_PERIOD_DAYS: optionalString,
 });
 
 export const env = EnvSchema.parse(process.env);
