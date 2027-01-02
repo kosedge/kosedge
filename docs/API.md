@@ -567,17 +567,24 @@ Endpoints that return lists support pagination:
 
 ## Webhooks
 
-### Stripe Webhook (Future)
+### Stripe Webhook (test mode)
 
 `POST /api/webhooks/stripe`
 
-Handle Stripe subscription events.
+Signature-verified against `STRIPE_WEBHOOK_SECRET`. Idempotent on Stripe `event.id`. Live-mode events are rejected unless `STRIPE_LIVE_ENABLED` is exactly `true`.
+
+Handled types: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`, `charge.dispute.created`, `charge.dispute.closed`, `charge.refunded` (full refund, no dispute → expire now; partial refund → entitlement unchanged).
 
 **Headers:**
 
 ```
 stripe-signature: <signature>
 ```
+
+### Billing checkout / portal
+
+- `POST /api/billing/checkout` — signed-in user; body `{ "plan": "weekly"|"monthly"|"yearly" }`. Price ID from `STRIPE_PRICE_*`. Returns `{ url }`.
+- `POST /api/billing/portal` — signed-in user with a Stripe customer id. Returns `{ url }`.
 
 ## SDK Examples
 

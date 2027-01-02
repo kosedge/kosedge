@@ -1,0 +1,108 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const auth = vi.fn();
+const findUnique = vi.fn();
+const sessionsCreate = vi.fn();
+
+vi.mock("@/lib/auth", () => ({
+  auth: () => auth(),
+}));
+
+vi.mock("@/lib/db", () => ({
+  prisma: {
+    user: {
+      findUnique: (...args: unknown[]) => findUnique(...args),
+    },
+  },
+}));
+
+vi.mock("@/lib/billing/stripe", () => ({
+  getStripe: () => ({
+    checkout: { sessions: { create: sessionsCreate } },
+  }),
+}));
+
+describe("POST /api/billing/checkout", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.STRIPE_SECRET_KEY = "sk_test_placeholder_not_real";
+    process.env.STRIPE_PRICE_MONTHLY = "price_test_monthly";
+    process.env.AUTH_URL = "http://localhost:3000";
+    delete process.env.STRIPE_LIVE_ENABLED;
+    auth.mockResolvedValue({
+      user: { id: "user_1", email: "a@example.com" },
+    });
+    findUnique.mockResolvedValue({
+      id: "user_1",
+      email: "a@example.com",
+      stripeCustomerId: null,
+    });
+    sessionsCreate.mockResolvedValue({
+      id: "cs_test_1",
+      url: "https://checkout.stripe.com/test",
+    });
+  });
+
+  it("creates a test-mode checkout session from env price IDs", async () => {
+    const { POST } = await import("@/app/api/billing/checkout/route");
+    const res = await POST(
+      new Request("http://localhost/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "monthly" }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(data.url).toBe("https://checkout.stripe.com/test");
+    expect(sessionsCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mode: "subscription",
+        client_reference_id: "user_1",
+        line_items: [{ price: "price_test_monthly", quantity: 1 }],
+      }),
+    );
+  });
+
+  it("requires a signed-in user", async () => {
+    auth.mockResolvedValue(null);
+    const { POST } = await import("@/app/api/billing/checkout/route");
+    const res = await POST(
+      new Request("http://localhost/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "monthly" }),
+      }),
+    );
+    expect(res.status).toBe(401);
+    expect(sessionsCreate).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the plan price env is unset", async () => {
+    delete process.env.STRIPE_PRICE_YEARLY;
+    const { POST } = await import("@/app/api/billing/checkout/route");
+    const res = await POST(
+      new Request("http://localhost/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "yearly" }),
+      }),
+    );
+    expect(res.status).toBe(503);
+    expect(sessionsCreate).not.toHaveBeenCalled();
+  });
+
+  it("never invokes Stripe when the secret key is missing", async () => {
+    delete process.env.STRIPE_SECRET_KEY;
+    const { POST } = await import("@/app/api/billing/checkout/route");
+    const res = await POST(
+      new Request("http://localhost/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "monthly" }),
+      }),
+    );
+    expect(res.status).toBe(503);
+    expect(sessionsCreate).not.toHaveBeenCalled();
+  });
+});

@@ -143,6 +143,8 @@ export async function rateLimit(
 ): Promise<NextResponse | null> {
   const { pathname } = req.nextUrl;
   if (!pathname.startsWith("/api/")) return null;
+  // Stripe retries must not be 429'd — signature verification is the gate.
+  if (pathname === "/api/webhooks/stripe") return null;
   // Cron / CDN warm must not burn the strict edge-board bucket.
   if (isCronOrWarmRequest(req)) return null;
 

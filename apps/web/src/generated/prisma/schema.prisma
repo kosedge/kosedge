@@ -33,6 +33,7 @@ enum SubscriptionStatus {
   CANCELLED
   EXPIRED
   TRIAL
+  PAST_DUE
 }
 
 model User {
@@ -50,6 +51,15 @@ model User {
   subscriptionStart  DateTime?
   subscriptionEnd    DateTime?
 
+  // Stripe billing (test-mode path). Price IDs live in env, not here.
+  stripeCustomerId       String?   @unique
+  stripeSubscriptionId   String?   @unique
+  stripePriceId          String?
+  cancelAtPeriodEnd      Boolean   @default(false)
+  graceUntil             DateTime?
+  billingDisputeOpen     Boolean   @default(false)
+  lastStripeEventCreated Int?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -59,6 +69,16 @@ model User {
   @@index([email])
   @@index([role])
   @@index([subscriptionStatus])
+}
+
+/// Idempotency ledger for Stripe webhook deliveries. Primary key is Stripe event.id.
+model StripeWebhookEvent {
+  id          String   @id
+  type        String
+  livemode    Boolean  @default(false)
+  processedAt DateTime @default(now())
+
+  @@index([type])
 }
 
 model Account {

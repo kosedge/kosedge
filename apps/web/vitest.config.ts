@@ -18,6 +18,7 @@ export default defineConfig({
         "app/api/**/*.ts",
         "lib/api/**/*.ts",
         "lib/auth/**/*.ts",
+        "lib/billing/**/*.ts",
         "lib/config/**/*.ts",
         "lib/security/**/*.ts",
         "components/auth/**/*.tsx",

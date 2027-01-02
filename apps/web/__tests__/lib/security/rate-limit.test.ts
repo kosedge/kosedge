@@ -9,6 +9,16 @@ describe("rateLimit", () => {
     expect(res).toBeNull();
   });
 
+  it("does not rate-limit Stripe webhooks", async () => {
+    const res = await rateLimit(
+      new NextRequest("http://localhost/api/webhooks/stripe", {
+        method: "POST",
+        headers: { "x-forwarded-for": "stripe-webhook-test" },
+      }),
+    );
+    expect(res).toBeNull();
+  });
+
   it("allows first request to API path", async () => {
     const req = new NextRequest("http://localhost/api/ping", {
       headers: { "x-forwarded-for": "192.168.1.100" },
