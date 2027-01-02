@@ -1,6 +1,7 @@
 import Link from "next/link";
 import InsightsHeader from "@/components/insights/InsightsHeader";
 import InsightCard from "@/components/insights/InsightCard";
+import { FunnelPageView } from "@/lib/analytics/FunnelPageView";
 import { isEntitledProUser } from "@/lib/auth/pro";
 import {
   getRecentDeskNotes,
@@ -28,6 +29,7 @@ export default async function InsightsThisWeekPage() {
 
   return (
     <main className="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-14">
+      <FunnelPageView event="free_value_view" surface="insights" />
       <InsightsHeader active="this-week" />
 
       <div className="mt-8 flex flex-wrap gap-3 text-sm">
