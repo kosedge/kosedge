@@ -100,35 +100,31 @@ export default function ModelTransparencyPage() {
           <>
             <section>
               <h2 className="text-lg font-semibold text-kos-gold">
-                NFL — held-out 2025 season (never used to tune the model)
+                NFL — protected evaluation data (never used to tune the model)
               </h2>
               <p className="mt-1 text-sm text-kos-text/60">
                 Blend weights were selected on 2024 games only, then locked and
                 applied unchanged to {report.methodology.testSampleSize} games
-                in 2025. This is the honest test: performance on games the
-                tuning process never saw.
+                in the protected evaluation set. This is the honest test:
+                performance on games the tuning process never saw.
               </p>
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
                 <StatCard
                   label="Spread error (MAE, points)"
-                  model={report.results2025Holdout.spreadMae.model}
-                  market={report.results2025Holdout.spreadMae.vegas}
+                  model={report.resultsProtectedEval.spreadMae.model}
+                  market={report.resultsProtectedEval.spreadMae.vegas}
                   unit="points"
                 />
                 <StatCard
                   label="Total error (MAE, points)"
-                  model={report.results2025Holdout.totalMae.model}
-                  market={report.results2025Holdout.totalMae.vegas}
+                  model={report.resultsProtectedEval.totalMae.model}
+                  market={report.resultsProtectedEval.totalMae.vegas}
                   unit="points"
                 />
                 <StatCard
                   label="Win probability calibration (Brier)"
-                  model={
-                    report.results2025Holdout.winProbabilityBrier.model
-                  }
-                  market={
-                    report.results2025Holdout.winProbabilityBrier.vegas
-                  }
+                  model={report.resultsProtectedEval.winProbabilityBrier.model}
+                  market={report.resultsProtectedEval.winProbabilityBrier.vegas}
                   unit="brier"
                 />
               </div>
@@ -141,20 +137,20 @@ export default function ModelTransparencyPage() {
                   Model beats the market by{" "}
                   <span className="font-semibold text-edge-green">
                     {Math.abs(
-                      report.results2025Holdout.spreadSignificance.diff,
+                      report.resultsProtectedEval.spreadSignificance.diff,
                     ).toFixed(2)}{" "}
                     points
                   </span>{" "}
                   on average, 95% CI [
-                  {report.results2025Holdout.spreadSignificance.ci95Low.toFixed(
+                  {report.resultsProtectedEval.spreadSignificance.ci95Low.toFixed(
                     2,
                   )}
                   ,{" "}
-                  {report.results2025Holdout.spreadSignificance.ci95High.toFixed(
+                  {report.resultsProtectedEval.spreadSignificance.ci95High.toFixed(
                     2,
                   )}
                   ]
-                  {report.results2025Holdout.spreadSignificance.significant
+                  {report.resultsProtectedEval.spreadSignificance.significant
                     ? " — statistically significant, not noise."
                     : " — within noise at this sample size."}
                 </div>
@@ -224,8 +220,8 @@ export default function ModelTransparencyPage() {
             >
               CLV Tracker
             </Link>
-            . It is a live sample as the season plays out — not a substitute
-            for the held-out check above.
+            . It is a live sample as the season plays out — not a substitute for
+            the held-out check above.
           </p>
         </section>
 
@@ -263,10 +259,7 @@ export default function ModelTransparencyPage() {
         </section>
 
         <section className="mt-10" aria-labelledby="show-vs-dont">
-          <h2
-            id="show-vs-dont"
-            className="text-xl font-semibold text-kos-gold"
-          >
+          <h2 id="show-vs-dont" className="text-xl font-semibold text-kos-gold">
             What we show vs what we don&apos;t
           </h2>
           <p className="mt-3 text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/45">

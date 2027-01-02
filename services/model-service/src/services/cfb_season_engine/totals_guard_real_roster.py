@@ -1,7 +1,7 @@
 """Real-roster totals-guard path inventory + same-path locks (research only).
 
-Purpose: refuse a fake / mixed unused-2025 real-roster holdout when
-2023–24 live-style roster+SP+ packs are not reconstructable.
+Purpose: refuse a fake / mixed unused protected-evaluation real-roster
+path when 2024 live-style roster+SP+ packs are not reconstructable.
 
 Does NOT write pack / KEI / enable kei_total divergence / unsat PLAY.
 """
@@ -92,7 +92,7 @@ def cfbd_key_present() -> bool:
 
 
 def inventory(*, data_dir: Optional[Path] = None) -> Dict[str, Any]:
-    """What exists vs what a live-style 2023–25 holdout needs."""
+    """What exists vs what a live-style protected evaluation path needs."""
     roster_years = packaged_roster_seasons(data_dir=data_dir)
     carries = packaged_sp_plus_carries(data_dir=data_dir)
     missing_rosters = sorted(REQUIRED_ROSTER_SEASONS - roster_years)

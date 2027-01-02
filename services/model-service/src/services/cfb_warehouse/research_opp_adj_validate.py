@@ -374,7 +374,7 @@ def select_params(
         "holdout_season": HOLDOUT_SEASON,
         "holdout_used_for_selection": False,
         "note": (
-            "Adjustment strength chosen on validation only; 2025 holdout untouched. "
+            "Adjustment strength chosen on validation only; protected evaluation data untouched. "
             f"Estimator {ESTIMATOR_ID} (joint μ/h OLS + n0 in ridge)."
         ),
     }

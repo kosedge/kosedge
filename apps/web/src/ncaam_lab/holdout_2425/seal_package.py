@@ -1,4 +1,4 @@
-"""Feature/label separation + seal receipt for 2024–25 holdout."""
+"""Feature/label separation + seal receipt for protected evaluation data."""
 
 from __future__ import annotations
 

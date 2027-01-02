@@ -15,7 +15,7 @@ export type NflVegasBenchmarkReport = {
     sourceScripts: string[];
     caveats: string[];
   };
-  results2025Holdout: {
+  resultsProtectedEval: {
     spreadMae: { model: number; vegas: number };
     totalMae: { model: number; vegas: number };
     winProbabilityBrier: { model: number; vegas: number };
@@ -71,7 +71,7 @@ export function loadNflVegasBenchmarkReport(): NflVegasBenchmarkReport | null {
         sourceScripts: raw.methodology.source_scripts ?? [],
         caveats: raw.methodology.caveats ?? [],
       },
-      results2025Holdout: {
+      resultsProtectedEval: {
         spreadMae: raw.results_2025_holdout.spread_mae,
         totalMae: raw.results_2025_holdout.total_mae,
         winProbabilityBrier: raw.results_2025_holdout.win_probability_brier,

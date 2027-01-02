@@ -39,7 +39,7 @@ FROZEN_MEAN_INTERCEPT: Dict[str, float] = {
 }
 
 # Populated by scripts/nfl/fit_structure_prop_calibration.py (Phase 3, 2026-08-19).
-# Train 2023–24 structure baselines vs actuals; holdout 2025 weeks 4–17.
+# Train 2024 and prior structure baselines vs actuals; protected evaluation data weeks 4–17.
 STRUCTURE_MEAN_INTERCEPT: Dict[str, float] = {
     "pass_yds": -12.0,
     "rush_yds": -2.087,
