@@ -1,6 +1,7 @@
 import { env } from "@/lib/config/env";
 import { formatIntelNumber } from "@/lib/intel-numeric";
 import { resolveConferenceDivision } from "@/lib/nfl-team-intel";
+import { fetchNflPublicInjuries, fetchNflPublicRosters } from "@/lib/nfl-public-intel";
 
 export type NflIntelResponseRow = Record<string, unknown>;
 
@@ -41,6 +42,8 @@ export type NflIntelResponse = {
     } | null;
     fallback_applied?: boolean;
   };
+  as_of?: string | null;
+  source_label?: string | null;
   error?: string;
 };
 
@@ -116,6 +119,23 @@ export type NflIntelCoachingResponse = NflIntelResponse & {
   coverage?: NflCoachingCoverage;
 };
 
+async function fallbackPublicNflIntel(
+  endpoint: NflIntelEndpoint,
+  filters?: {
+    season?: number;
+    week?: number;
+    team?: string;
+  },
+): Promise<NflIntelResponse | null> {
+  if (endpoint === "rosters") {
+    return fetchNflPublicRosters(filters);
+  }
+  if (endpoint === "injuries") {
+    return fetchNflPublicInjuries(filters);
+  }
+  return null;
+}
+
 export async function fetchNflIntel(
   endpoint: NflIntelEndpoint,
   filters?: {
@@ -126,6 +146,8 @@ export async function fetchNflIntel(
 ): Promise<NflIntelResponse> {
   const base = env.MODEL_SERVICE_URL;
   if (!base) {
+    const publicFallback = await fallbackPublicNflIntel(endpoint, filters);
+    if (publicFallback) return publicFallback;
     return {
       season: null,
       week: null,
@@ -148,7 +170,8 @@ export async function fetchNflIntel(
   }
   const url = urlObj.toString();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
+  const timeoutMs = endpoint === "rosters" || endpoint === "injuries" ? 4000 : 8000;
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(url, {
@@ -162,6 +185,8 @@ export async function fetchNflIntel(
       },
     });
     if (!response.ok) {
+      const publicFallback = await fallbackPublicNflIntel(endpoint, filters);
+      if (publicFallback) return publicFallback;
       return {
         season: null,
         week: null,
@@ -190,6 +215,8 @@ export async function fetchNflIntel(
         : {}),
     };
   } catch {
+    const publicFallback = await fallbackPublicNflIntel(endpoint, filters);
+    if (publicFallback) return publicFallback;
     return {
       season: null,
       week: null,

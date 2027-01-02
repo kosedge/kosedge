@@ -11,6 +11,21 @@ import { formatCompetitionAwareIntelCell } from "@/lib/nfl-depth-pack-freshness"
 import { buildMetricRankMaps } from "@/lib/intel-ranking";
 import { resolveNflTruthLabel } from "@/lib/nfl-truth-label";
 
+function formatIntelAsOf(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const ts = Date.parse(value);
+  if (!Number.isFinite(ts)) return value;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/New_York",
+    timeZoneName: "short",
+  }).format(new Date(ts));
+}
+
 function formatIntelTableCell(
   columnKey: string,
   row: NflIntelResponseRow,
@@ -118,6 +133,8 @@ export default async function NflIntelTablePage({
               {truth.period_line}
               {` · ${data.count} rows`}
               {truth.is_current ? "" : " · not current"}
+              {data.as_of ? ` · As of ${formatIntelAsOf(data.as_of)}` : ""}
+              {data.source_label ? ` · ${data.source_label}` : ""}
             </p>
           </div>
           {showFallbackHint && truth.honesty_note ? (
