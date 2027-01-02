@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import InsightArticleView from "@/components/insights/InsightArticleView";
+import InsightCard from "@/components/insights/InsightCard";
+import { UPGRADE_LEARN_HREF } from "@/lib/config/subscription-value";
+import type { InsightArticle } from "@/lib/insights/types";
+
+const article: InsightArticle = {
+  slug: "sample-desk-note",
+  kind: "desk-note",
+  tier: "pro",
+  title: "Sample desk note",
+  updatedAt: "2026-08-01",
+  bottomLine: "Teaser only.",
+  teaser: "Locked teaser.",
+  keyPoints: ["One"],
+  sections: [],
+  whatToDo: [{ text: "Read Doctrine." }],
+  sports: ["cfb"],
+};
+
+describe("Insights free/Pro boundary CTAs", () => {
+  it("locked desk notes send visitors to the comparison, not a live pick", () => {
+    render(<InsightArticleView article={article} locked />);
+    const cta = screen.getByTestId("upgrade-cta");
+    expect(cta.querySelector("a")).toHaveAttribute("href", UPGRADE_LEARN_HREF);
+  });
+
+  it("teaser cards use the shared upgrade CTA", () => {
+    render(<InsightCard article={article} teaserOnly />);
+    const cta = screen.getByTestId("upgrade-cta");
+    expect(cta).toHaveAttribute("href", UPGRADE_LEARN_HREF);
+  });
+});
