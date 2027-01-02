@@ -9,7 +9,6 @@ const monthly: PublicPlan = {
   title: "Monthly",
   cadence: "per month",
   description: "Monthly Pro access.",
-  badge: "Most Popular",
   highlight: true,
   displayPrice: "Set at checkout",
   checkoutReady: true,
@@ -31,8 +30,7 @@ const yearly: PublicPlan = {
   id: "yearly",
   title: "Yearly",
   cadence: "per year",
-  description: "Best long-term rate for a full season process.",
-  badge: "Best Value",
+  description: "Yearly Pro access.",
   displayPrice: "Set at checkout",
   checkoutReady: true,
   priceEnvName: "STRIPE_PRICE_YEARLY",
@@ -78,7 +76,7 @@ describe("ProPricing checkout start (mocked, no Stripe network)", () => {
     } as Response);
 
     render(
-      <ProPricing openAccessPreview={false} plans={plans} checkoutConfigured />,
+      <ProPricing checkoutEnabled openAccessPreview={false} plans={plans} checkoutConfigured />,
     );
 
     await userEvent.click(
@@ -119,7 +117,7 @@ describe("ProPricing checkout start (mocked, no Stripe network)", () => {
     });
 
     render(
-      <ProPricing openAccessPreview={false} plans={plans} checkoutConfigured />,
+      <ProPricing checkoutEnabled openAccessPreview={false} plans={plans} checkoutConfigured />,
     );
 
     const subscribe = screen.getAllByRole("button", { name: "Subscribe" });
@@ -138,7 +136,7 @@ describe("ProPricing checkout start (mocked, no Stripe network)", () => {
   });
 
   it("does not call checkout when OPEN_ACCESS_PREVIEW is on", async () => {
-    render(<ProPricing openAccessPreview plans={plans} checkoutConfigured />);
+    render(<ProPricing checkoutEnabled openAccessPreview plans={plans} checkoutConfigured />);
 
     await userEvent.click(
       screen.getAllByRole("button", { name: "Explore Pro" })[0],
@@ -156,6 +154,7 @@ describe("ProPricing checkout start (mocked, no Stripe network)", () => {
 
     render(
       <ProPricing
+        checkoutEnabled
         openAccessPreview={false}
         plans={closed}
         checkoutConfigured={false}

@@ -69,11 +69,11 @@ export default function UpgradeCta({
       className="rounded-2xl border border-kos-gold/30 bg-kos-gold/5 p-6"
     >
       <h2 className="text-lg font-semibold text-kos-gold">
-        {intent === "upgrade" ? "Pro unlocks the full desk" : "Free vs Pro"}
+        {intent === "upgrade" ? "Pro tools" : "Free vs Pro"}
       </h2>
       <p className="mt-2 text-sm leading-6 text-gray-200/85">
         {intent === "upgrade"
-          ? "Public boards, odds, and Doctrine stay free. Desk notes, KEI, and entitled sport hubs need Pro."
+          ? "Public boards, odds, and Doctrine stay free. Pro adds the educational odds calculator."
           : "See exactly which routes stay free, which Pro unlocks, and which are Coming soon."}
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-3">

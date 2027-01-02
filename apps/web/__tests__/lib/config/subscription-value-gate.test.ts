@@ -113,9 +113,9 @@ describe("subscription comparison rows: route exists and gate matches lib/auth",
 
     const kei = SUBSCRIPTION_FEATURES.find((row) => row.id === "kei-lines");
     expect(kei?.href).toBe("/pro/kei-lines");
-    expect(kei?.pro).toBe("included");
+    expect(kei?.pro).toBe("coming_soon");
     expect(kei?.availability).toBe("live");
-    expect(kei?.description).toContain("Football KEI Coming soon");
+    expect(kei?.description).toContain("Football KEI coming soon");
   });
 });
 

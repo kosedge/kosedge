@@ -14,7 +14,14 @@ import {
   type PricingPlan,
 } from "@/lib/config/pricing";
 
-function goToUpgradeFlow(plan: PricingPlan, openAccessPreview: boolean) {
+const CHECKOUT_UNAVAILABLE = "Paid checkout is not available.";
+
+function goToUpgradeFlow(
+  plan: PricingPlan,
+  openAccessPreview: boolean,
+  checkoutEnabled: boolean,
+) {
+  if (plan.id !== "free" && !checkoutEnabled) return;
   if (openAccessPreview) {
     window.location.href = "/pro";
     return;
@@ -31,19 +38,23 @@ function goToUpgradeFlow(plan: PricingPlan, openAccessPreview: boolean) {
 function PlanCard({
   plan,
   openAccessPreview,
+  checkoutEnabled,
   onSelect,
   busy,
 }: {
   plan: PublicPlan;
   openAccessPreview: boolean;
+  checkoutEnabled: boolean;
   onSelect: (plan: PublicPlan) => void;
   busy: boolean;
 }) {
-  const cta = openAccessPreview
-    ? "Explore Pro"
-    : plan.checkoutReady
-      ? "Subscribe"
-      : "Checkout not configured";
+  const cta = !checkoutEnabled
+    ? CHECKOUT_UNAVAILABLE
+    : openAccessPreview
+      ? "Explore Pro"
+      : plan.checkoutReady
+        ? "Subscribe"
+        : "Checkout not configured";
 
   return (
     <div
@@ -87,27 +98,42 @@ function PlanCard({
 
       <button
         type="button"
-        disabled={busy || (!openAccessPreview && !plan.checkoutReady)}
+        disabled={
+          !checkoutEnabled ||
+          busy ||
+          (!openAccessPreview && !plan.checkoutReady)
+        }
         className={[
           "mt-6 w-full px-4 py-3 rounded-2xl font-semibold transition disabled:opacity-50",
           plan.highlight
             ? "bg-kos-gold text-black hover:brightness-110 shadow-lg shadow-kos-gold/25"
             : "bg-white/5 border border-white/12 hover:border-kos-gold/35 hover:bg-white/10",
         ].join(" ")}
-        onClick={() => onSelect(plan)}
+        onClick={() => {
+          if (checkoutEnabled) onSelect(plan);
+        }}
       >
         {cta}
       </button>
 
       <div className="mt-3 text-xs text-gray-500">
-        Cancel anytime • Instant access after Stripe confirms
+        {checkoutEnabled
+          ? "Cancel anytime • Instant access after Stripe confirms"
+          : CHECKOUT_UNAVAILABLE}
       </div>
     </div>
   );
 }
 
-function DisplayPricing({ openAccessPreview }: { openAccessPreview: boolean }) {
+function DisplayPricing({
+  openAccessPreview,
+  checkoutEnabled,
+}: {
+  openAccessPreview: boolean;
+  checkoutEnabled: boolean;
+}) {
   const labelForPlan = (plan: PricingPlan): string => {
+    if (plan.id !== "free" && !checkoutEnabled) return CHECKOUT_UNAVAILABLE;
     if (!openAccessPreview) {
       return plan.id === "free" ? "Go to Hub" : plan.cta;
     }
@@ -160,13 +186,16 @@ function DisplayPricing({ openAccessPreview }: { openAccessPreview: boolean }) {
 
             <button
               type="button"
+              disabled={p.id !== "free" && !checkoutEnabled}
               className={[
-                "mt-6 w-full px-4 py-3 rounded-2xl font-semibold transition",
+                "mt-6 w-full px-4 py-3 rounded-2xl font-semibold transition disabled:opacity-50",
                 p.highlight
                   ? "bg-kos-gold text-black hover:brightness-110 shadow-lg shadow-kos-gold/25"
                   : "bg-white/5 border border-white/12 hover:border-kos-gold/35 hover:bg-white/10",
               ].join(" ")}
-              onClick={() => goToUpgradeFlow(p, openAccessPreview)}
+              onClick={() =>
+                goToUpgradeFlow(p, openAccessPreview, checkoutEnabled)
+              }
             >
               {labelForPlan(p)}
             </button>
@@ -179,7 +208,9 @@ function DisplayPricing({ openAccessPreview }: { openAccessPreview: boolean }) {
             <div className="mt-3 text-xs text-gray-500">
               {p.id === "free"
                 ? "No card required"
-                : "Cancel anytime • Instant access"}
+                : checkoutEnabled
+                  ? "Cancel anytime • Instant access"
+                  : CHECKOUT_UNAVAILABLE}
             </div>
           </div>
         ))}
@@ -187,9 +218,11 @@ function DisplayPricing({ openAccessPreview }: { openAccessPreview: boolean }) {
 
       <div className="mt-6">
         <div className="relative rounded-3xl border bg-black/50 border-kos-gold/50 backdrop-blur-xl p-7 shadow-xl shadow-kos-gold/25">
-          <div className="absolute -top-3 left-6 rounded-full bg-kos-gold text-black px-3 py-1 text-xs font-bold shadow-lg shadow-kos-gold/30">
-            {YEARLY_PLAN.badge}
-          </div>
+          {YEARLY_PLAN.badge ? (
+            <div className="absolute -top-3 left-6 rounded-full bg-kos-gold text-black px-3 py-1 text-xs font-bold shadow-lg shadow-kos-gold/30">
+              {YEARLY_PLAN.badge}
+            </div>
+          ) : null}
 
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div>
@@ -217,14 +250,21 @@ function DisplayPricing({ openAccessPreview }: { openAccessPreview: boolean }) {
             <div className="w-full md:w-[320px]">
               <button
                 type="button"
-                className="w-full px-4 py-3 rounded-2xl font-semibold bg-kos-gold text-black hover:brightness-110 transition shadow-lg shadow-kos-gold/30"
-                onClick={() => goToUpgradeFlow(YEARLY_PLAN, openAccessPreview)}
+                disabled={!checkoutEnabled}
+                className="w-full px-4 py-3 rounded-2xl font-semibold bg-kos-gold text-black hover:brightness-110 transition shadow-lg shadow-kos-gold/30 disabled:opacity-50"
+                onClick={() =>
+                  goToUpgradeFlow(
+                    YEARLY_PLAN,
+                    openAccessPreview,
+                    checkoutEnabled,
+                  )
+                }
               >
                 {labelForPlan(YEARLY_PLAN)}
               </button>
 
               <div className="mt-3 text-xs text-gray-500 text-center">
-                Lowest effective rate • Built for long-term edge
+                Yearly Pro access.
               </div>
             </div>
           </div>
@@ -238,10 +278,12 @@ function ProPricingInner({
   openAccessPreview = false,
   plans,
   checkoutConfigured = false,
+  checkoutEnabled = false,
 }: {
   openAccessPreview?: boolean;
   plans?: PublicPlan[];
   checkoutConfigured?: boolean;
+  checkoutEnabled?: boolean;
 }) {
   const [error, setError] = useState("");
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
@@ -253,6 +295,7 @@ function ProPricingInner({
   const compact = [weekly, monthly].filter(Boolean) as PublicPlan[];
 
   async function startCheckout(plan: PublicPlan) {
+    if (!checkoutEnabled) return;
     if (openAccessPreview) {
       window.location.href = "/pro";
       return;
@@ -383,6 +426,7 @@ function ProPricingInner({
                 key={plan.id}
                 plan={plan}
                 openAccessPreview={openAccessPreview}
+                checkoutEnabled={checkoutEnabled}
                 onSelect={startCheckout}
                 busy={busyPlan === plan.id}
               />
@@ -392,9 +436,11 @@ function ProPricingInner({
           {yearly && (
             <div className="mt-6">
               <div className="relative rounded-3xl border bg-black/50 border-kos-gold/50 backdrop-blur-xl p-7 shadow-xl shadow-kos-gold/25">
-                <div className="absolute -top-3 left-6 rounded-full bg-kos-gold text-black px-3 py-1 text-xs font-bold shadow-lg shadow-kos-gold/30">
-                  {yearly.badge}
-                </div>
+                {yearly.badge ? (
+                  <div className="absolute -top-3 left-6 rounded-full bg-kos-gold text-black px-3 py-1 text-xs font-bold shadow-lg shadow-kos-gold/30">
+                    {yearly.badge}
+                  </div>
+                ) : null}
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                   <div>
                     <div className="text-sm text-gray-300/90">
@@ -419,20 +465,23 @@ function ProPricingInner({
                     <button
                       type="button"
                       disabled={
+                        !checkoutEnabled ||
                         Boolean(busyPlan) ||
                         (!openAccessPreview && !yearly.checkoutReady)
                       }
                       className="w-full px-4 py-3 rounded-2xl font-semibold bg-kos-gold text-black hover:brightness-110 transition shadow-lg shadow-kos-gold/30 disabled:opacity-50"
                       onClick={() => startCheckout(yearly)}
                     >
-                      {openAccessPreview
-                        ? "Explore Pro"
-                        : yearly.checkoutReady
-                          ? "Subscribe"
-                          : "Checkout not configured"}
+                      {!checkoutEnabled
+                        ? CHECKOUT_UNAVAILABLE
+                        : openAccessPreview
+                          ? "Explore Pro"
+                          : yearly.checkoutReady
+                            ? "Subscribe"
+                            : "Checkout not configured"}
                     </button>
                     <div className="mt-3 text-xs text-gray-500 text-center">
-                      Lowest effective rate • Built for long-term edge
+                      Yearly Pro access.
                     </div>
                   </div>
                 </div>
@@ -444,7 +493,7 @@ function ProPricingInner({
             <p className="mt-4 text-center text-sm text-red-400">{error}</p>
           ) : null}
 
-          {!checkoutConfigured && !openAccessPreview ? (
+          {checkoutEnabled && !checkoutConfigured && !openAccessPreview ? (
             <p className="mt-4 text-center text-xs text-gray-500">
               Paid checkout is test-mode only and stays closed until Stripe
               price IDs are set by the owner.
@@ -452,7 +501,10 @@ function ProPricingInner({
           ) : null}
         </>
       ) : (
-        <DisplayPricing openAccessPreview={openAccessPreview} />
+        <DisplayPricing
+          openAccessPreview={openAccessPreview}
+          checkoutEnabled={checkoutEnabled}
+        />
       )}
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-xs text-gray-500">
@@ -490,6 +542,7 @@ export default function ProPricing(props: {
   openAccessPreview?: boolean;
   plans?: PublicPlan[];
   checkoutConfigured?: boolean;
+  checkoutEnabled?: boolean;
 }) {
   return <ProPricingInner {...props} />;
 }

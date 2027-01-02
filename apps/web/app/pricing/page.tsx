@@ -7,6 +7,7 @@ import SiteFooter from "@/components/layout/SiteFooter";
 import { isOpenAccessPreviewEnabled, isProUser } from "@/lib/auth/pro";
 import { getPublicPlans } from "@/lib/billing/plans";
 import { isBillingCheckoutConfigured } from "@/lib/billing/config";
+import { isCheckoutEnabled } from "@/lib/billing/checkout-flag";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -79,6 +80,7 @@ export default async function PricingPage() {
             openAccessPreview={openAccessPreview}
             plans={plans}
             checkoutConfigured={checkoutConfigured}
+            checkoutEnabled={isCheckoutEnabled()}
           />
         </div>
 

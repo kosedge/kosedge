@@ -70,15 +70,13 @@ const COPY: Record<
     title: "Monthly",
     cadence: "per month",
     description: "Monthly Pro access.",
-    badge: "Most Popular",
     highlight: true,
   },
   yearly: {
     id: "yearly",
     title: "Yearly",
     cadence: "per year",
-    description: "Best long-term rate for a full season process.",
-    badge: "Best Value",
+    description: "Yearly Pro access.",
   },
 };
 

@@ -51,7 +51,6 @@ export const MONTHLY_PLAN: PricingPlan = {
   cadence: "per month",
   blurb: "Monthly Pro access.",
   highlight: true,
-  badge: "Most Popular",
   cta: "Explore Pro",
 };
 
@@ -60,8 +59,7 @@ export const YEARLY_PLAN: PricingPlan = {
   title: "Yearly",
   price: "$116.91",
   cadence: "per year",
-  blurb: "Best long-term rate for a full season process.",
-  badge: "Best Value",
+  blurb: "Yearly Pro access.",
   cta: "Explore Pro",
 };
 
