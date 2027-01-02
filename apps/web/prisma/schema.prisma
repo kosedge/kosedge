@@ -53,8 +53,10 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  accounts Account[]
-  sessions Session[]
+  accounts    Account[]
+  sessions    Session[]
+  // Additive — runtime Pro preferences use the in-memory store, not this table.
+  preferences UserPreference?
 
   @@index([email])
   @@index([role])
@@ -98,6 +100,35 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+enum OddsFormat {
+  AMERICAN
+  DECIMAL
+  FRACTIONAL
+}
+
+/**
+ * Subscriber display preferences (sports, odds format, timezone).
+ * Additive schema only — no migration in this PR. Runtime Pro UI uses the
+ * in-memory store (lib/preferences), never prisma.userPreference.
+ *
+ * CoS 2026-12-31: apply UserPreference to Postgres in the migration batch
+ * after the account database is restored, which is after 2027-01-04.
+ */
+model UserPreference {
+  id                    String     @id @default(cuid())
+  userId                String     @unique
+  sports                String[]   @default([])
+  oddsFormat            OddsFormat @default(AMERICAN)
+  timezone              String     @default("America/New_York")
+  onboardingCompletedAt DateTime?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // ============================================

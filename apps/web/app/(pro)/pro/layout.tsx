@@ -13,7 +13,7 @@ export default async function ProRootLayout({
   if (!isPublicProPath(pathname)) {
     const access = await getProAccessState();
     if (access === "unauthenticated") {
-      redirect("/auth/signin?callbackUrl=/pro/welcome");
+      redirect("/auth/signin?callbackUrl=/pro");
     }
     if (access !== "authorized") {
       redirect("/pricing");

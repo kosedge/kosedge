@@ -164,6 +164,17 @@ exports.Prisma.VerificationTokenScalarFieldEnum = {
   expires: 'expires'
 };
 
+exports.Prisma.UserPreferenceScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  sports: 'sports',
+  oddsFormat: 'oddsFormat',
+  timezone: 'timezone',
+  onboardingCompletedAt: 'onboardingCompletedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SportScalarFieldEnum = {
   id: 'id',
   key: 'key',
@@ -292,6 +303,12 @@ exports.SubscriptionStatus = exports.$Enums.SubscriptionStatus = {
   TRIAL: 'TRIAL'
 };
 
+exports.OddsFormat = exports.$Enums.OddsFormat = {
+  AMERICAN: 'AMERICAN',
+  DECIMAL: 'DECIMAL',
+  FRACTIONAL: 'FRACTIONAL'
+};
+
 exports.EditorStatus = exports.$Enums.EditorStatus = {
   DRAFT: 'DRAFT',
   REVIEWED: 'REVIEWED',
@@ -316,6 +333,7 @@ exports.Prisma.ModelName = {
   Account: 'Account',
   Session: 'Session',
   VerificationToken: 'VerificationToken',
+  UserPreference: 'UserPreference',
   Sport: 'Sport',
   Team: 'Team',
   Game: 'Game',

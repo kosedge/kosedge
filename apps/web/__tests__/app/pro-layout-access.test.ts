@@ -31,7 +31,7 @@ describe("Pro layout redirects (A6)", () => {
   it("redirects unauthenticated users to sign-in", async () => {
     getProAccessState.mockResolvedValue("unauthenticated");
     await expect(ProRootLayout({ children: "desk" })).rejects.toThrow(
-      "NEXT_REDIRECT /auth/signin?callbackUrl=/pro/welcome",
+      "NEXT_REDIRECT /auth/signin?callbackUrl=/pro",
     );
   });
 
