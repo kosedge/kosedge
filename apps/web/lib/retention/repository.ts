@@ -9,11 +9,11 @@ import type {
 } from "./types";
 
 /**
- * Persistence boundary for retention. Production DB is not written from this
- * draft — tests and the Pro UI use the in-memory implementation.
+ * Persistence boundary for retention. Implemented by the in-memory store
+ * (tests / PREFERENCE_STORE=memory) and the Postgres store (prisma-store.ts).
  */
 export interface RetentionRepository {
-  readonly impl: "memory";
+  readonly impl: "memory" | "db";
 
   listWatchlist(userId: string): Promise<RetentionWatchlistItem[]>;
   addWatchlist(

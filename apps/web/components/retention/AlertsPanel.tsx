@@ -102,7 +102,7 @@ export default function AlertsPanel({
       <h2 className="text-lg font-semibold">Alert rules</h2>
       <p className="mt-1 text-sm text-kos-text/65">
         Line-move threshold, game start, and new Insight. Preview uses synthetic
-        CFB fixtures. Channel is no-op — preview does not send.
+        CFB fixtures. Alerts are not sent yet — preview does not send.
       </p>
       {error ? (
         <p className="mt-3 text-sm text-red-400" role="alert">

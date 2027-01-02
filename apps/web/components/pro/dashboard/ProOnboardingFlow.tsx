@@ -13,7 +13,7 @@ import {
   type OddsFormatPref,
   type PreferenceTimezone,
   type UserPreferenceRecord,
-} from "@/lib/preferences";
+} from "@/lib/preferences/types";
 
 type Props = {
   initial?: UserPreferenceRecord | null;

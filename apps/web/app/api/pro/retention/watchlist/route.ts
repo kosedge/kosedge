@@ -10,10 +10,14 @@ import { parseWatchlistCreate } from "@/lib/retention/validate";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const gated = await withRetentionUser();
-  if ("response" in gated) return gated.response;
-  const items = await getRetentionRepository().listWatchlist(gated.gate.userId);
-  return retentionJson({ items, count: items.length });
+  try {
+    const gated = await withRetentionUser();
+    if ("response" in gated) return gated.response;
+    const items = await getRetentionRepository().listWatchlist(gated.gate.userId);
+    return retentionJson({ items, count: items.length });
+  } catch (err) {
+    return retentionErrorResponse(err);
+  }
 }
 
 export async function POST(req: Request) {

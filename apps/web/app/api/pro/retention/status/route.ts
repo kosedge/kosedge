@@ -13,7 +13,7 @@ export async function GET() {
   const channel = createWiredDeliveryChannel();
   return retentionJson({
     store: getWiredRetentionStoreImpl(),
-    productionDbWrites: false,
+    productionDbWrites: getWiredRetentionStoreImpl() === "db",
     delivery: {
       kind: channel.kind,
       wired: listWiredDeliveryChannelKinds(),

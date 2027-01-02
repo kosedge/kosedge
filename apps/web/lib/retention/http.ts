@@ -5,6 +5,10 @@ import {
   RetentionNotFoundError,
   RetentionValidationError,
 } from "./errors";
+import {
+  RetentionStoreUnavailableError,
+  isRetentionStoreUnavailable,
+} from "./prisma-store";
 import { requireRetentionUser, type RetentionGate } from "./gate";
 
 function noStoreHeaders() {
@@ -32,6 +36,19 @@ export function retentionErrorResponse(err: unknown): NextResponse {
     err instanceof RetentionConflictError
   ) {
     return retentionJson({ error: err.message }, err.status);
+  }
+  if (
+    err instanceof RetentionStoreUnavailableError ||
+    isRetentionStoreUnavailable(err)
+  ) {
+    return retentionJson(
+      {
+        error: (err as Error).message,
+        code: "RETENTION_UNAVAILABLE",
+        saved: false,
+      },
+      503,
+    );
   }
   return retentionJson({ error: "retention request failed" }, 500);
 }

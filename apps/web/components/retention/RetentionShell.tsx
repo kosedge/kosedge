@@ -29,8 +29,9 @@ export default function RetentionShell({
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-kos-text/70">
               Watch teams and games, configure alerts, save preferences, and
-              read a weekly report in-app. Nothing is emailed, pushed, or texted
-              — delivery is no-op.
+              read a weekly report in-app. Your watchlist is saved to your
+              account. Alerts are not sent yet: nothing is emailed, pushed, or
+              texted (delivery is no-op).
             </p>
           </div>
           <Link
