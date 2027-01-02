@@ -4,12 +4,17 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { addSecurityHeaders } from "@/lib/security/headers";
+import { applyInternalOpsHeaders } from "@/lib/ops-dashboard/headers";
 
 export async function proxy(request: NextRequest) {
   // Rate limit all API routes (including /api/auth), then add security headers.
   const rateLimitResponse = await rateLimit(request);
   if (rateLimitResponse) {
     addSecurityHeaders(rateLimitResponse);
+    applyInternalOpsHeaders(
+      rateLimitResponse.headers,
+      request.nextUrl.pathname,
+    );
     return rateLimitResponse;
   }
 
@@ -22,6 +27,7 @@ export async function proxy(request: NextRequest) {
     request: { headers: requestHeaders },
   });
   addSecurityHeaders(response);
+  applyInternalOpsHeaders(response.headers, request.nextUrl.pathname);
   return response;
 }
 

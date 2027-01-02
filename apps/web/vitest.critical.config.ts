@@ -13,6 +13,9 @@ export default defineConfig({
       "__tests__/lib/security/rate-limit.test.ts",
       "__tests__/api/auth/register.test.ts",
       "__tests__/lib/edge-board-kei.test.ts",
+      "__tests__/lib/auth/staff.test.ts",
+      "__tests__/lib/ops-dashboard/service-availability.test.ts",
+      "__tests__/api/internal/ops.test.ts",
     ],
     coverage: {
       provider: "v8",
@@ -23,6 +26,9 @@ export default defineConfig({
         "lib/api/error-handler.ts",
         "app/api/auth/register/route.ts",
         "lib/edge-board-kei.ts",
+        "lib/auth/staff.ts",
+        "lib/ops-dashboard/service-availability.ts",
+        "app/api/internal/ops/route.ts",
       ],
       thresholds: {
         lines: 70,
