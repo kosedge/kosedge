@@ -281,7 +281,13 @@ enum OddsFormat {
 /**
  * Subscriber display preferences (sports, odds format, timezone).
  * Migration: 20270102000000_user_preference. Runtime Pro UI uses the
- * DB-backed store (lib/preferences) when PREFERENCE_STORE resolves to db.
+ * DB-backed store (lib/preferences) only when PREFERENCE_STORE=db is set
+ * explicitly; the default is memory.
+ *
+ * The 20270102000000_user_preference and 20270102001000_retention_user_fk
+ * migrations must NOT be applied before the Jan 4, 2027 account-DB
+ * preservation/restore. Applying them is a separate go-live step after that.
+ * Apply and verify both migrations first, then set PREFERENCE_STORE=db.
  */
 model UserPreference {
   id                    String     @id @default(cuid())

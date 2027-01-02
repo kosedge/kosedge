@@ -38,8 +38,8 @@ export function isPrismaPreferenceStoreEnabled(): boolean {
 
 /**
  * Preferences backend for Pro onboarding / dashboard.
- * DB (table "UserPreference") by default when DATABASE_URL is set; memory
- * when PREFERENCE_STORE=memory or no DATABASE_URL. See ./backend.ts.
+ * DB (table "UserPreference") only when PREFERENCE_STORE=db is set explicitly;
+ * otherwise memory (the default). See ./backend.ts.
  */
 export function getPreferenceStore(): PreferenceStore & { impl?: "db" | "memory" } {
   if (resolveAccountDataBackend() === "db") {

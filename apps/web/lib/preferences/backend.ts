@@ -5,12 +5,13 @@
  * Switch: PREFERENCE_STORE = "db" | "memory" (case-insensitive).
  *   - "db": Postgres via Prisma (account DB, DATABASE_URL).
  *   - "memory": process-local in-memory store (tests, local dev without a DB).
- *   - unset/empty: "db" when DATABASE_URL is set, otherwise "memory".
+ *   - unset/empty: "memory", even when DATABASE_URL is set.
  *   - any other value: "memory" (fail safe to the non-persistent store and
  *     log a warning; never guess "db").
  *
  * The unit-test setup pins PREFERENCE_STORE=memory so the suite never opens a
- * database. Production builds with DATABASE_URL use the DB store by default.
+ * database. Enable the DB only after applying and verifying both preference
+ * migrations, by explicitly setting PREFERENCE_STORE=db.
  */
 export type AccountDataBackend = "db" | "memory";
 
@@ -27,8 +28,7 @@ export function resolveAccountDataBackend(
     );
     return "memory";
   }
-  const url = env.DATABASE_URL;
-  return typeof url === "string" && url.trim().length > 0 ? "db" : "memory";
+  return "memory";
 }
 
 /** Synthetic ids used by open-access preview; they are not rows in "User". */

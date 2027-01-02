@@ -1,3 +1,5 @@
+SET lock_timeout = '5s';
+
 -- Retention tables -> User foreign keys (ON DELETE CASCADE), so account
 -- deletion removes a user's watchlist, alert rules and retention prefs.
 -- 20261231190000_retention_p4 created these tables without an FK to "User".

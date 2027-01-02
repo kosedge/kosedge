@@ -5,7 +5,7 @@ import type { RetentionRepository } from "./repository";
 
 /**
  * Retention store selection uses the same switch as preferences
- * (PREFERENCE_STORE=db|memory; default db when DATABASE_URL is set).
+ * (PREFERENCE_STORE=db|memory; default memory unless PREFERENCE_STORE=db is set explicitly).
  *
  * The in-memory bag is held on globalThis so Next.js RSC and route handlers
  * in the same process share one bag (same pattern as lib/db.ts). It is lost

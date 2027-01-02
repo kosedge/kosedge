@@ -18,9 +18,23 @@ describe("preference store", () => {
     expect(getPreferenceStore()).toBe(memoryPreferenceStore);
   });
 
-  it("defaults to the DB backend when DATABASE_URL is set and no switch is given", () => {
+  it("defaults to the memory backend when no switch is given, even with DATABASE_URL set", () => {
     expect(
       resolveAccountDataBackend({ DATABASE_URL: "postgresql://example.invalid/db" }),
+    ).toBe("memory");
+    for (const value of ["", "  "]) {
+      expect(
+        resolveAccountDataBackend({
+          PREFERENCE_STORE: value,
+          DATABASE_URL: "postgresql://example.invalid/db",
+        }),
+      ).toBe("memory");
+    }
+    expect(
+      resolveAccountDataBackend({
+        PREFERENCE_STORE: "db",
+        DATABASE_URL: "postgresql://example.invalid/db",
+      }),
     ).toBe("db");
     expect(resolveAccountDataBackend({})).toBe("memory");
     expect(
@@ -57,6 +71,12 @@ describe("preference store", () => {
       expect(fkSql).toContain('ALTER TABLE "' + t + '" ADD CONSTRAINT "' + t + '_userId_fkey"');
     }
     expect(fkSql.match(/ON DELETE CASCADE ON UPDATE CASCADE;/g)?.length).toBe(3);
+    const statements = fkSql.split(String.fromCharCode(10)).filter((line) => line.trim() && !line.trim().startsWith("--"));
+    expect(statements[0]).toBe("SET lock_timeout = '5s';");
+    expect(fkSql).toContain("RAISE EXCEPTION 'retention_user_fk:");
+    expect(fkSql.toUpperCase()).not.toContain("DELETE FROM");
+    expect(fkSql.toUpperCase()).not.toContain("TRUNCATE");
+    expect(fkSql.toUpperCase()).not.toContain("DROP TABLE");
   });
 
   it("saves and reads without a database", async () => {
