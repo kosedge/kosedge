@@ -72,7 +72,9 @@ export function clearNflPublicIntelCache(): void {
 /**
  * Minimal RFC-4180 CSV parser (handles quoted fields, escaped quotes, CRLF/LF).
  */
-export function parseCsvRecords(csvText: string): Array<Record<string, string>> {
+export function parseCsvRecords(
+  csvText: string,
+): Array<Record<string, string>> {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -141,7 +143,10 @@ function parseHeaderDateIso(raw: string | null): string | null {
 async function fetchCsvCached(
   url: string,
   timeoutMs = 10_000,
-): Promise<{ rows: Array<Record<string, string>>; asOf: string | null } | null> {
+): Promise<{
+  rows: Array<Record<string, string>>;
+  asOf: string | null;
+} | null> {
   const now = Date.now();
   const cached = csvCache.get(url);
   if (cached && cached.expiresAt > now) {
@@ -260,7 +265,10 @@ export async function fetchNflPublicInjuries(filters?: {
       week: rowWeek,
       team,
       position: r.position || null,
-      player_name: r.full_name || `${r.first_name ?? ""} ${r.last_name ?? ""}`.trim() || null,
+      player_name:
+        r.full_name ||
+        `${r.first_name ?? ""} ${r.last_name ?? ""}`.trim() ||
+        null,
       player_id: r.gsis_id || null,
       report_status: r.report_status || null,
       practice_status: r.practice_status || null,
@@ -271,7 +279,9 @@ export async function fetchNflPublicInjuries(filters?: {
   matched.sort((a, b) => {
     const t = String(a.team ?? "").localeCompare(String(b.team ?? ""));
     if (t !== 0) return t;
-    return String(a.player_name ?? "").localeCompare(String(b.player_name ?? ""));
+    return String(a.player_name ?? "").localeCompare(
+      String(b.player_name ?? ""),
+    );
   });
 
   return {
@@ -409,9 +419,13 @@ export async function fetchNflPublicRosters(filters?: {
   matched.sort((a, b) => {
     const t = String(a.team ?? "").localeCompare(String(b.team ?? ""));
     if (t !== 0) return t;
-    const pos = String(a.position ?? "").localeCompare(String(b.position ?? ""));
+    const pos = String(a.position ?? "").localeCompare(
+      String(b.position ?? ""),
+    );
     if (pos !== 0) return pos;
-    return String(a.player_name ?? "").localeCompare(String(b.player_name ?? ""));
+    return String(a.player_name ?? "").localeCompare(
+      String(b.player_name ?? ""),
+    );
   });
 
   const resolvedWeek = maxWeek > 0 ? maxWeek : null;

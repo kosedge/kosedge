@@ -145,8 +145,10 @@ async function fetchRssFeed(
       next: { revalidate: 900 },
       signal: controller.signal,
       headers: {
-        accept: "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
-        "user-agent": "Mozilla/5.0 (compatible; KosEdge/1.0; +https://kosedge.com)",
+        accept:
+          "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+        "user-agent":
+          "Mozilla/5.0 (compatible; KosEdge/1.0; +https://kosedge.com)",
       },
     });
     if (!response.ok) return [];
@@ -253,7 +255,10 @@ export async function fetchEspnInjuryNews(
 }
 
 function normalizeHeadlineKey(headline: string): string {
-  return headline.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return headline
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 function parsePublishedMs(published: string | null): number {

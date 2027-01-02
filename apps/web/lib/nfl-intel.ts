@@ -1,7 +1,10 @@
 import { env } from "@/lib/config/env";
 import { formatIntelNumber } from "@/lib/intel-numeric";
 import { resolveConferenceDivision } from "@/lib/nfl-team-intel";
-import { fetchNflPublicInjuries, fetchNflPublicRosters } from "@/lib/nfl-public-intel";
+import {
+  fetchNflPublicInjuries,
+  fetchNflPublicRosters,
+} from "@/lib/nfl-public-intel";
 
 export type NflIntelResponseRow = Record<string, unknown>;
 
@@ -170,7 +173,8 @@ export async function fetchNflIntel(
   }
   const url = urlObj.toString();
   const controller = new AbortController();
-  const timeoutMs = endpoint === "rosters" || endpoint === "injuries" ? 4000 : 8000;
+  const timeoutMs =
+    endpoint === "rosters" || endpoint === "injuries" ? 4000 : 8000;
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
@@ -196,7 +200,8 @@ export async function fetchNflIntel(
         error: `Model service returned ${response.status}.`,
       };
     }
-    const payload = (await response.json()) as Partial<NflIntelCoachingResponse>;
+    const payload =
+      (await response.json()) as Partial<NflIntelCoachingResponse>;
     return {
       season: typeof payload.season === "number" ? payload.season : null,
       week: typeof payload.week === "number" ? payload.week : null,
