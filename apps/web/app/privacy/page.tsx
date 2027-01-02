@@ -104,9 +104,16 @@ export default function PrivacyPage() {
         <li>Opt out of non-essential marketing email</li>
         <li>
           Control cookies via browser settings. The cookie notice lets you
-          accept or decline analytics cookies. Google Analytics and analytics
-          events do not load unless you choose Accept, and choosing Decline
-          keeps analytics off. You can change your choice at any time with{" "}
+          accept or decline Google Analytics cookies. Google Analytics and
+          analytics events do not load unless you choose Accept. Choosing
+          Decline prevents Google Analytics from loading and stops further
+          Google Analytics events; it does not delete Google Analytics cookies
+          already set. Your analytics choice and your last odds calculator
+          inputs are stored in this browser's local storage, and Decline does
+          not remove the calculator inputs. When enabled, Sentry collects error
+          reports and performance data regardless of your choice. When enabled,
+          Sentry records masked session replays only if you choose Accept. You
+          can change your choice at any time with{" "}
           <CookieSettingsButton className="font-semibold text-kos-gold hover:underline" />
           .
         </li>

@@ -61,9 +61,13 @@ export default function CookieNotice({ pathname }: { pathname?: string }) {
       <div className="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm leading-6 text-white/75">
           We use cookies needed to run the site (session and preferences).
-          Analytics cookies (Google Analytics) load only if you choose Accept.
-          If you choose Decline, analytics stays off. You can change your choice
-          later with Cookie settings. Details are in our{" "}
+          Google Analytics and analytics events load only if you choose Accept.
+          If you choose Decline, Google Analytics and analytics events stay off.
+          The odds calculator saves your last inputs in this browser, and
+          Sentry, when enabled, collects error reports, regardless of this
+          choice. Sentry, when enabled, records masked session replays only if
+          you choose Accept. You can change your choice later with Cookie
+          settings. Details are in our{" "}
           <Link
             href="/privacy"
             className="font-semibold text-kos-gold hover:underline"
