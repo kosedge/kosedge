@@ -1,3 +1,6 @@
+import "server-only";
+
+import { outboundInternalSecretHeaders } from "@/lib/auth/internal-secret-env";
 import { env } from "@/lib/config/env";
 import { UPSTREAM_TIMEOUT_MS, upstreamFetch } from "@/lib/upstream-fetch";
 
@@ -35,6 +38,7 @@ const TRANSPORT_BLOCKERS = new Set([
   "freshness_timeout",
   "freshness_http_error",
   "model_service_unconfigured",
+  "internal_secret_not_configured",
 ]);
 
 /** Ops ownership/DR signals — real, but not "boards are stale" for guests. */
@@ -53,7 +57,9 @@ export function isResidualHonestyFreshnessBlocker(blocker: string): boolean {
   );
 }
 
-export function isNflSeasonEngineDeskPath(pathname: string | null | undefined): boolean {
+export function isNflSeasonEngineDeskPath(
+  pathname: string | null | undefined,
+): boolean {
   if (!pathname) return false;
   const path = pathname.split("?")[0] || "";
   return NFL_SEASON_ENGINE_DESK_PATHS.some(
@@ -102,6 +108,14 @@ export async function fetchNflDataFreshness(): Promise<NflDataFreshnessPayload> 
       blockers: ["model_service_unconfigured"],
     };
   }
+  const secret = outboundInternalSecretHeaders();
+  if (!secret.ok) {
+    return {
+      status: "probe_unavailable",
+      error: secret.error,
+      blockers: ["internal_secret_not_configured"],
+    };
+  }
   try {
     const res = await upstreamFetch(
       `${base.replace(/\/$/, "")}/health/nfl-data-freshness`,
@@ -109,6 +123,10 @@ export async function fetchNflDataFreshness(): Promise<NflDataFreshnessPayload> 
         cache: "no-store",
         next: { revalidate: 0 },
         timeoutMs: NFL_DATA_FRESHNESS_TIMEOUT_MS,
+        headers: {
+          accept: "application/json",
+          ...secret.headers,
+        },
       },
     );
     const body = (await res
@@ -153,7 +171,8 @@ export async function fetchNflDataFreshness(): Promise<NflDataFreshnessPayload> 
     }
     return body;
   } catch (err) {
-    const message = err instanceof Error ? err.message : "freshness_fetch_failed";
+    const message =
+      err instanceof Error ? err.message : "freshness_fetch_failed";
     const timedOut = /timed out/i.test(message);
     return {
       status: "probe_unavailable",

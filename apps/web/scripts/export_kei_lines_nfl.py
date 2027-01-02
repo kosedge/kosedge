@@ -29,8 +29,25 @@ def main() -> int:
         f"?season={season}&days_ahead={days_ahead}&include_past_days={include_past}"
     )
 
+    # C10: /nfl/fair-lines is not on the public allowlist. Same env name as
+    # ops_auth.configured_internal_api_secret — fail closed, never empty header.
+    secret = (os.environ.get("INTERNAL_API_SECRET") or "").strip()
+    if not secret:
+        print(
+            "INTERNAL_API_SECRET not configured (C10 fail-closed)",
+            file=sys.stderr,
+        )
+        return 1
+
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "application/json",
+            "x-kosedge-secret": secret,
+        },
+    )
     try:
-        with urllib.request.urlopen(url, timeout=30) as resp:
+        with urllib.request.urlopen(req, timeout=30) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
         print(f"Failed to fetch fair-lines from {url}: {exc}", file=sys.stderr)

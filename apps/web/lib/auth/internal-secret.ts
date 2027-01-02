@@ -3,17 +3,19 @@ import { NextResponse } from "next/server";
 import { getProAccessState } from "@/lib/auth/pro";
 import { PAGE_DATA_NO_STORE } from "@/lib/page-data-cache";
 import { secretsEqual } from "@/lib/auth/secret-compare";
+import { configuredInternalApiSecret } from "@/lib/auth/internal-secret-env";
+
+export {
+  configuredInternalApiSecret,
+  outboundInternalSecretHeaders,
+} from "@/lib/auth/internal-secret-env";
+export type { OutboundInternalSecretHeaders } from "@/lib/auth/internal-secret-env";
 
 export type InternalSecretResult =
   | { ok: true }
   | { ok: false; status: 401 | 503; error: string };
 
 const NO_STORE = { "Cache-Control": PAGE_DATA_NO_STORE } as const;
-
-/** Live env read — fail-closed if unset after boot; vitest can stub per test. */
-export function configuredInternalApiSecret(): string {
-  return (process.env.INTERNAL_API_SECRET || "").trim();
-}
 
 /** Fail-closed INTERNAL_API_SECRET check (x-kosedge-secret). */
 export function verifyInternalApiSecret(req: Request): InternalSecretResult {
