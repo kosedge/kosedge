@@ -240,4 +240,193 @@ describe("NflIntelTablePage", () => {
       expect(cell.textContent).toBe("Open competition");
     }
   });
+  describe("public nflverse source", () => {
+    const rosterColumns = [
+      { key: "team", label: "Team" },
+      { key: "position", label: "Pos" },
+      { key: "player_name", label: "Player" },
+      { key: "depth_slot", label: "Role" },
+      { key: "depth_order", label: "Order" },
+      { key: "role_confidence", label: "Confidence" },
+    ];
+    const renderRosters = async (source_label?: string) => {
+      vi.mocked(fetchNflIntel).mockResolvedValue({
+        season: 2026,
+        week: 17,
+        team: "BUF",
+        count: 1,
+        rows: [
+          {
+            team: "BUF",
+            position: "QB",
+            player_name: "Josh Allen",
+            depth_slot: "QB",
+            depth_order: null,
+            role_confidence: source_label ? null : "high",
+            status: "ACT",
+          },
+        ],
+        source_label,
+      });
+      render(
+        await NflIntelTablePage({
+          endpoint: "rosters",
+          title: "NFL Team Intel · Rosters",
+          description:
+            "Team roster context with inferred role hierarchy and current injury status.",
+          emptyHint: "No data",
+          columns: rosterColumns,
+        }),
+      );
+    };
+
+    it("uses neutral copy, hides model role columns and credits nflverse", async () => {
+      await renderRosters("nflverse public rosters");
+      expect(
+        screen.getByText("NFL roster and latest available injury report."),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/inferred role hierarchy/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getAllByRole("columnheader").map((header) => header.textContent),
+      ).toEqual(["Team", "Pos", "Player", "Roster status"]);
+      expect(screen.getByText("ACT")).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", {
+          name: "Roster & injury data: nflverse (CC-BY 4.0)",
+        }),
+      ).toHaveAttribute("href", "https://github.com/nflverse/nflverse-data");
+    });
+
+    it("keeps the original roster presentation for the model service", async () => {
+      await renderRosters();
+      expect(screen.getByText(/inferred role hierarchy/i)).toBeInTheDocument();
+      expect(
+        screen.getByRole("columnheader", { name: "Confidence" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByTestId("nflverse-attribution"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("credits nflverse on public injury data", async () => {
+      vi.mocked(fetchNflIntel).mockResolvedValue({
+        season: 2026,
+        week: 17,
+        team: "BUF",
+        count: 1,
+        rows: [{ team: "BUF", player_name: "Josh Allen" }],
+        source_label: "nflverse public injuries",
+      });
+      render(
+        await NflIntelTablePage({
+          endpoint: "injuries",
+          title: "Injuries",
+          description: "Weekly injury designations.",
+          emptyHint: "No data",
+          columns: [{ key: "player_name", label: "Player" }],
+        }),
+      );
+      expect(
+        screen.getByRole("link", {
+          name: "Roster & injury data: nflverse (CC-BY 4.0)",
+        }),
+      ).toHaveAttribute("href", "https://github.com/nflverse/nflverse-data");
+    });
+  });
+  it("shows separate source times and an unavailable notice for public roster injuries", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-02T12:00:00Z"));
+    vi.mocked(fetchNflIntel).mockResolvedValue({
+      season: 2026,
+      week: 17,
+      team: null,
+      count: 1,
+      rows: [{ player_name: "Josh Allen" }],
+      source_label: "nflverse public rosters",
+      as_of: "2027-01-01T17:04:03.000Z",
+      injury_as_of: null,
+      injuries_error: "Live NFL injury data is temporarily unavailable.",
+    });
+    render(
+      await NflIntelTablePage({
+        endpoint: "rosters",
+        title: "Rosters",
+        description: "Roster",
+        emptyHint: "No data",
+        columns: [{ key: "player_name", label: "Player" }],
+      }),
+    );
+    expect(screen.getByTestId("nfl-public-data-state")).toHaveTextContent(
+      "Public data · 2026 Week 17",
+    );
+    expect(screen.queryByText(/ARCHIVE|PRESEASON/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Source file updated .*Jan 1, 2027.*12:04 PM EST/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Injury file update time unavailable/),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("nfl-injuries-unavailable")).toHaveTextContent(
+      "Live NFL injury data is temporarily unavailable.",
+    );
+  });
+
+  it("retains archive labels for completed seasons and shows missing source time", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-02T12:00:00Z"));
+    vi.mocked(fetchNflIntel).mockResolvedValue({
+      season: 2025,
+      week: 17,
+      team: null,
+      count: 1,
+      rows: [{ player_name: "Josh Allen" }],
+      source_label: "nflverse public injuries",
+      as_of: null,
+    });
+    render(
+      await NflIntelTablePage({
+        endpoint: "injuries",
+        title: "Injuries",
+        description: "Injuries",
+        emptyHint: "No data",
+        columns: [{ key: "player_name", label: "Player" }],
+      }),
+    );
+    expect(screen.getByTestId("nfl-truth-state")).toHaveTextContent("ARCHIVE");
+    expect(
+      screen.getByText(/Source file update time unavailable/),
+    ).toBeInTheDocument();
+  });
+
+  it("shows playoff-week public data with a neutral label", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-12T12:00:00Z"));
+    vi.mocked(fetchNflIntel).mockResolvedValue({
+      season: 2026,
+      week: 19,
+      team: null,
+      count: 1,
+      rows: [{ player_name: "Josh Allen" }],
+      source_label: "nflverse public rosters",
+      as_of: "2027-01-12T10:00:00Z",
+      injury_as_of: "2027-01-12T09:00:00Z",
+    });
+    render(
+      await NflIntelTablePage({
+        endpoint: "rosters",
+        title: "Rosters",
+        description: "Roster",
+        emptyHint: "No data",
+        columns: [{ key: "player_name", label: "Player" }],
+      }),
+    );
+    expect(screen.getByTestId("nfl-public-data-state")).toHaveTextContent(
+      "Public data · 2026 Week 19",
+    );
+    expect(
+      screen.getByText(/Injury file updated .*Jan 12, 2027.*4:00 AM EST/),
+    ).toBeInTheDocument();
+  });
 });

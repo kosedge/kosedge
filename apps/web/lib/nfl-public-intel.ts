@@ -1,9 +1,15 @@
 import "server-only";
 import { normalizeTeamCode } from "@/lib/nfl-team-intel";
+import {
+  MAX_CSV_BYTES,
+  readResponseTextLimited,
+} from "@/lib/public-feed-safety";
 
 export type NflPublicIntelRow = Record<string, unknown>;
 
 export type NflPublicIntelResult = {
+  injury_as_of?: string | null;
+  injuries_error?: string;
   season: number | null;
   week: number | null;
   team: string | null;
@@ -44,16 +50,7 @@ const NFLVERSE_ROSTER_URL = (season: number) =>
 const NFLVERSE_INJURIES_URL = (season: number) =>
   `https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_${season}.csv`;
 
-const ACTIVE_ROSTER_STATUSES = new Set([
-  "ACT",
-  "RES",
-  "INA",
-  "PUP",
-  "NFI",
-  "SUS",
-  "EXE",
-  "IR",
-]);
+const ACTIVE_ROSTER_STATUSES = new Set(["ACT"]);
 
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
@@ -157,7 +154,7 @@ async function fetchCsvCached(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {
-      next: { revalidate: 1800 },
+      cache: "no-store",
       signal: controller.signal,
       headers: {
         accept: "text/csv,text/plain;q=0.9,*/*;q=0.8",
@@ -165,12 +162,14 @@ async function fetchCsvCached(
       },
     });
     if (!response.ok) return null;
-    const text = await response.text();
+    const text = await readResponseTextLimited(
+      response,
+      controller,
+      MAX_CSV_BYTES,
+    );
     const rows = parseCsvRecords(text);
     if (rows.length === 0) return null;
-    const asOf =
-      parseHeaderDateIso(response.headers.get("last-modified")) ??
-      new Date().toISOString();
+    const asOf = parseHeaderDateIso(response.headers.get("last-modified"));
     csvCache.set(url, { rows, asOf, expiresAt: now + CACHE_TTL_MS });
     return { rows, asOf };
   } catch {
@@ -180,16 +179,36 @@ async function fetchCsvCached(
   }
 }
 
-function resolveSeason(requested?: number): number {
-  if (
-    typeof requested === "number" &&
-    Number.isFinite(requested) &&
-    requested >= 2020 &&
-    requested <= DEFAULT_NFL_SEASON
-  ) {
-    return Math.trunc(requested);
+export function isSupportedNflPublicSeason(season: number): boolean {
+  return (
+    Number.isInteger(season) && season >= 2020 && season <= DEFAULT_NFL_SEASON
+  );
+}
+
+function unsupportedSeason(
+  filters: { season?: number; team?: string },
+  kind: "rosters" | "injuries",
+): NflPublicIntelResult | null {
+  if (filters.season == null || isSupportedNflPublicSeason(filters.season)) {
+    return null;
   }
-  return DEFAULT_NFL_SEASON;
+  return {
+    season: null,
+    week: null,
+    team: filters.team ? cleanTeam(filters.team) : null,
+    count: 0,
+    rows: [],
+    as_of: null,
+    source_label: "nflverse public " + kind,
+    error:
+      kind === "rosters"
+        ? "Live NFL roster data is temporarily unavailable."
+        : "Live NFL injury data is temporarily unavailable.",
+  };
+}
+
+function resolveSeason(requested?: number): number {
+  return requested ?? DEFAULT_NFL_SEASON;
 }
 
 function cleanTeam(raw: string | undefined): string {
@@ -220,6 +239,8 @@ export async function fetchNflPublicInjuries(filters?: {
   week?: number;
   team?: string;
 }): Promise<NflPublicIntelResult> {
+  const unsupported = unsupportedSeason(filters ?? {}, "injuries");
+  if (unsupported) return unsupported;
   const season = resolveSeason(filters?.season);
   const teamFilter = filters?.team ? cleanTeam(filters.team) : null;
   const fetched = await fetchCsvCached(NFLVERSE_INJURIES_URL(season));
@@ -324,6 +345,8 @@ export async function fetchNflPublicRosters(filters?: {
   week?: number;
   team?: string;
 }): Promise<NflPublicIntelResult> {
+  const unsupported = unsupportedSeason(filters ?? {}, "rosters");
+  if (unsupported) return unsupported;
   const season = resolveSeason(filters?.season);
   const teamFilter = filters?.team ? cleanTeam(filters.team) : null;
 
@@ -373,13 +396,18 @@ export async function fetchNflPublicRosters(filters?: {
     }
   }
 
-  let maxWeek = 0;
+  let latestRosterWeek = 0;
+  for (const r of rostersFetched.rows) {
+    const w = parseIntOrNull(r.week);
+    if (w !== null && w > latestRosterWeek) latestRosterWeek = w;
+  }
   const teamsSeen = new Set<string>();
   const matched: NflPublicIntelRow[] = [];
 
   for (const r of rostersFetched.rows) {
     const status = (r.status ?? "").toUpperCase();
-    if (status && !ACTIVE_ROSTER_STATUSES.has(status)) continue;
+    if (!ACTIVE_ROSTER_STATUSES.has(status)) continue;
+    if (parseIntOrNull(r.week) !== latestRosterWeek) continue;
 
     const team = cleanTeam(r.team);
     if (!team) continue;
@@ -387,7 +415,6 @@ export async function fetchNflPublicRosters(filters?: {
     if (teamFilter && team !== teamFilter) continue;
 
     const w = parseIntOrNull(r.week);
-    if (w !== null && w > maxWeek) maxWeek = w;
 
     const fullName =
       r.full_name || `${r.first_name ?? ""} ${r.last_name ?? ""}`.trim();
@@ -408,9 +435,13 @@ export async function fetchNflPublicRosters(filters?: {
       jersey_number: jersey,
       depth_slot: r.depth_chart_position || r.position || null,
       depth_order: null,
-      role_confidence: status || "ACT",
-      report_status: inj?.report_status ?? (status === "ACT" ? null : status),
-      injury: inj?.injury ?? null,
+      role_confidence: null,
+      report_status: injuriesFetched
+        ? (inj?.report_status ?? null)
+        : "Temporarily unavailable",
+      injury: injuriesFetched
+        ? (inj?.injury ?? null)
+        : "Temporarily unavailable",
       status: status || null,
       player_id: r.gsis_id || null,
     });
@@ -428,7 +459,7 @@ export async function fetchNflPublicRosters(filters?: {
     );
   });
 
-  const resolvedWeek = maxWeek > 0 ? maxWeek : null;
+  const resolvedWeek = latestRosterWeek > 0 ? latestRosterWeek : null;
 
   return {
     season,
@@ -437,6 +468,10 @@ export async function fetchNflPublicRosters(filters?: {
     count: matched.length,
     rows: matched,
     as_of: rostersFetched.asOf,
+    injury_as_of: injuriesFetched?.asOf ?? null,
+    ...(injuriesFetched
+      ? {}
+      : { injuries_error: "Live NFL injury data is temporarily unavailable." }),
     source_label: "nflverse public rosters",
     selection: {
       requested: {

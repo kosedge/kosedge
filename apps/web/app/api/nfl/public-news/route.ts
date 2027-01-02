@@ -1,10 +1,33 @@
 import { NextResponse } from "next/server";
-import { fetchLiveNflNews } from "@/lib/nfl-espn-news";
+import {
+  fetchLiveNflNews,
+  isNflLiveNewsWireEnabled,
+} from "@/lib/nfl-espn-news";
+import { knownQueryParams } from "@/lib/public-feed-safety";
 
 export const revalidate = 900;
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
+  if (!isNflLiveNewsWireEnabled()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        asOf: null,
+        sources: [],
+        count: 0,
+        items: [],
+        error: "Live NFL news is temporarily unavailable.",
+      },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  const searchParams = knownQueryParams(request, ["limit"]);
+  if (!searchParams) {
+    return NextResponse.json(
+      { ok: false, error: "Unsupported query parameter." },
+      { status: 400 },
+    );
+  }
   const limitRaw = Number(searchParams.get("limit"));
   const limit =
     Number.isFinite(limitRaw) && limitRaw > 0
@@ -26,7 +49,7 @@ export async function GET(request: Request) {
       {
         status: 503,
         headers: {
-          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+          "Cache-Control": "public, s-maxage=60",
         },
       },
     );
@@ -37,13 +60,23 @@ export async function GET(request: Request) {
       ok: true,
       asOf: result.asOf,
       sources: result.sources,
+      unavailableSources: result.unavailableSources ?? [],
       count: result.items.length,
-      items: result.items,
+      items: result.items.map(
+        ({ id, headline, href, published, source, sourceLabel }) => ({
+          id,
+          headline,
+          href,
+          published,
+          source,
+          sourceLabel,
+        }),
+      ),
     },
     {
       status: 200,
       headers: {
-        "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800",
+        "Cache-Control": "public, s-maxage=900",
       },
     },
   );

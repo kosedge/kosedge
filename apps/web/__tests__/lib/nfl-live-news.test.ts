@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -43,6 +43,10 @@ const ROTOWIRE_RSS_XML = `<?xml version="1.0" encoding="UTF-8"?>
 describe("nfl-espn-news live RSS & fallback", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.stubEnv("NFL_LIVE_NEWS_WIRE_ENABLED", "true");
+  });
+  afterAll(() => {
+    vi.unstubAllEnvs();
   });
 
   it("parses RSS XML items and decodes CDATA and entities", () => {

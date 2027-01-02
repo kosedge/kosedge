@@ -46,6 +46,8 @@ export type NflIntelResponse = {
     fallback_applied?: boolean;
   };
   as_of?: string | null;
+  injury_as_of?: string | null;
+  injuries_error?: string;
   source_label?: string | null;
   error?: string;
 };

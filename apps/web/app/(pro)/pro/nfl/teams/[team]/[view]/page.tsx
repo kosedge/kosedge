@@ -44,6 +44,7 @@ import {
   resolveNflTruthLabel,
 } from "@/lib/nfl-truth-label";
 import NflTruthStateBadge from "@/components/pro/nfl/NflTruthStateBadge";
+import NflPublicDataStamp from "@/components/pro/NflPublicDataStamp";
 import { nflDepthPackFreshnessStamp } from "@/lib/nfl-surface-honesty";
 
 const SITUATION_TAB_KEYS: SituationTabKey[] = [
@@ -240,6 +241,14 @@ export default async function NflTeamIntelViewPage({
       })
     : null;
 
+  const designatedInjuries = injuries.rows.filter((row) =>
+    ["out", "doubtful", "questionable"].includes(
+      String(row.report_status ?? "")
+        .trim()
+        .toLowerCase(),
+    ),
+  ).length;
+
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
       <nav className="mb-3 flex flex-wrap items-center gap-2 text-xs text-kos-text/65">
@@ -356,22 +365,29 @@ export default async function NflTeamIntelViewPage({
           <h2 className="text-lg font-semibold text-kos-text">
             Depth / Injury Impact
           </h2>
-          <p className="mt-2 text-sm text-kos-text/75">
-            {injuries.rows.length} reported injuries and {depth.rows.length}{" "}
-            depth-chart records for this filter.
-          </p>
-          <div className="mt-4 rounded-lg border border-kos-gold/25 bg-kos-gold/10 p-3">
-            <p className="text-xs uppercase tracking-wide text-kos-gold">
-              Impact Badge
+          {injuries.error ? (
+            <p className="mt-2 text-sm text-amber-200">
+              Live NFL injury data is temporarily unavailable.
             </p>
-            <p className="mt-1 text-sm text-kos-text">
-              {injuries.rows.length >= 8
-                ? "Elevated volatility"
-                : injuries.rows.length >= 3
-                  ? "Monitor active"
-                  : "Stable availability"}
-            </p>
-          </div>
+          ) : (
+            <>
+              <p className="mt-2 text-sm text-kos-text/75">
+                {injuries.rows.length} players on the injury report
+              </p>
+              <div className="mt-4 rounded-lg border border-kos-gold/25 bg-kos-gold/10 p-3">
+                <p className="text-xs uppercase tracking-wide text-kos-gold">
+                  Impact Badge
+                </p>
+                <p className="mt-1 text-sm text-kos-text">
+                  {designatedInjuries >= 8
+                    ? "Elevated volatility"
+                    : designatedInjuries >= 3
+                      ? "Monitor active"
+                      : "Stable availability"}
+                </p>
+              </div>
+            </>
+          )}
         </article>
       </section>
 
@@ -417,18 +433,21 @@ export default async function NflTeamIntelViewPage({
                 { key: "red_zone_td_rate", label: "RZ TD" },
               ]}
             />
-            <TeamIntelTable
-              title="Roster Pulse"
-              rows={rosters.rows.slice(0, 8)}
-              empty="Roster hierarchy unavailable — packaged depth has no rows for this filter."
-              columns={[
-                { key: "position", label: "Pos" },
-                { key: "player_name", label: "Player" },
-                { key: "depth_slot", label: "Slot" },
-                { key: "depth_order", label: "Order" },
-                { key: "report_status", label: "Report" },
-              ]}
-            />
+            <div>
+              <NflPublicDataStamp data={rosters} />
+              <TeamIntelTable
+                title="Roster Pulse"
+                rows={rosters.rows.slice(0, 8)}
+                empty="Roster hierarchy unavailable — packaged depth has no rows for this filter."
+                columns={[
+                  { key: "position", label: "Pos" },
+                  { key: "player_name", label: "Player" },
+                  { key: "depth_slot", label: "Slot" },
+                  { key: "depth_order", label: "Order" },
+                  { key: "report_status", label: "Report" },
+                ]}
+              />
+            </div>
             <article className="rounded-2xl border border-white/10 bg-black/30 p-4 sm:p-5 xl:col-span-2">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
@@ -562,7 +581,10 @@ export default async function NflTeamIntelViewPage({
         ) : null}
 
         {view === "injuries" ? (
-          <InjuryStatusPanel rows={injuries.rows} />
+          <div>
+            <NflPublicDataStamp data={injuries} />
+            <InjuryStatusPanel rows={injuries.rows} />
+          </div>
         ) : null}
 
         {view === "splits" ? (

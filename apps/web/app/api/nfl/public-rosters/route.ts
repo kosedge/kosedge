@@ -1,16 +1,44 @@
 import { NextResponse } from "next/server";
-import { fetchNflPublicRosters } from "@/lib/nfl-public-intel";
+import {
+  fetchNflPublicRosters,
+  isSupportedNflPublicSeason,
+} from "@/lib/nfl-public-intel";
+import {
+  isNflDirectoryTeamCode,
+  normalizeTeamCode,
+} from "@/lib/nfl-team-intel";
+import { knownQueryParams } from "@/lib/public-feed-safety";
 
 export const revalidate = 1800;
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const teamParam = searchParams.get("team")?.trim().toUpperCase() || undefined;
-  const seasonRaw = Number(searchParams.get("season"));
-  const season =
-    Number.isFinite(seasonRaw) && seasonRaw >= 2020 && seasonRaw <= 2026
-      ? Math.trunc(seasonRaw)
+  const searchParams = knownQueryParams(request, ["team", "season", "limit"]);
+  if (!searchParams) {
+    return NextResponse.json(
+      { ok: false, error: "Unsupported query parameter." },
+      { status: 400 },
+    );
+  }
+  const requestedTeam = searchParams.get("team");
+  if (requestedTeam !== null && !isNflDirectoryTeamCode(requestedTeam)) {
+    return NextResponse.json(
+      { ok: false, error: "Unknown NFL team code." },
+      { status: 400 },
+    );
+  }
+  const teamParam =
+    requestedTeam !== null
+      ? (normalizeTeamCode(requestedTeam) ?? undefined)
       : undefined;
+  const requestedSeason = searchParams.get("season");
+  // Keep invalid explicit seasons invalid so no default season is substituted.
+  const season =
+    requestedSeason === null
+      ? undefined
+      : /^[0-9]{4}$/.test(requestedSeason) &&
+          isSupportedNflPublicSeason(Number(requestedSeason))
+        ? Number(requestedSeason)
+        : -1;
   const limitRaw = Number(searchParams.get("limit"));
   const limit =
     Number.isFinite(limitRaw) && limitRaw > 0
@@ -37,7 +65,7 @@ export async function GET(request: Request) {
       {
         status: 503,
         headers: {
-          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+          "Cache-Control": "public, s-maxage=60",
         },
       },
     );
@@ -48,6 +76,8 @@ export async function GET(request: Request) {
       ok: true,
       source: data.source_label,
       asOf: data.as_of,
+      injuryAsOf: data.injury_as_of ?? null,
+      ...(data.injuries_error ? { injuriesError: data.injuries_error } : {}),
       season: data.season,
       week: data.week,
       team: data.team,
@@ -58,7 +88,7 @@ export async function GET(request: Request) {
     {
       status: 200,
       headers: {
-        "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600",
+        "Cache-Control": "public, s-maxage=1800",
       },
     },
   );

@@ -59,9 +59,13 @@ describe("nfl-public-intel", () => {
     expect(result.week).toBe(17);
     expect(result.as_of).toBe("2027-01-01T17:04:03.000Z");
     expect(result.source_label).toBe("nflverse public rosters");
-    // CUT player Aaron Rodgers is excluded
-    expect(result.count).toBe(3);
+    // CUT player Aaron Rodgers and reserve player are excluded
+    expect(result.count).toBe(2);
     const teams = result.rows.map((r) => r.team);
+    expect(result.rows.map((r) => r.player_name)).toEqual([
+      "Josh Allen",
+      "Matthew Stafford",
+    ]);
     expect(teams).toContain("LAR"); // LA normalized to LAR
     expect(teams).not.toContain("PIT");
 

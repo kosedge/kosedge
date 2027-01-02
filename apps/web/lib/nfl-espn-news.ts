@@ -4,6 +4,11 @@
  * filesystem tracing into their functions.
  */
 import "server-only";
+import {
+  MAX_NEWS_BYTES,
+  readResponseTextLimited,
+  safeHttpUrl,
+} from "@/lib/public-feed-safety";
 
 export type EspnNflNewsItem = {
   id: string;
@@ -28,13 +33,33 @@ export type LiveNflNewsResult = {
   items: LiveNflNewsItem[];
   asOf: string | null;
   sources: string[];
+  unavailableSources?: string[];
   unavailable: boolean;
   error?: string;
 };
 
+/** Third-party RSS stays off until publication permission or legal clearance. */
+export function isNflLiveNewsWireEnabled(): boolean {
+  return process.env.NFL_LIVE_NEWS_WIRE_ENABLED === "true";
+}
+
+const BETTING_HEADLINE =
+  /\b(best bets?|picks?|predictions?|odds|betting|bet)\b/i;
+
+export function isBettingHeadline(headline: string): boolean {
+  return BETTING_HEADLINE.test(headline);
+}
+
 const ESPN_NFL_RSS = "https://www.espn.com/espn/rss/nfl/news";
 const ROTOWIRE_NFL_RSS = "https://www.rotowire.com/rss/news.php?sport=NFL";
 const PFT_NFL_RSS = "https://www.nbcsports.com/nfl/profootballtalk.rss";
+const ESPN_WEB = "https://www.espn.com";
+
+const RSS_FEED_BY_SOURCE: Partial<Record<EspnNflNewsItem["source"], string>> = {
+  "espn-news": ESPN_NFL_RSS,
+  "rotowire-rss": ROTOWIRE_NFL_RSS,
+  "pft-rss": PFT_NFL_RSS,
+};
 
 const CAMP_KEYWORDS = [
   "training camp",
@@ -95,6 +120,7 @@ export function parseRssFeedItems(
   source: EspnNflNewsItem["source"],
   sourceLabel: string,
   limit = 20,
+  feedUrl?: string,
 ): LiveNflNewsItem[] {
   const items: LiveNflNewsItem[] = [];
   const itemPattern = /<item\b[\s\S]*?<\/item>/gi;
@@ -104,8 +130,9 @@ export function parseRssFeedItems(
     const headline = decodeXmlEntities(
       block.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ?? "",
     );
-    const href = decodeXmlEntities(
-      block.match(/<link>([\s\S]*?)<\/link>/i)?.[1] ?? "",
+    const href = safeHttpUrl(
+      decodeXmlEntities(block.match(/<link>([\s\S]*?)<\/link>/i)?.[1] ?? ""),
+      feedUrl ?? RSS_FEED_BY_SOURCE[source],
     );
     const rawDesc = decodeXmlEntities(
       block.match(/<description>([\s\S]*?)<\/description>/i)?.[1] ?? "",
@@ -117,7 +144,7 @@ export function parseRssFeedItems(
     const pubDateRaw = decodeXmlEntities(
       block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1] ?? "",
     );
-    if (!headline || !href) continue;
+    if (!headline || !href || isBettingHeadline(headline)) continue;
     items.push({
       id: `${source}-${items.length}-${href}`,
       headline,
@@ -138,11 +165,12 @@ async function fetchRssFeed(
   sourceLabel: string,
   limit: number,
 ): Promise<LiveNflNewsItem[]> {
+  if (!isNflLiveNewsWireEnabled()) return [];
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
     const response = await fetch(url, {
-      next: { revalidate: 900 },
+      cache: "no-store",
       signal: controller.signal,
       headers: {
         accept:
@@ -152,8 +180,12 @@ async function fetchRssFeed(
       },
     });
     if (!response.ok) return [];
-    const xml = await response.text();
-    return parseRssFeedItems(xml, source, sourceLabel, limit);
+    const xml = await readResponseTextLimited(
+      response,
+      controller,
+      MAX_NEWS_BYTES,
+    );
+    return parseRssFeedItems(xml, source, sourceLabel, limit, url);
   } catch {
     return [];
   } finally {
@@ -192,7 +224,12 @@ export async function fetchEspnNflArticles(
       headers: { accept: "application/json" },
     });
     if (response.ok) {
-      const payload = (await response.json()) as {
+      const body = await readResponseTextLimited(
+        response,
+        controller,
+        MAX_NEWS_BYTES,
+      );
+      const payload = JSON.parse(body) as {
         articles?: Array<{
           id?: number | string;
           headline?: string;
@@ -205,7 +242,7 @@ export async function fetchEspnNflArticles(
       for (const article of payload.articles ?? []) {
         const headline = (article.headline ?? "").trim();
         const description = (article.description ?? "").trim();
-        const href = article.links?.web?.href ?? "";
+        const href = safeHttpUrl(article.links?.web?.href, ESPN_WEB);
         if (!headline || !href) continue;
         items.push({
           id: String(article.id ?? href),
@@ -268,6 +305,15 @@ function parsePublishedMs(published: string | null): number {
 }
 
 export async function fetchLiveNflNews(limit = 20): Promise<LiveNflNewsResult> {
+  if (!isNflLiveNewsWireEnabled()) {
+    return {
+      items: [],
+      asOf: null,
+      sources: [],
+      unavailable: true,
+      error: "Live NFL news is temporarily unavailable.",
+    };
+  }
   const perSourceLimit = Math.max(10, Math.min(limit, 25));
   const [espn, rotowire, pft] = await Promise.all([
     fetchRssFeed(ESPN_NFL_RSS, "espn-news", "ESPN", perSourceLimit),
@@ -275,12 +321,18 @@ export async function fetchLiveNflNews(limit = 20): Promise<LiveNflNewsResult> {
     fetchRssFeed(PFT_NFL_RSS, "pft-rss", "ProFootballTalk", perSourceLimit),
   ]);
 
+  const unavailableSources: string[] = [];
+  if (espn.length === 0) unavailableSources.push("ESPN");
+  if (rotowire.length === 0) unavailableSources.push("RotoWire");
+  if (pft.length === 0) unavailableSources.push("ProFootballTalk");
+
   const combined = [...espn, ...rotowire, ...pft];
   if (combined.length === 0) {
     return {
       items: [],
       asOf: null,
       sources: [],
+      unavailableSources,
       unavailable: true,
       error: "Live NFL news is temporarily unavailable.",
     };
@@ -296,9 +348,9 @@ export async function fetchLiveNflNews(limit = 20): Promise<LiveNflNewsResult> {
 
   for (const item of combined) {
     const key = normalizeHeadlineKey(item.headline);
-    if (!key || seen.has(key)) continue;
+    if (!key || seen.has(key) || isBettingHeadline(item.headline)) continue;
     seen.add(key);
-    deduped.push(item);
+    deduped.push({ ...item, description: "" });
     sourcesSet.add(item.sourceLabel);
     if (deduped.length >= limit) break;
   }
@@ -307,13 +359,13 @@ export async function fetchLiveNflNews(limit = 20): Promise<LiveNflNewsResult> {
     (max, item) => Math.max(max, parsePublishedMs(item.published)),
     0,
   );
-  const asOf =
-    newestMs > 0 ? new Date(newestMs).toISOString() : new Date().toISOString();
+  const asOf = newestMs > 0 ? new Date(newestMs).toISOString() : null;
 
   return {
     items: deduped,
     asOf,
     sources: [...sourcesSet],
+    unavailableSources,
     unavailable: false,
   };
 }
