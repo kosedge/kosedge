@@ -1,6 +1,7 @@
 import Link from "next/link";
 import LegalPageShell from "@/components/legal/LegalPageShell";
 import { AGE_REQUIREMENT_NOTICE, SUPPORT_EMAIL } from "@/lib/legal/trust-ui";
+import CookieSettingsButton from "@/components/legal/CookieSettingsButton";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const metadata = publicPageMetadata({
@@ -102,8 +103,12 @@ export default function PrivacyPage() {
         </li>
         <li>Opt out of non-essential marketing email</li>
         <li>
-          Control cookies via browser settings. Dismissing the cookie notice
-          records that you saw it; it does not currently block analytics
+          Control cookies via browser settings. The cookie notice lets you
+          accept or decline analytics cookies. Google Analytics and analytics
+          events do not load unless you choose Accept, and choosing Decline
+          keeps analytics off. You can change your choice at any time with{" "}
+          <CookieSettingsButton className="font-semibold text-kos-gold hover:underline" />
+          .
         </li>
       </ul>
       <p className="mt-4 text-base leading-7 text-white/75">
