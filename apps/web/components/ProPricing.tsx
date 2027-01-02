@@ -301,13 +301,13 @@ function ProPricingInner({
       <div className="text-center">
         <div className="text-sm text-gray-400">KosEdge Pricing</div>
         <h2 className="mt-2 text-4xl sm:text-5xl font-bebas tracking-tight text-kos-gold">
-          Free desk access. Pro for the full board.
+          Free public pages. Pro adds the odds calculator.
         </h2>
         <p className="mt-3 text-sm sm:text-base text-gray-200/80 max-w-3xl mx-auto leading-7">
           KosEdge is a multi-sport analytics and handicapping desk — Model, KEI,
-          and Edge. Free gets you into the public board and Doctrine. Pro
-          unlocks the live desk: KEI lines, tags, season tools, fantasy, and
-          full Insights.
+          and Edge. Free gets you into the public board and Doctrine. Pro adds
+          the educational odds calculator, which remembers your last inputs in
+          this browser, plus billing and account pages.
         </p>
         <p className="mt-2 text-sm text-gray-400">
           No pick-selling. Process over vibes. Cancel anytime.
@@ -334,8 +334,8 @@ function ProPricingInner({
         <div className="rounded-3xl border border-kos-gold/35 bg-kos-gold/5 backdrop-blur-xl p-6 sm:p-7">
           <h3 className="text-lg font-semibold text-kos-gold">Pro</h3>
           <p className="mt-2 text-sm text-gray-200/85 leading-6">
-            The full handicapping desk — numbers, tools, and ongoing notes that
-            match how KosEdge actually works.
+            What Pro includes today is listed below. Features marked Coming soon
+            in the comparison table are not available yet.
           </p>
           <ul className="mt-4 space-y-2 text-sm text-gray-100/90">
             {PRO_PLAN_FEATURES.map((item) => (

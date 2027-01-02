@@ -1,12 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import { publicEdgeBoardSports } from "@/lib/cfb-edge-board-public";
-import { nflRegWeekPostureLine } from "@/lib/nfl-current-week";
 import { SPORTS } from "@/lib/sports";
 import { getFeaturedDeskNote } from "@/lib/insights/content";
 import { featuredInsightSummary } from "@/lib/insights/publishing/payload";
 import { TOP_EDGE, HIGHLIGHTED_GAMES } from "@/lib/featured-games";
 import EdgeBoardPreview from "./EdgeBoardPreview";
+import { SAMPLE_DATA_DISCLAIMER } from "@/lib/config/subscription-value";
 
 type HubCard = {
   title: string;
@@ -42,7 +42,7 @@ const cards: HubCard[] = [
   },
   {
     title: "CLV Tracker",
-    desc: "% plays with +EV at close, avg edge open vs close, distribution chart.",
+    desc: "Coming soon. CLV Tracker is not available yet.",
     href: "/pro/clv-tracker",
     accent: "gold",
   },
@@ -86,15 +86,15 @@ export default function ProWelcomeHub() {
               NFL guest walkthrough
             </h2>
             <p className="mt-1 text-sm text-kos-text/70">
-              Edge Board → Survivor → Fantasy → Season Model.{" "}
-              {nflRegWeekPostureLine()}
+              NFL pages (Edge Board, Survivor, Fantasy, Season Model) are coming
+              soon and are not live yet.
             </p>
           </div>
           <Link
             href="/pro/nfl/overview"
             className="shrink-0 rounded-xl border border-kos-gold/40 bg-kos-gold/15 px-4 py-2.5 text-center text-sm font-semibold text-kos-gold transition hover:border-kos-gold/60 hover:bg-kos-gold/25"
           >
-            Open NFL Overview →
+            See NFL status →
           </Link>
         </div>
       </div>
@@ -172,6 +172,12 @@ export default function ProWelcomeHub() {
           <h3 className="text-lg font-bebas text-kos-gold tracking-wide">
             Top Edge
           </h3>
+          <p
+            className="mt-1 text-xs text-gray-400"
+            data-testid="welcome-top-edge-sample"
+          >
+            {SAMPLE_DATA_DISCLAIMER}
+          </p>
           <div className="mt-4">
             <EdgeBoardPreview
               row={TOP_EDGE.row}
@@ -212,6 +218,12 @@ export default function ProWelcomeHub() {
         <h3 className="text-lg font-bebas text-kos-gold tracking-wide mb-4">
           Highlighted Games
         </h3>
+        <p
+          className="-mt-2 mb-4 text-xs text-gray-400"
+          data-testid="welcome-highlighted-sample"
+        >
+          {SAMPLE_DATA_DISCLAIMER}
+        </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {HIGHLIGHTED_GAMES.map((g) => (
             <EdgeBoardPreview
