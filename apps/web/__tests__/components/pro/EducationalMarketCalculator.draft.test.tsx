@@ -31,9 +31,13 @@ describe("EducationalMarketCalculator draft memory (prototype)", () => {
 
     render(<EducationalMarketCalculator />);
     await waitFor(() =>
-      expect(screen.getByLabelText("Book B: Away spread price")).toHaveValue("+100"),
+      expect(screen.getByLabelText("Book B: Away spread price")).toHaveValue(
+        "+100",
+      ),
     );
-    expect(screen.getByLabelText("Book A: Away spread price")).toHaveValue("-110");
+    expect(screen.getByLabelText("Book A: Away spread price")).toHaveValue(
+      "-110",
+    );
     expect(screen.getByTestId("two-book-compare")).toBeInTheDocument();
     expect(screen.getByTestId("calculator-draft-status")).toHaveTextContent(
       /Restored your last inputs/,
@@ -46,12 +50,17 @@ describe("EducationalMarketCalculator draft memory (prototype)", () => {
     await user.click(screen.getByRole("tab", { name: "Total" }));
     await user.type(screen.getByLabelText("Book A: Over price"), "-105");
     await waitFor(() =>
-      expect(window.localStorage.getItem(CALCULATOR_DRAFT_KEY)).toContain("total"),
+      expect(window.localStorage.getItem(CALCULATOR_DRAFT_KEY)).toContain(
+        "total",
+      ),
     );
     first.unmount();
     render(<EducationalMarketCalculator />);
     await waitFor(() =>
-      expect(screen.getByRole("tab", { name: "Total" })).toHaveAttribute("aria-selected", "true"),
+      expect(screen.getByRole("tab", { name: "Total" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      ),
     );
     expect(screen.getByLabelText("Book A: Over price")).toHaveValue("-105");
   });
@@ -77,6 +86,10 @@ describe("EducationalMarketCalculator draft memory (prototype)", () => {
     );
     expect(screen.getByLabelText("Book A: Away spread price")).toHaveValue("");
     expect(parseCalculatorDraft("{not json")).toBeNull();
-    expect(parseCalculatorDraft(JSON.stringify({ market: "spread", bookA: {}, bookB: {} }))).toBeNull();
+    expect(
+      parseCalculatorDraft(
+        JSON.stringify({ market: "spread", bookA: {}, bookB: {} }),
+      ),
+    ).toBeNull();
   });
 });
