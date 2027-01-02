@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { InsightsTab } from "@/lib/insights/types";
 
 const TABS: Array<{ id: InsightsTab; label: string; href: string }> = [
-  { id: "this-week", label: "This Week", href: "/insights" },
+  { id: "this-week", label: "Desk notes", href: "/insights" },
   { id: "doctrine", label: "Doctrine", href: "/insights/doctrine" },
   { id: "sports", label: "Sports", href: "/insights/sports" },
 ];

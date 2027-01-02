@@ -389,8 +389,7 @@ export default function OddsCompareBoard({ sportKey, sportName }: Props) {
                 </table>
               ) : (
                 <div className="p-12 text-center text-gray-400">
-                  No odds data yet. Lines will appear when books post this
-                  slate.
+                  Odds are currently unavailable for this slate.
                 </div>
               )}
             </div>

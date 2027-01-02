@@ -3,6 +3,13 @@ export function safeHttpUrl(raw: unknown, feedUrl?: string): string | null {
   if (typeof raw !== "string") return null;
   const value = raw.trim();
   if (!value) return null;
+  // Reject protocol-relative links and their slash/backslash variants.
+  if (
+    value.startsWith("//") ||
+    value.startsWith("\\") ||
+    value.startsWith("/\\")
+  )
+    return null;
   // Browsers strip tabs/newlines from URLs; reject control characters outright.
   for (let i = 0; i < value.length; i += 1) {
     const code = value.charCodeAt(i);

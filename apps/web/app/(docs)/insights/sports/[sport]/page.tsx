@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import PublicNflDataPreview from "@/components/PublicNflDataPreview";
 import { notFound } from "next/navigation";
 import InsightsHeader from "@/components/insights/InsightsHeader";
 import InsightCard from "@/components/insights/InsightCard";
@@ -6,6 +8,7 @@ import { isEntitledProUser } from "@/lib/auth/pro";
 import { getSport } from "@/lib/sports";
 import {
   getDeskNotesBySport,
+  getRecentDeskNotes,
   getDoctrineArticles,
   partitionDeskNotesForUser,
 } from "@/lib/insights/content";
@@ -41,6 +44,9 @@ export default async function InsightsSportPage({
     d.sports?.includes(sport.key),
   );
   const { visible, teaserOnly } = partitionDeskNotesForUser(notes, isPro);
+  const recentSlugs = new Set(getRecentDeskNotes(21).map((n) => n.slug));
+  const archived =
+    notes.length > 0 && notes.every((n) => !recentSlugs.has(n.slug));
   const hasContent = notes.length > 0 || doctrine.length > 0;
 
   return (
@@ -88,7 +94,7 @@ export default async function InsightsSportPage({
       {visible.length + teaserOnly.length > 0 && (
         <section className="mt-10">
           <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
-            Desk notes
+            {archived ? "Archived desk notes" : "Desk notes"}
           </h3>
           <div className="mt-4 grid gap-4">
             {visible.map((a) => (
@@ -99,6 +105,18 @@ export default async function InsightsSportPage({
             ))}
           </div>
         </section>
+      )}
+
+      {sport.key === "nfl" && (
+        <Suspense
+          fallback={
+            <p className="mt-10 text-sm text-gray-400">
+              Loading NFL roster and injury data…
+            </p>
+          }
+        >
+          <PublicNflDataPreview />
+        </Suspense>
       )}
 
       {doctrine.length > 0 && (

@@ -1,5 +1,7 @@
 // apps/web/app/page.tsx
 import Link from "next/link";
+import { Suspense } from "react";
+import PublicNflDataPreview from "@/components/PublicNflDataPreview";
 import Image from "next/image";
 import EdgeBoard from "@/components/EdgeBoard";
 
@@ -134,6 +136,16 @@ export default function Home() {
 
       {/* HERO */}
       <main className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 pt-10 sm:pt-14 pb-16 sm:pb-20">
+        <aside
+          aria-label="Model status"
+          className="mb-8 rounded-xl border border-kos-gold/30 bg-black/30 px-4 py-3 text-sm text-gray-200"
+        >
+          <strong className="text-kos-gold">Model in development</strong>
+          <span>
+            {" "}
+            · NFL model features are coming soon. Enjoy the free preview.
+          </span>
+        </aside>
         {/* Hero row grows with the taller Edge Board; clear gap before lower block */}
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           <div className="lg:col-span-7">
@@ -153,12 +165,12 @@ export default function Home() {
             </p>
 
             <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row gap-3 sm:gap-4">
-              <Link
-                href="/edge-board"
+              <a
+                href="#nfl-public-data"
                 className="px-7 py-4 rounded-xl bg-kos-gold text-black font-bebas text-2xl text-center shadow-2xl shadow-kos-gold/35 hover:brightness-110 hover:scale-[1.02] transition"
               >
-                Today&apos;s Edge Board
-              </Link>
+                NFL Rosters &amp; Injuries
+              </a>
 
               <Link
                 href="/methodology"
@@ -176,6 +188,16 @@ export default function Home() {
           {/* Homepage visual: Edge Board card (stamped CFB Week 1 rows) */}
           <EdgeBoard variant="home" />
         </div>
+
+        <Suspense
+          fallback={
+            <p className="mt-10 text-sm text-gray-400">
+              Loading NFL roster and injury data…
+            </p>
+          }
+        >
+          <PublicNflDataPreview />
+        </Suspense>
 
         <div className="mt-16 sm:mt-20 lg:mt-24 grid lg:grid-cols-12 gap-6 lg:gap-8">
           <div className="lg:col-span-7 space-y-6">

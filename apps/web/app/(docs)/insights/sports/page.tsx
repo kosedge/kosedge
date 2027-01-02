@@ -36,7 +36,7 @@ export default function InsightsSportsPage() {
 
       {sports.length === 0 && (
         <p className="mt-8 text-kos-text/60">
-          No sport-tagged insights yet. Check This Week and Doctrine.
+          No sport-tagged insights yet. Check Desk notes and Doctrine.
         </p>
       )}
 

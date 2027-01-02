@@ -11,7 +11,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Insights — This Week",
+  title: "Insights — Desk notes",
   description:
     "Weekly desk notes from KosEdge: market vs model, reprice logic, survivor traps, and process — free teasers and full Pro set.",
 };
@@ -20,7 +20,8 @@ export default async function InsightsThisWeekPage() {
   // Entitlement only — OPEN_ACCESS_PREVIEW must not unlock Pro notes in prod.
   const isPro = await isEntitledProUser();
   const recent = getRecentDeskNotes(21);
-  const shelf = recent.length > 0 ? recent : getAllDeskNotes().slice(0, 6);
+  const archived = recent.length === 0;
+  const shelf = archived ? getAllDeskNotes().slice(0, 6) : recent;
   const { visible, teaserOnly } = partitionDeskNotesForUser(shelf, isPro);
   const archive = isPro
     ? getAllDeskNotes().filter((n) => !shelf.some((s) => s.slug === n.slug))
@@ -28,7 +29,7 @@ export default async function InsightsThisWeekPage() {
 
   return (
     <main className="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-14">
-      <InsightsHeader active="this-week" />
+      <InsightsHeader active="this-week" archived={archived} />
 
       <div className="mt-8 flex flex-wrap gap-3 text-sm">
         <Link
@@ -53,7 +54,7 @@ export default async function InsightsThisWeekPage() {
 
       <section className="mt-10">
         <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
-          Open notes
+          {archived ? "Archived open notes" : "Open notes"}
         </h2>
         <div className="mt-4 grid gap-4">
           {visible.map((article) => (
@@ -72,7 +73,7 @@ export default async function InsightsThisWeekPage() {
         <section className="mt-12">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-kos-text/50">
-              Pro desk notes
+              {archived ? "Archived Pro desk notes" : "Pro desk notes"}
             </h2>
             <Link
               href="/pro"
@@ -113,8 +114,8 @@ export default async function InsightsThisWeekPage() {
           </h2>
           <p className="mt-2 text-sm leading-6 text-kos-text/80">
             Doctrine teaches you how the desk thinks — free. Pro unlocks the
-            ongoing weekly notes: full reprice logic, survivor trap callouts,
-            and archive access tied to live boards.
+            full set of desk notes: reprice logic, survivor trap callouts, and
+            archive access.
           </p>
           <Link
             href="/pro"
