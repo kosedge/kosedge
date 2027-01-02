@@ -1,8 +1,8 @@
 /**
  * NFL Current-line hygiene — simple book-line gate.
  *
- * Spread valid if: number in [-20, 20] AND (integer or *.0 or *.5).
- * Total valid if: number in [30, 65] AND (integer or *.0 or *.5).
+ * Spread valid if: number in [-20, 20] AND posted grid (integer / .0 / .5 / .25 / .75).
+ * Total valid if: number in [30, 65] AND the same posted grid.
  * Else Current for that market is null (honest —). Never round junk.
  * Never reject because Current equals Open.
  */
@@ -37,8 +37,18 @@ export function isNflHalfPoint(value: number, eps = HALF_POINT_EPS): boolean {
   return Math.abs(doubled - Math.round(doubled)) < eps;
 }
 
+/** Integer, half-point, or quarter-point (.25 / .75) consensus averages. */
+export function isNflPostedLine(value: number, eps = HALF_POINT_EPS): boolean {
+  const quadrupled = value * 4;
+  return Math.abs(quadrupled - Math.round(quadrupled)) < eps;
+}
+
 export function canonicalizeHalfPoint(value: number): number {
   return Math.round(value * 2) / 2;
+}
+
+export function canonicalizePostedLine(value: number): number {
+  return Math.round(value * 4) / 4;
 }
 
 export function sanitizeNflSpread(
@@ -49,8 +59,8 @@ export function sanitizeNflSpread(
   if (num == null) return { value: null, reason: "non_finite" };
   if (num < SPREAD_MIN || num > SPREAD_MAX)
     return { value: null, reason: "out_of_range" };
-  if (!isNflHalfPoint(num)) return { value: null, reason: "not_half_point" };
-  return { value: canonicalizeHalfPoint(num), reason: null };
+  if (!isNflPostedLine(num)) return { value: null, reason: "not_half_point" };
+  return { value: canonicalizePostedLine(num), reason: null };
 }
 
 export function sanitizeNflTotal(
@@ -61,8 +71,8 @@ export function sanitizeNflTotal(
   if (num == null) return { value: null, reason: "non_finite" };
   if (num < TOTAL_MIN || num > TOTAL_MAX)
     return { value: null, reason: "out_of_range" };
-  if (!isNflHalfPoint(num)) return { value: null, reason: "not_half_point" };
-  return { value: canonicalizeHalfPoint(num), reason: null };
+  if (!isNflPostedLine(num)) return { value: null, reason: "not_half_point" };
+  return { value: canonicalizePostedLine(num), reason: null };
 }
 
 export function sanitizeNflMl(

@@ -38,7 +38,7 @@ export default async function WnbaFairLinesPage({
   const gameDate = firstValue(search.date);
 
   const board = await fetchWnbaFairLines({ gameDate, daysAhead: 5 });
-  const lines = board.lines;
+  const lines = board.error ? [] : board.lines;
   const emptyHonest =
     !board.error &&
     lines.length === 0 &&
@@ -102,26 +102,25 @@ export default async function WnbaFairLinesPage({
         hasContent: lines.length > 0,
         slateStatus: board.slateStatus,
       }) ? (
-        <section className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-5 text-sm text-amber-100">
+        <section
+          className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-5 text-sm text-amber-100"
+          data-testid="model-unavailable"
+        >
           {modelUnreachableCopy(board.error)}
         </section>
       ) : null}
 
-      <section className="mt-6 rounded-2xl border border-white/10 bg-black/30 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-kos-text/60">
-            {lines.length} game{lines.length === 1 ? "" : "s"}
-            {board.modelVersion ? ` · ${board.modelVersion}` : ""}
-            {board.workerBuildId ? ` · ${board.workerBuildId}` : ""}
-            {board.phase ? ` · ${board.phase}` : ""}
-          </p>
-          {board.slateStatus && board.slateStatus !== "ok" ? (
-            <p className="text-xs font-medium text-kos-gold/80">
-              slate: {board.slateStatus}
+      {!board.error ? (
+        <section className="mt-6 rounded-2xl border border-white/10 bg-black/30 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-kos-text/60">
+              {lines.length} game{lines.length === 1 ? "" : "s"}
+              {board.modelVersion ? ` · ${board.modelVersion}` : ""}
+              {board.phase ? ` · ${board.phase}` : ""}
             </p>
-          ) : null}
-        </div>
-      </section>
+          </div>
+        </section>
+      ) : null}
 
       <section className="mt-6 rounded-2xl border border-white/10 bg-black/30 p-4 sm:p-5">
         <div className="flex items-baseline justify-between gap-3">
@@ -137,8 +136,8 @@ export default async function WnbaFairLinesPage({
 
         {!board.error && !emptyHonest && lines.length === 0 ? (
           <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-5 text-sm text-kos-text/70">
-            No WNBA projections for this date yet. Check back after the daily sim
-            cycle.
+            No WNBA projections for this date yet. Check back after the daily
+            sim cycle.
           </div>
         ) : null}
 
@@ -213,8 +212,8 @@ export default async function WnbaFairLinesPage({
       <section className="mt-6 rounded-2xl border border-white/10 bg-black/25 p-4 text-sm text-kos-text/70">
         <p>
           WNBA fair lines are simulation-backed reference prices from the
-          possession Monte Carlo — not picks. Edges desk joins live market
-          lines when available. Props stay queued until mainlines calibrate.
+          possession Monte Carlo — not picks. Edges desk joins live market lines
+          when available. Props stay queued until mainlines calibrate.
         </p>
       </section>
     </main>

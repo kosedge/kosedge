@@ -23,8 +23,9 @@
   --color-kos-gold-glow: rgba(245, 185, 66, 0.35);
   --color-edge-green-glow: rgba(57, 255, 20, 0.25);
 
-  /* Typography (we’ll set --font-sans in layout.tsx) */
+  /* Typography (next/font sets --font-sans / --font-display on <html>) */
   --font-sans: var(--font-sans);
+  --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* =========================
@@ -68,10 +69,63 @@ body {
   outline-offset: 2px;
 }
 
-/* Link baseline (we’ll style components later) */
-a {
-  color: inherit;
-  text-decoration: none;
+.font-bebas {
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+}
+
+@keyframes kos-pulse-slow {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+.animate-pulse-slow {
+  animation: kos-pulse-slow 8s ease-in-out infinite;
+}
+
+@media (max-width: 768px) {
+  .animate-pulse-slow {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-slow {
+    animation: none;
+  }
+}
+
+/* Keyboard skip link — visually hidden until focused */
+.kos-skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -5rem;
+  z-index: 1000;
+  border-radius: 0.75rem;
+  background: var(--color-kos-gold);
+  color: #070a0f;
+  font-weight: 700;
+  padding: 0.75rem 1rem;
+  transition: top 0.15s ease;
+}
+
+.kos-skip-link:focus,
+.kos-skip-link:focus-visible {
+  top: 1rem;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Link baseline — @layer base so text-* utilities can set contrast (gold CTAs). */
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 /* KosEdge long-form article prose helpers */
@@ -132,12 +186,28 @@ a {
 }
 
 .fantasy-player-card {
-  animation: fantasy-desk-in 380ms ease-out both, fantasy-card-glow 4.5s ease-in-out infinite;
+  animation:
+    fantasy-desk-in 380ms ease-out both,
+    fantasy-card-glow 4.5s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .fantasy-desk > section,
   .fantasy-player-card {
     animation: none;
+  }
+
+  .animate-pulse-slow,
+  .animate-pulse {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

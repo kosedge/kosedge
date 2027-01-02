@@ -19,6 +19,42 @@ export type PrismaPromise<T> = $Public.PrismaPromise<T>
  */
 export type User = $Result.DefaultSelection<Prisma.$UserPayload>
 /**
+ * Model StripeWebhookEvent
+ * Idempotency ledger for Stripe webhook deliveries. Primary key is Stripe event.id.
+ * Legacy rows default DONE; new claims set PROCESSING + claimToken explicitly.
+ */
+export type StripeWebhookEvent = $Result.DefaultSelection<Prisma.$StripeWebhookEventPayload>
+/**
+ * Model StripeInvoiceMap
+ * invoice.paid / invoice.payment_succeeded: invoice id → customer + sub + user.
+ */
+export type StripeInvoiceMap = $Result.DefaultSelection<Prisma.$StripeInvoiceMapPayload>
+/**
+ * Model StripePaymentIntentMap
+ * invoice_payment.paid: PaymentIntent id → invoice id.
+ */
+export type StripePaymentIntentMap = $Result.DefaultSelection<Prisma.$StripePaymentIntentMapPayload>
+/**
+ * Model StripeChargeMap
+ * charge.succeeded: charge id → PaymentIntent id.
+ */
+export type StripeChargeMap = $Result.DefaultSelection<Prisma.$StripeChargeMapPayload>
+/**
+ * Model StripePendingDispute
+ * Unresolved charge.dispute.created / dispute.closed until the join completes.
+ */
+export type StripePendingDispute = $Result.DefaultSelection<Prisma.$StripePendingDisputePayload>
+/**
+ * Model StripeClosedDispute
+ * Terminal charge.dispute.closed ledger. dispute.created must not reopen these.
+ */
+export type StripeClosedDispute = $Result.DefaultSelection<Prisma.$StripeClosedDisputePayload>
+/**
+ * Model StripePendingCheckout
+ * Open Checkout Session for Stripe idempotency (30-minute lease).
+ */
+export type StripePendingCheckout = $Result.DefaultSelection<Prisma.$StripePendingCheckoutPayload>
+/**
  * Model Account
  * 
  */
@@ -33,6 +69,24 @@ export type Session = $Result.DefaultSelection<Prisma.$SessionPayload>
  * 
  */
 export type VerificationToken = $Result.DefaultSelection<Prisma.$VerificationTokenPayload>
+/**
+ * Model AccountLifecycleToken
+ * 
+ */
+export type AccountLifecycleToken = $Result.DefaultSelection<Prisma.$AccountLifecycleTokenPayload>
+/**
+ * Model AccountDataRequest
+ * 
+ */
+export type AccountDataRequest = $Result.DefaultSelection<Prisma.$AccountDataRequestPayload>
+/**
+ * Model UserPreference
+ * *
+ *  * Subscriber display preferences (sports, odds format, timezone).
+ *  * Migration: 20270102000000_user_preference. Runtime Pro UI uses the
+ *  * DB-backed store (lib/preferences) when PREFERENCE_STORE resolves to db.
+ */
+export type UserPreference = $Result.DefaultSelection<Prisma.$UserPreferencePayload>
 /**
  * Model Sport
  * 
@@ -78,6 +132,23 @@ export type Injury = $Result.DefaultSelection<Prisma.$InjuryPayload>
  * 
  */
 export type TeamProfileWeekly = $Result.DefaultSelection<Prisma.$TeamProfileWeeklyPayload>
+/**
+ * Model RetentionWatchlistItem
+ * Subscriber watchlist of teams and games. FK to User added by
+ * 20270102001000_retention_user_fk (ON DELETE CASCADE).
+ */
+export type RetentionWatchlistItem = $Result.DefaultSelection<Prisma.$RetentionWatchlistItemPayload>
+/**
+ * Model RetentionAlertRule
+ * 
+ */
+export type RetentionAlertRule = $Result.DefaultSelection<Prisma.$RetentionAlertRulePayload>
+/**
+ * Model UserRetentionPrefs
+ * Namespaced retention preferences. Onboarding owns its own model
+ * (do not reuse these field names on a shared UserPrefs table).
+ */
+export type UserRetentionPrefs = $Result.DefaultSelection<Prisma.$UserRetentionPrefsPayload>
 
 /**
  * Enums
@@ -96,10 +167,55 @@ export const SubscriptionStatus: {
   ACTIVE: 'ACTIVE',
   CANCELLED: 'CANCELLED',
   EXPIRED: 'EXPIRED',
-  TRIAL: 'TRIAL'
+  TRIAL: 'TRIAL',
+  PAST_DUE: 'PAST_DUE'
 };
 
 export type SubscriptionStatus = (typeof SubscriptionStatus)[keyof typeof SubscriptionStatus]
+
+
+export const StripeWebhookEventStatus: {
+  PROCESSING: 'PROCESSING',
+  DONE: 'DONE',
+  FAILED: 'FAILED'
+};
+
+export type StripeWebhookEventStatus = (typeof StripeWebhookEventStatus)[keyof typeof StripeWebhookEventStatus]
+
+
+export const AccountTokenPurpose: {
+  PASSWORD_RESET: 'PASSWORD_RESET',
+  EMAIL_VERIFICATION: 'EMAIL_VERIFICATION'
+};
+
+export type AccountTokenPurpose = (typeof AccountTokenPurpose)[keyof typeof AccountTokenPurpose]
+
+
+export const AccountDataRequestType: {
+  EXPORT: 'EXPORT',
+  DELETE: 'DELETE'
+};
+
+export type AccountDataRequestType = (typeof AccountDataRequestType)[keyof typeof AccountDataRequestType]
+
+
+export const AccountDataRequestStatus: {
+  RECEIVED: 'RECEIVED',
+  PROCESSING: 'PROCESSING',
+  COMPLETED: 'COMPLETED',
+  REJECTED: 'REJECTED'
+};
+
+export type AccountDataRequestStatus = (typeof AccountDataRequestStatus)[keyof typeof AccountDataRequestStatus]
+
+
+export const OddsFormat: {
+  AMERICAN: 'AMERICAN',
+  DECIMAL: 'DECIMAL',
+  FRACTIONAL: 'FRACTIONAL'
+};
+
+export type OddsFormat = (typeof OddsFormat)[keyof typeof OddsFormat]
 
 
 export const EditorStatus: {
@@ -129,6 +245,23 @@ export const InjuryImpact: {
 
 export type InjuryImpact = (typeof InjuryImpact)[keyof typeof InjuryImpact]
 
+
+export const RetentionWatchlistKind: {
+  TEAM: 'TEAM',
+  GAME: 'GAME'
+};
+
+export type RetentionWatchlistKind = (typeof RetentionWatchlistKind)[keyof typeof RetentionWatchlistKind]
+
+
+export const RetentionAlertKind: {
+  LINE_MOVE: 'LINE_MOVE',
+  GAME_START: 'GAME_START',
+  NEW_INSIGHT: 'NEW_INSIGHT'
+};
+
+export type RetentionAlertKind = (typeof RetentionAlertKind)[keyof typeof RetentionAlertKind]
+
 }
 
 export type UserRole = $Enums.UserRole
@@ -138,6 +271,26 @@ export const UserRole: typeof $Enums.UserRole
 export type SubscriptionStatus = $Enums.SubscriptionStatus
 
 export const SubscriptionStatus: typeof $Enums.SubscriptionStatus
+
+export type StripeWebhookEventStatus = $Enums.StripeWebhookEventStatus
+
+export const StripeWebhookEventStatus: typeof $Enums.StripeWebhookEventStatus
+
+export type AccountTokenPurpose = $Enums.AccountTokenPurpose
+
+export const AccountTokenPurpose: typeof $Enums.AccountTokenPurpose
+
+export type AccountDataRequestType = $Enums.AccountDataRequestType
+
+export const AccountDataRequestType: typeof $Enums.AccountDataRequestType
+
+export type AccountDataRequestStatus = $Enums.AccountDataRequestStatus
+
+export const AccountDataRequestStatus: typeof $Enums.AccountDataRequestStatus
+
+export type OddsFormat = $Enums.OddsFormat
+
+export const OddsFormat: typeof $Enums.OddsFormat
 
 export type EditorStatus = $Enums.EditorStatus
 
@@ -150,6 +303,14 @@ export const InjuryStatus: typeof $Enums.InjuryStatus
 export type InjuryImpact = $Enums.InjuryImpact
 
 export const InjuryImpact: typeof $Enums.InjuryImpact
+
+export type RetentionWatchlistKind = $Enums.RetentionWatchlistKind
+
+export const RetentionWatchlistKind: typeof $Enums.RetentionWatchlistKind
+
+export type RetentionAlertKind = $Enums.RetentionAlertKind
+
+export const RetentionAlertKind: typeof $Enums.RetentionAlertKind
 
 /**
  * ##  Prisma Client ʲˢ
@@ -279,6 +440,76 @@ export class PrismaClient<
   get user(): Prisma.UserDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.stripeWebhookEvent`: Exposes CRUD operations for the **StripeWebhookEvent** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StripeWebhookEvents
+    * const stripeWebhookEvents = await prisma.stripeWebhookEvent.findMany()
+    * ```
+    */
+  get stripeWebhookEvent(): Prisma.StripeWebhookEventDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stripeInvoiceMap`: Exposes CRUD operations for the **StripeInvoiceMap** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StripeInvoiceMaps
+    * const stripeInvoiceMaps = await prisma.stripeInvoiceMap.findMany()
+    * ```
+    */
+  get stripeInvoiceMap(): Prisma.StripeInvoiceMapDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stripePaymentIntentMap`: Exposes CRUD operations for the **StripePaymentIntentMap** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StripePaymentIntentMaps
+    * const stripePaymentIntentMaps = await prisma.stripePaymentIntentMap.findMany()
+    * ```
+    */
+  get stripePaymentIntentMap(): Prisma.StripePaymentIntentMapDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stripeChargeMap`: Exposes CRUD operations for the **StripeChargeMap** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StripeChargeMaps
+    * const stripeChargeMaps = await prisma.stripeChargeMap.findMany()
+    * ```
+    */
+  get stripeChargeMap(): Prisma.StripeChargeMapDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stripePendingDispute`: Exposes CRUD operations for the **StripePendingDispute** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StripePendingDisputes
+    * const stripePendingDisputes = await prisma.stripePendingDispute.findMany()
+    * ```
+    */
+  get stripePendingDispute(): Prisma.StripePendingDisputeDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stripeClosedDispute`: Exposes CRUD operations for the **StripeClosedDispute** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StripeClosedDisputes
+    * const stripeClosedDisputes = await prisma.stripeClosedDispute.findMany()
+    * ```
+    */
+  get stripeClosedDispute(): Prisma.StripeClosedDisputeDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stripePendingCheckout`: Exposes CRUD operations for the **StripePendingCheckout** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StripePendingCheckouts
+    * const stripePendingCheckouts = await prisma.stripePendingCheckout.findMany()
+    * ```
+    */
+  get stripePendingCheckout(): Prisma.StripePendingCheckoutDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.account`: Exposes CRUD operations for the **Account** model.
     * Example usage:
     * ```ts
@@ -307,6 +538,36 @@ export class PrismaClient<
     * ```
     */
   get verificationToken(): Prisma.VerificationTokenDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.accountLifecycleToken`: Exposes CRUD operations for the **AccountLifecycleToken** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more AccountLifecycleTokens
+    * const accountLifecycleTokens = await prisma.accountLifecycleToken.findMany()
+    * ```
+    */
+  get accountLifecycleToken(): Prisma.AccountLifecycleTokenDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.accountDataRequest`: Exposes CRUD operations for the **AccountDataRequest** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more AccountDataRequests
+    * const accountDataRequests = await prisma.accountDataRequest.findMany()
+    * ```
+    */
+  get accountDataRequest(): Prisma.AccountDataRequestDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.userPreference`: Exposes CRUD operations for the **UserPreference** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more UserPreferences
+    * const userPreferences = await prisma.userPreference.findMany()
+    * ```
+    */
+  get userPreference(): Prisma.UserPreferenceDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.sport`: Exposes CRUD operations for the **Sport** model.
@@ -397,6 +658,36 @@ export class PrismaClient<
     * ```
     */
   get teamProfileWeekly(): Prisma.TeamProfileWeeklyDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.retentionWatchlistItem`: Exposes CRUD operations for the **RetentionWatchlistItem** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more RetentionWatchlistItems
+    * const retentionWatchlistItems = await prisma.retentionWatchlistItem.findMany()
+    * ```
+    */
+  get retentionWatchlistItem(): Prisma.RetentionWatchlistItemDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.retentionAlertRule`: Exposes CRUD operations for the **RetentionAlertRule** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more RetentionAlertRules
+    * const retentionAlertRules = await prisma.retentionAlertRule.findMany()
+    * ```
+    */
+  get retentionAlertRule(): Prisma.RetentionAlertRuleDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.userRetentionPrefs`: Exposes CRUD operations for the **UserRetentionPrefs** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more UserRetentionPrefs
+    * const userRetentionPrefs = await prisma.userRetentionPrefs.findMany()
+    * ```
+    */
+  get userRetentionPrefs(): Prisma.UserRetentionPrefsDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -832,9 +1123,19 @@ export namespace Prisma {
 
   export const ModelName: {
     User: 'User',
+    StripeWebhookEvent: 'StripeWebhookEvent',
+    StripeInvoiceMap: 'StripeInvoiceMap',
+    StripePaymentIntentMap: 'StripePaymentIntentMap',
+    StripeChargeMap: 'StripeChargeMap',
+    StripePendingDispute: 'StripePendingDispute',
+    StripeClosedDispute: 'StripeClosedDispute',
+    StripePendingCheckout: 'StripePendingCheckout',
     Account: 'Account',
     Session: 'Session',
     VerificationToken: 'VerificationToken',
+    AccountLifecycleToken: 'AccountLifecycleToken',
+    AccountDataRequest: 'AccountDataRequest',
+    UserPreference: 'UserPreference',
     Sport: 'Sport',
     Team: 'Team',
     Game: 'Game',
@@ -843,7 +1144,10 @@ export namespace Prisma {
     ModelProjection: 'ModelProjection',
     Writeup: 'Writeup',
     Injury: 'Injury',
-    TeamProfileWeekly: 'TeamProfileWeekly'
+    TeamProfileWeekly: 'TeamProfileWeekly',
+    RetentionWatchlistItem: 'RetentionWatchlistItem',
+    RetentionAlertRule: 'RetentionAlertRule',
+    UserRetentionPrefs: 'UserRetentionPrefs'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -859,7 +1163,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "account" | "session" | "verificationToken" | "sport" | "team" | "game" | "marketSnapshot" | "bookLine" | "modelProjection" | "writeup" | "injury" | "teamProfileWeekly"
+      modelProps: "user" | "stripeWebhookEvent" | "stripeInvoiceMap" | "stripePaymentIntentMap" | "stripeChargeMap" | "stripePendingDispute" | "stripeClosedDispute" | "stripePendingCheckout" | "account" | "session" | "verificationToken" | "accountLifecycleToken" | "accountDataRequest" | "userPreference" | "sport" | "team" | "game" | "marketSnapshot" | "bookLine" | "modelProjection" | "writeup" | "injury" | "teamProfileWeekly" | "retentionWatchlistItem" | "retentionAlertRule" | "userRetentionPrefs"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -934,6 +1238,524 @@ export namespace Prisma {
           count: {
             args: Prisma.UserCountArgs<ExtArgs>
             result: $Utils.Optional<UserCountAggregateOutputType> | number
+          }
+        }
+      }
+      StripeWebhookEvent: {
+        payload: Prisma.$StripeWebhookEventPayload<ExtArgs>
+        fields: Prisma.StripeWebhookEventFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StripeWebhookEventFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeWebhookEventPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StripeWebhookEventFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeWebhookEventPayload>
+          }
+          findFirst: {
+            args: Prisma.StripeWebhookEventFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeWebhookEventPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StripeWebhookEventFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeWebhookEventPayload>
+          }
+          findMany: {
+            args: Prisma.StripeWebhookEventFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeWebhookEventPayload>[]
+          }
+          create: {
+            args: Prisma.StripeWebhookEventCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeWebhookEventPayload>
+          }
+          createMany: {
+            args: Prisma.StripeWebhookEventCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StripeWebhookEventCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeWebhookEventPayload>[]
+          }
+          delete: {
+            args: Prisma.StripeWebhookEventDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeWebhookEventPayload>
+          }
+          update: {
+            args: Prisma.StripeWebhookEventUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeWebhookEventPayload>
+          }
+          deleteMany: {
+            args: Prisma.StripeWebhookEventDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StripeWebhookEventUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StripeWebhookEventUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeWebhookEventPayload>[]
+          }
+          upsert: {
+            args: Prisma.StripeWebhookEventUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeWebhookEventPayload>
+          }
+          aggregate: {
+            args: Prisma.StripeWebhookEventAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStripeWebhookEvent>
+          }
+          groupBy: {
+            args: Prisma.StripeWebhookEventGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StripeWebhookEventGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StripeWebhookEventCountArgs<ExtArgs>
+            result: $Utils.Optional<StripeWebhookEventCountAggregateOutputType> | number
+          }
+        }
+      }
+      StripeInvoiceMap: {
+        payload: Prisma.$StripeInvoiceMapPayload<ExtArgs>
+        fields: Prisma.StripeInvoiceMapFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StripeInvoiceMapFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StripeInvoiceMapFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>
+          }
+          findFirst: {
+            args: Prisma.StripeInvoiceMapFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StripeInvoiceMapFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>
+          }
+          findMany: {
+            args: Prisma.StripeInvoiceMapFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>[]
+          }
+          create: {
+            args: Prisma.StripeInvoiceMapCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>
+          }
+          createMany: {
+            args: Prisma.StripeInvoiceMapCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StripeInvoiceMapCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>[]
+          }
+          delete: {
+            args: Prisma.StripeInvoiceMapDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>
+          }
+          update: {
+            args: Prisma.StripeInvoiceMapUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>
+          }
+          deleteMany: {
+            args: Prisma.StripeInvoiceMapDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StripeInvoiceMapUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StripeInvoiceMapUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>[]
+          }
+          upsert: {
+            args: Prisma.StripeInvoiceMapUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeInvoiceMapPayload>
+          }
+          aggregate: {
+            args: Prisma.StripeInvoiceMapAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStripeInvoiceMap>
+          }
+          groupBy: {
+            args: Prisma.StripeInvoiceMapGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StripeInvoiceMapGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StripeInvoiceMapCountArgs<ExtArgs>
+            result: $Utils.Optional<StripeInvoiceMapCountAggregateOutputType> | number
+          }
+        }
+      }
+      StripePaymentIntentMap: {
+        payload: Prisma.$StripePaymentIntentMapPayload<ExtArgs>
+        fields: Prisma.StripePaymentIntentMapFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StripePaymentIntentMapFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StripePaymentIntentMapFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>
+          }
+          findFirst: {
+            args: Prisma.StripePaymentIntentMapFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StripePaymentIntentMapFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>
+          }
+          findMany: {
+            args: Prisma.StripePaymentIntentMapFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>[]
+          }
+          create: {
+            args: Prisma.StripePaymentIntentMapCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>
+          }
+          createMany: {
+            args: Prisma.StripePaymentIntentMapCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StripePaymentIntentMapCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>[]
+          }
+          delete: {
+            args: Prisma.StripePaymentIntentMapDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>
+          }
+          update: {
+            args: Prisma.StripePaymentIntentMapUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>
+          }
+          deleteMany: {
+            args: Prisma.StripePaymentIntentMapDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StripePaymentIntentMapUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StripePaymentIntentMapUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>[]
+          }
+          upsert: {
+            args: Prisma.StripePaymentIntentMapUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePaymentIntentMapPayload>
+          }
+          aggregate: {
+            args: Prisma.StripePaymentIntentMapAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStripePaymentIntentMap>
+          }
+          groupBy: {
+            args: Prisma.StripePaymentIntentMapGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StripePaymentIntentMapGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StripePaymentIntentMapCountArgs<ExtArgs>
+            result: $Utils.Optional<StripePaymentIntentMapCountAggregateOutputType> | number
+          }
+        }
+      }
+      StripeChargeMap: {
+        payload: Prisma.$StripeChargeMapPayload<ExtArgs>
+        fields: Prisma.StripeChargeMapFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StripeChargeMapFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StripeChargeMapFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>
+          }
+          findFirst: {
+            args: Prisma.StripeChargeMapFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StripeChargeMapFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>
+          }
+          findMany: {
+            args: Prisma.StripeChargeMapFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>[]
+          }
+          create: {
+            args: Prisma.StripeChargeMapCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>
+          }
+          createMany: {
+            args: Prisma.StripeChargeMapCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StripeChargeMapCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>[]
+          }
+          delete: {
+            args: Prisma.StripeChargeMapDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>
+          }
+          update: {
+            args: Prisma.StripeChargeMapUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>
+          }
+          deleteMany: {
+            args: Prisma.StripeChargeMapDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StripeChargeMapUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StripeChargeMapUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>[]
+          }
+          upsert: {
+            args: Prisma.StripeChargeMapUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeChargeMapPayload>
+          }
+          aggregate: {
+            args: Prisma.StripeChargeMapAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStripeChargeMap>
+          }
+          groupBy: {
+            args: Prisma.StripeChargeMapGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StripeChargeMapGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StripeChargeMapCountArgs<ExtArgs>
+            result: $Utils.Optional<StripeChargeMapCountAggregateOutputType> | number
+          }
+        }
+      }
+      StripePendingDispute: {
+        payload: Prisma.$StripePendingDisputePayload<ExtArgs>
+        fields: Prisma.StripePendingDisputeFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StripePendingDisputeFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StripePendingDisputeFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>
+          }
+          findFirst: {
+            args: Prisma.StripePendingDisputeFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StripePendingDisputeFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>
+          }
+          findMany: {
+            args: Prisma.StripePendingDisputeFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>[]
+          }
+          create: {
+            args: Prisma.StripePendingDisputeCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>
+          }
+          createMany: {
+            args: Prisma.StripePendingDisputeCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StripePendingDisputeCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>[]
+          }
+          delete: {
+            args: Prisma.StripePendingDisputeDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>
+          }
+          update: {
+            args: Prisma.StripePendingDisputeUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>
+          }
+          deleteMany: {
+            args: Prisma.StripePendingDisputeDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StripePendingDisputeUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StripePendingDisputeUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>[]
+          }
+          upsert: {
+            args: Prisma.StripePendingDisputeUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingDisputePayload>
+          }
+          aggregate: {
+            args: Prisma.StripePendingDisputeAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStripePendingDispute>
+          }
+          groupBy: {
+            args: Prisma.StripePendingDisputeGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StripePendingDisputeGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StripePendingDisputeCountArgs<ExtArgs>
+            result: $Utils.Optional<StripePendingDisputeCountAggregateOutputType> | number
+          }
+        }
+      }
+      StripeClosedDispute: {
+        payload: Prisma.$StripeClosedDisputePayload<ExtArgs>
+        fields: Prisma.StripeClosedDisputeFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StripeClosedDisputeFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StripeClosedDisputeFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>
+          }
+          findFirst: {
+            args: Prisma.StripeClosedDisputeFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StripeClosedDisputeFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>
+          }
+          findMany: {
+            args: Prisma.StripeClosedDisputeFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>[]
+          }
+          create: {
+            args: Prisma.StripeClosedDisputeCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>
+          }
+          createMany: {
+            args: Prisma.StripeClosedDisputeCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StripeClosedDisputeCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>[]
+          }
+          delete: {
+            args: Prisma.StripeClosedDisputeDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>
+          }
+          update: {
+            args: Prisma.StripeClosedDisputeUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>
+          }
+          deleteMany: {
+            args: Prisma.StripeClosedDisputeDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StripeClosedDisputeUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StripeClosedDisputeUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>[]
+          }
+          upsert: {
+            args: Prisma.StripeClosedDisputeUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripeClosedDisputePayload>
+          }
+          aggregate: {
+            args: Prisma.StripeClosedDisputeAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStripeClosedDispute>
+          }
+          groupBy: {
+            args: Prisma.StripeClosedDisputeGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StripeClosedDisputeGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StripeClosedDisputeCountArgs<ExtArgs>
+            result: $Utils.Optional<StripeClosedDisputeCountAggregateOutputType> | number
+          }
+        }
+      }
+      StripePendingCheckout: {
+        payload: Prisma.$StripePendingCheckoutPayload<ExtArgs>
+        fields: Prisma.StripePendingCheckoutFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StripePendingCheckoutFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StripePendingCheckoutFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>
+          }
+          findFirst: {
+            args: Prisma.StripePendingCheckoutFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StripePendingCheckoutFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>
+          }
+          findMany: {
+            args: Prisma.StripePendingCheckoutFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>[]
+          }
+          create: {
+            args: Prisma.StripePendingCheckoutCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>
+          }
+          createMany: {
+            args: Prisma.StripePendingCheckoutCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StripePendingCheckoutCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>[]
+          }
+          delete: {
+            args: Prisma.StripePendingCheckoutDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>
+          }
+          update: {
+            args: Prisma.StripePendingCheckoutUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>
+          }
+          deleteMany: {
+            args: Prisma.StripePendingCheckoutDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StripePendingCheckoutUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StripePendingCheckoutUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>[]
+          }
+          upsert: {
+            args: Prisma.StripePendingCheckoutUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StripePendingCheckoutPayload>
+          }
+          aggregate: {
+            args: Prisma.StripePendingCheckoutAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStripePendingCheckout>
+          }
+          groupBy: {
+            args: Prisma.StripePendingCheckoutGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StripePendingCheckoutGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StripePendingCheckoutCountArgs<ExtArgs>
+            result: $Utils.Optional<StripePendingCheckoutCountAggregateOutputType> | number
           }
         }
       }
@@ -1156,6 +1978,228 @@ export namespace Prisma {
           count: {
             args: Prisma.VerificationTokenCountArgs<ExtArgs>
             result: $Utils.Optional<VerificationTokenCountAggregateOutputType> | number
+          }
+        }
+      }
+      AccountLifecycleToken: {
+        payload: Prisma.$AccountLifecycleTokenPayload<ExtArgs>
+        fields: Prisma.AccountLifecycleTokenFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.AccountLifecycleTokenFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.AccountLifecycleTokenFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>
+          }
+          findFirst: {
+            args: Prisma.AccountLifecycleTokenFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.AccountLifecycleTokenFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>
+          }
+          findMany: {
+            args: Prisma.AccountLifecycleTokenFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>[]
+          }
+          create: {
+            args: Prisma.AccountLifecycleTokenCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>
+          }
+          createMany: {
+            args: Prisma.AccountLifecycleTokenCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.AccountLifecycleTokenCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>[]
+          }
+          delete: {
+            args: Prisma.AccountLifecycleTokenDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>
+          }
+          update: {
+            args: Prisma.AccountLifecycleTokenUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>
+          }
+          deleteMany: {
+            args: Prisma.AccountLifecycleTokenDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.AccountLifecycleTokenUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.AccountLifecycleTokenUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>[]
+          }
+          upsert: {
+            args: Prisma.AccountLifecycleTokenUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountLifecycleTokenPayload>
+          }
+          aggregate: {
+            args: Prisma.AccountLifecycleTokenAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateAccountLifecycleToken>
+          }
+          groupBy: {
+            args: Prisma.AccountLifecycleTokenGroupByArgs<ExtArgs>
+            result: $Utils.Optional<AccountLifecycleTokenGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.AccountLifecycleTokenCountArgs<ExtArgs>
+            result: $Utils.Optional<AccountLifecycleTokenCountAggregateOutputType> | number
+          }
+        }
+      }
+      AccountDataRequest: {
+        payload: Prisma.$AccountDataRequestPayload<ExtArgs>
+        fields: Prisma.AccountDataRequestFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.AccountDataRequestFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.AccountDataRequestFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>
+          }
+          findFirst: {
+            args: Prisma.AccountDataRequestFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.AccountDataRequestFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>
+          }
+          findMany: {
+            args: Prisma.AccountDataRequestFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>[]
+          }
+          create: {
+            args: Prisma.AccountDataRequestCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>
+          }
+          createMany: {
+            args: Prisma.AccountDataRequestCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.AccountDataRequestCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>[]
+          }
+          delete: {
+            args: Prisma.AccountDataRequestDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>
+          }
+          update: {
+            args: Prisma.AccountDataRequestUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>
+          }
+          deleteMany: {
+            args: Prisma.AccountDataRequestDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.AccountDataRequestUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.AccountDataRequestUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>[]
+          }
+          upsert: {
+            args: Prisma.AccountDataRequestUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccountDataRequestPayload>
+          }
+          aggregate: {
+            args: Prisma.AccountDataRequestAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateAccountDataRequest>
+          }
+          groupBy: {
+            args: Prisma.AccountDataRequestGroupByArgs<ExtArgs>
+            result: $Utils.Optional<AccountDataRequestGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.AccountDataRequestCountArgs<ExtArgs>
+            result: $Utils.Optional<AccountDataRequestCountAggregateOutputType> | number
+          }
+        }
+      }
+      UserPreference: {
+        payload: Prisma.$UserPreferencePayload<ExtArgs>
+        fields: Prisma.UserPreferenceFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.UserPreferenceFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserPreferencePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.UserPreferenceFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserPreferencePayload>
+          }
+          findFirst: {
+            args: Prisma.UserPreferenceFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserPreferencePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.UserPreferenceFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserPreferencePayload>
+          }
+          findMany: {
+            args: Prisma.UserPreferenceFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserPreferencePayload>[]
+          }
+          create: {
+            args: Prisma.UserPreferenceCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserPreferencePayload>
+          }
+          createMany: {
+            args: Prisma.UserPreferenceCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.UserPreferenceCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserPreferencePayload>[]
+          }
+          delete: {
+            args: Prisma.UserPreferenceDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserPreferencePayload>
+          }
+          update: {
+            args: Prisma.UserPreferenceUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserPreferencePayload>
+          }
+          deleteMany: {
+            args: Prisma.UserPreferenceDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.UserPreferenceUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.UserPreferenceUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserPreferencePayload>[]
+          }
+          upsert: {
+            args: Prisma.UserPreferenceUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserPreferencePayload>
+          }
+          aggregate: {
+            args: Prisma.UserPreferenceAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateUserPreference>
+          }
+          groupBy: {
+            args: Prisma.UserPreferenceGroupByArgs<ExtArgs>
+            result: $Utils.Optional<UserPreferenceGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.UserPreferenceCountArgs<ExtArgs>
+            result: $Utils.Optional<UserPreferenceCountAggregateOutputType> | number
           }
         }
       }
@@ -1825,6 +2869,228 @@ export namespace Prisma {
           }
         }
       }
+      RetentionWatchlistItem: {
+        payload: Prisma.$RetentionWatchlistItemPayload<ExtArgs>
+        fields: Prisma.RetentionWatchlistItemFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.RetentionWatchlistItemFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionWatchlistItemPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.RetentionWatchlistItemFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionWatchlistItemPayload>
+          }
+          findFirst: {
+            args: Prisma.RetentionWatchlistItemFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionWatchlistItemPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.RetentionWatchlistItemFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionWatchlistItemPayload>
+          }
+          findMany: {
+            args: Prisma.RetentionWatchlistItemFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionWatchlistItemPayload>[]
+          }
+          create: {
+            args: Prisma.RetentionWatchlistItemCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionWatchlistItemPayload>
+          }
+          createMany: {
+            args: Prisma.RetentionWatchlistItemCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.RetentionWatchlistItemCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionWatchlistItemPayload>[]
+          }
+          delete: {
+            args: Prisma.RetentionWatchlistItemDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionWatchlistItemPayload>
+          }
+          update: {
+            args: Prisma.RetentionWatchlistItemUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionWatchlistItemPayload>
+          }
+          deleteMany: {
+            args: Prisma.RetentionWatchlistItemDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.RetentionWatchlistItemUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.RetentionWatchlistItemUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionWatchlistItemPayload>[]
+          }
+          upsert: {
+            args: Prisma.RetentionWatchlistItemUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionWatchlistItemPayload>
+          }
+          aggregate: {
+            args: Prisma.RetentionWatchlistItemAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateRetentionWatchlistItem>
+          }
+          groupBy: {
+            args: Prisma.RetentionWatchlistItemGroupByArgs<ExtArgs>
+            result: $Utils.Optional<RetentionWatchlistItemGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.RetentionWatchlistItemCountArgs<ExtArgs>
+            result: $Utils.Optional<RetentionWatchlistItemCountAggregateOutputType> | number
+          }
+        }
+      }
+      RetentionAlertRule: {
+        payload: Prisma.$RetentionAlertRulePayload<ExtArgs>
+        fields: Prisma.RetentionAlertRuleFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.RetentionAlertRuleFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionAlertRulePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.RetentionAlertRuleFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionAlertRulePayload>
+          }
+          findFirst: {
+            args: Prisma.RetentionAlertRuleFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionAlertRulePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.RetentionAlertRuleFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionAlertRulePayload>
+          }
+          findMany: {
+            args: Prisma.RetentionAlertRuleFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionAlertRulePayload>[]
+          }
+          create: {
+            args: Prisma.RetentionAlertRuleCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionAlertRulePayload>
+          }
+          createMany: {
+            args: Prisma.RetentionAlertRuleCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.RetentionAlertRuleCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionAlertRulePayload>[]
+          }
+          delete: {
+            args: Prisma.RetentionAlertRuleDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionAlertRulePayload>
+          }
+          update: {
+            args: Prisma.RetentionAlertRuleUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionAlertRulePayload>
+          }
+          deleteMany: {
+            args: Prisma.RetentionAlertRuleDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.RetentionAlertRuleUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.RetentionAlertRuleUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionAlertRulePayload>[]
+          }
+          upsert: {
+            args: Prisma.RetentionAlertRuleUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$RetentionAlertRulePayload>
+          }
+          aggregate: {
+            args: Prisma.RetentionAlertRuleAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateRetentionAlertRule>
+          }
+          groupBy: {
+            args: Prisma.RetentionAlertRuleGroupByArgs<ExtArgs>
+            result: $Utils.Optional<RetentionAlertRuleGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.RetentionAlertRuleCountArgs<ExtArgs>
+            result: $Utils.Optional<RetentionAlertRuleCountAggregateOutputType> | number
+          }
+        }
+      }
+      UserRetentionPrefs: {
+        payload: Prisma.$UserRetentionPrefsPayload<ExtArgs>
+        fields: Prisma.UserRetentionPrefsFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.UserRetentionPrefsFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserRetentionPrefsPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.UserRetentionPrefsFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserRetentionPrefsPayload>
+          }
+          findFirst: {
+            args: Prisma.UserRetentionPrefsFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserRetentionPrefsPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.UserRetentionPrefsFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserRetentionPrefsPayload>
+          }
+          findMany: {
+            args: Prisma.UserRetentionPrefsFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserRetentionPrefsPayload>[]
+          }
+          create: {
+            args: Prisma.UserRetentionPrefsCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserRetentionPrefsPayload>
+          }
+          createMany: {
+            args: Prisma.UserRetentionPrefsCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.UserRetentionPrefsCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserRetentionPrefsPayload>[]
+          }
+          delete: {
+            args: Prisma.UserRetentionPrefsDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserRetentionPrefsPayload>
+          }
+          update: {
+            args: Prisma.UserRetentionPrefsUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserRetentionPrefsPayload>
+          }
+          deleteMany: {
+            args: Prisma.UserRetentionPrefsDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.UserRetentionPrefsUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.UserRetentionPrefsUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserRetentionPrefsPayload>[]
+          }
+          upsert: {
+            args: Prisma.UserRetentionPrefsUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserRetentionPrefsPayload>
+          }
+          aggregate: {
+            args: Prisma.UserRetentionPrefsAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateUserRetentionPrefs>
+          }
+          groupBy: {
+            args: Prisma.UserRetentionPrefsGroupByArgs<ExtArgs>
+            result: $Utils.Optional<UserRetentionPrefsGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.UserRetentionPrefsCountArgs<ExtArgs>
+            result: $Utils.Optional<UserRetentionPrefsCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -1934,9 +3200,19 @@ export namespace Prisma {
   }
   export type GlobalOmitConfig = {
     user?: UserOmit
+    stripeWebhookEvent?: StripeWebhookEventOmit
+    stripeInvoiceMap?: StripeInvoiceMapOmit
+    stripePaymentIntentMap?: StripePaymentIntentMapOmit
+    stripeChargeMap?: StripeChargeMapOmit
+    stripePendingDispute?: StripePendingDisputeOmit
+    stripeClosedDispute?: StripeClosedDisputeOmit
+    stripePendingCheckout?: StripePendingCheckoutOmit
     account?: AccountOmit
     session?: SessionOmit
     verificationToken?: VerificationTokenOmit
+    accountLifecycleToken?: AccountLifecycleTokenOmit
+    accountDataRequest?: AccountDataRequestOmit
+    userPreference?: UserPreferenceOmit
     sport?: SportOmit
     team?: TeamOmit
     game?: GameOmit
@@ -1946,6 +3222,9 @@ export namespace Prisma {
     writeup?: WriteupOmit
     injury?: InjuryOmit
     teamProfileWeekly?: TeamProfileWeeklyOmit
+    retentionWatchlistItem?: RetentionWatchlistItemOmit
+    retentionAlertRule?: RetentionAlertRuleOmit
+    userRetentionPrefs?: UserRetentionPrefsOmit
   }
 
   /* Types for Logging */
@@ -2028,11 +3307,23 @@ export namespace Prisma {
   export type UserCountOutputType = {
     accounts: number
     sessions: number
+    lifecycleTokens: number
+    dataRequests: number
+    invoiceMaps: number
+    pendingCheckouts: number
+    retentionWatchlist: number
+    retentionAlertRules: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     accounts?: boolean | UserCountOutputTypeCountAccountsArgs
     sessions?: boolean | UserCountOutputTypeCountSessionsArgs
+    lifecycleTokens?: boolean | UserCountOutputTypeCountLifecycleTokensArgs
+    dataRequests?: boolean | UserCountOutputTypeCountDataRequestsArgs
+    invoiceMaps?: boolean | UserCountOutputTypeCountInvoiceMapsArgs
+    pendingCheckouts?: boolean | UserCountOutputTypeCountPendingCheckoutsArgs
+    retentionWatchlist?: boolean | UserCountOutputTypeCountRetentionWatchlistArgs
+    retentionAlertRules?: boolean | UserCountOutputTypeCountRetentionAlertRulesArgs
   }
 
   // Custom InputTypes
@@ -2058,6 +3349,48 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: SessionWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountLifecycleTokensArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AccountLifecycleTokenWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountDataRequestsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AccountDataRequestWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountInvoiceMapsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripeInvoiceMapWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountPendingCheckoutsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripePendingCheckoutWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountRetentionWatchlistArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: RetentionWatchlistItemWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountRetentionAlertRulesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: RetentionAlertRuleWhereInput
   }
 
 
@@ -2200,8 +3533,20 @@ export namespace Prisma {
 
   export type AggregateUser = {
     _count: UserCountAggregateOutputType | null
+    _avg: UserAvgAggregateOutputType | null
+    _sum: UserSumAggregateOutputType | null
     _min: UserMinAggregateOutputType | null
     _max: UserMaxAggregateOutputType | null
+  }
+
+  export type UserAvgAggregateOutputType = {
+    lastStripeEventCreated: number | null
+    billingDisputeEventCreated: number | null
+  }
+
+  export type UserSumAggregateOutputType = {
+    lastStripeEventCreated: number | null
+    billingDisputeEventCreated: number | null
   }
 
   export type UserMinAggregateOutputType = {
@@ -2216,6 +3561,17 @@ export namespace Prisma {
     subscriptionPlan: string | null
     subscriptionStart: Date | null
     subscriptionEnd: Date | null
+    stripeCustomerId: string | null
+    stripeSubscriptionId: string | null
+    stripePriceId: string | null
+    cancelAtPeriodEnd: boolean | null
+    graceUntil: Date | null
+    billingDisputeOpen: boolean | null
+    lastStripeEventCreated: number | null
+    lastStripeEventId: string | null
+    billingDisputeId: string | null
+    billingDisputeEventCreated: number | null
+    refundRevokedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -2232,6 +3588,17 @@ export namespace Prisma {
     subscriptionPlan: string | null
     subscriptionStart: Date | null
     subscriptionEnd: Date | null
+    stripeCustomerId: string | null
+    stripeSubscriptionId: string | null
+    stripePriceId: string | null
+    cancelAtPeriodEnd: boolean | null
+    graceUntil: Date | null
+    billingDisputeOpen: boolean | null
+    lastStripeEventCreated: number | null
+    lastStripeEventId: string | null
+    billingDisputeId: string | null
+    billingDisputeEventCreated: number | null
+    refundRevokedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -2248,11 +3615,32 @@ export namespace Prisma {
     subscriptionPlan: number
     subscriptionStart: number
     subscriptionEnd: number
+    stripeCustomerId: number
+    stripeSubscriptionId: number
+    stripePriceId: number
+    cancelAtPeriodEnd: number
+    graceUntil: number
+    billingDisputeOpen: number
+    lastStripeEventCreated: number
+    lastStripeEventId: number
+    billingDisputeId: number
+    billingDisputeEventCreated: number
+    refundRevokedAt: number
     createdAt: number
     updatedAt: number
     _all: number
   }
 
+
+  export type UserAvgAggregateInputType = {
+    lastStripeEventCreated?: true
+    billingDisputeEventCreated?: true
+  }
+
+  export type UserSumAggregateInputType = {
+    lastStripeEventCreated?: true
+    billingDisputeEventCreated?: true
+  }
 
   export type UserMinAggregateInputType = {
     id?: true
@@ -2266,6 +3654,17 @@ export namespace Prisma {
     subscriptionPlan?: true
     subscriptionStart?: true
     subscriptionEnd?: true
+    stripeCustomerId?: true
+    stripeSubscriptionId?: true
+    stripePriceId?: true
+    cancelAtPeriodEnd?: true
+    graceUntil?: true
+    billingDisputeOpen?: true
+    lastStripeEventCreated?: true
+    lastStripeEventId?: true
+    billingDisputeId?: true
+    billingDisputeEventCreated?: true
+    refundRevokedAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -2282,6 +3681,17 @@ export namespace Prisma {
     subscriptionPlan?: true
     subscriptionStart?: true
     subscriptionEnd?: true
+    stripeCustomerId?: true
+    stripeSubscriptionId?: true
+    stripePriceId?: true
+    cancelAtPeriodEnd?: true
+    graceUntil?: true
+    billingDisputeOpen?: true
+    lastStripeEventCreated?: true
+    lastStripeEventId?: true
+    billingDisputeId?: true
+    billingDisputeEventCreated?: true
+    refundRevokedAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -2298,6 +3708,17 @@ export namespace Prisma {
     subscriptionPlan?: true
     subscriptionStart?: true
     subscriptionEnd?: true
+    stripeCustomerId?: true
+    stripeSubscriptionId?: true
+    stripePriceId?: true
+    cancelAtPeriodEnd?: true
+    graceUntil?: true
+    billingDisputeOpen?: true
+    lastStripeEventCreated?: true
+    lastStripeEventId?: true
+    billingDisputeId?: true
+    billingDisputeEventCreated?: true
+    refundRevokedAt?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -2341,6 +3762,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: UserAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: UserSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: UserMinAggregateInputType
@@ -2371,6 +3804,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: UserCountAggregateInputType | true
+    _avg?: UserAvgAggregateInputType
+    _sum?: UserSumAggregateInputType
     _min?: UserMinAggregateInputType
     _max?: UserMaxAggregateInputType
   }
@@ -2387,9 +3822,22 @@ export namespace Prisma {
     subscriptionPlan: string | null
     subscriptionStart: Date | null
     subscriptionEnd: Date | null
+    stripeCustomerId: string | null
+    stripeSubscriptionId: string | null
+    stripePriceId: string | null
+    cancelAtPeriodEnd: boolean
+    graceUntil: Date | null
+    billingDisputeOpen: boolean
+    lastStripeEventCreated: number | null
+    lastStripeEventId: string | null
+    billingDisputeId: string | null
+    billingDisputeEventCreated: number | null
+    refundRevokedAt: Date | null
     createdAt: Date
     updatedAt: Date
     _count: UserCountAggregateOutputType | null
+    _avg: UserAvgAggregateOutputType | null
+    _sum: UserSumAggregateOutputType | null
     _min: UserMinAggregateOutputType | null
     _max: UserMaxAggregateOutputType | null
   }
@@ -2420,10 +3868,29 @@ export namespace Prisma {
     subscriptionPlan?: boolean
     subscriptionStart?: boolean
     subscriptionEnd?: boolean
+    stripeCustomerId?: boolean
+    stripeSubscriptionId?: boolean
+    stripePriceId?: boolean
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: boolean
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: boolean
+    lastStripeEventId?: boolean
+    billingDisputeId?: boolean
+    billingDisputeEventCreated?: boolean
+    refundRevokedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     accounts?: boolean | User$accountsArgs<ExtArgs>
     sessions?: boolean | User$sessionsArgs<ExtArgs>
+    lifecycleTokens?: boolean | User$lifecycleTokensArgs<ExtArgs>
+    dataRequests?: boolean | User$dataRequestsArgs<ExtArgs>
+    invoiceMaps?: boolean | User$invoiceMapsArgs<ExtArgs>
+    pendingCheckouts?: boolean | User$pendingCheckoutsArgs<ExtArgs>
+    preferences?: boolean | User$preferencesArgs<ExtArgs>
+    retentionWatchlist?: boolean | User$retentionWatchlistArgs<ExtArgs>
+    retentionAlertRules?: boolean | User$retentionAlertRulesArgs<ExtArgs>
+    retentionPrefs?: boolean | User$retentionPrefsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -2439,6 +3906,17 @@ export namespace Prisma {
     subscriptionPlan?: boolean
     subscriptionStart?: boolean
     subscriptionEnd?: boolean
+    stripeCustomerId?: boolean
+    stripeSubscriptionId?: boolean
+    stripePriceId?: boolean
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: boolean
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: boolean
+    lastStripeEventId?: boolean
+    billingDisputeId?: boolean
+    billingDisputeEventCreated?: boolean
+    refundRevokedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["user"]>
@@ -2455,6 +3933,17 @@ export namespace Prisma {
     subscriptionPlan?: boolean
     subscriptionStart?: boolean
     subscriptionEnd?: boolean
+    stripeCustomerId?: boolean
+    stripeSubscriptionId?: boolean
+    stripePriceId?: boolean
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: boolean
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: boolean
+    lastStripeEventId?: boolean
+    billingDisputeId?: boolean
+    billingDisputeEventCreated?: boolean
+    refundRevokedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["user"]>
@@ -2471,14 +3960,33 @@ export namespace Prisma {
     subscriptionPlan?: boolean
     subscriptionStart?: boolean
     subscriptionEnd?: boolean
+    stripeCustomerId?: boolean
+    stripeSubscriptionId?: boolean
+    stripePriceId?: boolean
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: boolean
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: boolean
+    lastStripeEventId?: boolean
+    billingDisputeId?: boolean
+    billingDisputeEventCreated?: boolean
+    refundRevokedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "emailVerified" | "name" | "password" | "image" | "role" | "subscriptionStatus" | "subscriptionPlan" | "subscriptionStart" | "subscriptionEnd" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "emailVerified" | "name" | "password" | "image" | "role" | "subscriptionStatus" | "subscriptionPlan" | "subscriptionStart" | "subscriptionEnd" | "stripeCustomerId" | "stripeSubscriptionId" | "stripePriceId" | "cancelAtPeriodEnd" | "graceUntil" | "billingDisputeOpen" | "lastStripeEventCreated" | "lastStripeEventId" | "billingDisputeId" | "billingDisputeEventCreated" | "refundRevokedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     accounts?: boolean | User$accountsArgs<ExtArgs>
     sessions?: boolean | User$sessionsArgs<ExtArgs>
+    lifecycleTokens?: boolean | User$lifecycleTokensArgs<ExtArgs>
+    dataRequests?: boolean | User$dataRequestsArgs<ExtArgs>
+    invoiceMaps?: boolean | User$invoiceMapsArgs<ExtArgs>
+    pendingCheckouts?: boolean | User$pendingCheckoutsArgs<ExtArgs>
+    preferences?: boolean | User$preferencesArgs<ExtArgs>
+    retentionWatchlist?: boolean | User$retentionWatchlistArgs<ExtArgs>
+    retentionAlertRules?: boolean | User$retentionAlertRulesArgs<ExtArgs>
+    retentionPrefs?: boolean | User$retentionPrefsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -2489,6 +3997,14 @@ export namespace Prisma {
     objects: {
       accounts: Prisma.$AccountPayload<ExtArgs>[]
       sessions: Prisma.$SessionPayload<ExtArgs>[]
+      lifecycleTokens: Prisma.$AccountLifecycleTokenPayload<ExtArgs>[]
+      dataRequests: Prisma.$AccountDataRequestPayload<ExtArgs>[]
+      invoiceMaps: Prisma.$StripeInvoiceMapPayload<ExtArgs>[]
+      pendingCheckouts: Prisma.$StripePendingCheckoutPayload<ExtArgs>[]
+      preferences: Prisma.$UserPreferencePayload<ExtArgs> | null
+      retentionWatchlist: Prisma.$RetentionWatchlistItemPayload<ExtArgs>[]
+      retentionAlertRules: Prisma.$RetentionAlertRulePayload<ExtArgs>[]
+      retentionPrefs: Prisma.$UserRetentionPrefsPayload<ExtArgs> | null
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -2502,6 +4018,20 @@ export namespace Prisma {
       subscriptionPlan: string | null
       subscriptionStart: Date | null
       subscriptionEnd: Date | null
+      stripeCustomerId: string | null
+      stripeSubscriptionId: string | null
+      stripePriceId: string | null
+      cancelAtPeriodEnd: boolean
+      graceUntil: Date | null
+      billingDisputeOpen: boolean
+      lastStripeEventCreated: number | null
+      lastStripeEventId: string | null
+      billingDisputeId: string | null
+      billingDisputeEventCreated: number | null
+      /**
+       * Set on full-refund revoke; granting writes require this NULL (B2).
+       */
+      refundRevokedAt: Date | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["user"]>
@@ -2900,6 +4430,14 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     accounts<T extends User$accountsArgs<ExtArgs> = {}>(args?: Subset<T, User$accountsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     sessions<T extends User$sessionsArgs<ExtArgs> = {}>(args?: Subset<T, User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    lifecycleTokens<T extends User$lifecycleTokensArgs<ExtArgs> = {}>(args?: Subset<T, User$lifecycleTokensArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    dataRequests<T extends User$dataRequestsArgs<ExtArgs> = {}>(args?: Subset<T, User$dataRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    invoiceMaps<T extends User$invoiceMapsArgs<ExtArgs> = {}>(args?: Subset<T, User$invoiceMapsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    pendingCheckouts<T extends User$pendingCheckoutsArgs<ExtArgs> = {}>(args?: Subset<T, User$pendingCheckoutsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    preferences<T extends User$preferencesArgs<ExtArgs> = {}>(args?: Subset<T, User$preferencesArgs<ExtArgs>>): Prisma__UserPreferenceClient<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    retentionWatchlist<T extends User$retentionWatchlistArgs<ExtArgs> = {}>(args?: Subset<T, User$retentionWatchlistArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RetentionWatchlistItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    retentionAlertRules<T extends User$retentionAlertRulesArgs<ExtArgs> = {}>(args?: Subset<T, User$retentionAlertRulesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RetentionAlertRulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    retentionPrefs<T extends User$retentionPrefsArgs<ExtArgs> = {}>(args?: Subset<T, User$retentionPrefsArgs<ExtArgs>>): Prisma__UserRetentionPrefsClient<$Result.GetResult<Prisma.$UserRetentionPrefsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2940,6 +4478,17 @@ export namespace Prisma {
     readonly subscriptionPlan: FieldRef<"User", 'String'>
     readonly subscriptionStart: FieldRef<"User", 'DateTime'>
     readonly subscriptionEnd: FieldRef<"User", 'DateTime'>
+    readonly stripeCustomerId: FieldRef<"User", 'String'>
+    readonly stripeSubscriptionId: FieldRef<"User", 'String'>
+    readonly stripePriceId: FieldRef<"User", 'String'>
+    readonly cancelAtPeriodEnd: FieldRef<"User", 'Boolean'>
+    readonly graceUntil: FieldRef<"User", 'DateTime'>
+    readonly billingDisputeOpen: FieldRef<"User", 'Boolean'>
+    readonly lastStripeEventCreated: FieldRef<"User", 'Int'>
+    readonly lastStripeEventId: FieldRef<"User", 'String'>
+    readonly billingDisputeId: FieldRef<"User", 'String'>
+    readonly billingDisputeEventCreated: FieldRef<"User", 'Int'>
+    readonly refundRevokedAt: FieldRef<"User", 'DateTime'>
     readonly createdAt: FieldRef<"User", 'DateTime'>
     readonly updatedAt: FieldRef<"User", 'DateTime'>
   }
@@ -3378,6 +4927,188 @@ export namespace Prisma {
   }
 
   /**
+   * User.lifecycleTokens
+   */
+  export type User$lifecycleTokensArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    where?: AccountLifecycleTokenWhereInput
+    orderBy?: AccountLifecycleTokenOrderByWithRelationInput | AccountLifecycleTokenOrderByWithRelationInput[]
+    cursor?: AccountLifecycleTokenWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: AccountLifecycleTokenScalarFieldEnum | AccountLifecycleTokenScalarFieldEnum[]
+  }
+
+  /**
+   * User.dataRequests
+   */
+  export type User$dataRequestsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    where?: AccountDataRequestWhereInput
+    orderBy?: AccountDataRequestOrderByWithRelationInput | AccountDataRequestOrderByWithRelationInput[]
+    cursor?: AccountDataRequestWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: AccountDataRequestScalarFieldEnum | AccountDataRequestScalarFieldEnum[]
+  }
+
+  /**
+   * User.invoiceMaps
+   */
+  export type User$invoiceMapsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    where?: StripeInvoiceMapWhereInput
+    orderBy?: StripeInvoiceMapOrderByWithRelationInput | StripeInvoiceMapOrderByWithRelationInput[]
+    cursor?: StripeInvoiceMapWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StripeInvoiceMapScalarFieldEnum | StripeInvoiceMapScalarFieldEnum[]
+  }
+
+  /**
+   * User.pendingCheckouts
+   */
+  export type User$pendingCheckoutsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    where?: StripePendingCheckoutWhereInput
+    orderBy?: StripePendingCheckoutOrderByWithRelationInput | StripePendingCheckoutOrderByWithRelationInput[]
+    cursor?: StripePendingCheckoutWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StripePendingCheckoutScalarFieldEnum | StripePendingCheckoutScalarFieldEnum[]
+  }
+
+  /**
+   * User.preferences
+   */
+  export type User$preferencesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserPreference
+     */
+    select?: UserPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserPreference
+     */
+    omit?: UserPreferenceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserPreferenceInclude<ExtArgs> | null
+    where?: UserPreferenceWhereInput
+  }
+
+  /**
+   * User.retentionWatchlist
+   */
+  export type User$retentionWatchlistArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    where?: RetentionWatchlistItemWhereInput
+    orderBy?: RetentionWatchlistItemOrderByWithRelationInput | RetentionWatchlistItemOrderByWithRelationInput[]
+    cursor?: RetentionWatchlistItemWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: RetentionWatchlistItemScalarFieldEnum | RetentionWatchlistItemScalarFieldEnum[]
+  }
+
+  /**
+   * User.retentionAlertRules
+   */
+  export type User$retentionAlertRulesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    where?: RetentionAlertRuleWhereInput
+    orderBy?: RetentionAlertRuleOrderByWithRelationInput | RetentionAlertRuleOrderByWithRelationInput[]
+    cursor?: RetentionAlertRuleWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: RetentionAlertRuleScalarFieldEnum | RetentionAlertRuleScalarFieldEnum[]
+  }
+
+  /**
+   * User.retentionPrefs
+   */
+  export type User$retentionPrefsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    where?: UserRetentionPrefsWhereInput
+  }
+
+  /**
    * User without action
    */
   export type UserDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3393,6 +5124,7258 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: UserInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StripeWebhookEvent
+   */
+
+  export type AggregateStripeWebhookEvent = {
+    _count: StripeWebhookEventCountAggregateOutputType | null
+    _min: StripeWebhookEventMinAggregateOutputType | null
+    _max: StripeWebhookEventMaxAggregateOutputType | null
+  }
+
+  export type StripeWebhookEventMinAggregateOutputType = {
+    id: string | null
+    type: string | null
+    livemode: boolean | null
+    status: $Enums.StripeWebhookEventStatus | null
+    processedAt: Date | null
+    claimToken: string | null
+    claimedAt: Date | null
+  }
+
+  export type StripeWebhookEventMaxAggregateOutputType = {
+    id: string | null
+    type: string | null
+    livemode: boolean | null
+    status: $Enums.StripeWebhookEventStatus | null
+    processedAt: Date | null
+    claimToken: string | null
+    claimedAt: Date | null
+  }
+
+  export type StripeWebhookEventCountAggregateOutputType = {
+    id: number
+    type: number
+    livemode: number
+    status: number
+    processedAt: number
+    claimToken: number
+    claimedAt: number
+    _all: number
+  }
+
+
+  export type StripeWebhookEventMinAggregateInputType = {
+    id?: true
+    type?: true
+    livemode?: true
+    status?: true
+    processedAt?: true
+    claimToken?: true
+    claimedAt?: true
+  }
+
+  export type StripeWebhookEventMaxAggregateInputType = {
+    id?: true
+    type?: true
+    livemode?: true
+    status?: true
+    processedAt?: true
+    claimToken?: true
+    claimedAt?: true
+  }
+
+  export type StripeWebhookEventCountAggregateInputType = {
+    id?: true
+    type?: true
+    livemode?: true
+    status?: true
+    processedAt?: true
+    claimToken?: true
+    claimedAt?: true
+    _all?: true
+  }
+
+  export type StripeWebhookEventAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeWebhookEvent to aggregate.
+     */
+    where?: StripeWebhookEventWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeWebhookEvents to fetch.
+     */
+    orderBy?: StripeWebhookEventOrderByWithRelationInput | StripeWebhookEventOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StripeWebhookEventWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeWebhookEvents from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeWebhookEvents.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StripeWebhookEvents
+    **/
+    _count?: true | StripeWebhookEventCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StripeWebhookEventMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StripeWebhookEventMaxAggregateInputType
+  }
+
+  export type GetStripeWebhookEventAggregateType<T extends StripeWebhookEventAggregateArgs> = {
+        [P in keyof T & keyof AggregateStripeWebhookEvent]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStripeWebhookEvent[P]>
+      : GetScalarType<T[P], AggregateStripeWebhookEvent[P]>
+  }
+
+
+
+
+  export type StripeWebhookEventGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripeWebhookEventWhereInput
+    orderBy?: StripeWebhookEventOrderByWithAggregationInput | StripeWebhookEventOrderByWithAggregationInput[]
+    by: StripeWebhookEventScalarFieldEnum[] | StripeWebhookEventScalarFieldEnum
+    having?: StripeWebhookEventScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StripeWebhookEventCountAggregateInputType | true
+    _min?: StripeWebhookEventMinAggregateInputType
+    _max?: StripeWebhookEventMaxAggregateInputType
+  }
+
+  export type StripeWebhookEventGroupByOutputType = {
+    id: string
+    type: string
+    livemode: boolean
+    status: $Enums.StripeWebhookEventStatus
+    processedAt: Date
+    claimToken: string | null
+    claimedAt: Date | null
+    _count: StripeWebhookEventCountAggregateOutputType | null
+    _min: StripeWebhookEventMinAggregateOutputType | null
+    _max: StripeWebhookEventMaxAggregateOutputType | null
+  }
+
+  type GetStripeWebhookEventGroupByPayload<T extends StripeWebhookEventGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StripeWebhookEventGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StripeWebhookEventGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StripeWebhookEventGroupByOutputType[P]>
+            : GetScalarType<T[P], StripeWebhookEventGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StripeWebhookEventSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    type?: boolean
+    livemode?: boolean
+    status?: boolean
+    processedAt?: boolean
+    claimToken?: boolean
+    claimedAt?: boolean
+  }, ExtArgs["result"]["stripeWebhookEvent"]>
+
+  export type StripeWebhookEventSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    type?: boolean
+    livemode?: boolean
+    status?: boolean
+    processedAt?: boolean
+    claimToken?: boolean
+    claimedAt?: boolean
+  }, ExtArgs["result"]["stripeWebhookEvent"]>
+
+  export type StripeWebhookEventSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    type?: boolean
+    livemode?: boolean
+    status?: boolean
+    processedAt?: boolean
+    claimToken?: boolean
+    claimedAt?: boolean
+  }, ExtArgs["result"]["stripeWebhookEvent"]>
+
+  export type StripeWebhookEventSelectScalar = {
+    id?: boolean
+    type?: boolean
+    livemode?: boolean
+    status?: boolean
+    processedAt?: boolean
+    claimToken?: boolean
+    claimedAt?: boolean
+  }
+
+  export type StripeWebhookEventOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "type" | "livemode" | "status" | "processedAt" | "claimToken" | "claimedAt", ExtArgs["result"]["stripeWebhookEvent"]>
+
+  export type $StripeWebhookEventPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StripeWebhookEvent"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      type: string
+      livemode: boolean
+      status: $Enums.StripeWebhookEventStatus
+      processedAt: Date
+      claimToken: string | null
+      claimedAt: Date | null
+    }, ExtArgs["result"]["stripeWebhookEvent"]>
+    composites: {}
+  }
+
+  type StripeWebhookEventGetPayload<S extends boolean | null | undefined | StripeWebhookEventDefaultArgs> = $Result.GetResult<Prisma.$StripeWebhookEventPayload, S>
+
+  type StripeWebhookEventCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StripeWebhookEventFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StripeWebhookEventCountAggregateInputType | true
+    }
+
+  export interface StripeWebhookEventDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StripeWebhookEvent'], meta: { name: 'StripeWebhookEvent' } }
+    /**
+     * Find zero or one StripeWebhookEvent that matches the filter.
+     * @param {StripeWebhookEventFindUniqueArgs} args - Arguments to find a StripeWebhookEvent
+     * @example
+     * // Get one StripeWebhookEvent
+     * const stripeWebhookEvent = await prisma.stripeWebhookEvent.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StripeWebhookEventFindUniqueArgs>(args: SelectSubset<T, StripeWebhookEventFindUniqueArgs<ExtArgs>>): Prisma__StripeWebhookEventClient<$Result.GetResult<Prisma.$StripeWebhookEventPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StripeWebhookEvent that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StripeWebhookEventFindUniqueOrThrowArgs} args - Arguments to find a StripeWebhookEvent
+     * @example
+     * // Get one StripeWebhookEvent
+     * const stripeWebhookEvent = await prisma.stripeWebhookEvent.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StripeWebhookEventFindUniqueOrThrowArgs>(args: SelectSubset<T, StripeWebhookEventFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StripeWebhookEventClient<$Result.GetResult<Prisma.$StripeWebhookEventPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeWebhookEvent that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeWebhookEventFindFirstArgs} args - Arguments to find a StripeWebhookEvent
+     * @example
+     * // Get one StripeWebhookEvent
+     * const stripeWebhookEvent = await prisma.stripeWebhookEvent.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StripeWebhookEventFindFirstArgs>(args?: SelectSubset<T, StripeWebhookEventFindFirstArgs<ExtArgs>>): Prisma__StripeWebhookEventClient<$Result.GetResult<Prisma.$StripeWebhookEventPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeWebhookEvent that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeWebhookEventFindFirstOrThrowArgs} args - Arguments to find a StripeWebhookEvent
+     * @example
+     * // Get one StripeWebhookEvent
+     * const stripeWebhookEvent = await prisma.stripeWebhookEvent.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StripeWebhookEventFindFirstOrThrowArgs>(args?: SelectSubset<T, StripeWebhookEventFindFirstOrThrowArgs<ExtArgs>>): Prisma__StripeWebhookEventClient<$Result.GetResult<Prisma.$StripeWebhookEventPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StripeWebhookEvents that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeWebhookEventFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StripeWebhookEvents
+     * const stripeWebhookEvents = await prisma.stripeWebhookEvent.findMany()
+     * 
+     * // Get first 10 StripeWebhookEvents
+     * const stripeWebhookEvents = await prisma.stripeWebhookEvent.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const stripeWebhookEventWithIdOnly = await prisma.stripeWebhookEvent.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends StripeWebhookEventFindManyArgs>(args?: SelectSubset<T, StripeWebhookEventFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeWebhookEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StripeWebhookEvent.
+     * @param {StripeWebhookEventCreateArgs} args - Arguments to create a StripeWebhookEvent.
+     * @example
+     * // Create one StripeWebhookEvent
+     * const StripeWebhookEvent = await prisma.stripeWebhookEvent.create({
+     *   data: {
+     *     // ... data to create a StripeWebhookEvent
+     *   }
+     * })
+     * 
+     */
+    create<T extends StripeWebhookEventCreateArgs>(args: SelectSubset<T, StripeWebhookEventCreateArgs<ExtArgs>>): Prisma__StripeWebhookEventClient<$Result.GetResult<Prisma.$StripeWebhookEventPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StripeWebhookEvents.
+     * @param {StripeWebhookEventCreateManyArgs} args - Arguments to create many StripeWebhookEvents.
+     * @example
+     * // Create many StripeWebhookEvents
+     * const stripeWebhookEvent = await prisma.stripeWebhookEvent.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StripeWebhookEventCreateManyArgs>(args?: SelectSubset<T, StripeWebhookEventCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StripeWebhookEvents and returns the data saved in the database.
+     * @param {StripeWebhookEventCreateManyAndReturnArgs} args - Arguments to create many StripeWebhookEvents.
+     * @example
+     * // Create many StripeWebhookEvents
+     * const stripeWebhookEvent = await prisma.stripeWebhookEvent.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StripeWebhookEvents and only return the `id`
+     * const stripeWebhookEventWithIdOnly = await prisma.stripeWebhookEvent.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StripeWebhookEventCreateManyAndReturnArgs>(args?: SelectSubset<T, StripeWebhookEventCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeWebhookEventPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StripeWebhookEvent.
+     * @param {StripeWebhookEventDeleteArgs} args - Arguments to delete one StripeWebhookEvent.
+     * @example
+     * // Delete one StripeWebhookEvent
+     * const StripeWebhookEvent = await prisma.stripeWebhookEvent.delete({
+     *   where: {
+     *     // ... filter to delete one StripeWebhookEvent
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StripeWebhookEventDeleteArgs>(args: SelectSubset<T, StripeWebhookEventDeleteArgs<ExtArgs>>): Prisma__StripeWebhookEventClient<$Result.GetResult<Prisma.$StripeWebhookEventPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StripeWebhookEvent.
+     * @param {StripeWebhookEventUpdateArgs} args - Arguments to update one StripeWebhookEvent.
+     * @example
+     * // Update one StripeWebhookEvent
+     * const stripeWebhookEvent = await prisma.stripeWebhookEvent.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StripeWebhookEventUpdateArgs>(args: SelectSubset<T, StripeWebhookEventUpdateArgs<ExtArgs>>): Prisma__StripeWebhookEventClient<$Result.GetResult<Prisma.$StripeWebhookEventPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StripeWebhookEvents.
+     * @param {StripeWebhookEventDeleteManyArgs} args - Arguments to filter StripeWebhookEvents to delete.
+     * @example
+     * // Delete a few StripeWebhookEvents
+     * const { count } = await prisma.stripeWebhookEvent.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StripeWebhookEventDeleteManyArgs>(args?: SelectSubset<T, StripeWebhookEventDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeWebhookEvents.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeWebhookEventUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StripeWebhookEvents
+     * const stripeWebhookEvent = await prisma.stripeWebhookEvent.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StripeWebhookEventUpdateManyArgs>(args: SelectSubset<T, StripeWebhookEventUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeWebhookEvents and returns the data updated in the database.
+     * @param {StripeWebhookEventUpdateManyAndReturnArgs} args - Arguments to update many StripeWebhookEvents.
+     * @example
+     * // Update many StripeWebhookEvents
+     * const stripeWebhookEvent = await prisma.stripeWebhookEvent.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StripeWebhookEvents and only return the `id`
+     * const stripeWebhookEventWithIdOnly = await prisma.stripeWebhookEvent.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StripeWebhookEventUpdateManyAndReturnArgs>(args: SelectSubset<T, StripeWebhookEventUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeWebhookEventPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StripeWebhookEvent.
+     * @param {StripeWebhookEventUpsertArgs} args - Arguments to update or create a StripeWebhookEvent.
+     * @example
+     * // Update or create a StripeWebhookEvent
+     * const stripeWebhookEvent = await prisma.stripeWebhookEvent.upsert({
+     *   create: {
+     *     // ... data to create a StripeWebhookEvent
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StripeWebhookEvent we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StripeWebhookEventUpsertArgs>(args: SelectSubset<T, StripeWebhookEventUpsertArgs<ExtArgs>>): Prisma__StripeWebhookEventClient<$Result.GetResult<Prisma.$StripeWebhookEventPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StripeWebhookEvents.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeWebhookEventCountArgs} args - Arguments to filter StripeWebhookEvents to count.
+     * @example
+     * // Count the number of StripeWebhookEvents
+     * const count = await prisma.stripeWebhookEvent.count({
+     *   where: {
+     *     // ... the filter for the StripeWebhookEvents we want to count
+     *   }
+     * })
+    **/
+    count<T extends StripeWebhookEventCountArgs>(
+      args?: Subset<T, StripeWebhookEventCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StripeWebhookEventCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StripeWebhookEvent.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeWebhookEventAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StripeWebhookEventAggregateArgs>(args: Subset<T, StripeWebhookEventAggregateArgs>): Prisma.PrismaPromise<GetStripeWebhookEventAggregateType<T>>
+
+    /**
+     * Group by StripeWebhookEvent.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeWebhookEventGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StripeWebhookEventGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StripeWebhookEventGroupByArgs['orderBy'] }
+        : { orderBy?: StripeWebhookEventGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StripeWebhookEventGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStripeWebhookEventGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StripeWebhookEvent model
+   */
+  readonly fields: StripeWebhookEventFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StripeWebhookEvent.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StripeWebhookEventClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StripeWebhookEvent model
+   */
+  interface StripeWebhookEventFieldRefs {
+    readonly id: FieldRef<"StripeWebhookEvent", 'String'>
+    readonly type: FieldRef<"StripeWebhookEvent", 'String'>
+    readonly livemode: FieldRef<"StripeWebhookEvent", 'Boolean'>
+    readonly status: FieldRef<"StripeWebhookEvent", 'StripeWebhookEventStatus'>
+    readonly processedAt: FieldRef<"StripeWebhookEvent", 'DateTime'>
+    readonly claimToken: FieldRef<"StripeWebhookEvent", 'String'>
+    readonly claimedAt: FieldRef<"StripeWebhookEvent", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StripeWebhookEvent findUnique
+   */
+  export type StripeWebhookEventFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeWebhookEvent
+     */
+    select?: StripeWebhookEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeWebhookEvent
+     */
+    omit?: StripeWebhookEventOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeWebhookEvent to fetch.
+     */
+    where: StripeWebhookEventWhereUniqueInput
+  }
+
+  /**
+   * StripeWebhookEvent findUniqueOrThrow
+   */
+  export type StripeWebhookEventFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeWebhookEvent
+     */
+    select?: StripeWebhookEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeWebhookEvent
+     */
+    omit?: StripeWebhookEventOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeWebhookEvent to fetch.
+     */
+    where: StripeWebhookEventWhereUniqueInput
+  }
+
+  /**
+   * StripeWebhookEvent findFirst
+   */
+  export type StripeWebhookEventFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeWebhookEvent
+     */
+    select?: StripeWebhookEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeWebhookEvent
+     */
+    omit?: StripeWebhookEventOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeWebhookEvent to fetch.
+     */
+    where?: StripeWebhookEventWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeWebhookEvents to fetch.
+     */
+    orderBy?: StripeWebhookEventOrderByWithRelationInput | StripeWebhookEventOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeWebhookEvents.
+     */
+    cursor?: StripeWebhookEventWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeWebhookEvents from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeWebhookEvents.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeWebhookEvents.
+     */
+    distinct?: StripeWebhookEventScalarFieldEnum | StripeWebhookEventScalarFieldEnum[]
+  }
+
+  /**
+   * StripeWebhookEvent findFirstOrThrow
+   */
+  export type StripeWebhookEventFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeWebhookEvent
+     */
+    select?: StripeWebhookEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeWebhookEvent
+     */
+    omit?: StripeWebhookEventOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeWebhookEvent to fetch.
+     */
+    where?: StripeWebhookEventWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeWebhookEvents to fetch.
+     */
+    orderBy?: StripeWebhookEventOrderByWithRelationInput | StripeWebhookEventOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeWebhookEvents.
+     */
+    cursor?: StripeWebhookEventWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeWebhookEvents from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeWebhookEvents.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeWebhookEvents.
+     */
+    distinct?: StripeWebhookEventScalarFieldEnum | StripeWebhookEventScalarFieldEnum[]
+  }
+
+  /**
+   * StripeWebhookEvent findMany
+   */
+  export type StripeWebhookEventFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeWebhookEvent
+     */
+    select?: StripeWebhookEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeWebhookEvent
+     */
+    omit?: StripeWebhookEventOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeWebhookEvents to fetch.
+     */
+    where?: StripeWebhookEventWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeWebhookEvents to fetch.
+     */
+    orderBy?: StripeWebhookEventOrderByWithRelationInput | StripeWebhookEventOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StripeWebhookEvents.
+     */
+    cursor?: StripeWebhookEventWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeWebhookEvents from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeWebhookEvents.
+     */
+    skip?: number
+    distinct?: StripeWebhookEventScalarFieldEnum | StripeWebhookEventScalarFieldEnum[]
+  }
+
+  /**
+   * StripeWebhookEvent create
+   */
+  export type StripeWebhookEventCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeWebhookEvent
+     */
+    select?: StripeWebhookEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeWebhookEvent
+     */
+    omit?: StripeWebhookEventOmit<ExtArgs> | null
+    /**
+     * The data needed to create a StripeWebhookEvent.
+     */
+    data: XOR<StripeWebhookEventCreateInput, StripeWebhookEventUncheckedCreateInput>
+  }
+
+  /**
+   * StripeWebhookEvent createMany
+   */
+  export type StripeWebhookEventCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StripeWebhookEvents.
+     */
+    data: StripeWebhookEventCreateManyInput | StripeWebhookEventCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripeWebhookEvent createManyAndReturn
+   */
+  export type StripeWebhookEventCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeWebhookEvent
+     */
+    select?: StripeWebhookEventSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeWebhookEvent
+     */
+    omit?: StripeWebhookEventOmit<ExtArgs> | null
+    /**
+     * The data used to create many StripeWebhookEvents.
+     */
+    data: StripeWebhookEventCreateManyInput | StripeWebhookEventCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripeWebhookEvent update
+   */
+  export type StripeWebhookEventUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeWebhookEvent
+     */
+    select?: StripeWebhookEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeWebhookEvent
+     */
+    omit?: StripeWebhookEventOmit<ExtArgs> | null
+    /**
+     * The data needed to update a StripeWebhookEvent.
+     */
+    data: XOR<StripeWebhookEventUpdateInput, StripeWebhookEventUncheckedUpdateInput>
+    /**
+     * Choose, which StripeWebhookEvent to update.
+     */
+    where: StripeWebhookEventWhereUniqueInput
+  }
+
+  /**
+   * StripeWebhookEvent updateMany
+   */
+  export type StripeWebhookEventUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StripeWebhookEvents.
+     */
+    data: XOR<StripeWebhookEventUpdateManyMutationInput, StripeWebhookEventUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeWebhookEvents to update
+     */
+    where?: StripeWebhookEventWhereInput
+    /**
+     * Limit how many StripeWebhookEvents to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeWebhookEvent updateManyAndReturn
+   */
+  export type StripeWebhookEventUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeWebhookEvent
+     */
+    select?: StripeWebhookEventSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeWebhookEvent
+     */
+    omit?: StripeWebhookEventOmit<ExtArgs> | null
+    /**
+     * The data used to update StripeWebhookEvents.
+     */
+    data: XOR<StripeWebhookEventUpdateManyMutationInput, StripeWebhookEventUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeWebhookEvents to update
+     */
+    where?: StripeWebhookEventWhereInput
+    /**
+     * Limit how many StripeWebhookEvents to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeWebhookEvent upsert
+   */
+  export type StripeWebhookEventUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeWebhookEvent
+     */
+    select?: StripeWebhookEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeWebhookEvent
+     */
+    omit?: StripeWebhookEventOmit<ExtArgs> | null
+    /**
+     * The filter to search for the StripeWebhookEvent to update in case it exists.
+     */
+    where: StripeWebhookEventWhereUniqueInput
+    /**
+     * In case the StripeWebhookEvent found by the `where` argument doesn't exist, create a new StripeWebhookEvent with this data.
+     */
+    create: XOR<StripeWebhookEventCreateInput, StripeWebhookEventUncheckedCreateInput>
+    /**
+     * In case the StripeWebhookEvent was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StripeWebhookEventUpdateInput, StripeWebhookEventUncheckedUpdateInput>
+  }
+
+  /**
+   * StripeWebhookEvent delete
+   */
+  export type StripeWebhookEventDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeWebhookEvent
+     */
+    select?: StripeWebhookEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeWebhookEvent
+     */
+    omit?: StripeWebhookEventOmit<ExtArgs> | null
+    /**
+     * Filter which StripeWebhookEvent to delete.
+     */
+    where: StripeWebhookEventWhereUniqueInput
+  }
+
+  /**
+   * StripeWebhookEvent deleteMany
+   */
+  export type StripeWebhookEventDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeWebhookEvents to delete
+     */
+    where?: StripeWebhookEventWhereInput
+    /**
+     * Limit how many StripeWebhookEvents to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeWebhookEvent without action
+   */
+  export type StripeWebhookEventDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeWebhookEvent
+     */
+    select?: StripeWebhookEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeWebhookEvent
+     */
+    omit?: StripeWebhookEventOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StripeInvoiceMap
+   */
+
+  export type AggregateStripeInvoiceMap = {
+    _count: StripeInvoiceMapCountAggregateOutputType | null
+    _min: StripeInvoiceMapMinAggregateOutputType | null
+    _max: StripeInvoiceMapMaxAggregateOutputType | null
+  }
+
+  export type StripeInvoiceMapMinAggregateOutputType = {
+    invoiceId: string | null
+    customerId: string | null
+    subscriptionId: string | null
+    userId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StripeInvoiceMapMaxAggregateOutputType = {
+    invoiceId: string | null
+    customerId: string | null
+    subscriptionId: string | null
+    userId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StripeInvoiceMapCountAggregateOutputType = {
+    invoiceId: number
+    customerId: number
+    subscriptionId: number
+    userId: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type StripeInvoiceMapMinAggregateInputType = {
+    invoiceId?: true
+    customerId?: true
+    subscriptionId?: true
+    userId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StripeInvoiceMapMaxAggregateInputType = {
+    invoiceId?: true
+    customerId?: true
+    subscriptionId?: true
+    userId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StripeInvoiceMapCountAggregateInputType = {
+    invoiceId?: true
+    customerId?: true
+    subscriptionId?: true
+    userId?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type StripeInvoiceMapAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeInvoiceMap to aggregate.
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeInvoiceMaps to fetch.
+     */
+    orderBy?: StripeInvoiceMapOrderByWithRelationInput | StripeInvoiceMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StripeInvoiceMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeInvoiceMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeInvoiceMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StripeInvoiceMaps
+    **/
+    _count?: true | StripeInvoiceMapCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StripeInvoiceMapMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StripeInvoiceMapMaxAggregateInputType
+  }
+
+  export type GetStripeInvoiceMapAggregateType<T extends StripeInvoiceMapAggregateArgs> = {
+        [P in keyof T & keyof AggregateStripeInvoiceMap]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStripeInvoiceMap[P]>
+      : GetScalarType<T[P], AggregateStripeInvoiceMap[P]>
+  }
+
+
+
+
+  export type StripeInvoiceMapGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripeInvoiceMapWhereInput
+    orderBy?: StripeInvoiceMapOrderByWithAggregationInput | StripeInvoiceMapOrderByWithAggregationInput[]
+    by: StripeInvoiceMapScalarFieldEnum[] | StripeInvoiceMapScalarFieldEnum
+    having?: StripeInvoiceMapScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StripeInvoiceMapCountAggregateInputType | true
+    _min?: StripeInvoiceMapMinAggregateInputType
+    _max?: StripeInvoiceMapMaxAggregateInputType
+  }
+
+  export type StripeInvoiceMapGroupByOutputType = {
+    invoiceId: string
+    customerId: string | null
+    subscriptionId: string | null
+    userId: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: StripeInvoiceMapCountAggregateOutputType | null
+    _min: StripeInvoiceMapMinAggregateOutputType | null
+    _max: StripeInvoiceMapMaxAggregateOutputType | null
+  }
+
+  type GetStripeInvoiceMapGroupByPayload<T extends StripeInvoiceMapGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StripeInvoiceMapGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StripeInvoiceMapGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StripeInvoiceMapGroupByOutputType[P]>
+            : GetScalarType<T[P], StripeInvoiceMapGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StripeInvoiceMapSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    invoiceId?: boolean
+    customerId?: boolean
+    subscriptionId?: boolean
+    userId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | StripeInvoiceMap$userArgs<ExtArgs>
+  }, ExtArgs["result"]["stripeInvoiceMap"]>
+
+  export type StripeInvoiceMapSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    invoiceId?: boolean
+    customerId?: boolean
+    subscriptionId?: boolean
+    userId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | StripeInvoiceMap$userArgs<ExtArgs>
+  }, ExtArgs["result"]["stripeInvoiceMap"]>
+
+  export type StripeInvoiceMapSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    invoiceId?: boolean
+    customerId?: boolean
+    subscriptionId?: boolean
+    userId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | StripeInvoiceMap$userArgs<ExtArgs>
+  }, ExtArgs["result"]["stripeInvoiceMap"]>
+
+  export type StripeInvoiceMapSelectScalar = {
+    invoiceId?: boolean
+    customerId?: boolean
+    subscriptionId?: boolean
+    userId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type StripeInvoiceMapOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"invoiceId" | "customerId" | "subscriptionId" | "userId" | "createdAt" | "updatedAt", ExtArgs["result"]["stripeInvoiceMap"]>
+  export type StripeInvoiceMapInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | StripeInvoiceMap$userArgs<ExtArgs>
+  }
+  export type StripeInvoiceMapIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | StripeInvoiceMap$userArgs<ExtArgs>
+  }
+  export type StripeInvoiceMapIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | StripeInvoiceMap$userArgs<ExtArgs>
+  }
+
+  export type $StripeInvoiceMapPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StripeInvoiceMap"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      invoiceId: string
+      customerId: string | null
+      subscriptionId: string | null
+      userId: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["stripeInvoiceMap"]>
+    composites: {}
+  }
+
+  type StripeInvoiceMapGetPayload<S extends boolean | null | undefined | StripeInvoiceMapDefaultArgs> = $Result.GetResult<Prisma.$StripeInvoiceMapPayload, S>
+
+  type StripeInvoiceMapCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StripeInvoiceMapFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StripeInvoiceMapCountAggregateInputType | true
+    }
+
+  export interface StripeInvoiceMapDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StripeInvoiceMap'], meta: { name: 'StripeInvoiceMap' } }
+    /**
+     * Find zero or one StripeInvoiceMap that matches the filter.
+     * @param {StripeInvoiceMapFindUniqueArgs} args - Arguments to find a StripeInvoiceMap
+     * @example
+     * // Get one StripeInvoiceMap
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StripeInvoiceMapFindUniqueArgs>(args: SelectSubset<T, StripeInvoiceMapFindUniqueArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StripeInvoiceMap that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StripeInvoiceMapFindUniqueOrThrowArgs} args - Arguments to find a StripeInvoiceMap
+     * @example
+     * // Get one StripeInvoiceMap
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StripeInvoiceMapFindUniqueOrThrowArgs>(args: SelectSubset<T, StripeInvoiceMapFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeInvoiceMap that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapFindFirstArgs} args - Arguments to find a StripeInvoiceMap
+     * @example
+     * // Get one StripeInvoiceMap
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StripeInvoiceMapFindFirstArgs>(args?: SelectSubset<T, StripeInvoiceMapFindFirstArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeInvoiceMap that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapFindFirstOrThrowArgs} args - Arguments to find a StripeInvoiceMap
+     * @example
+     * // Get one StripeInvoiceMap
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StripeInvoiceMapFindFirstOrThrowArgs>(args?: SelectSubset<T, StripeInvoiceMapFindFirstOrThrowArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StripeInvoiceMaps that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StripeInvoiceMaps
+     * const stripeInvoiceMaps = await prisma.stripeInvoiceMap.findMany()
+     * 
+     * // Get first 10 StripeInvoiceMaps
+     * const stripeInvoiceMaps = await prisma.stripeInvoiceMap.findMany({ take: 10 })
+     * 
+     * // Only select the `invoiceId`
+     * const stripeInvoiceMapWithInvoiceIdOnly = await prisma.stripeInvoiceMap.findMany({ select: { invoiceId: true } })
+     * 
+     */
+    findMany<T extends StripeInvoiceMapFindManyArgs>(args?: SelectSubset<T, StripeInvoiceMapFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StripeInvoiceMap.
+     * @param {StripeInvoiceMapCreateArgs} args - Arguments to create a StripeInvoiceMap.
+     * @example
+     * // Create one StripeInvoiceMap
+     * const StripeInvoiceMap = await prisma.stripeInvoiceMap.create({
+     *   data: {
+     *     // ... data to create a StripeInvoiceMap
+     *   }
+     * })
+     * 
+     */
+    create<T extends StripeInvoiceMapCreateArgs>(args: SelectSubset<T, StripeInvoiceMapCreateArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StripeInvoiceMaps.
+     * @param {StripeInvoiceMapCreateManyArgs} args - Arguments to create many StripeInvoiceMaps.
+     * @example
+     * // Create many StripeInvoiceMaps
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StripeInvoiceMapCreateManyArgs>(args?: SelectSubset<T, StripeInvoiceMapCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StripeInvoiceMaps and returns the data saved in the database.
+     * @param {StripeInvoiceMapCreateManyAndReturnArgs} args - Arguments to create many StripeInvoiceMaps.
+     * @example
+     * // Create many StripeInvoiceMaps
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StripeInvoiceMaps and only return the `invoiceId`
+     * const stripeInvoiceMapWithInvoiceIdOnly = await prisma.stripeInvoiceMap.createManyAndReturn({
+     *   select: { invoiceId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StripeInvoiceMapCreateManyAndReturnArgs>(args?: SelectSubset<T, StripeInvoiceMapCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StripeInvoiceMap.
+     * @param {StripeInvoiceMapDeleteArgs} args - Arguments to delete one StripeInvoiceMap.
+     * @example
+     * // Delete one StripeInvoiceMap
+     * const StripeInvoiceMap = await prisma.stripeInvoiceMap.delete({
+     *   where: {
+     *     // ... filter to delete one StripeInvoiceMap
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StripeInvoiceMapDeleteArgs>(args: SelectSubset<T, StripeInvoiceMapDeleteArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StripeInvoiceMap.
+     * @param {StripeInvoiceMapUpdateArgs} args - Arguments to update one StripeInvoiceMap.
+     * @example
+     * // Update one StripeInvoiceMap
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StripeInvoiceMapUpdateArgs>(args: SelectSubset<T, StripeInvoiceMapUpdateArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StripeInvoiceMaps.
+     * @param {StripeInvoiceMapDeleteManyArgs} args - Arguments to filter StripeInvoiceMaps to delete.
+     * @example
+     * // Delete a few StripeInvoiceMaps
+     * const { count } = await prisma.stripeInvoiceMap.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StripeInvoiceMapDeleteManyArgs>(args?: SelectSubset<T, StripeInvoiceMapDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeInvoiceMaps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StripeInvoiceMaps
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StripeInvoiceMapUpdateManyArgs>(args: SelectSubset<T, StripeInvoiceMapUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeInvoiceMaps and returns the data updated in the database.
+     * @param {StripeInvoiceMapUpdateManyAndReturnArgs} args - Arguments to update many StripeInvoiceMaps.
+     * @example
+     * // Update many StripeInvoiceMaps
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StripeInvoiceMaps and only return the `invoiceId`
+     * const stripeInvoiceMapWithInvoiceIdOnly = await prisma.stripeInvoiceMap.updateManyAndReturn({
+     *   select: { invoiceId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StripeInvoiceMapUpdateManyAndReturnArgs>(args: SelectSubset<T, StripeInvoiceMapUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StripeInvoiceMap.
+     * @param {StripeInvoiceMapUpsertArgs} args - Arguments to update or create a StripeInvoiceMap.
+     * @example
+     * // Update or create a StripeInvoiceMap
+     * const stripeInvoiceMap = await prisma.stripeInvoiceMap.upsert({
+     *   create: {
+     *     // ... data to create a StripeInvoiceMap
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StripeInvoiceMap we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StripeInvoiceMapUpsertArgs>(args: SelectSubset<T, StripeInvoiceMapUpsertArgs<ExtArgs>>): Prisma__StripeInvoiceMapClient<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StripeInvoiceMaps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapCountArgs} args - Arguments to filter StripeInvoiceMaps to count.
+     * @example
+     * // Count the number of StripeInvoiceMaps
+     * const count = await prisma.stripeInvoiceMap.count({
+     *   where: {
+     *     // ... the filter for the StripeInvoiceMaps we want to count
+     *   }
+     * })
+    **/
+    count<T extends StripeInvoiceMapCountArgs>(
+      args?: Subset<T, StripeInvoiceMapCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StripeInvoiceMapCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StripeInvoiceMap.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StripeInvoiceMapAggregateArgs>(args: Subset<T, StripeInvoiceMapAggregateArgs>): Prisma.PrismaPromise<GetStripeInvoiceMapAggregateType<T>>
+
+    /**
+     * Group by StripeInvoiceMap.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeInvoiceMapGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StripeInvoiceMapGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StripeInvoiceMapGroupByArgs['orderBy'] }
+        : { orderBy?: StripeInvoiceMapGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StripeInvoiceMapGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStripeInvoiceMapGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StripeInvoiceMap model
+   */
+  readonly fields: StripeInvoiceMapFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StripeInvoiceMap.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StripeInvoiceMapClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends StripeInvoiceMap$userArgs<ExtArgs> = {}>(args?: Subset<T, StripeInvoiceMap$userArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StripeInvoiceMap model
+   */
+  interface StripeInvoiceMapFieldRefs {
+    readonly invoiceId: FieldRef<"StripeInvoiceMap", 'String'>
+    readonly customerId: FieldRef<"StripeInvoiceMap", 'String'>
+    readonly subscriptionId: FieldRef<"StripeInvoiceMap", 'String'>
+    readonly userId: FieldRef<"StripeInvoiceMap", 'String'>
+    readonly createdAt: FieldRef<"StripeInvoiceMap", 'DateTime'>
+    readonly updatedAt: FieldRef<"StripeInvoiceMap", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StripeInvoiceMap findUnique
+   */
+  export type StripeInvoiceMapFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * Filter, which StripeInvoiceMap to fetch.
+     */
+    where: StripeInvoiceMapWhereUniqueInput
+  }
+
+  /**
+   * StripeInvoiceMap findUniqueOrThrow
+   */
+  export type StripeInvoiceMapFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * Filter, which StripeInvoiceMap to fetch.
+     */
+    where: StripeInvoiceMapWhereUniqueInput
+  }
+
+  /**
+   * StripeInvoiceMap findFirst
+   */
+  export type StripeInvoiceMapFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * Filter, which StripeInvoiceMap to fetch.
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeInvoiceMaps to fetch.
+     */
+    orderBy?: StripeInvoiceMapOrderByWithRelationInput | StripeInvoiceMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeInvoiceMaps.
+     */
+    cursor?: StripeInvoiceMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeInvoiceMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeInvoiceMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeInvoiceMaps.
+     */
+    distinct?: StripeInvoiceMapScalarFieldEnum | StripeInvoiceMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripeInvoiceMap findFirstOrThrow
+   */
+  export type StripeInvoiceMapFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * Filter, which StripeInvoiceMap to fetch.
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeInvoiceMaps to fetch.
+     */
+    orderBy?: StripeInvoiceMapOrderByWithRelationInput | StripeInvoiceMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeInvoiceMaps.
+     */
+    cursor?: StripeInvoiceMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeInvoiceMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeInvoiceMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeInvoiceMaps.
+     */
+    distinct?: StripeInvoiceMapScalarFieldEnum | StripeInvoiceMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripeInvoiceMap findMany
+   */
+  export type StripeInvoiceMapFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * Filter, which StripeInvoiceMaps to fetch.
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeInvoiceMaps to fetch.
+     */
+    orderBy?: StripeInvoiceMapOrderByWithRelationInput | StripeInvoiceMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StripeInvoiceMaps.
+     */
+    cursor?: StripeInvoiceMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeInvoiceMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeInvoiceMaps.
+     */
+    skip?: number
+    distinct?: StripeInvoiceMapScalarFieldEnum | StripeInvoiceMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripeInvoiceMap create
+   */
+  export type StripeInvoiceMapCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * The data needed to create a StripeInvoiceMap.
+     */
+    data: XOR<StripeInvoiceMapCreateInput, StripeInvoiceMapUncheckedCreateInput>
+  }
+
+  /**
+   * StripeInvoiceMap createMany
+   */
+  export type StripeInvoiceMapCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StripeInvoiceMaps.
+     */
+    data: StripeInvoiceMapCreateManyInput | StripeInvoiceMapCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripeInvoiceMap createManyAndReturn
+   */
+  export type StripeInvoiceMapCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * The data used to create many StripeInvoiceMaps.
+     */
+    data: StripeInvoiceMapCreateManyInput | StripeInvoiceMapCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StripeInvoiceMap update
+   */
+  export type StripeInvoiceMapUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * The data needed to update a StripeInvoiceMap.
+     */
+    data: XOR<StripeInvoiceMapUpdateInput, StripeInvoiceMapUncheckedUpdateInput>
+    /**
+     * Choose, which StripeInvoiceMap to update.
+     */
+    where: StripeInvoiceMapWhereUniqueInput
+  }
+
+  /**
+   * StripeInvoiceMap updateMany
+   */
+  export type StripeInvoiceMapUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StripeInvoiceMaps.
+     */
+    data: XOR<StripeInvoiceMapUpdateManyMutationInput, StripeInvoiceMapUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeInvoiceMaps to update
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * Limit how many StripeInvoiceMaps to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeInvoiceMap updateManyAndReturn
+   */
+  export type StripeInvoiceMapUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * The data used to update StripeInvoiceMaps.
+     */
+    data: XOR<StripeInvoiceMapUpdateManyMutationInput, StripeInvoiceMapUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeInvoiceMaps to update
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * Limit how many StripeInvoiceMaps to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StripeInvoiceMap upsert
+   */
+  export type StripeInvoiceMapUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * The filter to search for the StripeInvoiceMap to update in case it exists.
+     */
+    where: StripeInvoiceMapWhereUniqueInput
+    /**
+     * In case the StripeInvoiceMap found by the `where` argument doesn't exist, create a new StripeInvoiceMap with this data.
+     */
+    create: XOR<StripeInvoiceMapCreateInput, StripeInvoiceMapUncheckedCreateInput>
+    /**
+     * In case the StripeInvoiceMap was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StripeInvoiceMapUpdateInput, StripeInvoiceMapUncheckedUpdateInput>
+  }
+
+  /**
+   * StripeInvoiceMap delete
+   */
+  export type StripeInvoiceMapDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+    /**
+     * Filter which StripeInvoiceMap to delete.
+     */
+    where: StripeInvoiceMapWhereUniqueInput
+  }
+
+  /**
+   * StripeInvoiceMap deleteMany
+   */
+  export type StripeInvoiceMapDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeInvoiceMaps to delete
+     */
+    where?: StripeInvoiceMapWhereInput
+    /**
+     * Limit how many StripeInvoiceMaps to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeInvoiceMap.user
+   */
+  export type StripeInvoiceMap$userArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+  }
+
+  /**
+   * StripeInvoiceMap without action
+   */
+  export type StripeInvoiceMapDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeInvoiceMap
+     */
+    select?: StripeInvoiceMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeInvoiceMap
+     */
+    omit?: StripeInvoiceMapOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripeInvoiceMapInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StripePaymentIntentMap
+   */
+
+  export type AggregateStripePaymentIntentMap = {
+    _count: StripePaymentIntentMapCountAggregateOutputType | null
+    _min: StripePaymentIntentMapMinAggregateOutputType | null
+    _max: StripePaymentIntentMapMaxAggregateOutputType | null
+  }
+
+  export type StripePaymentIntentMapMinAggregateOutputType = {
+    paymentIntentId: string | null
+    invoiceId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StripePaymentIntentMapMaxAggregateOutputType = {
+    paymentIntentId: string | null
+    invoiceId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StripePaymentIntentMapCountAggregateOutputType = {
+    paymentIntentId: number
+    invoiceId: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type StripePaymentIntentMapMinAggregateInputType = {
+    paymentIntentId?: true
+    invoiceId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StripePaymentIntentMapMaxAggregateInputType = {
+    paymentIntentId?: true
+    invoiceId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StripePaymentIntentMapCountAggregateInputType = {
+    paymentIntentId?: true
+    invoiceId?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type StripePaymentIntentMapAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripePaymentIntentMap to aggregate.
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePaymentIntentMaps to fetch.
+     */
+    orderBy?: StripePaymentIntentMapOrderByWithRelationInput | StripePaymentIntentMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StripePaymentIntentMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePaymentIntentMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePaymentIntentMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StripePaymentIntentMaps
+    **/
+    _count?: true | StripePaymentIntentMapCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StripePaymentIntentMapMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StripePaymentIntentMapMaxAggregateInputType
+  }
+
+  export type GetStripePaymentIntentMapAggregateType<T extends StripePaymentIntentMapAggregateArgs> = {
+        [P in keyof T & keyof AggregateStripePaymentIntentMap]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStripePaymentIntentMap[P]>
+      : GetScalarType<T[P], AggregateStripePaymentIntentMap[P]>
+  }
+
+
+
+
+  export type StripePaymentIntentMapGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripePaymentIntentMapWhereInput
+    orderBy?: StripePaymentIntentMapOrderByWithAggregationInput | StripePaymentIntentMapOrderByWithAggregationInput[]
+    by: StripePaymentIntentMapScalarFieldEnum[] | StripePaymentIntentMapScalarFieldEnum
+    having?: StripePaymentIntentMapScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StripePaymentIntentMapCountAggregateInputType | true
+    _min?: StripePaymentIntentMapMinAggregateInputType
+    _max?: StripePaymentIntentMapMaxAggregateInputType
+  }
+
+  export type StripePaymentIntentMapGroupByOutputType = {
+    paymentIntentId: string
+    invoiceId: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: StripePaymentIntentMapCountAggregateOutputType | null
+    _min: StripePaymentIntentMapMinAggregateOutputType | null
+    _max: StripePaymentIntentMapMaxAggregateOutputType | null
+  }
+
+  type GetStripePaymentIntentMapGroupByPayload<T extends StripePaymentIntentMapGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StripePaymentIntentMapGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StripePaymentIntentMapGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StripePaymentIntentMapGroupByOutputType[P]>
+            : GetScalarType<T[P], StripePaymentIntentMapGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StripePaymentIntentMapSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    paymentIntentId?: boolean
+    invoiceId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["stripePaymentIntentMap"]>
+
+  export type StripePaymentIntentMapSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    paymentIntentId?: boolean
+    invoiceId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["stripePaymentIntentMap"]>
+
+  export type StripePaymentIntentMapSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    paymentIntentId?: boolean
+    invoiceId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["stripePaymentIntentMap"]>
+
+  export type StripePaymentIntentMapSelectScalar = {
+    paymentIntentId?: boolean
+    invoiceId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type StripePaymentIntentMapOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"paymentIntentId" | "invoiceId" | "createdAt" | "updatedAt", ExtArgs["result"]["stripePaymentIntentMap"]>
+
+  export type $StripePaymentIntentMapPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StripePaymentIntentMap"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      paymentIntentId: string
+      invoiceId: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["stripePaymentIntentMap"]>
+    composites: {}
+  }
+
+  type StripePaymentIntentMapGetPayload<S extends boolean | null | undefined | StripePaymentIntentMapDefaultArgs> = $Result.GetResult<Prisma.$StripePaymentIntentMapPayload, S>
+
+  type StripePaymentIntentMapCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StripePaymentIntentMapFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StripePaymentIntentMapCountAggregateInputType | true
+    }
+
+  export interface StripePaymentIntentMapDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StripePaymentIntentMap'], meta: { name: 'StripePaymentIntentMap' } }
+    /**
+     * Find zero or one StripePaymentIntentMap that matches the filter.
+     * @param {StripePaymentIntentMapFindUniqueArgs} args - Arguments to find a StripePaymentIntentMap
+     * @example
+     * // Get one StripePaymentIntentMap
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StripePaymentIntentMapFindUniqueArgs>(args: SelectSubset<T, StripePaymentIntentMapFindUniqueArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StripePaymentIntentMap that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StripePaymentIntentMapFindUniqueOrThrowArgs} args - Arguments to find a StripePaymentIntentMap
+     * @example
+     * // Get one StripePaymentIntentMap
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StripePaymentIntentMapFindUniqueOrThrowArgs>(args: SelectSubset<T, StripePaymentIntentMapFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripePaymentIntentMap that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapFindFirstArgs} args - Arguments to find a StripePaymentIntentMap
+     * @example
+     * // Get one StripePaymentIntentMap
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StripePaymentIntentMapFindFirstArgs>(args?: SelectSubset<T, StripePaymentIntentMapFindFirstArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripePaymentIntentMap that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapFindFirstOrThrowArgs} args - Arguments to find a StripePaymentIntentMap
+     * @example
+     * // Get one StripePaymentIntentMap
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StripePaymentIntentMapFindFirstOrThrowArgs>(args?: SelectSubset<T, StripePaymentIntentMapFindFirstOrThrowArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StripePaymentIntentMaps that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StripePaymentIntentMaps
+     * const stripePaymentIntentMaps = await prisma.stripePaymentIntentMap.findMany()
+     * 
+     * // Get first 10 StripePaymentIntentMaps
+     * const stripePaymentIntentMaps = await prisma.stripePaymentIntentMap.findMany({ take: 10 })
+     * 
+     * // Only select the `paymentIntentId`
+     * const stripePaymentIntentMapWithPaymentIntentIdOnly = await prisma.stripePaymentIntentMap.findMany({ select: { paymentIntentId: true } })
+     * 
+     */
+    findMany<T extends StripePaymentIntentMapFindManyArgs>(args?: SelectSubset<T, StripePaymentIntentMapFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StripePaymentIntentMap.
+     * @param {StripePaymentIntentMapCreateArgs} args - Arguments to create a StripePaymentIntentMap.
+     * @example
+     * // Create one StripePaymentIntentMap
+     * const StripePaymentIntentMap = await prisma.stripePaymentIntentMap.create({
+     *   data: {
+     *     // ... data to create a StripePaymentIntentMap
+     *   }
+     * })
+     * 
+     */
+    create<T extends StripePaymentIntentMapCreateArgs>(args: SelectSubset<T, StripePaymentIntentMapCreateArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StripePaymentIntentMaps.
+     * @param {StripePaymentIntentMapCreateManyArgs} args - Arguments to create many StripePaymentIntentMaps.
+     * @example
+     * // Create many StripePaymentIntentMaps
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StripePaymentIntentMapCreateManyArgs>(args?: SelectSubset<T, StripePaymentIntentMapCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StripePaymentIntentMaps and returns the data saved in the database.
+     * @param {StripePaymentIntentMapCreateManyAndReturnArgs} args - Arguments to create many StripePaymentIntentMaps.
+     * @example
+     * // Create many StripePaymentIntentMaps
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StripePaymentIntentMaps and only return the `paymentIntentId`
+     * const stripePaymentIntentMapWithPaymentIntentIdOnly = await prisma.stripePaymentIntentMap.createManyAndReturn({
+     *   select: { paymentIntentId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StripePaymentIntentMapCreateManyAndReturnArgs>(args?: SelectSubset<T, StripePaymentIntentMapCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StripePaymentIntentMap.
+     * @param {StripePaymentIntentMapDeleteArgs} args - Arguments to delete one StripePaymentIntentMap.
+     * @example
+     * // Delete one StripePaymentIntentMap
+     * const StripePaymentIntentMap = await prisma.stripePaymentIntentMap.delete({
+     *   where: {
+     *     // ... filter to delete one StripePaymentIntentMap
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StripePaymentIntentMapDeleteArgs>(args: SelectSubset<T, StripePaymentIntentMapDeleteArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StripePaymentIntentMap.
+     * @param {StripePaymentIntentMapUpdateArgs} args - Arguments to update one StripePaymentIntentMap.
+     * @example
+     * // Update one StripePaymentIntentMap
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StripePaymentIntentMapUpdateArgs>(args: SelectSubset<T, StripePaymentIntentMapUpdateArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StripePaymentIntentMaps.
+     * @param {StripePaymentIntentMapDeleteManyArgs} args - Arguments to filter StripePaymentIntentMaps to delete.
+     * @example
+     * // Delete a few StripePaymentIntentMaps
+     * const { count } = await prisma.stripePaymentIntentMap.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StripePaymentIntentMapDeleteManyArgs>(args?: SelectSubset<T, StripePaymentIntentMapDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripePaymentIntentMaps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StripePaymentIntentMaps
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StripePaymentIntentMapUpdateManyArgs>(args: SelectSubset<T, StripePaymentIntentMapUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripePaymentIntentMaps and returns the data updated in the database.
+     * @param {StripePaymentIntentMapUpdateManyAndReturnArgs} args - Arguments to update many StripePaymentIntentMaps.
+     * @example
+     * // Update many StripePaymentIntentMaps
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StripePaymentIntentMaps and only return the `paymentIntentId`
+     * const stripePaymentIntentMapWithPaymentIntentIdOnly = await prisma.stripePaymentIntentMap.updateManyAndReturn({
+     *   select: { paymentIntentId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StripePaymentIntentMapUpdateManyAndReturnArgs>(args: SelectSubset<T, StripePaymentIntentMapUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StripePaymentIntentMap.
+     * @param {StripePaymentIntentMapUpsertArgs} args - Arguments to update or create a StripePaymentIntentMap.
+     * @example
+     * // Update or create a StripePaymentIntentMap
+     * const stripePaymentIntentMap = await prisma.stripePaymentIntentMap.upsert({
+     *   create: {
+     *     // ... data to create a StripePaymentIntentMap
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StripePaymentIntentMap we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StripePaymentIntentMapUpsertArgs>(args: SelectSubset<T, StripePaymentIntentMapUpsertArgs<ExtArgs>>): Prisma__StripePaymentIntentMapClient<$Result.GetResult<Prisma.$StripePaymentIntentMapPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StripePaymentIntentMaps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapCountArgs} args - Arguments to filter StripePaymentIntentMaps to count.
+     * @example
+     * // Count the number of StripePaymentIntentMaps
+     * const count = await prisma.stripePaymentIntentMap.count({
+     *   where: {
+     *     // ... the filter for the StripePaymentIntentMaps we want to count
+     *   }
+     * })
+    **/
+    count<T extends StripePaymentIntentMapCountArgs>(
+      args?: Subset<T, StripePaymentIntentMapCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StripePaymentIntentMapCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StripePaymentIntentMap.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StripePaymentIntentMapAggregateArgs>(args: Subset<T, StripePaymentIntentMapAggregateArgs>): Prisma.PrismaPromise<GetStripePaymentIntentMapAggregateType<T>>
+
+    /**
+     * Group by StripePaymentIntentMap.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePaymentIntentMapGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StripePaymentIntentMapGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StripePaymentIntentMapGroupByArgs['orderBy'] }
+        : { orderBy?: StripePaymentIntentMapGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StripePaymentIntentMapGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStripePaymentIntentMapGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StripePaymentIntentMap model
+   */
+  readonly fields: StripePaymentIntentMapFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StripePaymentIntentMap.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StripePaymentIntentMapClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StripePaymentIntentMap model
+   */
+  interface StripePaymentIntentMapFieldRefs {
+    readonly paymentIntentId: FieldRef<"StripePaymentIntentMap", 'String'>
+    readonly invoiceId: FieldRef<"StripePaymentIntentMap", 'String'>
+    readonly createdAt: FieldRef<"StripePaymentIntentMap", 'DateTime'>
+    readonly updatedAt: FieldRef<"StripePaymentIntentMap", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StripePaymentIntentMap findUnique
+   */
+  export type StripePaymentIntentMapFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePaymentIntentMap to fetch.
+     */
+    where: StripePaymentIntentMapWhereUniqueInput
+  }
+
+  /**
+   * StripePaymentIntentMap findUniqueOrThrow
+   */
+  export type StripePaymentIntentMapFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePaymentIntentMap to fetch.
+     */
+    where: StripePaymentIntentMapWhereUniqueInput
+  }
+
+  /**
+   * StripePaymentIntentMap findFirst
+   */
+  export type StripePaymentIntentMapFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePaymentIntentMap to fetch.
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePaymentIntentMaps to fetch.
+     */
+    orderBy?: StripePaymentIntentMapOrderByWithRelationInput | StripePaymentIntentMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripePaymentIntentMaps.
+     */
+    cursor?: StripePaymentIntentMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePaymentIntentMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePaymentIntentMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripePaymentIntentMaps.
+     */
+    distinct?: StripePaymentIntentMapScalarFieldEnum | StripePaymentIntentMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripePaymentIntentMap findFirstOrThrow
+   */
+  export type StripePaymentIntentMapFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePaymentIntentMap to fetch.
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePaymentIntentMaps to fetch.
+     */
+    orderBy?: StripePaymentIntentMapOrderByWithRelationInput | StripePaymentIntentMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripePaymentIntentMaps.
+     */
+    cursor?: StripePaymentIntentMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePaymentIntentMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePaymentIntentMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripePaymentIntentMaps.
+     */
+    distinct?: StripePaymentIntentMapScalarFieldEnum | StripePaymentIntentMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripePaymentIntentMap findMany
+   */
+  export type StripePaymentIntentMapFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePaymentIntentMaps to fetch.
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePaymentIntentMaps to fetch.
+     */
+    orderBy?: StripePaymentIntentMapOrderByWithRelationInput | StripePaymentIntentMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StripePaymentIntentMaps.
+     */
+    cursor?: StripePaymentIntentMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePaymentIntentMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePaymentIntentMaps.
+     */
+    skip?: number
+    distinct?: StripePaymentIntentMapScalarFieldEnum | StripePaymentIntentMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripePaymentIntentMap create
+   */
+  export type StripePaymentIntentMapCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * The data needed to create a StripePaymentIntentMap.
+     */
+    data: XOR<StripePaymentIntentMapCreateInput, StripePaymentIntentMapUncheckedCreateInput>
+  }
+
+  /**
+   * StripePaymentIntentMap createMany
+   */
+  export type StripePaymentIntentMapCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StripePaymentIntentMaps.
+     */
+    data: StripePaymentIntentMapCreateManyInput | StripePaymentIntentMapCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripePaymentIntentMap createManyAndReturn
+   */
+  export type StripePaymentIntentMapCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * The data used to create many StripePaymentIntentMaps.
+     */
+    data: StripePaymentIntentMapCreateManyInput | StripePaymentIntentMapCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripePaymentIntentMap update
+   */
+  export type StripePaymentIntentMapUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * The data needed to update a StripePaymentIntentMap.
+     */
+    data: XOR<StripePaymentIntentMapUpdateInput, StripePaymentIntentMapUncheckedUpdateInput>
+    /**
+     * Choose, which StripePaymentIntentMap to update.
+     */
+    where: StripePaymentIntentMapWhereUniqueInput
+  }
+
+  /**
+   * StripePaymentIntentMap updateMany
+   */
+  export type StripePaymentIntentMapUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StripePaymentIntentMaps.
+     */
+    data: XOR<StripePaymentIntentMapUpdateManyMutationInput, StripePaymentIntentMapUncheckedUpdateManyInput>
+    /**
+     * Filter which StripePaymentIntentMaps to update
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * Limit how many StripePaymentIntentMaps to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePaymentIntentMap updateManyAndReturn
+   */
+  export type StripePaymentIntentMapUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * The data used to update StripePaymentIntentMaps.
+     */
+    data: XOR<StripePaymentIntentMapUpdateManyMutationInput, StripePaymentIntentMapUncheckedUpdateManyInput>
+    /**
+     * Filter which StripePaymentIntentMaps to update
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * Limit how many StripePaymentIntentMaps to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePaymentIntentMap upsert
+   */
+  export type StripePaymentIntentMapUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * The filter to search for the StripePaymentIntentMap to update in case it exists.
+     */
+    where: StripePaymentIntentMapWhereUniqueInput
+    /**
+     * In case the StripePaymentIntentMap found by the `where` argument doesn't exist, create a new StripePaymentIntentMap with this data.
+     */
+    create: XOR<StripePaymentIntentMapCreateInput, StripePaymentIntentMapUncheckedCreateInput>
+    /**
+     * In case the StripePaymentIntentMap was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StripePaymentIntentMapUpdateInput, StripePaymentIntentMapUncheckedUpdateInput>
+  }
+
+  /**
+   * StripePaymentIntentMap delete
+   */
+  export type StripePaymentIntentMapDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+    /**
+     * Filter which StripePaymentIntentMap to delete.
+     */
+    where: StripePaymentIntentMapWhereUniqueInput
+  }
+
+  /**
+   * StripePaymentIntentMap deleteMany
+   */
+  export type StripePaymentIntentMapDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripePaymentIntentMaps to delete
+     */
+    where?: StripePaymentIntentMapWhereInput
+    /**
+     * Limit how many StripePaymentIntentMaps to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePaymentIntentMap without action
+   */
+  export type StripePaymentIntentMapDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePaymentIntentMap
+     */
+    select?: StripePaymentIntentMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePaymentIntentMap
+     */
+    omit?: StripePaymentIntentMapOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StripeChargeMap
+   */
+
+  export type AggregateStripeChargeMap = {
+    _count: StripeChargeMapCountAggregateOutputType | null
+    _min: StripeChargeMapMinAggregateOutputType | null
+    _max: StripeChargeMapMaxAggregateOutputType | null
+  }
+
+  export type StripeChargeMapMinAggregateOutputType = {
+    chargeId: string | null
+    paymentIntentId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StripeChargeMapMaxAggregateOutputType = {
+    chargeId: string | null
+    paymentIntentId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StripeChargeMapCountAggregateOutputType = {
+    chargeId: number
+    paymentIntentId: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type StripeChargeMapMinAggregateInputType = {
+    chargeId?: true
+    paymentIntentId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StripeChargeMapMaxAggregateInputType = {
+    chargeId?: true
+    paymentIntentId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StripeChargeMapCountAggregateInputType = {
+    chargeId?: true
+    paymentIntentId?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type StripeChargeMapAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeChargeMap to aggregate.
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeChargeMaps to fetch.
+     */
+    orderBy?: StripeChargeMapOrderByWithRelationInput | StripeChargeMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StripeChargeMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeChargeMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeChargeMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StripeChargeMaps
+    **/
+    _count?: true | StripeChargeMapCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StripeChargeMapMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StripeChargeMapMaxAggregateInputType
+  }
+
+  export type GetStripeChargeMapAggregateType<T extends StripeChargeMapAggregateArgs> = {
+        [P in keyof T & keyof AggregateStripeChargeMap]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStripeChargeMap[P]>
+      : GetScalarType<T[P], AggregateStripeChargeMap[P]>
+  }
+
+
+
+
+  export type StripeChargeMapGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripeChargeMapWhereInput
+    orderBy?: StripeChargeMapOrderByWithAggregationInput | StripeChargeMapOrderByWithAggregationInput[]
+    by: StripeChargeMapScalarFieldEnum[] | StripeChargeMapScalarFieldEnum
+    having?: StripeChargeMapScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StripeChargeMapCountAggregateInputType | true
+    _min?: StripeChargeMapMinAggregateInputType
+    _max?: StripeChargeMapMaxAggregateInputType
+  }
+
+  export type StripeChargeMapGroupByOutputType = {
+    chargeId: string
+    paymentIntentId: string
+    createdAt: Date
+    updatedAt: Date
+    _count: StripeChargeMapCountAggregateOutputType | null
+    _min: StripeChargeMapMinAggregateOutputType | null
+    _max: StripeChargeMapMaxAggregateOutputType | null
+  }
+
+  type GetStripeChargeMapGroupByPayload<T extends StripeChargeMapGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StripeChargeMapGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StripeChargeMapGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StripeChargeMapGroupByOutputType[P]>
+            : GetScalarType<T[P], StripeChargeMapGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StripeChargeMapSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["stripeChargeMap"]>
+
+  export type StripeChargeMapSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["stripeChargeMap"]>
+
+  export type StripeChargeMapSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["stripeChargeMap"]>
+
+  export type StripeChargeMapSelectScalar = {
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type StripeChargeMapOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"chargeId" | "paymentIntentId" | "createdAt" | "updatedAt", ExtArgs["result"]["stripeChargeMap"]>
+
+  export type $StripeChargeMapPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StripeChargeMap"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      chargeId: string
+      paymentIntentId: string
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["stripeChargeMap"]>
+    composites: {}
+  }
+
+  type StripeChargeMapGetPayload<S extends boolean | null | undefined | StripeChargeMapDefaultArgs> = $Result.GetResult<Prisma.$StripeChargeMapPayload, S>
+
+  type StripeChargeMapCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StripeChargeMapFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StripeChargeMapCountAggregateInputType | true
+    }
+
+  export interface StripeChargeMapDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StripeChargeMap'], meta: { name: 'StripeChargeMap' } }
+    /**
+     * Find zero or one StripeChargeMap that matches the filter.
+     * @param {StripeChargeMapFindUniqueArgs} args - Arguments to find a StripeChargeMap
+     * @example
+     * // Get one StripeChargeMap
+     * const stripeChargeMap = await prisma.stripeChargeMap.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StripeChargeMapFindUniqueArgs>(args: SelectSubset<T, StripeChargeMapFindUniqueArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StripeChargeMap that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StripeChargeMapFindUniqueOrThrowArgs} args - Arguments to find a StripeChargeMap
+     * @example
+     * // Get one StripeChargeMap
+     * const stripeChargeMap = await prisma.stripeChargeMap.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StripeChargeMapFindUniqueOrThrowArgs>(args: SelectSubset<T, StripeChargeMapFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeChargeMap that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapFindFirstArgs} args - Arguments to find a StripeChargeMap
+     * @example
+     * // Get one StripeChargeMap
+     * const stripeChargeMap = await prisma.stripeChargeMap.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StripeChargeMapFindFirstArgs>(args?: SelectSubset<T, StripeChargeMapFindFirstArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeChargeMap that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapFindFirstOrThrowArgs} args - Arguments to find a StripeChargeMap
+     * @example
+     * // Get one StripeChargeMap
+     * const stripeChargeMap = await prisma.stripeChargeMap.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StripeChargeMapFindFirstOrThrowArgs>(args?: SelectSubset<T, StripeChargeMapFindFirstOrThrowArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StripeChargeMaps that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StripeChargeMaps
+     * const stripeChargeMaps = await prisma.stripeChargeMap.findMany()
+     * 
+     * // Get first 10 StripeChargeMaps
+     * const stripeChargeMaps = await prisma.stripeChargeMap.findMany({ take: 10 })
+     * 
+     * // Only select the `chargeId`
+     * const stripeChargeMapWithChargeIdOnly = await prisma.stripeChargeMap.findMany({ select: { chargeId: true } })
+     * 
+     */
+    findMany<T extends StripeChargeMapFindManyArgs>(args?: SelectSubset<T, StripeChargeMapFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StripeChargeMap.
+     * @param {StripeChargeMapCreateArgs} args - Arguments to create a StripeChargeMap.
+     * @example
+     * // Create one StripeChargeMap
+     * const StripeChargeMap = await prisma.stripeChargeMap.create({
+     *   data: {
+     *     // ... data to create a StripeChargeMap
+     *   }
+     * })
+     * 
+     */
+    create<T extends StripeChargeMapCreateArgs>(args: SelectSubset<T, StripeChargeMapCreateArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StripeChargeMaps.
+     * @param {StripeChargeMapCreateManyArgs} args - Arguments to create many StripeChargeMaps.
+     * @example
+     * // Create many StripeChargeMaps
+     * const stripeChargeMap = await prisma.stripeChargeMap.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StripeChargeMapCreateManyArgs>(args?: SelectSubset<T, StripeChargeMapCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StripeChargeMaps and returns the data saved in the database.
+     * @param {StripeChargeMapCreateManyAndReturnArgs} args - Arguments to create many StripeChargeMaps.
+     * @example
+     * // Create many StripeChargeMaps
+     * const stripeChargeMap = await prisma.stripeChargeMap.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StripeChargeMaps and only return the `chargeId`
+     * const stripeChargeMapWithChargeIdOnly = await prisma.stripeChargeMap.createManyAndReturn({
+     *   select: { chargeId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StripeChargeMapCreateManyAndReturnArgs>(args?: SelectSubset<T, StripeChargeMapCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StripeChargeMap.
+     * @param {StripeChargeMapDeleteArgs} args - Arguments to delete one StripeChargeMap.
+     * @example
+     * // Delete one StripeChargeMap
+     * const StripeChargeMap = await prisma.stripeChargeMap.delete({
+     *   where: {
+     *     // ... filter to delete one StripeChargeMap
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StripeChargeMapDeleteArgs>(args: SelectSubset<T, StripeChargeMapDeleteArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StripeChargeMap.
+     * @param {StripeChargeMapUpdateArgs} args - Arguments to update one StripeChargeMap.
+     * @example
+     * // Update one StripeChargeMap
+     * const stripeChargeMap = await prisma.stripeChargeMap.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StripeChargeMapUpdateArgs>(args: SelectSubset<T, StripeChargeMapUpdateArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StripeChargeMaps.
+     * @param {StripeChargeMapDeleteManyArgs} args - Arguments to filter StripeChargeMaps to delete.
+     * @example
+     * // Delete a few StripeChargeMaps
+     * const { count } = await prisma.stripeChargeMap.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StripeChargeMapDeleteManyArgs>(args?: SelectSubset<T, StripeChargeMapDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeChargeMaps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StripeChargeMaps
+     * const stripeChargeMap = await prisma.stripeChargeMap.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StripeChargeMapUpdateManyArgs>(args: SelectSubset<T, StripeChargeMapUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeChargeMaps and returns the data updated in the database.
+     * @param {StripeChargeMapUpdateManyAndReturnArgs} args - Arguments to update many StripeChargeMaps.
+     * @example
+     * // Update many StripeChargeMaps
+     * const stripeChargeMap = await prisma.stripeChargeMap.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StripeChargeMaps and only return the `chargeId`
+     * const stripeChargeMapWithChargeIdOnly = await prisma.stripeChargeMap.updateManyAndReturn({
+     *   select: { chargeId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StripeChargeMapUpdateManyAndReturnArgs>(args: SelectSubset<T, StripeChargeMapUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StripeChargeMap.
+     * @param {StripeChargeMapUpsertArgs} args - Arguments to update or create a StripeChargeMap.
+     * @example
+     * // Update or create a StripeChargeMap
+     * const stripeChargeMap = await prisma.stripeChargeMap.upsert({
+     *   create: {
+     *     // ... data to create a StripeChargeMap
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StripeChargeMap we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StripeChargeMapUpsertArgs>(args: SelectSubset<T, StripeChargeMapUpsertArgs<ExtArgs>>): Prisma__StripeChargeMapClient<$Result.GetResult<Prisma.$StripeChargeMapPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StripeChargeMaps.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapCountArgs} args - Arguments to filter StripeChargeMaps to count.
+     * @example
+     * // Count the number of StripeChargeMaps
+     * const count = await prisma.stripeChargeMap.count({
+     *   where: {
+     *     // ... the filter for the StripeChargeMaps we want to count
+     *   }
+     * })
+    **/
+    count<T extends StripeChargeMapCountArgs>(
+      args?: Subset<T, StripeChargeMapCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StripeChargeMapCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StripeChargeMap.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StripeChargeMapAggregateArgs>(args: Subset<T, StripeChargeMapAggregateArgs>): Prisma.PrismaPromise<GetStripeChargeMapAggregateType<T>>
+
+    /**
+     * Group by StripeChargeMap.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeChargeMapGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StripeChargeMapGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StripeChargeMapGroupByArgs['orderBy'] }
+        : { orderBy?: StripeChargeMapGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StripeChargeMapGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStripeChargeMapGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StripeChargeMap model
+   */
+  readonly fields: StripeChargeMapFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StripeChargeMap.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StripeChargeMapClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StripeChargeMap model
+   */
+  interface StripeChargeMapFieldRefs {
+    readonly chargeId: FieldRef<"StripeChargeMap", 'String'>
+    readonly paymentIntentId: FieldRef<"StripeChargeMap", 'String'>
+    readonly createdAt: FieldRef<"StripeChargeMap", 'DateTime'>
+    readonly updatedAt: FieldRef<"StripeChargeMap", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StripeChargeMap findUnique
+   */
+  export type StripeChargeMapFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeChargeMap to fetch.
+     */
+    where: StripeChargeMapWhereUniqueInput
+  }
+
+  /**
+   * StripeChargeMap findUniqueOrThrow
+   */
+  export type StripeChargeMapFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeChargeMap to fetch.
+     */
+    where: StripeChargeMapWhereUniqueInput
+  }
+
+  /**
+   * StripeChargeMap findFirst
+   */
+  export type StripeChargeMapFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeChargeMap to fetch.
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeChargeMaps to fetch.
+     */
+    orderBy?: StripeChargeMapOrderByWithRelationInput | StripeChargeMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeChargeMaps.
+     */
+    cursor?: StripeChargeMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeChargeMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeChargeMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeChargeMaps.
+     */
+    distinct?: StripeChargeMapScalarFieldEnum | StripeChargeMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripeChargeMap findFirstOrThrow
+   */
+  export type StripeChargeMapFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeChargeMap to fetch.
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeChargeMaps to fetch.
+     */
+    orderBy?: StripeChargeMapOrderByWithRelationInput | StripeChargeMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeChargeMaps.
+     */
+    cursor?: StripeChargeMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeChargeMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeChargeMaps.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeChargeMaps.
+     */
+    distinct?: StripeChargeMapScalarFieldEnum | StripeChargeMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripeChargeMap findMany
+   */
+  export type StripeChargeMapFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeChargeMaps to fetch.
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeChargeMaps to fetch.
+     */
+    orderBy?: StripeChargeMapOrderByWithRelationInput | StripeChargeMapOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StripeChargeMaps.
+     */
+    cursor?: StripeChargeMapWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeChargeMaps from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeChargeMaps.
+     */
+    skip?: number
+    distinct?: StripeChargeMapScalarFieldEnum | StripeChargeMapScalarFieldEnum[]
+  }
+
+  /**
+   * StripeChargeMap create
+   */
+  export type StripeChargeMapCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * The data needed to create a StripeChargeMap.
+     */
+    data: XOR<StripeChargeMapCreateInput, StripeChargeMapUncheckedCreateInput>
+  }
+
+  /**
+   * StripeChargeMap createMany
+   */
+  export type StripeChargeMapCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StripeChargeMaps.
+     */
+    data: StripeChargeMapCreateManyInput | StripeChargeMapCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripeChargeMap createManyAndReturn
+   */
+  export type StripeChargeMapCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * The data used to create many StripeChargeMaps.
+     */
+    data: StripeChargeMapCreateManyInput | StripeChargeMapCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripeChargeMap update
+   */
+  export type StripeChargeMapUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * The data needed to update a StripeChargeMap.
+     */
+    data: XOR<StripeChargeMapUpdateInput, StripeChargeMapUncheckedUpdateInput>
+    /**
+     * Choose, which StripeChargeMap to update.
+     */
+    where: StripeChargeMapWhereUniqueInput
+  }
+
+  /**
+   * StripeChargeMap updateMany
+   */
+  export type StripeChargeMapUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StripeChargeMaps.
+     */
+    data: XOR<StripeChargeMapUpdateManyMutationInput, StripeChargeMapUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeChargeMaps to update
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * Limit how many StripeChargeMaps to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeChargeMap updateManyAndReturn
+   */
+  export type StripeChargeMapUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * The data used to update StripeChargeMaps.
+     */
+    data: XOR<StripeChargeMapUpdateManyMutationInput, StripeChargeMapUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeChargeMaps to update
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * Limit how many StripeChargeMaps to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeChargeMap upsert
+   */
+  export type StripeChargeMapUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * The filter to search for the StripeChargeMap to update in case it exists.
+     */
+    where: StripeChargeMapWhereUniqueInput
+    /**
+     * In case the StripeChargeMap found by the `where` argument doesn't exist, create a new StripeChargeMap with this data.
+     */
+    create: XOR<StripeChargeMapCreateInput, StripeChargeMapUncheckedCreateInput>
+    /**
+     * In case the StripeChargeMap was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StripeChargeMapUpdateInput, StripeChargeMapUncheckedUpdateInput>
+  }
+
+  /**
+   * StripeChargeMap delete
+   */
+  export type StripeChargeMapDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+    /**
+     * Filter which StripeChargeMap to delete.
+     */
+    where: StripeChargeMapWhereUniqueInput
+  }
+
+  /**
+   * StripeChargeMap deleteMany
+   */
+  export type StripeChargeMapDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeChargeMaps to delete
+     */
+    where?: StripeChargeMapWhereInput
+    /**
+     * Limit how many StripeChargeMaps to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeChargeMap without action
+   */
+  export type StripeChargeMapDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeChargeMap
+     */
+    select?: StripeChargeMapSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeChargeMap
+     */
+    omit?: StripeChargeMapOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StripePendingDispute
+   */
+
+  export type AggregateStripePendingDispute = {
+    _count: StripePendingDisputeCountAggregateOutputType | null
+    _avg: StripePendingDisputeAvgAggregateOutputType | null
+    _sum: StripePendingDisputeSumAggregateOutputType | null
+    _min: StripePendingDisputeMinAggregateOutputType | null
+    _max: StripePendingDisputeMaxAggregateOutputType | null
+  }
+
+  export type StripePendingDisputeAvgAggregateOutputType = {
+    eventCreated: number | null
+  }
+
+  export type StripePendingDisputeSumAggregateOutputType = {
+    eventCreated: number | null
+  }
+
+  export type StripePendingDisputeMinAggregateOutputType = {
+    disputeId: string | null
+    chargeId: string | null
+    paymentIntentId: string | null
+    eventCreated: number | null
+    status: string | null
+    closed: boolean | null
+    createdAt: Date | null
+  }
+
+  export type StripePendingDisputeMaxAggregateOutputType = {
+    disputeId: string | null
+    chargeId: string | null
+    paymentIntentId: string | null
+    eventCreated: number | null
+    status: string | null
+    closed: boolean | null
+    createdAt: Date | null
+  }
+
+  export type StripePendingDisputeCountAggregateOutputType = {
+    disputeId: number
+    chargeId: number
+    paymentIntentId: number
+    eventCreated: number
+    status: number
+    closed: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type StripePendingDisputeAvgAggregateInputType = {
+    eventCreated?: true
+  }
+
+  export type StripePendingDisputeSumAggregateInputType = {
+    eventCreated?: true
+  }
+
+  export type StripePendingDisputeMinAggregateInputType = {
+    disputeId?: true
+    chargeId?: true
+    paymentIntentId?: true
+    eventCreated?: true
+    status?: true
+    closed?: true
+    createdAt?: true
+  }
+
+  export type StripePendingDisputeMaxAggregateInputType = {
+    disputeId?: true
+    chargeId?: true
+    paymentIntentId?: true
+    eventCreated?: true
+    status?: true
+    closed?: true
+    createdAt?: true
+  }
+
+  export type StripePendingDisputeCountAggregateInputType = {
+    disputeId?: true
+    chargeId?: true
+    paymentIntentId?: true
+    eventCreated?: true
+    status?: true
+    closed?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type StripePendingDisputeAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripePendingDispute to aggregate.
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingDisputes to fetch.
+     */
+    orderBy?: StripePendingDisputeOrderByWithRelationInput | StripePendingDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StripePendingDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingDisputes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StripePendingDisputes
+    **/
+    _count?: true | StripePendingDisputeCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: StripePendingDisputeAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: StripePendingDisputeSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StripePendingDisputeMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StripePendingDisputeMaxAggregateInputType
+  }
+
+  export type GetStripePendingDisputeAggregateType<T extends StripePendingDisputeAggregateArgs> = {
+        [P in keyof T & keyof AggregateStripePendingDispute]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStripePendingDispute[P]>
+      : GetScalarType<T[P], AggregateStripePendingDispute[P]>
+  }
+
+
+
+
+  export type StripePendingDisputeGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripePendingDisputeWhereInput
+    orderBy?: StripePendingDisputeOrderByWithAggregationInput | StripePendingDisputeOrderByWithAggregationInput[]
+    by: StripePendingDisputeScalarFieldEnum[] | StripePendingDisputeScalarFieldEnum
+    having?: StripePendingDisputeScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StripePendingDisputeCountAggregateInputType | true
+    _avg?: StripePendingDisputeAvgAggregateInputType
+    _sum?: StripePendingDisputeSumAggregateInputType
+    _min?: StripePendingDisputeMinAggregateInputType
+    _max?: StripePendingDisputeMaxAggregateInputType
+  }
+
+  export type StripePendingDisputeGroupByOutputType = {
+    disputeId: string
+    chargeId: string | null
+    paymentIntentId: string | null
+    eventCreated: number
+    status: string | null
+    closed: boolean
+    createdAt: Date
+    _count: StripePendingDisputeCountAggregateOutputType | null
+    _avg: StripePendingDisputeAvgAggregateOutputType | null
+    _sum: StripePendingDisputeSumAggregateOutputType | null
+    _min: StripePendingDisputeMinAggregateOutputType | null
+    _max: StripePendingDisputeMaxAggregateOutputType | null
+  }
+
+  type GetStripePendingDisputeGroupByPayload<T extends StripePendingDisputeGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StripePendingDisputeGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StripePendingDisputeGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StripePendingDisputeGroupByOutputType[P]>
+            : GetScalarType<T[P], StripePendingDisputeGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StripePendingDisputeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    disputeId?: boolean
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    eventCreated?: boolean
+    status?: boolean
+    closed?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["stripePendingDispute"]>
+
+  export type StripePendingDisputeSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    disputeId?: boolean
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    eventCreated?: boolean
+    status?: boolean
+    closed?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["stripePendingDispute"]>
+
+  export type StripePendingDisputeSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    disputeId?: boolean
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    eventCreated?: boolean
+    status?: boolean
+    closed?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["stripePendingDispute"]>
+
+  export type StripePendingDisputeSelectScalar = {
+    disputeId?: boolean
+    chargeId?: boolean
+    paymentIntentId?: boolean
+    eventCreated?: boolean
+    status?: boolean
+    closed?: boolean
+    createdAt?: boolean
+  }
+
+  export type StripePendingDisputeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"disputeId" | "chargeId" | "paymentIntentId" | "eventCreated" | "status" | "closed" | "createdAt", ExtArgs["result"]["stripePendingDispute"]>
+
+  export type $StripePendingDisputePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StripePendingDispute"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      disputeId: string
+      chargeId: string | null
+      paymentIntentId: string | null
+      eventCreated: number
+      /**
+       * Stripe Dispute.status when known (needs_response, won, lost, …).
+       */
+      status: string | null
+      /**
+       * True when this row is a pending dispute.closed (won/lost), not created.
+       */
+      closed: boolean
+      createdAt: Date
+    }, ExtArgs["result"]["stripePendingDispute"]>
+    composites: {}
+  }
+
+  type StripePendingDisputeGetPayload<S extends boolean | null | undefined | StripePendingDisputeDefaultArgs> = $Result.GetResult<Prisma.$StripePendingDisputePayload, S>
+
+  type StripePendingDisputeCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StripePendingDisputeFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StripePendingDisputeCountAggregateInputType | true
+    }
+
+  export interface StripePendingDisputeDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StripePendingDispute'], meta: { name: 'StripePendingDispute' } }
+    /**
+     * Find zero or one StripePendingDispute that matches the filter.
+     * @param {StripePendingDisputeFindUniqueArgs} args - Arguments to find a StripePendingDispute
+     * @example
+     * // Get one StripePendingDispute
+     * const stripePendingDispute = await prisma.stripePendingDispute.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StripePendingDisputeFindUniqueArgs>(args: SelectSubset<T, StripePendingDisputeFindUniqueArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StripePendingDispute that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StripePendingDisputeFindUniqueOrThrowArgs} args - Arguments to find a StripePendingDispute
+     * @example
+     * // Get one StripePendingDispute
+     * const stripePendingDispute = await prisma.stripePendingDispute.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StripePendingDisputeFindUniqueOrThrowArgs>(args: SelectSubset<T, StripePendingDisputeFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripePendingDispute that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeFindFirstArgs} args - Arguments to find a StripePendingDispute
+     * @example
+     * // Get one StripePendingDispute
+     * const stripePendingDispute = await prisma.stripePendingDispute.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StripePendingDisputeFindFirstArgs>(args?: SelectSubset<T, StripePendingDisputeFindFirstArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripePendingDispute that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeFindFirstOrThrowArgs} args - Arguments to find a StripePendingDispute
+     * @example
+     * // Get one StripePendingDispute
+     * const stripePendingDispute = await prisma.stripePendingDispute.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StripePendingDisputeFindFirstOrThrowArgs>(args?: SelectSubset<T, StripePendingDisputeFindFirstOrThrowArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StripePendingDisputes that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StripePendingDisputes
+     * const stripePendingDisputes = await prisma.stripePendingDispute.findMany()
+     * 
+     * // Get first 10 StripePendingDisputes
+     * const stripePendingDisputes = await prisma.stripePendingDispute.findMany({ take: 10 })
+     * 
+     * // Only select the `disputeId`
+     * const stripePendingDisputeWithDisputeIdOnly = await prisma.stripePendingDispute.findMany({ select: { disputeId: true } })
+     * 
+     */
+    findMany<T extends StripePendingDisputeFindManyArgs>(args?: SelectSubset<T, StripePendingDisputeFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StripePendingDispute.
+     * @param {StripePendingDisputeCreateArgs} args - Arguments to create a StripePendingDispute.
+     * @example
+     * // Create one StripePendingDispute
+     * const StripePendingDispute = await prisma.stripePendingDispute.create({
+     *   data: {
+     *     // ... data to create a StripePendingDispute
+     *   }
+     * })
+     * 
+     */
+    create<T extends StripePendingDisputeCreateArgs>(args: SelectSubset<T, StripePendingDisputeCreateArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StripePendingDisputes.
+     * @param {StripePendingDisputeCreateManyArgs} args - Arguments to create many StripePendingDisputes.
+     * @example
+     * // Create many StripePendingDisputes
+     * const stripePendingDispute = await prisma.stripePendingDispute.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StripePendingDisputeCreateManyArgs>(args?: SelectSubset<T, StripePendingDisputeCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StripePendingDisputes and returns the data saved in the database.
+     * @param {StripePendingDisputeCreateManyAndReturnArgs} args - Arguments to create many StripePendingDisputes.
+     * @example
+     * // Create many StripePendingDisputes
+     * const stripePendingDispute = await prisma.stripePendingDispute.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StripePendingDisputes and only return the `disputeId`
+     * const stripePendingDisputeWithDisputeIdOnly = await prisma.stripePendingDispute.createManyAndReturn({
+     *   select: { disputeId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StripePendingDisputeCreateManyAndReturnArgs>(args?: SelectSubset<T, StripePendingDisputeCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StripePendingDispute.
+     * @param {StripePendingDisputeDeleteArgs} args - Arguments to delete one StripePendingDispute.
+     * @example
+     * // Delete one StripePendingDispute
+     * const StripePendingDispute = await prisma.stripePendingDispute.delete({
+     *   where: {
+     *     // ... filter to delete one StripePendingDispute
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StripePendingDisputeDeleteArgs>(args: SelectSubset<T, StripePendingDisputeDeleteArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StripePendingDispute.
+     * @param {StripePendingDisputeUpdateArgs} args - Arguments to update one StripePendingDispute.
+     * @example
+     * // Update one StripePendingDispute
+     * const stripePendingDispute = await prisma.stripePendingDispute.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StripePendingDisputeUpdateArgs>(args: SelectSubset<T, StripePendingDisputeUpdateArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StripePendingDisputes.
+     * @param {StripePendingDisputeDeleteManyArgs} args - Arguments to filter StripePendingDisputes to delete.
+     * @example
+     * // Delete a few StripePendingDisputes
+     * const { count } = await prisma.stripePendingDispute.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StripePendingDisputeDeleteManyArgs>(args?: SelectSubset<T, StripePendingDisputeDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripePendingDisputes.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StripePendingDisputes
+     * const stripePendingDispute = await prisma.stripePendingDispute.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StripePendingDisputeUpdateManyArgs>(args: SelectSubset<T, StripePendingDisputeUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripePendingDisputes and returns the data updated in the database.
+     * @param {StripePendingDisputeUpdateManyAndReturnArgs} args - Arguments to update many StripePendingDisputes.
+     * @example
+     * // Update many StripePendingDisputes
+     * const stripePendingDispute = await prisma.stripePendingDispute.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StripePendingDisputes and only return the `disputeId`
+     * const stripePendingDisputeWithDisputeIdOnly = await prisma.stripePendingDispute.updateManyAndReturn({
+     *   select: { disputeId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StripePendingDisputeUpdateManyAndReturnArgs>(args: SelectSubset<T, StripePendingDisputeUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StripePendingDispute.
+     * @param {StripePendingDisputeUpsertArgs} args - Arguments to update or create a StripePendingDispute.
+     * @example
+     * // Update or create a StripePendingDispute
+     * const stripePendingDispute = await prisma.stripePendingDispute.upsert({
+     *   create: {
+     *     // ... data to create a StripePendingDispute
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StripePendingDispute we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StripePendingDisputeUpsertArgs>(args: SelectSubset<T, StripePendingDisputeUpsertArgs<ExtArgs>>): Prisma__StripePendingDisputeClient<$Result.GetResult<Prisma.$StripePendingDisputePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StripePendingDisputes.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeCountArgs} args - Arguments to filter StripePendingDisputes to count.
+     * @example
+     * // Count the number of StripePendingDisputes
+     * const count = await prisma.stripePendingDispute.count({
+     *   where: {
+     *     // ... the filter for the StripePendingDisputes we want to count
+     *   }
+     * })
+    **/
+    count<T extends StripePendingDisputeCountArgs>(
+      args?: Subset<T, StripePendingDisputeCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StripePendingDisputeCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StripePendingDispute.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StripePendingDisputeAggregateArgs>(args: Subset<T, StripePendingDisputeAggregateArgs>): Prisma.PrismaPromise<GetStripePendingDisputeAggregateType<T>>
+
+    /**
+     * Group by StripePendingDispute.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingDisputeGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StripePendingDisputeGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StripePendingDisputeGroupByArgs['orderBy'] }
+        : { orderBy?: StripePendingDisputeGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StripePendingDisputeGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStripePendingDisputeGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StripePendingDispute model
+   */
+  readonly fields: StripePendingDisputeFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StripePendingDispute.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StripePendingDisputeClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StripePendingDispute model
+   */
+  interface StripePendingDisputeFieldRefs {
+    readonly disputeId: FieldRef<"StripePendingDispute", 'String'>
+    readonly chargeId: FieldRef<"StripePendingDispute", 'String'>
+    readonly paymentIntentId: FieldRef<"StripePendingDispute", 'String'>
+    readonly eventCreated: FieldRef<"StripePendingDispute", 'Int'>
+    readonly status: FieldRef<"StripePendingDispute", 'String'>
+    readonly closed: FieldRef<"StripePendingDispute", 'Boolean'>
+    readonly createdAt: FieldRef<"StripePendingDispute", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StripePendingDispute findUnique
+   */
+  export type StripePendingDisputeFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePendingDispute to fetch.
+     */
+    where: StripePendingDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripePendingDispute findUniqueOrThrow
+   */
+  export type StripePendingDisputeFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePendingDispute to fetch.
+     */
+    where: StripePendingDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripePendingDispute findFirst
+   */
+  export type StripePendingDisputeFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePendingDispute to fetch.
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingDisputes to fetch.
+     */
+    orderBy?: StripePendingDisputeOrderByWithRelationInput | StripePendingDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripePendingDisputes.
+     */
+    cursor?: StripePendingDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingDisputes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripePendingDisputes.
+     */
+    distinct?: StripePendingDisputeScalarFieldEnum | StripePendingDisputeScalarFieldEnum[]
+  }
+
+  /**
+   * StripePendingDispute findFirstOrThrow
+   */
+  export type StripePendingDisputeFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePendingDispute to fetch.
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingDisputes to fetch.
+     */
+    orderBy?: StripePendingDisputeOrderByWithRelationInput | StripePendingDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripePendingDisputes.
+     */
+    cursor?: StripePendingDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingDisputes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripePendingDisputes.
+     */
+    distinct?: StripePendingDisputeScalarFieldEnum | StripePendingDisputeScalarFieldEnum[]
+  }
+
+  /**
+   * StripePendingDispute findMany
+   */
+  export type StripePendingDisputeFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripePendingDisputes to fetch.
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingDisputes to fetch.
+     */
+    orderBy?: StripePendingDisputeOrderByWithRelationInput | StripePendingDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StripePendingDisputes.
+     */
+    cursor?: StripePendingDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingDisputes.
+     */
+    skip?: number
+    distinct?: StripePendingDisputeScalarFieldEnum | StripePendingDisputeScalarFieldEnum[]
+  }
+
+  /**
+   * StripePendingDispute create
+   */
+  export type StripePendingDisputeCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * The data needed to create a StripePendingDispute.
+     */
+    data: XOR<StripePendingDisputeCreateInput, StripePendingDisputeUncheckedCreateInput>
+  }
+
+  /**
+   * StripePendingDispute createMany
+   */
+  export type StripePendingDisputeCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StripePendingDisputes.
+     */
+    data: StripePendingDisputeCreateManyInput | StripePendingDisputeCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripePendingDispute createManyAndReturn
+   */
+  export type StripePendingDisputeCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * The data used to create many StripePendingDisputes.
+     */
+    data: StripePendingDisputeCreateManyInput | StripePendingDisputeCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripePendingDispute update
+   */
+  export type StripePendingDisputeUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * The data needed to update a StripePendingDispute.
+     */
+    data: XOR<StripePendingDisputeUpdateInput, StripePendingDisputeUncheckedUpdateInput>
+    /**
+     * Choose, which StripePendingDispute to update.
+     */
+    where: StripePendingDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripePendingDispute updateMany
+   */
+  export type StripePendingDisputeUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StripePendingDisputes.
+     */
+    data: XOR<StripePendingDisputeUpdateManyMutationInput, StripePendingDisputeUncheckedUpdateManyInput>
+    /**
+     * Filter which StripePendingDisputes to update
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * Limit how many StripePendingDisputes to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePendingDispute updateManyAndReturn
+   */
+  export type StripePendingDisputeUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * The data used to update StripePendingDisputes.
+     */
+    data: XOR<StripePendingDisputeUpdateManyMutationInput, StripePendingDisputeUncheckedUpdateManyInput>
+    /**
+     * Filter which StripePendingDisputes to update
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * Limit how many StripePendingDisputes to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePendingDispute upsert
+   */
+  export type StripePendingDisputeUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * The filter to search for the StripePendingDispute to update in case it exists.
+     */
+    where: StripePendingDisputeWhereUniqueInput
+    /**
+     * In case the StripePendingDispute found by the `where` argument doesn't exist, create a new StripePendingDispute with this data.
+     */
+    create: XOR<StripePendingDisputeCreateInput, StripePendingDisputeUncheckedCreateInput>
+    /**
+     * In case the StripePendingDispute was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StripePendingDisputeUpdateInput, StripePendingDisputeUncheckedUpdateInput>
+  }
+
+  /**
+   * StripePendingDispute delete
+   */
+  export type StripePendingDisputeDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+    /**
+     * Filter which StripePendingDispute to delete.
+     */
+    where: StripePendingDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripePendingDispute deleteMany
+   */
+  export type StripePendingDisputeDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripePendingDisputes to delete
+     */
+    where?: StripePendingDisputeWhereInput
+    /**
+     * Limit how many StripePendingDisputes to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePendingDispute without action
+   */
+  export type StripePendingDisputeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingDispute
+     */
+    select?: StripePendingDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingDispute
+     */
+    omit?: StripePendingDisputeOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StripeClosedDispute
+   */
+
+  export type AggregateStripeClosedDispute = {
+    _count: StripeClosedDisputeCountAggregateOutputType | null
+    _avg: StripeClosedDisputeAvgAggregateOutputType | null
+    _sum: StripeClosedDisputeSumAggregateOutputType | null
+    _min: StripeClosedDisputeMinAggregateOutputType | null
+    _max: StripeClosedDisputeMaxAggregateOutputType | null
+  }
+
+  export type StripeClosedDisputeAvgAggregateOutputType = {
+    eventCreated: number | null
+  }
+
+  export type StripeClosedDisputeSumAggregateOutputType = {
+    eventCreated: number | null
+  }
+
+  export type StripeClosedDisputeMinAggregateOutputType = {
+    disputeId: string | null
+    status: string | null
+    eventCreated: number | null
+    createdAt: Date | null
+  }
+
+  export type StripeClosedDisputeMaxAggregateOutputType = {
+    disputeId: string | null
+    status: string | null
+    eventCreated: number | null
+    createdAt: Date | null
+  }
+
+  export type StripeClosedDisputeCountAggregateOutputType = {
+    disputeId: number
+    status: number
+    eventCreated: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type StripeClosedDisputeAvgAggregateInputType = {
+    eventCreated?: true
+  }
+
+  export type StripeClosedDisputeSumAggregateInputType = {
+    eventCreated?: true
+  }
+
+  export type StripeClosedDisputeMinAggregateInputType = {
+    disputeId?: true
+    status?: true
+    eventCreated?: true
+    createdAt?: true
+  }
+
+  export type StripeClosedDisputeMaxAggregateInputType = {
+    disputeId?: true
+    status?: true
+    eventCreated?: true
+    createdAt?: true
+  }
+
+  export type StripeClosedDisputeCountAggregateInputType = {
+    disputeId?: true
+    status?: true
+    eventCreated?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type StripeClosedDisputeAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeClosedDispute to aggregate.
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeClosedDisputes to fetch.
+     */
+    orderBy?: StripeClosedDisputeOrderByWithRelationInput | StripeClosedDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StripeClosedDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeClosedDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeClosedDisputes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StripeClosedDisputes
+    **/
+    _count?: true | StripeClosedDisputeCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: StripeClosedDisputeAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: StripeClosedDisputeSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StripeClosedDisputeMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StripeClosedDisputeMaxAggregateInputType
+  }
+
+  export type GetStripeClosedDisputeAggregateType<T extends StripeClosedDisputeAggregateArgs> = {
+        [P in keyof T & keyof AggregateStripeClosedDispute]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStripeClosedDispute[P]>
+      : GetScalarType<T[P], AggregateStripeClosedDispute[P]>
+  }
+
+
+
+
+  export type StripeClosedDisputeGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripeClosedDisputeWhereInput
+    orderBy?: StripeClosedDisputeOrderByWithAggregationInput | StripeClosedDisputeOrderByWithAggregationInput[]
+    by: StripeClosedDisputeScalarFieldEnum[] | StripeClosedDisputeScalarFieldEnum
+    having?: StripeClosedDisputeScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StripeClosedDisputeCountAggregateInputType | true
+    _avg?: StripeClosedDisputeAvgAggregateInputType
+    _sum?: StripeClosedDisputeSumAggregateInputType
+    _min?: StripeClosedDisputeMinAggregateInputType
+    _max?: StripeClosedDisputeMaxAggregateInputType
+  }
+
+  export type StripeClosedDisputeGroupByOutputType = {
+    disputeId: string
+    status: string
+    eventCreated: number
+    createdAt: Date
+    _count: StripeClosedDisputeCountAggregateOutputType | null
+    _avg: StripeClosedDisputeAvgAggregateOutputType | null
+    _sum: StripeClosedDisputeSumAggregateOutputType | null
+    _min: StripeClosedDisputeMinAggregateOutputType | null
+    _max: StripeClosedDisputeMaxAggregateOutputType | null
+  }
+
+  type GetStripeClosedDisputeGroupByPayload<T extends StripeClosedDisputeGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StripeClosedDisputeGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StripeClosedDisputeGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StripeClosedDisputeGroupByOutputType[P]>
+            : GetScalarType<T[P], StripeClosedDisputeGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StripeClosedDisputeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    disputeId?: boolean
+    status?: boolean
+    eventCreated?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["stripeClosedDispute"]>
+
+  export type StripeClosedDisputeSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    disputeId?: boolean
+    status?: boolean
+    eventCreated?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["stripeClosedDispute"]>
+
+  export type StripeClosedDisputeSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    disputeId?: boolean
+    status?: boolean
+    eventCreated?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["stripeClosedDispute"]>
+
+  export type StripeClosedDisputeSelectScalar = {
+    disputeId?: boolean
+    status?: boolean
+    eventCreated?: boolean
+    createdAt?: boolean
+  }
+
+  export type StripeClosedDisputeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"disputeId" | "status" | "eventCreated" | "createdAt", ExtArgs["result"]["stripeClosedDispute"]>
+
+  export type $StripeClosedDisputePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StripeClosedDispute"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      disputeId: string
+      status: string
+      eventCreated: number
+      createdAt: Date
+    }, ExtArgs["result"]["stripeClosedDispute"]>
+    composites: {}
+  }
+
+  type StripeClosedDisputeGetPayload<S extends boolean | null | undefined | StripeClosedDisputeDefaultArgs> = $Result.GetResult<Prisma.$StripeClosedDisputePayload, S>
+
+  type StripeClosedDisputeCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StripeClosedDisputeFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StripeClosedDisputeCountAggregateInputType | true
+    }
+
+  export interface StripeClosedDisputeDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StripeClosedDispute'], meta: { name: 'StripeClosedDispute' } }
+    /**
+     * Find zero or one StripeClosedDispute that matches the filter.
+     * @param {StripeClosedDisputeFindUniqueArgs} args - Arguments to find a StripeClosedDispute
+     * @example
+     * // Get one StripeClosedDispute
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StripeClosedDisputeFindUniqueArgs>(args: SelectSubset<T, StripeClosedDisputeFindUniqueArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StripeClosedDispute that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StripeClosedDisputeFindUniqueOrThrowArgs} args - Arguments to find a StripeClosedDispute
+     * @example
+     * // Get one StripeClosedDispute
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StripeClosedDisputeFindUniqueOrThrowArgs>(args: SelectSubset<T, StripeClosedDisputeFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeClosedDispute that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeFindFirstArgs} args - Arguments to find a StripeClosedDispute
+     * @example
+     * // Get one StripeClosedDispute
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StripeClosedDisputeFindFirstArgs>(args?: SelectSubset<T, StripeClosedDisputeFindFirstArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripeClosedDispute that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeFindFirstOrThrowArgs} args - Arguments to find a StripeClosedDispute
+     * @example
+     * // Get one StripeClosedDispute
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StripeClosedDisputeFindFirstOrThrowArgs>(args?: SelectSubset<T, StripeClosedDisputeFindFirstOrThrowArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StripeClosedDisputes that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StripeClosedDisputes
+     * const stripeClosedDisputes = await prisma.stripeClosedDispute.findMany()
+     * 
+     * // Get first 10 StripeClosedDisputes
+     * const stripeClosedDisputes = await prisma.stripeClosedDispute.findMany({ take: 10 })
+     * 
+     * // Only select the `disputeId`
+     * const stripeClosedDisputeWithDisputeIdOnly = await prisma.stripeClosedDispute.findMany({ select: { disputeId: true } })
+     * 
+     */
+    findMany<T extends StripeClosedDisputeFindManyArgs>(args?: SelectSubset<T, StripeClosedDisputeFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StripeClosedDispute.
+     * @param {StripeClosedDisputeCreateArgs} args - Arguments to create a StripeClosedDispute.
+     * @example
+     * // Create one StripeClosedDispute
+     * const StripeClosedDispute = await prisma.stripeClosedDispute.create({
+     *   data: {
+     *     // ... data to create a StripeClosedDispute
+     *   }
+     * })
+     * 
+     */
+    create<T extends StripeClosedDisputeCreateArgs>(args: SelectSubset<T, StripeClosedDisputeCreateArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StripeClosedDisputes.
+     * @param {StripeClosedDisputeCreateManyArgs} args - Arguments to create many StripeClosedDisputes.
+     * @example
+     * // Create many StripeClosedDisputes
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StripeClosedDisputeCreateManyArgs>(args?: SelectSubset<T, StripeClosedDisputeCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StripeClosedDisputes and returns the data saved in the database.
+     * @param {StripeClosedDisputeCreateManyAndReturnArgs} args - Arguments to create many StripeClosedDisputes.
+     * @example
+     * // Create many StripeClosedDisputes
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StripeClosedDisputes and only return the `disputeId`
+     * const stripeClosedDisputeWithDisputeIdOnly = await prisma.stripeClosedDispute.createManyAndReturn({
+     *   select: { disputeId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StripeClosedDisputeCreateManyAndReturnArgs>(args?: SelectSubset<T, StripeClosedDisputeCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StripeClosedDispute.
+     * @param {StripeClosedDisputeDeleteArgs} args - Arguments to delete one StripeClosedDispute.
+     * @example
+     * // Delete one StripeClosedDispute
+     * const StripeClosedDispute = await prisma.stripeClosedDispute.delete({
+     *   where: {
+     *     // ... filter to delete one StripeClosedDispute
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StripeClosedDisputeDeleteArgs>(args: SelectSubset<T, StripeClosedDisputeDeleteArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StripeClosedDispute.
+     * @param {StripeClosedDisputeUpdateArgs} args - Arguments to update one StripeClosedDispute.
+     * @example
+     * // Update one StripeClosedDispute
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StripeClosedDisputeUpdateArgs>(args: SelectSubset<T, StripeClosedDisputeUpdateArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StripeClosedDisputes.
+     * @param {StripeClosedDisputeDeleteManyArgs} args - Arguments to filter StripeClosedDisputes to delete.
+     * @example
+     * // Delete a few StripeClosedDisputes
+     * const { count } = await prisma.stripeClosedDispute.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StripeClosedDisputeDeleteManyArgs>(args?: SelectSubset<T, StripeClosedDisputeDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeClosedDisputes.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StripeClosedDisputes
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StripeClosedDisputeUpdateManyArgs>(args: SelectSubset<T, StripeClosedDisputeUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripeClosedDisputes and returns the data updated in the database.
+     * @param {StripeClosedDisputeUpdateManyAndReturnArgs} args - Arguments to update many StripeClosedDisputes.
+     * @example
+     * // Update many StripeClosedDisputes
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StripeClosedDisputes and only return the `disputeId`
+     * const stripeClosedDisputeWithDisputeIdOnly = await prisma.stripeClosedDispute.updateManyAndReturn({
+     *   select: { disputeId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StripeClosedDisputeUpdateManyAndReturnArgs>(args: SelectSubset<T, StripeClosedDisputeUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StripeClosedDispute.
+     * @param {StripeClosedDisputeUpsertArgs} args - Arguments to update or create a StripeClosedDispute.
+     * @example
+     * // Update or create a StripeClosedDispute
+     * const stripeClosedDispute = await prisma.stripeClosedDispute.upsert({
+     *   create: {
+     *     // ... data to create a StripeClosedDispute
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StripeClosedDispute we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StripeClosedDisputeUpsertArgs>(args: SelectSubset<T, StripeClosedDisputeUpsertArgs<ExtArgs>>): Prisma__StripeClosedDisputeClient<$Result.GetResult<Prisma.$StripeClosedDisputePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StripeClosedDisputes.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeCountArgs} args - Arguments to filter StripeClosedDisputes to count.
+     * @example
+     * // Count the number of StripeClosedDisputes
+     * const count = await prisma.stripeClosedDispute.count({
+     *   where: {
+     *     // ... the filter for the StripeClosedDisputes we want to count
+     *   }
+     * })
+    **/
+    count<T extends StripeClosedDisputeCountArgs>(
+      args?: Subset<T, StripeClosedDisputeCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StripeClosedDisputeCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StripeClosedDispute.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StripeClosedDisputeAggregateArgs>(args: Subset<T, StripeClosedDisputeAggregateArgs>): Prisma.PrismaPromise<GetStripeClosedDisputeAggregateType<T>>
+
+    /**
+     * Group by StripeClosedDispute.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripeClosedDisputeGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StripeClosedDisputeGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StripeClosedDisputeGroupByArgs['orderBy'] }
+        : { orderBy?: StripeClosedDisputeGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StripeClosedDisputeGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStripeClosedDisputeGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StripeClosedDispute model
+   */
+  readonly fields: StripeClosedDisputeFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StripeClosedDispute.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StripeClosedDisputeClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StripeClosedDispute model
+   */
+  interface StripeClosedDisputeFieldRefs {
+    readonly disputeId: FieldRef<"StripeClosedDispute", 'String'>
+    readonly status: FieldRef<"StripeClosedDispute", 'String'>
+    readonly eventCreated: FieldRef<"StripeClosedDispute", 'Int'>
+    readonly createdAt: FieldRef<"StripeClosedDispute", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StripeClosedDispute findUnique
+   */
+  export type StripeClosedDisputeFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeClosedDispute to fetch.
+     */
+    where: StripeClosedDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripeClosedDispute findUniqueOrThrow
+   */
+  export type StripeClosedDisputeFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeClosedDispute to fetch.
+     */
+    where: StripeClosedDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripeClosedDispute findFirst
+   */
+  export type StripeClosedDisputeFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeClosedDispute to fetch.
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeClosedDisputes to fetch.
+     */
+    orderBy?: StripeClosedDisputeOrderByWithRelationInput | StripeClosedDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeClosedDisputes.
+     */
+    cursor?: StripeClosedDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeClosedDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeClosedDisputes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeClosedDisputes.
+     */
+    distinct?: StripeClosedDisputeScalarFieldEnum | StripeClosedDisputeScalarFieldEnum[]
+  }
+
+  /**
+   * StripeClosedDispute findFirstOrThrow
+   */
+  export type StripeClosedDisputeFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeClosedDispute to fetch.
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeClosedDisputes to fetch.
+     */
+    orderBy?: StripeClosedDisputeOrderByWithRelationInput | StripeClosedDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripeClosedDisputes.
+     */
+    cursor?: StripeClosedDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeClosedDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeClosedDisputes.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripeClosedDisputes.
+     */
+    distinct?: StripeClosedDisputeScalarFieldEnum | StripeClosedDisputeScalarFieldEnum[]
+  }
+
+  /**
+   * StripeClosedDispute findMany
+   */
+  export type StripeClosedDisputeFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * Filter, which StripeClosedDisputes to fetch.
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripeClosedDisputes to fetch.
+     */
+    orderBy?: StripeClosedDisputeOrderByWithRelationInput | StripeClosedDisputeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StripeClosedDisputes.
+     */
+    cursor?: StripeClosedDisputeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripeClosedDisputes from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripeClosedDisputes.
+     */
+    skip?: number
+    distinct?: StripeClosedDisputeScalarFieldEnum | StripeClosedDisputeScalarFieldEnum[]
+  }
+
+  /**
+   * StripeClosedDispute create
+   */
+  export type StripeClosedDisputeCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * The data needed to create a StripeClosedDispute.
+     */
+    data: XOR<StripeClosedDisputeCreateInput, StripeClosedDisputeUncheckedCreateInput>
+  }
+
+  /**
+   * StripeClosedDispute createMany
+   */
+  export type StripeClosedDisputeCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StripeClosedDisputes.
+     */
+    data: StripeClosedDisputeCreateManyInput | StripeClosedDisputeCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripeClosedDispute createManyAndReturn
+   */
+  export type StripeClosedDisputeCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * The data used to create many StripeClosedDisputes.
+     */
+    data: StripeClosedDisputeCreateManyInput | StripeClosedDisputeCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripeClosedDispute update
+   */
+  export type StripeClosedDisputeUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * The data needed to update a StripeClosedDispute.
+     */
+    data: XOR<StripeClosedDisputeUpdateInput, StripeClosedDisputeUncheckedUpdateInput>
+    /**
+     * Choose, which StripeClosedDispute to update.
+     */
+    where: StripeClosedDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripeClosedDispute updateMany
+   */
+  export type StripeClosedDisputeUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StripeClosedDisputes.
+     */
+    data: XOR<StripeClosedDisputeUpdateManyMutationInput, StripeClosedDisputeUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeClosedDisputes to update
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * Limit how many StripeClosedDisputes to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeClosedDispute updateManyAndReturn
+   */
+  export type StripeClosedDisputeUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * The data used to update StripeClosedDisputes.
+     */
+    data: XOR<StripeClosedDisputeUpdateManyMutationInput, StripeClosedDisputeUncheckedUpdateManyInput>
+    /**
+     * Filter which StripeClosedDisputes to update
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * Limit how many StripeClosedDisputes to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeClosedDispute upsert
+   */
+  export type StripeClosedDisputeUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * The filter to search for the StripeClosedDispute to update in case it exists.
+     */
+    where: StripeClosedDisputeWhereUniqueInput
+    /**
+     * In case the StripeClosedDispute found by the `where` argument doesn't exist, create a new StripeClosedDispute with this data.
+     */
+    create: XOR<StripeClosedDisputeCreateInput, StripeClosedDisputeUncheckedCreateInput>
+    /**
+     * In case the StripeClosedDispute was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StripeClosedDisputeUpdateInput, StripeClosedDisputeUncheckedUpdateInput>
+  }
+
+  /**
+   * StripeClosedDispute delete
+   */
+  export type StripeClosedDisputeDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+    /**
+     * Filter which StripeClosedDispute to delete.
+     */
+    where: StripeClosedDisputeWhereUniqueInput
+  }
+
+  /**
+   * StripeClosedDispute deleteMany
+   */
+  export type StripeClosedDisputeDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripeClosedDisputes to delete
+     */
+    where?: StripeClosedDisputeWhereInput
+    /**
+     * Limit how many StripeClosedDisputes to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripeClosedDispute without action
+   */
+  export type StripeClosedDisputeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripeClosedDispute
+     */
+    select?: StripeClosedDisputeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripeClosedDispute
+     */
+    omit?: StripeClosedDisputeOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StripePendingCheckout
+   */
+
+  export type AggregateStripePendingCheckout = {
+    _count: StripePendingCheckoutCountAggregateOutputType | null
+    _min: StripePendingCheckoutMinAggregateOutputType | null
+    _max: StripePendingCheckoutMaxAggregateOutputType | null
+  }
+
+  export type StripePendingCheckoutMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    plan: string | null
+    sessionId: string | null
+    stripeExpiresAt: Date | null
+    idempotencyKey: string | null
+    expiresAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type StripePendingCheckoutMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    plan: string | null
+    sessionId: string | null
+    stripeExpiresAt: Date | null
+    idempotencyKey: string | null
+    expiresAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type StripePendingCheckoutCountAggregateOutputType = {
+    id: number
+    userId: number
+    plan: number
+    sessionId: number
+    stripeExpiresAt: number
+    idempotencyKey: number
+    expiresAt: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type StripePendingCheckoutMinAggregateInputType = {
+    id?: true
+    userId?: true
+    plan?: true
+    sessionId?: true
+    stripeExpiresAt?: true
+    idempotencyKey?: true
+    expiresAt?: true
+    createdAt?: true
+  }
+
+  export type StripePendingCheckoutMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    plan?: true
+    sessionId?: true
+    stripeExpiresAt?: true
+    idempotencyKey?: true
+    expiresAt?: true
+    createdAt?: true
+  }
+
+  export type StripePendingCheckoutCountAggregateInputType = {
+    id?: true
+    userId?: true
+    plan?: true
+    sessionId?: true
+    stripeExpiresAt?: true
+    idempotencyKey?: true
+    expiresAt?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type StripePendingCheckoutAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripePendingCheckout to aggregate.
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingCheckouts to fetch.
+     */
+    orderBy?: StripePendingCheckoutOrderByWithRelationInput | StripePendingCheckoutOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StripePendingCheckoutWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingCheckouts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingCheckouts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StripePendingCheckouts
+    **/
+    _count?: true | StripePendingCheckoutCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StripePendingCheckoutMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StripePendingCheckoutMaxAggregateInputType
+  }
+
+  export type GetStripePendingCheckoutAggregateType<T extends StripePendingCheckoutAggregateArgs> = {
+        [P in keyof T & keyof AggregateStripePendingCheckout]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStripePendingCheckout[P]>
+      : GetScalarType<T[P], AggregateStripePendingCheckout[P]>
+  }
+
+
+
+
+  export type StripePendingCheckoutGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StripePendingCheckoutWhereInput
+    orderBy?: StripePendingCheckoutOrderByWithAggregationInput | StripePendingCheckoutOrderByWithAggregationInput[]
+    by: StripePendingCheckoutScalarFieldEnum[] | StripePendingCheckoutScalarFieldEnum
+    having?: StripePendingCheckoutScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StripePendingCheckoutCountAggregateInputType | true
+    _min?: StripePendingCheckoutMinAggregateInputType
+    _max?: StripePendingCheckoutMaxAggregateInputType
+  }
+
+  export type StripePendingCheckoutGroupByOutputType = {
+    id: string
+    userId: string
+    plan: string
+    sessionId: string | null
+    stripeExpiresAt: Date | null
+    idempotencyKey: string
+    expiresAt: Date
+    createdAt: Date
+    _count: StripePendingCheckoutCountAggregateOutputType | null
+    _min: StripePendingCheckoutMinAggregateOutputType | null
+    _max: StripePendingCheckoutMaxAggregateOutputType | null
+  }
+
+  type GetStripePendingCheckoutGroupByPayload<T extends StripePendingCheckoutGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StripePendingCheckoutGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StripePendingCheckoutGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StripePendingCheckoutGroupByOutputType[P]>
+            : GetScalarType<T[P], StripePendingCheckoutGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StripePendingCheckoutSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    plan?: boolean
+    sessionId?: boolean
+    stripeExpiresAt?: boolean
+    idempotencyKey?: boolean
+    expiresAt?: boolean
+    createdAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["stripePendingCheckout"]>
+
+  export type StripePendingCheckoutSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    plan?: boolean
+    sessionId?: boolean
+    stripeExpiresAt?: boolean
+    idempotencyKey?: boolean
+    expiresAt?: boolean
+    createdAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["stripePendingCheckout"]>
+
+  export type StripePendingCheckoutSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    plan?: boolean
+    sessionId?: boolean
+    stripeExpiresAt?: boolean
+    idempotencyKey?: boolean
+    expiresAt?: boolean
+    createdAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["stripePendingCheckout"]>
+
+  export type StripePendingCheckoutSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    plan?: boolean
+    sessionId?: boolean
+    stripeExpiresAt?: boolean
+    idempotencyKey?: boolean
+    expiresAt?: boolean
+    createdAt?: boolean
+  }
+
+  export type StripePendingCheckoutOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "plan" | "sessionId" | "stripeExpiresAt" | "idempotencyKey" | "expiresAt" | "createdAt", ExtArgs["result"]["stripePendingCheckout"]>
+  export type StripePendingCheckoutInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type StripePendingCheckoutIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type StripePendingCheckoutIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $StripePendingCheckoutPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StripePendingCheckout"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      plan: string
+      sessionId: string | null
+      /**
+       * Stripe Checkout Session.expires_at (unix seconds → Date).
+       */
+      stripeExpiresAt: Date | null
+      idempotencyKey: string
+      expiresAt: Date
+      createdAt: Date
+    }, ExtArgs["result"]["stripePendingCheckout"]>
+    composites: {}
+  }
+
+  type StripePendingCheckoutGetPayload<S extends boolean | null | undefined | StripePendingCheckoutDefaultArgs> = $Result.GetResult<Prisma.$StripePendingCheckoutPayload, S>
+
+  type StripePendingCheckoutCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StripePendingCheckoutFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StripePendingCheckoutCountAggregateInputType | true
+    }
+
+  export interface StripePendingCheckoutDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StripePendingCheckout'], meta: { name: 'StripePendingCheckout' } }
+    /**
+     * Find zero or one StripePendingCheckout that matches the filter.
+     * @param {StripePendingCheckoutFindUniqueArgs} args - Arguments to find a StripePendingCheckout
+     * @example
+     * // Get one StripePendingCheckout
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StripePendingCheckoutFindUniqueArgs>(args: SelectSubset<T, StripePendingCheckoutFindUniqueArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StripePendingCheckout that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StripePendingCheckoutFindUniqueOrThrowArgs} args - Arguments to find a StripePendingCheckout
+     * @example
+     * // Get one StripePendingCheckout
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StripePendingCheckoutFindUniqueOrThrowArgs>(args: SelectSubset<T, StripePendingCheckoutFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripePendingCheckout that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutFindFirstArgs} args - Arguments to find a StripePendingCheckout
+     * @example
+     * // Get one StripePendingCheckout
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StripePendingCheckoutFindFirstArgs>(args?: SelectSubset<T, StripePendingCheckoutFindFirstArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StripePendingCheckout that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutFindFirstOrThrowArgs} args - Arguments to find a StripePendingCheckout
+     * @example
+     * // Get one StripePendingCheckout
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StripePendingCheckoutFindFirstOrThrowArgs>(args?: SelectSubset<T, StripePendingCheckoutFindFirstOrThrowArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StripePendingCheckouts that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StripePendingCheckouts
+     * const stripePendingCheckouts = await prisma.stripePendingCheckout.findMany()
+     * 
+     * // Get first 10 StripePendingCheckouts
+     * const stripePendingCheckouts = await prisma.stripePendingCheckout.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const stripePendingCheckoutWithIdOnly = await prisma.stripePendingCheckout.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends StripePendingCheckoutFindManyArgs>(args?: SelectSubset<T, StripePendingCheckoutFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StripePendingCheckout.
+     * @param {StripePendingCheckoutCreateArgs} args - Arguments to create a StripePendingCheckout.
+     * @example
+     * // Create one StripePendingCheckout
+     * const StripePendingCheckout = await prisma.stripePendingCheckout.create({
+     *   data: {
+     *     // ... data to create a StripePendingCheckout
+     *   }
+     * })
+     * 
+     */
+    create<T extends StripePendingCheckoutCreateArgs>(args: SelectSubset<T, StripePendingCheckoutCreateArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StripePendingCheckouts.
+     * @param {StripePendingCheckoutCreateManyArgs} args - Arguments to create many StripePendingCheckouts.
+     * @example
+     * // Create many StripePendingCheckouts
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StripePendingCheckoutCreateManyArgs>(args?: SelectSubset<T, StripePendingCheckoutCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StripePendingCheckouts and returns the data saved in the database.
+     * @param {StripePendingCheckoutCreateManyAndReturnArgs} args - Arguments to create many StripePendingCheckouts.
+     * @example
+     * // Create many StripePendingCheckouts
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StripePendingCheckouts and only return the `id`
+     * const stripePendingCheckoutWithIdOnly = await prisma.stripePendingCheckout.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StripePendingCheckoutCreateManyAndReturnArgs>(args?: SelectSubset<T, StripePendingCheckoutCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StripePendingCheckout.
+     * @param {StripePendingCheckoutDeleteArgs} args - Arguments to delete one StripePendingCheckout.
+     * @example
+     * // Delete one StripePendingCheckout
+     * const StripePendingCheckout = await prisma.stripePendingCheckout.delete({
+     *   where: {
+     *     // ... filter to delete one StripePendingCheckout
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StripePendingCheckoutDeleteArgs>(args: SelectSubset<T, StripePendingCheckoutDeleteArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StripePendingCheckout.
+     * @param {StripePendingCheckoutUpdateArgs} args - Arguments to update one StripePendingCheckout.
+     * @example
+     * // Update one StripePendingCheckout
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StripePendingCheckoutUpdateArgs>(args: SelectSubset<T, StripePendingCheckoutUpdateArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StripePendingCheckouts.
+     * @param {StripePendingCheckoutDeleteManyArgs} args - Arguments to filter StripePendingCheckouts to delete.
+     * @example
+     * // Delete a few StripePendingCheckouts
+     * const { count } = await prisma.stripePendingCheckout.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StripePendingCheckoutDeleteManyArgs>(args?: SelectSubset<T, StripePendingCheckoutDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripePendingCheckouts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StripePendingCheckouts
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StripePendingCheckoutUpdateManyArgs>(args: SelectSubset<T, StripePendingCheckoutUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StripePendingCheckouts and returns the data updated in the database.
+     * @param {StripePendingCheckoutUpdateManyAndReturnArgs} args - Arguments to update many StripePendingCheckouts.
+     * @example
+     * // Update many StripePendingCheckouts
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StripePendingCheckouts and only return the `id`
+     * const stripePendingCheckoutWithIdOnly = await prisma.stripePendingCheckout.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StripePendingCheckoutUpdateManyAndReturnArgs>(args: SelectSubset<T, StripePendingCheckoutUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StripePendingCheckout.
+     * @param {StripePendingCheckoutUpsertArgs} args - Arguments to update or create a StripePendingCheckout.
+     * @example
+     * // Update or create a StripePendingCheckout
+     * const stripePendingCheckout = await prisma.stripePendingCheckout.upsert({
+     *   create: {
+     *     // ... data to create a StripePendingCheckout
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StripePendingCheckout we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StripePendingCheckoutUpsertArgs>(args: SelectSubset<T, StripePendingCheckoutUpsertArgs<ExtArgs>>): Prisma__StripePendingCheckoutClient<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StripePendingCheckouts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutCountArgs} args - Arguments to filter StripePendingCheckouts to count.
+     * @example
+     * // Count the number of StripePendingCheckouts
+     * const count = await prisma.stripePendingCheckout.count({
+     *   where: {
+     *     // ... the filter for the StripePendingCheckouts we want to count
+     *   }
+     * })
+    **/
+    count<T extends StripePendingCheckoutCountArgs>(
+      args?: Subset<T, StripePendingCheckoutCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StripePendingCheckoutCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StripePendingCheckout.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StripePendingCheckoutAggregateArgs>(args: Subset<T, StripePendingCheckoutAggregateArgs>): Prisma.PrismaPromise<GetStripePendingCheckoutAggregateType<T>>
+
+    /**
+     * Group by StripePendingCheckout.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StripePendingCheckoutGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StripePendingCheckoutGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StripePendingCheckoutGroupByArgs['orderBy'] }
+        : { orderBy?: StripePendingCheckoutGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StripePendingCheckoutGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStripePendingCheckoutGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StripePendingCheckout model
+   */
+  readonly fields: StripePendingCheckoutFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StripePendingCheckout.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StripePendingCheckoutClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StripePendingCheckout model
+   */
+  interface StripePendingCheckoutFieldRefs {
+    readonly id: FieldRef<"StripePendingCheckout", 'String'>
+    readonly userId: FieldRef<"StripePendingCheckout", 'String'>
+    readonly plan: FieldRef<"StripePendingCheckout", 'String'>
+    readonly sessionId: FieldRef<"StripePendingCheckout", 'String'>
+    readonly stripeExpiresAt: FieldRef<"StripePendingCheckout", 'DateTime'>
+    readonly idempotencyKey: FieldRef<"StripePendingCheckout", 'String'>
+    readonly expiresAt: FieldRef<"StripePendingCheckout", 'DateTime'>
+    readonly createdAt: FieldRef<"StripePendingCheckout", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StripePendingCheckout findUnique
+   */
+  export type StripePendingCheckoutFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which StripePendingCheckout to fetch.
+     */
+    where: StripePendingCheckoutWhereUniqueInput
+  }
+
+  /**
+   * StripePendingCheckout findUniqueOrThrow
+   */
+  export type StripePendingCheckoutFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which StripePendingCheckout to fetch.
+     */
+    where: StripePendingCheckoutWhereUniqueInput
+  }
+
+  /**
+   * StripePendingCheckout findFirst
+   */
+  export type StripePendingCheckoutFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which StripePendingCheckout to fetch.
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingCheckouts to fetch.
+     */
+    orderBy?: StripePendingCheckoutOrderByWithRelationInput | StripePendingCheckoutOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripePendingCheckouts.
+     */
+    cursor?: StripePendingCheckoutWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingCheckouts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingCheckouts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripePendingCheckouts.
+     */
+    distinct?: StripePendingCheckoutScalarFieldEnum | StripePendingCheckoutScalarFieldEnum[]
+  }
+
+  /**
+   * StripePendingCheckout findFirstOrThrow
+   */
+  export type StripePendingCheckoutFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which StripePendingCheckout to fetch.
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingCheckouts to fetch.
+     */
+    orderBy?: StripePendingCheckoutOrderByWithRelationInput | StripePendingCheckoutOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StripePendingCheckouts.
+     */
+    cursor?: StripePendingCheckoutWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingCheckouts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingCheckouts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StripePendingCheckouts.
+     */
+    distinct?: StripePendingCheckoutScalarFieldEnum | StripePendingCheckoutScalarFieldEnum[]
+  }
+
+  /**
+   * StripePendingCheckout findMany
+   */
+  export type StripePendingCheckoutFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter, which StripePendingCheckouts to fetch.
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StripePendingCheckouts to fetch.
+     */
+    orderBy?: StripePendingCheckoutOrderByWithRelationInput | StripePendingCheckoutOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StripePendingCheckouts.
+     */
+    cursor?: StripePendingCheckoutWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StripePendingCheckouts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StripePendingCheckouts.
+     */
+    skip?: number
+    distinct?: StripePendingCheckoutScalarFieldEnum | StripePendingCheckoutScalarFieldEnum[]
+  }
+
+  /**
+   * StripePendingCheckout create
+   */
+  export type StripePendingCheckoutCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * The data needed to create a StripePendingCheckout.
+     */
+    data: XOR<StripePendingCheckoutCreateInput, StripePendingCheckoutUncheckedCreateInput>
+  }
+
+  /**
+   * StripePendingCheckout createMany
+   */
+  export type StripePendingCheckoutCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StripePendingCheckouts.
+     */
+    data: StripePendingCheckoutCreateManyInput | StripePendingCheckoutCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StripePendingCheckout createManyAndReturn
+   */
+  export type StripePendingCheckoutCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * The data used to create many StripePendingCheckouts.
+     */
+    data: StripePendingCheckoutCreateManyInput | StripePendingCheckoutCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StripePendingCheckout update
+   */
+  export type StripePendingCheckoutUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * The data needed to update a StripePendingCheckout.
+     */
+    data: XOR<StripePendingCheckoutUpdateInput, StripePendingCheckoutUncheckedUpdateInput>
+    /**
+     * Choose, which StripePendingCheckout to update.
+     */
+    where: StripePendingCheckoutWhereUniqueInput
+  }
+
+  /**
+   * StripePendingCheckout updateMany
+   */
+  export type StripePendingCheckoutUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StripePendingCheckouts.
+     */
+    data: XOR<StripePendingCheckoutUpdateManyMutationInput, StripePendingCheckoutUncheckedUpdateManyInput>
+    /**
+     * Filter which StripePendingCheckouts to update
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * Limit how many StripePendingCheckouts to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePendingCheckout updateManyAndReturn
+   */
+  export type StripePendingCheckoutUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * The data used to update StripePendingCheckouts.
+     */
+    data: XOR<StripePendingCheckoutUpdateManyMutationInput, StripePendingCheckoutUncheckedUpdateManyInput>
+    /**
+     * Filter which StripePendingCheckouts to update
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * Limit how many StripePendingCheckouts to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StripePendingCheckout upsert
+   */
+  export type StripePendingCheckoutUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * The filter to search for the StripePendingCheckout to update in case it exists.
+     */
+    where: StripePendingCheckoutWhereUniqueInput
+    /**
+     * In case the StripePendingCheckout found by the `where` argument doesn't exist, create a new StripePendingCheckout with this data.
+     */
+    create: XOR<StripePendingCheckoutCreateInput, StripePendingCheckoutUncheckedCreateInput>
+    /**
+     * In case the StripePendingCheckout was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StripePendingCheckoutUpdateInput, StripePendingCheckoutUncheckedUpdateInput>
+  }
+
+  /**
+   * StripePendingCheckout delete
+   */
+  export type StripePendingCheckoutDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
+    /**
+     * Filter which StripePendingCheckout to delete.
+     */
+    where: StripePendingCheckoutWhereUniqueInput
+  }
+
+  /**
+   * StripePendingCheckout deleteMany
+   */
+  export type StripePendingCheckoutDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StripePendingCheckouts to delete
+     */
+    where?: StripePendingCheckoutWhereInput
+    /**
+     * Limit how many StripePendingCheckouts to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StripePendingCheckout without action
+   */
+  export type StripePendingCheckoutDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StripePendingCheckout
+     */
+    select?: StripePendingCheckoutSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StripePendingCheckout
+     */
+    omit?: StripePendingCheckoutOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StripePendingCheckoutInclude<ExtArgs> | null
   }
 
 
@@ -6590,6 +15573,3299 @@ export namespace Prisma {
      * Omit specific fields from the VerificationToken
      */
     omit?: VerificationTokenOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model AccountLifecycleToken
+   */
+
+  export type AggregateAccountLifecycleToken = {
+    _count: AccountLifecycleTokenCountAggregateOutputType | null
+    _min: AccountLifecycleTokenMinAggregateOutputType | null
+    _max: AccountLifecycleTokenMaxAggregateOutputType | null
+  }
+
+  export type AccountLifecycleTokenMinAggregateOutputType = {
+    id: string | null
+    purpose: $Enums.AccountTokenPurpose | null
+    email: string | null
+    userId: string | null
+    tokenHash: string | null
+    expiresAt: Date | null
+    usedAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type AccountLifecycleTokenMaxAggregateOutputType = {
+    id: string | null
+    purpose: $Enums.AccountTokenPurpose | null
+    email: string | null
+    userId: string | null
+    tokenHash: string | null
+    expiresAt: Date | null
+    usedAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type AccountLifecycleTokenCountAggregateOutputType = {
+    id: number
+    purpose: number
+    email: number
+    userId: number
+    tokenHash: number
+    expiresAt: number
+    usedAt: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type AccountLifecycleTokenMinAggregateInputType = {
+    id?: true
+    purpose?: true
+    email?: true
+    userId?: true
+    tokenHash?: true
+    expiresAt?: true
+    usedAt?: true
+    createdAt?: true
+  }
+
+  export type AccountLifecycleTokenMaxAggregateInputType = {
+    id?: true
+    purpose?: true
+    email?: true
+    userId?: true
+    tokenHash?: true
+    expiresAt?: true
+    usedAt?: true
+    createdAt?: true
+  }
+
+  export type AccountLifecycleTokenCountAggregateInputType = {
+    id?: true
+    purpose?: true
+    email?: true
+    userId?: true
+    tokenHash?: true
+    expiresAt?: true
+    usedAt?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type AccountLifecycleTokenAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AccountLifecycleToken to aggregate.
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountLifecycleTokens to fetch.
+     */
+    orderBy?: AccountLifecycleTokenOrderByWithRelationInput | AccountLifecycleTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: AccountLifecycleTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountLifecycleTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountLifecycleTokens.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned AccountLifecycleTokens
+    **/
+    _count?: true | AccountLifecycleTokenCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: AccountLifecycleTokenMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: AccountLifecycleTokenMaxAggregateInputType
+  }
+
+  export type GetAccountLifecycleTokenAggregateType<T extends AccountLifecycleTokenAggregateArgs> = {
+        [P in keyof T & keyof AggregateAccountLifecycleToken]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateAccountLifecycleToken[P]>
+      : GetScalarType<T[P], AggregateAccountLifecycleToken[P]>
+  }
+
+
+
+
+  export type AccountLifecycleTokenGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AccountLifecycleTokenWhereInput
+    orderBy?: AccountLifecycleTokenOrderByWithAggregationInput | AccountLifecycleTokenOrderByWithAggregationInput[]
+    by: AccountLifecycleTokenScalarFieldEnum[] | AccountLifecycleTokenScalarFieldEnum
+    having?: AccountLifecycleTokenScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: AccountLifecycleTokenCountAggregateInputType | true
+    _min?: AccountLifecycleTokenMinAggregateInputType
+    _max?: AccountLifecycleTokenMaxAggregateInputType
+  }
+
+  export type AccountLifecycleTokenGroupByOutputType = {
+    id: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    userId: string | null
+    tokenHash: string
+    expiresAt: Date
+    usedAt: Date | null
+    createdAt: Date
+    _count: AccountLifecycleTokenCountAggregateOutputType | null
+    _min: AccountLifecycleTokenMinAggregateOutputType | null
+    _max: AccountLifecycleTokenMaxAggregateOutputType | null
+  }
+
+  type GetAccountLifecycleTokenGroupByPayload<T extends AccountLifecycleTokenGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<AccountLifecycleTokenGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof AccountLifecycleTokenGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], AccountLifecycleTokenGroupByOutputType[P]>
+            : GetScalarType<T[P], AccountLifecycleTokenGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type AccountLifecycleTokenSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    purpose?: boolean
+    email?: boolean
+    userId?: boolean
+    tokenHash?: boolean
+    expiresAt?: boolean
+    usedAt?: boolean
+    createdAt?: boolean
+    user?: boolean | AccountLifecycleToken$userArgs<ExtArgs>
+  }, ExtArgs["result"]["accountLifecycleToken"]>
+
+  export type AccountLifecycleTokenSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    purpose?: boolean
+    email?: boolean
+    userId?: boolean
+    tokenHash?: boolean
+    expiresAt?: boolean
+    usedAt?: boolean
+    createdAt?: boolean
+    user?: boolean | AccountLifecycleToken$userArgs<ExtArgs>
+  }, ExtArgs["result"]["accountLifecycleToken"]>
+
+  export type AccountLifecycleTokenSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    purpose?: boolean
+    email?: boolean
+    userId?: boolean
+    tokenHash?: boolean
+    expiresAt?: boolean
+    usedAt?: boolean
+    createdAt?: boolean
+    user?: boolean | AccountLifecycleToken$userArgs<ExtArgs>
+  }, ExtArgs["result"]["accountLifecycleToken"]>
+
+  export type AccountLifecycleTokenSelectScalar = {
+    id?: boolean
+    purpose?: boolean
+    email?: boolean
+    userId?: boolean
+    tokenHash?: boolean
+    expiresAt?: boolean
+    usedAt?: boolean
+    createdAt?: boolean
+  }
+
+  export type AccountLifecycleTokenOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "purpose" | "email" | "userId" | "tokenHash" | "expiresAt" | "usedAt" | "createdAt", ExtArgs["result"]["accountLifecycleToken"]>
+  export type AccountLifecycleTokenInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | AccountLifecycleToken$userArgs<ExtArgs>
+  }
+  export type AccountLifecycleTokenIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | AccountLifecycleToken$userArgs<ExtArgs>
+  }
+  export type AccountLifecycleTokenIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | AccountLifecycleToken$userArgs<ExtArgs>
+  }
+
+  export type $AccountLifecycleTokenPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "AccountLifecycleToken"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      purpose: $Enums.AccountTokenPurpose
+      email: string
+      userId: string | null
+      tokenHash: string
+      expiresAt: Date
+      usedAt: Date | null
+      createdAt: Date
+    }, ExtArgs["result"]["accountLifecycleToken"]>
+    composites: {}
+  }
+
+  type AccountLifecycleTokenGetPayload<S extends boolean | null | undefined | AccountLifecycleTokenDefaultArgs> = $Result.GetResult<Prisma.$AccountLifecycleTokenPayload, S>
+
+  type AccountLifecycleTokenCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<AccountLifecycleTokenFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: AccountLifecycleTokenCountAggregateInputType | true
+    }
+
+  export interface AccountLifecycleTokenDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['AccountLifecycleToken'], meta: { name: 'AccountLifecycleToken' } }
+    /**
+     * Find zero or one AccountLifecycleToken that matches the filter.
+     * @param {AccountLifecycleTokenFindUniqueArgs} args - Arguments to find a AccountLifecycleToken
+     * @example
+     * // Get one AccountLifecycleToken
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends AccountLifecycleTokenFindUniqueArgs>(args: SelectSubset<T, AccountLifecycleTokenFindUniqueArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one AccountLifecycleToken that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {AccountLifecycleTokenFindUniqueOrThrowArgs} args - Arguments to find a AccountLifecycleToken
+     * @example
+     * // Get one AccountLifecycleToken
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends AccountLifecycleTokenFindUniqueOrThrowArgs>(args: SelectSubset<T, AccountLifecycleTokenFindUniqueOrThrowArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AccountLifecycleToken that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenFindFirstArgs} args - Arguments to find a AccountLifecycleToken
+     * @example
+     * // Get one AccountLifecycleToken
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends AccountLifecycleTokenFindFirstArgs>(args?: SelectSubset<T, AccountLifecycleTokenFindFirstArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AccountLifecycleToken that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenFindFirstOrThrowArgs} args - Arguments to find a AccountLifecycleToken
+     * @example
+     * // Get one AccountLifecycleToken
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends AccountLifecycleTokenFindFirstOrThrowArgs>(args?: SelectSubset<T, AccountLifecycleTokenFindFirstOrThrowArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more AccountLifecycleTokens that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all AccountLifecycleTokens
+     * const accountLifecycleTokens = await prisma.accountLifecycleToken.findMany()
+     * 
+     * // Get first 10 AccountLifecycleTokens
+     * const accountLifecycleTokens = await prisma.accountLifecycleToken.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const accountLifecycleTokenWithIdOnly = await prisma.accountLifecycleToken.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends AccountLifecycleTokenFindManyArgs>(args?: SelectSubset<T, AccountLifecycleTokenFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a AccountLifecycleToken.
+     * @param {AccountLifecycleTokenCreateArgs} args - Arguments to create a AccountLifecycleToken.
+     * @example
+     * // Create one AccountLifecycleToken
+     * const AccountLifecycleToken = await prisma.accountLifecycleToken.create({
+     *   data: {
+     *     // ... data to create a AccountLifecycleToken
+     *   }
+     * })
+     * 
+     */
+    create<T extends AccountLifecycleTokenCreateArgs>(args: SelectSubset<T, AccountLifecycleTokenCreateArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many AccountLifecycleTokens.
+     * @param {AccountLifecycleTokenCreateManyArgs} args - Arguments to create many AccountLifecycleTokens.
+     * @example
+     * // Create many AccountLifecycleTokens
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends AccountLifecycleTokenCreateManyArgs>(args?: SelectSubset<T, AccountLifecycleTokenCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many AccountLifecycleTokens and returns the data saved in the database.
+     * @param {AccountLifecycleTokenCreateManyAndReturnArgs} args - Arguments to create many AccountLifecycleTokens.
+     * @example
+     * // Create many AccountLifecycleTokens
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many AccountLifecycleTokens and only return the `id`
+     * const accountLifecycleTokenWithIdOnly = await prisma.accountLifecycleToken.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends AccountLifecycleTokenCreateManyAndReturnArgs>(args?: SelectSubset<T, AccountLifecycleTokenCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a AccountLifecycleToken.
+     * @param {AccountLifecycleTokenDeleteArgs} args - Arguments to delete one AccountLifecycleToken.
+     * @example
+     * // Delete one AccountLifecycleToken
+     * const AccountLifecycleToken = await prisma.accountLifecycleToken.delete({
+     *   where: {
+     *     // ... filter to delete one AccountLifecycleToken
+     *   }
+     * })
+     * 
+     */
+    delete<T extends AccountLifecycleTokenDeleteArgs>(args: SelectSubset<T, AccountLifecycleTokenDeleteArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one AccountLifecycleToken.
+     * @param {AccountLifecycleTokenUpdateArgs} args - Arguments to update one AccountLifecycleToken.
+     * @example
+     * // Update one AccountLifecycleToken
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends AccountLifecycleTokenUpdateArgs>(args: SelectSubset<T, AccountLifecycleTokenUpdateArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more AccountLifecycleTokens.
+     * @param {AccountLifecycleTokenDeleteManyArgs} args - Arguments to filter AccountLifecycleTokens to delete.
+     * @example
+     * // Delete a few AccountLifecycleTokens
+     * const { count } = await prisma.accountLifecycleToken.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends AccountLifecycleTokenDeleteManyArgs>(args?: SelectSubset<T, AccountLifecycleTokenDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AccountLifecycleTokens.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many AccountLifecycleTokens
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends AccountLifecycleTokenUpdateManyArgs>(args: SelectSubset<T, AccountLifecycleTokenUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AccountLifecycleTokens and returns the data updated in the database.
+     * @param {AccountLifecycleTokenUpdateManyAndReturnArgs} args - Arguments to update many AccountLifecycleTokens.
+     * @example
+     * // Update many AccountLifecycleTokens
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more AccountLifecycleTokens and only return the `id`
+     * const accountLifecycleTokenWithIdOnly = await prisma.accountLifecycleToken.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends AccountLifecycleTokenUpdateManyAndReturnArgs>(args: SelectSubset<T, AccountLifecycleTokenUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one AccountLifecycleToken.
+     * @param {AccountLifecycleTokenUpsertArgs} args - Arguments to update or create a AccountLifecycleToken.
+     * @example
+     * // Update or create a AccountLifecycleToken
+     * const accountLifecycleToken = await prisma.accountLifecycleToken.upsert({
+     *   create: {
+     *     // ... data to create a AccountLifecycleToken
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the AccountLifecycleToken we want to update
+     *   }
+     * })
+     */
+    upsert<T extends AccountLifecycleTokenUpsertArgs>(args: SelectSubset<T, AccountLifecycleTokenUpsertArgs<ExtArgs>>): Prisma__AccountLifecycleTokenClient<$Result.GetResult<Prisma.$AccountLifecycleTokenPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of AccountLifecycleTokens.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenCountArgs} args - Arguments to filter AccountLifecycleTokens to count.
+     * @example
+     * // Count the number of AccountLifecycleTokens
+     * const count = await prisma.accountLifecycleToken.count({
+     *   where: {
+     *     // ... the filter for the AccountLifecycleTokens we want to count
+     *   }
+     * })
+    **/
+    count<T extends AccountLifecycleTokenCountArgs>(
+      args?: Subset<T, AccountLifecycleTokenCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], AccountLifecycleTokenCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a AccountLifecycleToken.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends AccountLifecycleTokenAggregateArgs>(args: Subset<T, AccountLifecycleTokenAggregateArgs>): Prisma.PrismaPromise<GetAccountLifecycleTokenAggregateType<T>>
+
+    /**
+     * Group by AccountLifecycleToken.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountLifecycleTokenGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends AccountLifecycleTokenGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: AccountLifecycleTokenGroupByArgs['orderBy'] }
+        : { orderBy?: AccountLifecycleTokenGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, AccountLifecycleTokenGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetAccountLifecycleTokenGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the AccountLifecycleToken model
+   */
+  readonly fields: AccountLifecycleTokenFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for AccountLifecycleToken.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__AccountLifecycleTokenClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends AccountLifecycleToken$userArgs<ExtArgs> = {}>(args?: Subset<T, AccountLifecycleToken$userArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the AccountLifecycleToken model
+   */
+  interface AccountLifecycleTokenFieldRefs {
+    readonly id: FieldRef<"AccountLifecycleToken", 'String'>
+    readonly purpose: FieldRef<"AccountLifecycleToken", 'AccountTokenPurpose'>
+    readonly email: FieldRef<"AccountLifecycleToken", 'String'>
+    readonly userId: FieldRef<"AccountLifecycleToken", 'String'>
+    readonly tokenHash: FieldRef<"AccountLifecycleToken", 'String'>
+    readonly expiresAt: FieldRef<"AccountLifecycleToken", 'DateTime'>
+    readonly usedAt: FieldRef<"AccountLifecycleToken", 'DateTime'>
+    readonly createdAt: FieldRef<"AccountLifecycleToken", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * AccountLifecycleToken findUnique
+   */
+  export type AccountLifecycleTokenFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountLifecycleToken to fetch.
+     */
+    where: AccountLifecycleTokenWhereUniqueInput
+  }
+
+  /**
+   * AccountLifecycleToken findUniqueOrThrow
+   */
+  export type AccountLifecycleTokenFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountLifecycleToken to fetch.
+     */
+    where: AccountLifecycleTokenWhereUniqueInput
+  }
+
+  /**
+   * AccountLifecycleToken findFirst
+   */
+  export type AccountLifecycleTokenFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountLifecycleToken to fetch.
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountLifecycleTokens to fetch.
+     */
+    orderBy?: AccountLifecycleTokenOrderByWithRelationInput | AccountLifecycleTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AccountLifecycleTokens.
+     */
+    cursor?: AccountLifecycleTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountLifecycleTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountLifecycleTokens.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AccountLifecycleTokens.
+     */
+    distinct?: AccountLifecycleTokenScalarFieldEnum | AccountLifecycleTokenScalarFieldEnum[]
+  }
+
+  /**
+   * AccountLifecycleToken findFirstOrThrow
+   */
+  export type AccountLifecycleTokenFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountLifecycleToken to fetch.
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountLifecycleTokens to fetch.
+     */
+    orderBy?: AccountLifecycleTokenOrderByWithRelationInput | AccountLifecycleTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AccountLifecycleTokens.
+     */
+    cursor?: AccountLifecycleTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountLifecycleTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountLifecycleTokens.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AccountLifecycleTokens.
+     */
+    distinct?: AccountLifecycleTokenScalarFieldEnum | AccountLifecycleTokenScalarFieldEnum[]
+  }
+
+  /**
+   * AccountLifecycleToken findMany
+   */
+  export type AccountLifecycleTokenFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountLifecycleTokens to fetch.
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountLifecycleTokens to fetch.
+     */
+    orderBy?: AccountLifecycleTokenOrderByWithRelationInput | AccountLifecycleTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing AccountLifecycleTokens.
+     */
+    cursor?: AccountLifecycleTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountLifecycleTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountLifecycleTokens.
+     */
+    skip?: number
+    distinct?: AccountLifecycleTokenScalarFieldEnum | AccountLifecycleTokenScalarFieldEnum[]
+  }
+
+  /**
+   * AccountLifecycleToken create
+   */
+  export type AccountLifecycleTokenCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * The data needed to create a AccountLifecycleToken.
+     */
+    data: XOR<AccountLifecycleTokenCreateInput, AccountLifecycleTokenUncheckedCreateInput>
+  }
+
+  /**
+   * AccountLifecycleToken createMany
+   */
+  export type AccountLifecycleTokenCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many AccountLifecycleTokens.
+     */
+    data: AccountLifecycleTokenCreateManyInput | AccountLifecycleTokenCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * AccountLifecycleToken createManyAndReturn
+   */
+  export type AccountLifecycleTokenCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * The data used to create many AccountLifecycleTokens.
+     */
+    data: AccountLifecycleTokenCreateManyInput | AccountLifecycleTokenCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * AccountLifecycleToken update
+   */
+  export type AccountLifecycleTokenUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * The data needed to update a AccountLifecycleToken.
+     */
+    data: XOR<AccountLifecycleTokenUpdateInput, AccountLifecycleTokenUncheckedUpdateInput>
+    /**
+     * Choose, which AccountLifecycleToken to update.
+     */
+    where: AccountLifecycleTokenWhereUniqueInput
+  }
+
+  /**
+   * AccountLifecycleToken updateMany
+   */
+  export type AccountLifecycleTokenUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update AccountLifecycleTokens.
+     */
+    data: XOR<AccountLifecycleTokenUpdateManyMutationInput, AccountLifecycleTokenUncheckedUpdateManyInput>
+    /**
+     * Filter which AccountLifecycleTokens to update
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * Limit how many AccountLifecycleTokens to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AccountLifecycleToken updateManyAndReturn
+   */
+  export type AccountLifecycleTokenUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * The data used to update AccountLifecycleTokens.
+     */
+    data: XOR<AccountLifecycleTokenUpdateManyMutationInput, AccountLifecycleTokenUncheckedUpdateManyInput>
+    /**
+     * Filter which AccountLifecycleTokens to update
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * Limit how many AccountLifecycleTokens to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * AccountLifecycleToken upsert
+   */
+  export type AccountLifecycleTokenUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * The filter to search for the AccountLifecycleToken to update in case it exists.
+     */
+    where: AccountLifecycleTokenWhereUniqueInput
+    /**
+     * In case the AccountLifecycleToken found by the `where` argument doesn't exist, create a new AccountLifecycleToken with this data.
+     */
+    create: XOR<AccountLifecycleTokenCreateInput, AccountLifecycleTokenUncheckedCreateInput>
+    /**
+     * In case the AccountLifecycleToken was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<AccountLifecycleTokenUpdateInput, AccountLifecycleTokenUncheckedUpdateInput>
+  }
+
+  /**
+   * AccountLifecycleToken delete
+   */
+  export type AccountLifecycleTokenDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+    /**
+     * Filter which AccountLifecycleToken to delete.
+     */
+    where: AccountLifecycleTokenWhereUniqueInput
+  }
+
+  /**
+   * AccountLifecycleToken deleteMany
+   */
+  export type AccountLifecycleTokenDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AccountLifecycleTokens to delete
+     */
+    where?: AccountLifecycleTokenWhereInput
+    /**
+     * Limit how many AccountLifecycleTokens to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * AccountLifecycleToken.user
+   */
+  export type AccountLifecycleToken$userArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+  }
+
+  /**
+   * AccountLifecycleToken without action
+   */
+  export type AccountLifecycleTokenDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountLifecycleToken
+     */
+    select?: AccountLifecycleTokenSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountLifecycleToken
+     */
+    omit?: AccountLifecycleTokenOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountLifecycleTokenInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model AccountDataRequest
+   */
+
+  export type AggregateAccountDataRequest = {
+    _count: AccountDataRequestCountAggregateOutputType | null
+    _min: AccountDataRequestMinAggregateOutputType | null
+    _max: AccountDataRequestMaxAggregateOutputType | null
+  }
+
+  export type AccountDataRequestMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    type: $Enums.AccountDataRequestType | null
+    status: $Enums.AccountDataRequestStatus | null
+    notes: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type AccountDataRequestMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    type: $Enums.AccountDataRequestType | null
+    status: $Enums.AccountDataRequestStatus | null
+    notes: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type AccountDataRequestCountAggregateOutputType = {
+    id: number
+    userId: number
+    type: number
+    status: number
+    notes: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type AccountDataRequestMinAggregateInputType = {
+    id?: true
+    userId?: true
+    type?: true
+    status?: true
+    notes?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type AccountDataRequestMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    type?: true
+    status?: true
+    notes?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type AccountDataRequestCountAggregateInputType = {
+    id?: true
+    userId?: true
+    type?: true
+    status?: true
+    notes?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type AccountDataRequestAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AccountDataRequest to aggregate.
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountDataRequests to fetch.
+     */
+    orderBy?: AccountDataRequestOrderByWithRelationInput | AccountDataRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: AccountDataRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountDataRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountDataRequests.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned AccountDataRequests
+    **/
+    _count?: true | AccountDataRequestCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: AccountDataRequestMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: AccountDataRequestMaxAggregateInputType
+  }
+
+  export type GetAccountDataRequestAggregateType<T extends AccountDataRequestAggregateArgs> = {
+        [P in keyof T & keyof AggregateAccountDataRequest]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateAccountDataRequest[P]>
+      : GetScalarType<T[P], AggregateAccountDataRequest[P]>
+  }
+
+
+
+
+  export type AccountDataRequestGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AccountDataRequestWhereInput
+    orderBy?: AccountDataRequestOrderByWithAggregationInput | AccountDataRequestOrderByWithAggregationInput[]
+    by: AccountDataRequestScalarFieldEnum[] | AccountDataRequestScalarFieldEnum
+    having?: AccountDataRequestScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: AccountDataRequestCountAggregateInputType | true
+    _min?: AccountDataRequestMinAggregateInputType
+    _max?: AccountDataRequestMaxAggregateInputType
+  }
+
+  export type AccountDataRequestGroupByOutputType = {
+    id: string
+    userId: string
+    type: $Enums.AccountDataRequestType
+    status: $Enums.AccountDataRequestStatus
+    notes: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: AccountDataRequestCountAggregateOutputType | null
+    _min: AccountDataRequestMinAggregateOutputType | null
+    _max: AccountDataRequestMaxAggregateOutputType | null
+  }
+
+  type GetAccountDataRequestGroupByPayload<T extends AccountDataRequestGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<AccountDataRequestGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof AccountDataRequestGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], AccountDataRequestGroupByOutputType[P]>
+            : GetScalarType<T[P], AccountDataRequestGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type AccountDataRequestSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    type?: boolean
+    status?: boolean
+    notes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["accountDataRequest"]>
+
+  export type AccountDataRequestSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    type?: boolean
+    status?: boolean
+    notes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["accountDataRequest"]>
+
+  export type AccountDataRequestSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    type?: boolean
+    status?: boolean
+    notes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["accountDataRequest"]>
+
+  export type AccountDataRequestSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    type?: boolean
+    status?: boolean
+    notes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type AccountDataRequestOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "type" | "status" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["accountDataRequest"]>
+  export type AccountDataRequestInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type AccountDataRequestIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type AccountDataRequestIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $AccountDataRequestPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "AccountDataRequest"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      type: $Enums.AccountDataRequestType
+      status: $Enums.AccountDataRequestStatus
+      notes: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["accountDataRequest"]>
+    composites: {}
+  }
+
+  type AccountDataRequestGetPayload<S extends boolean | null | undefined | AccountDataRequestDefaultArgs> = $Result.GetResult<Prisma.$AccountDataRequestPayload, S>
+
+  type AccountDataRequestCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<AccountDataRequestFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: AccountDataRequestCountAggregateInputType | true
+    }
+
+  export interface AccountDataRequestDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['AccountDataRequest'], meta: { name: 'AccountDataRequest' } }
+    /**
+     * Find zero or one AccountDataRequest that matches the filter.
+     * @param {AccountDataRequestFindUniqueArgs} args - Arguments to find a AccountDataRequest
+     * @example
+     * // Get one AccountDataRequest
+     * const accountDataRequest = await prisma.accountDataRequest.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends AccountDataRequestFindUniqueArgs>(args: SelectSubset<T, AccountDataRequestFindUniqueArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one AccountDataRequest that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {AccountDataRequestFindUniqueOrThrowArgs} args - Arguments to find a AccountDataRequest
+     * @example
+     * // Get one AccountDataRequest
+     * const accountDataRequest = await prisma.accountDataRequest.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends AccountDataRequestFindUniqueOrThrowArgs>(args: SelectSubset<T, AccountDataRequestFindUniqueOrThrowArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AccountDataRequest that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestFindFirstArgs} args - Arguments to find a AccountDataRequest
+     * @example
+     * // Get one AccountDataRequest
+     * const accountDataRequest = await prisma.accountDataRequest.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends AccountDataRequestFindFirstArgs>(args?: SelectSubset<T, AccountDataRequestFindFirstArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AccountDataRequest that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestFindFirstOrThrowArgs} args - Arguments to find a AccountDataRequest
+     * @example
+     * // Get one AccountDataRequest
+     * const accountDataRequest = await prisma.accountDataRequest.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends AccountDataRequestFindFirstOrThrowArgs>(args?: SelectSubset<T, AccountDataRequestFindFirstOrThrowArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more AccountDataRequests that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all AccountDataRequests
+     * const accountDataRequests = await prisma.accountDataRequest.findMany()
+     * 
+     * // Get first 10 AccountDataRequests
+     * const accountDataRequests = await prisma.accountDataRequest.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const accountDataRequestWithIdOnly = await prisma.accountDataRequest.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends AccountDataRequestFindManyArgs>(args?: SelectSubset<T, AccountDataRequestFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a AccountDataRequest.
+     * @param {AccountDataRequestCreateArgs} args - Arguments to create a AccountDataRequest.
+     * @example
+     * // Create one AccountDataRequest
+     * const AccountDataRequest = await prisma.accountDataRequest.create({
+     *   data: {
+     *     // ... data to create a AccountDataRequest
+     *   }
+     * })
+     * 
+     */
+    create<T extends AccountDataRequestCreateArgs>(args: SelectSubset<T, AccountDataRequestCreateArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many AccountDataRequests.
+     * @param {AccountDataRequestCreateManyArgs} args - Arguments to create many AccountDataRequests.
+     * @example
+     * // Create many AccountDataRequests
+     * const accountDataRequest = await prisma.accountDataRequest.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends AccountDataRequestCreateManyArgs>(args?: SelectSubset<T, AccountDataRequestCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many AccountDataRequests and returns the data saved in the database.
+     * @param {AccountDataRequestCreateManyAndReturnArgs} args - Arguments to create many AccountDataRequests.
+     * @example
+     * // Create many AccountDataRequests
+     * const accountDataRequest = await prisma.accountDataRequest.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many AccountDataRequests and only return the `id`
+     * const accountDataRequestWithIdOnly = await prisma.accountDataRequest.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends AccountDataRequestCreateManyAndReturnArgs>(args?: SelectSubset<T, AccountDataRequestCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a AccountDataRequest.
+     * @param {AccountDataRequestDeleteArgs} args - Arguments to delete one AccountDataRequest.
+     * @example
+     * // Delete one AccountDataRequest
+     * const AccountDataRequest = await prisma.accountDataRequest.delete({
+     *   where: {
+     *     // ... filter to delete one AccountDataRequest
+     *   }
+     * })
+     * 
+     */
+    delete<T extends AccountDataRequestDeleteArgs>(args: SelectSubset<T, AccountDataRequestDeleteArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one AccountDataRequest.
+     * @param {AccountDataRequestUpdateArgs} args - Arguments to update one AccountDataRequest.
+     * @example
+     * // Update one AccountDataRequest
+     * const accountDataRequest = await prisma.accountDataRequest.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends AccountDataRequestUpdateArgs>(args: SelectSubset<T, AccountDataRequestUpdateArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more AccountDataRequests.
+     * @param {AccountDataRequestDeleteManyArgs} args - Arguments to filter AccountDataRequests to delete.
+     * @example
+     * // Delete a few AccountDataRequests
+     * const { count } = await prisma.accountDataRequest.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends AccountDataRequestDeleteManyArgs>(args?: SelectSubset<T, AccountDataRequestDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AccountDataRequests.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many AccountDataRequests
+     * const accountDataRequest = await prisma.accountDataRequest.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends AccountDataRequestUpdateManyArgs>(args: SelectSubset<T, AccountDataRequestUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AccountDataRequests and returns the data updated in the database.
+     * @param {AccountDataRequestUpdateManyAndReturnArgs} args - Arguments to update many AccountDataRequests.
+     * @example
+     * // Update many AccountDataRequests
+     * const accountDataRequest = await prisma.accountDataRequest.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more AccountDataRequests and only return the `id`
+     * const accountDataRequestWithIdOnly = await prisma.accountDataRequest.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends AccountDataRequestUpdateManyAndReturnArgs>(args: SelectSubset<T, AccountDataRequestUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one AccountDataRequest.
+     * @param {AccountDataRequestUpsertArgs} args - Arguments to update or create a AccountDataRequest.
+     * @example
+     * // Update or create a AccountDataRequest
+     * const accountDataRequest = await prisma.accountDataRequest.upsert({
+     *   create: {
+     *     // ... data to create a AccountDataRequest
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the AccountDataRequest we want to update
+     *   }
+     * })
+     */
+    upsert<T extends AccountDataRequestUpsertArgs>(args: SelectSubset<T, AccountDataRequestUpsertArgs<ExtArgs>>): Prisma__AccountDataRequestClient<$Result.GetResult<Prisma.$AccountDataRequestPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of AccountDataRequests.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestCountArgs} args - Arguments to filter AccountDataRequests to count.
+     * @example
+     * // Count the number of AccountDataRequests
+     * const count = await prisma.accountDataRequest.count({
+     *   where: {
+     *     // ... the filter for the AccountDataRequests we want to count
+     *   }
+     * })
+    **/
+    count<T extends AccountDataRequestCountArgs>(
+      args?: Subset<T, AccountDataRequestCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], AccountDataRequestCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a AccountDataRequest.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends AccountDataRequestAggregateArgs>(args: Subset<T, AccountDataRequestAggregateArgs>): Prisma.PrismaPromise<GetAccountDataRequestAggregateType<T>>
+
+    /**
+     * Group by AccountDataRequest.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccountDataRequestGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends AccountDataRequestGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: AccountDataRequestGroupByArgs['orderBy'] }
+        : { orderBy?: AccountDataRequestGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, AccountDataRequestGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetAccountDataRequestGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the AccountDataRequest model
+   */
+  readonly fields: AccountDataRequestFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for AccountDataRequest.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__AccountDataRequestClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the AccountDataRequest model
+   */
+  interface AccountDataRequestFieldRefs {
+    readonly id: FieldRef<"AccountDataRequest", 'String'>
+    readonly userId: FieldRef<"AccountDataRequest", 'String'>
+    readonly type: FieldRef<"AccountDataRequest", 'AccountDataRequestType'>
+    readonly status: FieldRef<"AccountDataRequest", 'AccountDataRequestStatus'>
+    readonly notes: FieldRef<"AccountDataRequest", 'String'>
+    readonly createdAt: FieldRef<"AccountDataRequest", 'DateTime'>
+    readonly updatedAt: FieldRef<"AccountDataRequest", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * AccountDataRequest findUnique
+   */
+  export type AccountDataRequestFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountDataRequest to fetch.
+     */
+    where: AccountDataRequestWhereUniqueInput
+  }
+
+  /**
+   * AccountDataRequest findUniqueOrThrow
+   */
+  export type AccountDataRequestFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountDataRequest to fetch.
+     */
+    where: AccountDataRequestWhereUniqueInput
+  }
+
+  /**
+   * AccountDataRequest findFirst
+   */
+  export type AccountDataRequestFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountDataRequest to fetch.
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountDataRequests to fetch.
+     */
+    orderBy?: AccountDataRequestOrderByWithRelationInput | AccountDataRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AccountDataRequests.
+     */
+    cursor?: AccountDataRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountDataRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountDataRequests.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AccountDataRequests.
+     */
+    distinct?: AccountDataRequestScalarFieldEnum | AccountDataRequestScalarFieldEnum[]
+  }
+
+  /**
+   * AccountDataRequest findFirstOrThrow
+   */
+  export type AccountDataRequestFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountDataRequest to fetch.
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountDataRequests to fetch.
+     */
+    orderBy?: AccountDataRequestOrderByWithRelationInput | AccountDataRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AccountDataRequests.
+     */
+    cursor?: AccountDataRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountDataRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountDataRequests.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AccountDataRequests.
+     */
+    distinct?: AccountDataRequestScalarFieldEnum | AccountDataRequestScalarFieldEnum[]
+  }
+
+  /**
+   * AccountDataRequest findMany
+   */
+  export type AccountDataRequestFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * Filter, which AccountDataRequests to fetch.
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccountDataRequests to fetch.
+     */
+    orderBy?: AccountDataRequestOrderByWithRelationInput | AccountDataRequestOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing AccountDataRequests.
+     */
+    cursor?: AccountDataRequestWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccountDataRequests from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccountDataRequests.
+     */
+    skip?: number
+    distinct?: AccountDataRequestScalarFieldEnum | AccountDataRequestScalarFieldEnum[]
+  }
+
+  /**
+   * AccountDataRequest create
+   */
+  export type AccountDataRequestCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * The data needed to create a AccountDataRequest.
+     */
+    data: XOR<AccountDataRequestCreateInput, AccountDataRequestUncheckedCreateInput>
+  }
+
+  /**
+   * AccountDataRequest createMany
+   */
+  export type AccountDataRequestCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many AccountDataRequests.
+     */
+    data: AccountDataRequestCreateManyInput | AccountDataRequestCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * AccountDataRequest createManyAndReturn
+   */
+  export type AccountDataRequestCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * The data used to create many AccountDataRequests.
+     */
+    data: AccountDataRequestCreateManyInput | AccountDataRequestCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * AccountDataRequest update
+   */
+  export type AccountDataRequestUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * The data needed to update a AccountDataRequest.
+     */
+    data: XOR<AccountDataRequestUpdateInput, AccountDataRequestUncheckedUpdateInput>
+    /**
+     * Choose, which AccountDataRequest to update.
+     */
+    where: AccountDataRequestWhereUniqueInput
+  }
+
+  /**
+   * AccountDataRequest updateMany
+   */
+  export type AccountDataRequestUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update AccountDataRequests.
+     */
+    data: XOR<AccountDataRequestUpdateManyMutationInput, AccountDataRequestUncheckedUpdateManyInput>
+    /**
+     * Filter which AccountDataRequests to update
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * Limit how many AccountDataRequests to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AccountDataRequest updateManyAndReturn
+   */
+  export type AccountDataRequestUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * The data used to update AccountDataRequests.
+     */
+    data: XOR<AccountDataRequestUpdateManyMutationInput, AccountDataRequestUncheckedUpdateManyInput>
+    /**
+     * Filter which AccountDataRequests to update
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * Limit how many AccountDataRequests to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * AccountDataRequest upsert
+   */
+  export type AccountDataRequestUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * The filter to search for the AccountDataRequest to update in case it exists.
+     */
+    where: AccountDataRequestWhereUniqueInput
+    /**
+     * In case the AccountDataRequest found by the `where` argument doesn't exist, create a new AccountDataRequest with this data.
+     */
+    create: XOR<AccountDataRequestCreateInput, AccountDataRequestUncheckedCreateInput>
+    /**
+     * In case the AccountDataRequest was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<AccountDataRequestUpdateInput, AccountDataRequestUncheckedUpdateInput>
+  }
+
+  /**
+   * AccountDataRequest delete
+   */
+  export type AccountDataRequestDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+    /**
+     * Filter which AccountDataRequest to delete.
+     */
+    where: AccountDataRequestWhereUniqueInput
+  }
+
+  /**
+   * AccountDataRequest deleteMany
+   */
+  export type AccountDataRequestDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AccountDataRequests to delete
+     */
+    where?: AccountDataRequestWhereInput
+    /**
+     * Limit how many AccountDataRequests to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * AccountDataRequest without action
+   */
+  export type AccountDataRequestDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccountDataRequest
+     */
+    select?: AccountDataRequestSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccountDataRequest
+     */
+    omit?: AccountDataRequestOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccountDataRequestInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model UserPreference
+   */
+
+  export type AggregateUserPreference = {
+    _count: UserPreferenceCountAggregateOutputType | null
+    _min: UserPreferenceMinAggregateOutputType | null
+    _max: UserPreferenceMaxAggregateOutputType | null
+  }
+
+  export type UserPreferenceMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    oddsFormat: $Enums.OddsFormat | null
+    timezone: string | null
+    onboardingCompletedAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type UserPreferenceMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    oddsFormat: $Enums.OddsFormat | null
+    timezone: string | null
+    onboardingCompletedAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type UserPreferenceCountAggregateOutputType = {
+    id: number
+    userId: number
+    sports: number
+    oddsFormat: number
+    timezone: number
+    onboardingCompletedAt: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type UserPreferenceMinAggregateInputType = {
+    id?: true
+    userId?: true
+    oddsFormat?: true
+    timezone?: true
+    onboardingCompletedAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type UserPreferenceMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    oddsFormat?: true
+    timezone?: true
+    onboardingCompletedAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type UserPreferenceCountAggregateInputType = {
+    id?: true
+    userId?: true
+    sports?: true
+    oddsFormat?: true
+    timezone?: true
+    onboardingCompletedAt?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type UserPreferenceAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which UserPreference to aggregate.
+     */
+    where?: UserPreferenceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UserPreferences to fetch.
+     */
+    orderBy?: UserPreferenceOrderByWithRelationInput | UserPreferenceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: UserPreferenceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UserPreferences from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UserPreferences.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned UserPreferences
+    **/
+    _count?: true | UserPreferenceCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: UserPreferenceMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: UserPreferenceMaxAggregateInputType
+  }
+
+  export type GetUserPreferenceAggregateType<T extends UserPreferenceAggregateArgs> = {
+        [P in keyof T & keyof AggregateUserPreference]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateUserPreference[P]>
+      : GetScalarType<T[P], AggregateUserPreference[P]>
+  }
+
+
+
+
+  export type UserPreferenceGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: UserPreferenceWhereInput
+    orderBy?: UserPreferenceOrderByWithAggregationInput | UserPreferenceOrderByWithAggregationInput[]
+    by: UserPreferenceScalarFieldEnum[] | UserPreferenceScalarFieldEnum
+    having?: UserPreferenceScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: UserPreferenceCountAggregateInputType | true
+    _min?: UserPreferenceMinAggregateInputType
+    _max?: UserPreferenceMaxAggregateInputType
+  }
+
+  export type UserPreferenceGroupByOutputType = {
+    id: string
+    userId: string
+    sports: string[]
+    oddsFormat: $Enums.OddsFormat
+    timezone: string
+    onboardingCompletedAt: Date | null
+    createdAt: Date
+    updatedAt: Date
+    _count: UserPreferenceCountAggregateOutputType | null
+    _min: UserPreferenceMinAggregateOutputType | null
+    _max: UserPreferenceMaxAggregateOutputType | null
+  }
+
+  type GetUserPreferenceGroupByPayload<T extends UserPreferenceGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<UserPreferenceGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof UserPreferenceGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], UserPreferenceGroupByOutputType[P]>
+            : GetScalarType<T[P], UserPreferenceGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type UserPreferenceSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    sports?: boolean
+    oddsFormat?: boolean
+    timezone?: boolean
+    onboardingCompletedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["userPreference"]>
+
+  export type UserPreferenceSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    sports?: boolean
+    oddsFormat?: boolean
+    timezone?: boolean
+    onboardingCompletedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["userPreference"]>
+
+  export type UserPreferenceSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    sports?: boolean
+    oddsFormat?: boolean
+    timezone?: boolean
+    onboardingCompletedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["userPreference"]>
+
+  export type UserPreferenceSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    sports?: boolean
+    oddsFormat?: boolean
+    timezone?: boolean
+    onboardingCompletedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type UserPreferenceOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "sports" | "oddsFormat" | "timezone" | "onboardingCompletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["userPreference"]>
+  export type UserPreferenceInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type UserPreferenceIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type UserPreferenceIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $UserPreferencePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "UserPreference"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      sports: string[]
+      oddsFormat: $Enums.OddsFormat
+      timezone: string
+      onboardingCompletedAt: Date | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["userPreference"]>
+    composites: {}
+  }
+
+  type UserPreferenceGetPayload<S extends boolean | null | undefined | UserPreferenceDefaultArgs> = $Result.GetResult<Prisma.$UserPreferencePayload, S>
+
+  type UserPreferenceCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<UserPreferenceFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: UserPreferenceCountAggregateInputType | true
+    }
+
+  export interface UserPreferenceDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['UserPreference'], meta: { name: 'UserPreference' } }
+    /**
+     * Find zero or one UserPreference that matches the filter.
+     * @param {UserPreferenceFindUniqueArgs} args - Arguments to find a UserPreference
+     * @example
+     * // Get one UserPreference
+     * const userPreference = await prisma.userPreference.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends UserPreferenceFindUniqueArgs>(args: SelectSubset<T, UserPreferenceFindUniqueArgs<ExtArgs>>): Prisma__UserPreferenceClient<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one UserPreference that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {UserPreferenceFindUniqueOrThrowArgs} args - Arguments to find a UserPreference
+     * @example
+     * // Get one UserPreference
+     * const userPreference = await prisma.userPreference.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends UserPreferenceFindUniqueOrThrowArgs>(args: SelectSubset<T, UserPreferenceFindUniqueOrThrowArgs<ExtArgs>>): Prisma__UserPreferenceClient<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first UserPreference that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserPreferenceFindFirstArgs} args - Arguments to find a UserPreference
+     * @example
+     * // Get one UserPreference
+     * const userPreference = await prisma.userPreference.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends UserPreferenceFindFirstArgs>(args?: SelectSubset<T, UserPreferenceFindFirstArgs<ExtArgs>>): Prisma__UserPreferenceClient<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first UserPreference that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserPreferenceFindFirstOrThrowArgs} args - Arguments to find a UserPreference
+     * @example
+     * // Get one UserPreference
+     * const userPreference = await prisma.userPreference.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends UserPreferenceFindFirstOrThrowArgs>(args?: SelectSubset<T, UserPreferenceFindFirstOrThrowArgs<ExtArgs>>): Prisma__UserPreferenceClient<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more UserPreferences that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserPreferenceFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all UserPreferences
+     * const userPreferences = await prisma.userPreference.findMany()
+     * 
+     * // Get first 10 UserPreferences
+     * const userPreferences = await prisma.userPreference.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const userPreferenceWithIdOnly = await prisma.userPreference.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends UserPreferenceFindManyArgs>(args?: SelectSubset<T, UserPreferenceFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a UserPreference.
+     * @param {UserPreferenceCreateArgs} args - Arguments to create a UserPreference.
+     * @example
+     * // Create one UserPreference
+     * const UserPreference = await prisma.userPreference.create({
+     *   data: {
+     *     // ... data to create a UserPreference
+     *   }
+     * })
+     * 
+     */
+    create<T extends UserPreferenceCreateArgs>(args: SelectSubset<T, UserPreferenceCreateArgs<ExtArgs>>): Prisma__UserPreferenceClient<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many UserPreferences.
+     * @param {UserPreferenceCreateManyArgs} args - Arguments to create many UserPreferences.
+     * @example
+     * // Create many UserPreferences
+     * const userPreference = await prisma.userPreference.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends UserPreferenceCreateManyArgs>(args?: SelectSubset<T, UserPreferenceCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many UserPreferences and returns the data saved in the database.
+     * @param {UserPreferenceCreateManyAndReturnArgs} args - Arguments to create many UserPreferences.
+     * @example
+     * // Create many UserPreferences
+     * const userPreference = await prisma.userPreference.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many UserPreferences and only return the `id`
+     * const userPreferenceWithIdOnly = await prisma.userPreference.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends UserPreferenceCreateManyAndReturnArgs>(args?: SelectSubset<T, UserPreferenceCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a UserPreference.
+     * @param {UserPreferenceDeleteArgs} args - Arguments to delete one UserPreference.
+     * @example
+     * // Delete one UserPreference
+     * const UserPreference = await prisma.userPreference.delete({
+     *   where: {
+     *     // ... filter to delete one UserPreference
+     *   }
+     * })
+     * 
+     */
+    delete<T extends UserPreferenceDeleteArgs>(args: SelectSubset<T, UserPreferenceDeleteArgs<ExtArgs>>): Prisma__UserPreferenceClient<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one UserPreference.
+     * @param {UserPreferenceUpdateArgs} args - Arguments to update one UserPreference.
+     * @example
+     * // Update one UserPreference
+     * const userPreference = await prisma.userPreference.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends UserPreferenceUpdateArgs>(args: SelectSubset<T, UserPreferenceUpdateArgs<ExtArgs>>): Prisma__UserPreferenceClient<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more UserPreferences.
+     * @param {UserPreferenceDeleteManyArgs} args - Arguments to filter UserPreferences to delete.
+     * @example
+     * // Delete a few UserPreferences
+     * const { count } = await prisma.userPreference.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends UserPreferenceDeleteManyArgs>(args?: SelectSubset<T, UserPreferenceDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more UserPreferences.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserPreferenceUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many UserPreferences
+     * const userPreference = await prisma.userPreference.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends UserPreferenceUpdateManyArgs>(args: SelectSubset<T, UserPreferenceUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more UserPreferences and returns the data updated in the database.
+     * @param {UserPreferenceUpdateManyAndReturnArgs} args - Arguments to update many UserPreferences.
+     * @example
+     * // Update many UserPreferences
+     * const userPreference = await prisma.userPreference.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more UserPreferences and only return the `id`
+     * const userPreferenceWithIdOnly = await prisma.userPreference.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends UserPreferenceUpdateManyAndReturnArgs>(args: SelectSubset<T, UserPreferenceUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one UserPreference.
+     * @param {UserPreferenceUpsertArgs} args - Arguments to update or create a UserPreference.
+     * @example
+     * // Update or create a UserPreference
+     * const userPreference = await prisma.userPreference.upsert({
+     *   create: {
+     *     // ... data to create a UserPreference
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the UserPreference we want to update
+     *   }
+     * })
+     */
+    upsert<T extends UserPreferenceUpsertArgs>(args: SelectSubset<T, UserPreferenceUpsertArgs<ExtArgs>>): Prisma__UserPreferenceClient<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of UserPreferences.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserPreferenceCountArgs} args - Arguments to filter UserPreferences to count.
+     * @example
+     * // Count the number of UserPreferences
+     * const count = await prisma.userPreference.count({
+     *   where: {
+     *     // ... the filter for the UserPreferences we want to count
+     *   }
+     * })
+    **/
+    count<T extends UserPreferenceCountArgs>(
+      args?: Subset<T, UserPreferenceCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], UserPreferenceCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a UserPreference.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserPreferenceAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends UserPreferenceAggregateArgs>(args: Subset<T, UserPreferenceAggregateArgs>): Prisma.PrismaPromise<GetUserPreferenceAggregateType<T>>
+
+    /**
+     * Group by UserPreference.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserPreferenceGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends UserPreferenceGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: UserPreferenceGroupByArgs['orderBy'] }
+        : { orderBy?: UserPreferenceGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, UserPreferenceGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetUserPreferenceGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the UserPreference model
+   */
+  readonly fields: UserPreferenceFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for UserPreference.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__UserPreferenceClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the UserPreference model
+   */
+  interface UserPreferenceFieldRefs {
+    readonly id: FieldRef<"UserPreference", 'String'>
+    readonly userId: FieldRef<"UserPreference", 'String'>
+    readonly sports: FieldRef<"UserPreference", 'String[]'>
+    readonly oddsFormat: FieldRef<"UserPreference", 'OddsFormat'>
+    readonly timezone: FieldRef<"UserPreference", 'String'>
+    readonly onboardingCompletedAt: FieldRef<"UserPreference", 'DateTime'>
+    readonly createdAt: FieldRef<"UserPreference", 'DateTime'>
+    readonly updatedAt: FieldRef<"UserPreference", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * UserPreference findUnique
+   */
+  export type UserPreferenceFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserPreference
+     */
+    select?: UserPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserPreference
+     */
+    omit?: UserPreferenceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserPreferenceInclude<ExtArgs> | null
+    /**
+     * Filter, which UserPreference to fetch.
+     */
+    where: UserPreferenceWhereUniqueInput
+  }
+
+  /**
+   * UserPreference findUniqueOrThrow
+   */
+  export type UserPreferenceFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserPreference
+     */
+    select?: UserPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserPreference
+     */
+    omit?: UserPreferenceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserPreferenceInclude<ExtArgs> | null
+    /**
+     * Filter, which UserPreference to fetch.
+     */
+    where: UserPreferenceWhereUniqueInput
+  }
+
+  /**
+   * UserPreference findFirst
+   */
+  export type UserPreferenceFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserPreference
+     */
+    select?: UserPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserPreference
+     */
+    omit?: UserPreferenceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserPreferenceInclude<ExtArgs> | null
+    /**
+     * Filter, which UserPreference to fetch.
+     */
+    where?: UserPreferenceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UserPreferences to fetch.
+     */
+    orderBy?: UserPreferenceOrderByWithRelationInput | UserPreferenceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for UserPreferences.
+     */
+    cursor?: UserPreferenceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UserPreferences from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UserPreferences.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of UserPreferences.
+     */
+    distinct?: UserPreferenceScalarFieldEnum | UserPreferenceScalarFieldEnum[]
+  }
+
+  /**
+   * UserPreference findFirstOrThrow
+   */
+  export type UserPreferenceFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserPreference
+     */
+    select?: UserPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserPreference
+     */
+    omit?: UserPreferenceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserPreferenceInclude<ExtArgs> | null
+    /**
+     * Filter, which UserPreference to fetch.
+     */
+    where?: UserPreferenceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UserPreferences to fetch.
+     */
+    orderBy?: UserPreferenceOrderByWithRelationInput | UserPreferenceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for UserPreferences.
+     */
+    cursor?: UserPreferenceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UserPreferences from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UserPreferences.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of UserPreferences.
+     */
+    distinct?: UserPreferenceScalarFieldEnum | UserPreferenceScalarFieldEnum[]
+  }
+
+  /**
+   * UserPreference findMany
+   */
+  export type UserPreferenceFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserPreference
+     */
+    select?: UserPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserPreference
+     */
+    omit?: UserPreferenceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserPreferenceInclude<ExtArgs> | null
+    /**
+     * Filter, which UserPreferences to fetch.
+     */
+    where?: UserPreferenceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UserPreferences to fetch.
+     */
+    orderBy?: UserPreferenceOrderByWithRelationInput | UserPreferenceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing UserPreferences.
+     */
+    cursor?: UserPreferenceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UserPreferences from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UserPreferences.
+     */
+    skip?: number
+    distinct?: UserPreferenceScalarFieldEnum | UserPreferenceScalarFieldEnum[]
+  }
+
+  /**
+   * UserPreference create
+   */
+  export type UserPreferenceCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserPreference
+     */
+    select?: UserPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserPreference
+     */
+    omit?: UserPreferenceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserPreferenceInclude<ExtArgs> | null
+    /**
+     * The data needed to create a UserPreference.
+     */
+    data: XOR<UserPreferenceCreateInput, UserPreferenceUncheckedCreateInput>
+  }
+
+  /**
+   * UserPreference createMany
+   */
+  export type UserPreferenceCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many UserPreferences.
+     */
+    data: UserPreferenceCreateManyInput | UserPreferenceCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * UserPreference createManyAndReturn
+   */
+  export type UserPreferenceCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserPreference
+     */
+    select?: UserPreferenceSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserPreference
+     */
+    omit?: UserPreferenceOmit<ExtArgs> | null
+    /**
+     * The data used to create many UserPreferences.
+     */
+    data: UserPreferenceCreateManyInput | UserPreferenceCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserPreferenceIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * UserPreference update
+   */
+  export type UserPreferenceUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserPreference
+     */
+    select?: UserPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserPreference
+     */
+    omit?: UserPreferenceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserPreferenceInclude<ExtArgs> | null
+    /**
+     * The data needed to update a UserPreference.
+     */
+    data: XOR<UserPreferenceUpdateInput, UserPreferenceUncheckedUpdateInput>
+    /**
+     * Choose, which UserPreference to update.
+     */
+    where: UserPreferenceWhereUniqueInput
+  }
+
+  /**
+   * UserPreference updateMany
+   */
+  export type UserPreferenceUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update UserPreferences.
+     */
+    data: XOR<UserPreferenceUpdateManyMutationInput, UserPreferenceUncheckedUpdateManyInput>
+    /**
+     * Filter which UserPreferences to update
+     */
+    where?: UserPreferenceWhereInput
+    /**
+     * Limit how many UserPreferences to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * UserPreference updateManyAndReturn
+   */
+  export type UserPreferenceUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserPreference
+     */
+    select?: UserPreferenceSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserPreference
+     */
+    omit?: UserPreferenceOmit<ExtArgs> | null
+    /**
+     * The data used to update UserPreferences.
+     */
+    data: XOR<UserPreferenceUpdateManyMutationInput, UserPreferenceUncheckedUpdateManyInput>
+    /**
+     * Filter which UserPreferences to update
+     */
+    where?: UserPreferenceWhereInput
+    /**
+     * Limit how many UserPreferences to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserPreferenceIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * UserPreference upsert
+   */
+  export type UserPreferenceUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserPreference
+     */
+    select?: UserPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserPreference
+     */
+    omit?: UserPreferenceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserPreferenceInclude<ExtArgs> | null
+    /**
+     * The filter to search for the UserPreference to update in case it exists.
+     */
+    where: UserPreferenceWhereUniqueInput
+    /**
+     * In case the UserPreference found by the `where` argument doesn't exist, create a new UserPreference with this data.
+     */
+    create: XOR<UserPreferenceCreateInput, UserPreferenceUncheckedCreateInput>
+    /**
+     * In case the UserPreference was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<UserPreferenceUpdateInput, UserPreferenceUncheckedUpdateInput>
+  }
+
+  /**
+   * UserPreference delete
+   */
+  export type UserPreferenceDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserPreference
+     */
+    select?: UserPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserPreference
+     */
+    omit?: UserPreferenceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserPreferenceInclude<ExtArgs> | null
+    /**
+     * Filter which UserPreference to delete.
+     */
+    where: UserPreferenceWhereUniqueInput
+  }
+
+  /**
+   * UserPreference deleteMany
+   */
+  export type UserPreferenceDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which UserPreferences to delete
+     */
+    where?: UserPreferenceWhereInput
+    /**
+     * Limit how many UserPreferences to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * UserPreference without action
+   */
+  export type UserPreferenceDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserPreference
+     */
+    select?: UserPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserPreference
+     */
+    omit?: UserPreferenceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserPreferenceInclude<ExtArgs> | null
   }
 
 
@@ -16946,6 +29222,3440 @@ export namespace Prisma {
 
 
   /**
+   * Model RetentionWatchlistItem
+   */
+
+  export type AggregateRetentionWatchlistItem = {
+    _count: RetentionWatchlistItemCountAggregateOutputType | null
+    _min: RetentionWatchlistItemMinAggregateOutputType | null
+    _max: RetentionWatchlistItemMaxAggregateOutputType | null
+  }
+
+  export type RetentionWatchlistItemMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    kind: $Enums.RetentionWatchlistKind | null
+    sportKey: string | null
+    targetId: string | null
+    label: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type RetentionWatchlistItemMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    kind: $Enums.RetentionWatchlistKind | null
+    sportKey: string | null
+    targetId: string | null
+    label: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type RetentionWatchlistItemCountAggregateOutputType = {
+    id: number
+    userId: number
+    kind: number
+    sportKey: number
+    targetId: number
+    label: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type RetentionWatchlistItemMinAggregateInputType = {
+    id?: true
+    userId?: true
+    kind?: true
+    sportKey?: true
+    targetId?: true
+    label?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type RetentionWatchlistItemMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    kind?: true
+    sportKey?: true
+    targetId?: true
+    label?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type RetentionWatchlistItemCountAggregateInputType = {
+    id?: true
+    userId?: true
+    kind?: true
+    sportKey?: true
+    targetId?: true
+    label?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type RetentionWatchlistItemAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which RetentionWatchlistItem to aggregate.
+     */
+    where?: RetentionWatchlistItemWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RetentionWatchlistItems to fetch.
+     */
+    orderBy?: RetentionWatchlistItemOrderByWithRelationInput | RetentionWatchlistItemOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: RetentionWatchlistItemWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RetentionWatchlistItems from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RetentionWatchlistItems.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned RetentionWatchlistItems
+    **/
+    _count?: true | RetentionWatchlistItemCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: RetentionWatchlistItemMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: RetentionWatchlistItemMaxAggregateInputType
+  }
+
+  export type GetRetentionWatchlistItemAggregateType<T extends RetentionWatchlistItemAggregateArgs> = {
+        [P in keyof T & keyof AggregateRetentionWatchlistItem]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateRetentionWatchlistItem[P]>
+      : GetScalarType<T[P], AggregateRetentionWatchlistItem[P]>
+  }
+
+
+
+
+  export type RetentionWatchlistItemGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: RetentionWatchlistItemWhereInput
+    orderBy?: RetentionWatchlistItemOrderByWithAggregationInput | RetentionWatchlistItemOrderByWithAggregationInput[]
+    by: RetentionWatchlistItemScalarFieldEnum[] | RetentionWatchlistItemScalarFieldEnum
+    having?: RetentionWatchlistItemScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: RetentionWatchlistItemCountAggregateInputType | true
+    _min?: RetentionWatchlistItemMinAggregateInputType
+    _max?: RetentionWatchlistItemMaxAggregateInputType
+  }
+
+  export type RetentionWatchlistItemGroupByOutputType = {
+    id: string
+    userId: string
+    kind: $Enums.RetentionWatchlistKind
+    sportKey: string
+    targetId: string
+    label: string
+    createdAt: Date
+    updatedAt: Date
+    _count: RetentionWatchlistItemCountAggregateOutputType | null
+    _min: RetentionWatchlistItemMinAggregateOutputType | null
+    _max: RetentionWatchlistItemMaxAggregateOutputType | null
+  }
+
+  type GetRetentionWatchlistItemGroupByPayload<T extends RetentionWatchlistItemGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<RetentionWatchlistItemGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof RetentionWatchlistItemGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], RetentionWatchlistItemGroupByOutputType[P]>
+            : GetScalarType<T[P], RetentionWatchlistItemGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type RetentionWatchlistItemSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    kind?: boolean
+    sportKey?: boolean
+    targetId?: boolean
+    label?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["retentionWatchlistItem"]>
+
+  export type RetentionWatchlistItemSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    kind?: boolean
+    sportKey?: boolean
+    targetId?: boolean
+    label?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["retentionWatchlistItem"]>
+
+  export type RetentionWatchlistItemSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    kind?: boolean
+    sportKey?: boolean
+    targetId?: boolean
+    label?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["retentionWatchlistItem"]>
+
+  export type RetentionWatchlistItemSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    kind?: boolean
+    sportKey?: boolean
+    targetId?: boolean
+    label?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type RetentionWatchlistItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "kind" | "sportKey" | "targetId" | "label" | "createdAt" | "updatedAt", ExtArgs["result"]["retentionWatchlistItem"]>
+  export type RetentionWatchlistItemInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type RetentionWatchlistItemIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type RetentionWatchlistItemIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $RetentionWatchlistItemPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "RetentionWatchlistItem"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      kind: $Enums.RetentionWatchlistKind
+      sportKey: string
+      targetId: string
+      label: string
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["retentionWatchlistItem"]>
+    composites: {}
+  }
+
+  type RetentionWatchlistItemGetPayload<S extends boolean | null | undefined | RetentionWatchlistItemDefaultArgs> = $Result.GetResult<Prisma.$RetentionWatchlistItemPayload, S>
+
+  type RetentionWatchlistItemCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<RetentionWatchlistItemFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: RetentionWatchlistItemCountAggregateInputType | true
+    }
+
+  export interface RetentionWatchlistItemDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['RetentionWatchlistItem'], meta: { name: 'RetentionWatchlistItem' } }
+    /**
+     * Find zero or one RetentionWatchlistItem that matches the filter.
+     * @param {RetentionWatchlistItemFindUniqueArgs} args - Arguments to find a RetentionWatchlistItem
+     * @example
+     * // Get one RetentionWatchlistItem
+     * const retentionWatchlistItem = await prisma.retentionWatchlistItem.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends RetentionWatchlistItemFindUniqueArgs>(args: SelectSubset<T, RetentionWatchlistItemFindUniqueArgs<ExtArgs>>): Prisma__RetentionWatchlistItemClient<$Result.GetResult<Prisma.$RetentionWatchlistItemPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one RetentionWatchlistItem that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {RetentionWatchlistItemFindUniqueOrThrowArgs} args - Arguments to find a RetentionWatchlistItem
+     * @example
+     * // Get one RetentionWatchlistItem
+     * const retentionWatchlistItem = await prisma.retentionWatchlistItem.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends RetentionWatchlistItemFindUniqueOrThrowArgs>(args: SelectSubset<T, RetentionWatchlistItemFindUniqueOrThrowArgs<ExtArgs>>): Prisma__RetentionWatchlistItemClient<$Result.GetResult<Prisma.$RetentionWatchlistItemPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first RetentionWatchlistItem that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionWatchlistItemFindFirstArgs} args - Arguments to find a RetentionWatchlistItem
+     * @example
+     * // Get one RetentionWatchlistItem
+     * const retentionWatchlistItem = await prisma.retentionWatchlistItem.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends RetentionWatchlistItemFindFirstArgs>(args?: SelectSubset<T, RetentionWatchlistItemFindFirstArgs<ExtArgs>>): Prisma__RetentionWatchlistItemClient<$Result.GetResult<Prisma.$RetentionWatchlistItemPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first RetentionWatchlistItem that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionWatchlistItemFindFirstOrThrowArgs} args - Arguments to find a RetentionWatchlistItem
+     * @example
+     * // Get one RetentionWatchlistItem
+     * const retentionWatchlistItem = await prisma.retentionWatchlistItem.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends RetentionWatchlistItemFindFirstOrThrowArgs>(args?: SelectSubset<T, RetentionWatchlistItemFindFirstOrThrowArgs<ExtArgs>>): Prisma__RetentionWatchlistItemClient<$Result.GetResult<Prisma.$RetentionWatchlistItemPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more RetentionWatchlistItems that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionWatchlistItemFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all RetentionWatchlistItems
+     * const retentionWatchlistItems = await prisma.retentionWatchlistItem.findMany()
+     * 
+     * // Get first 10 RetentionWatchlistItems
+     * const retentionWatchlistItems = await prisma.retentionWatchlistItem.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const retentionWatchlistItemWithIdOnly = await prisma.retentionWatchlistItem.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends RetentionWatchlistItemFindManyArgs>(args?: SelectSubset<T, RetentionWatchlistItemFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RetentionWatchlistItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a RetentionWatchlistItem.
+     * @param {RetentionWatchlistItemCreateArgs} args - Arguments to create a RetentionWatchlistItem.
+     * @example
+     * // Create one RetentionWatchlistItem
+     * const RetentionWatchlistItem = await prisma.retentionWatchlistItem.create({
+     *   data: {
+     *     // ... data to create a RetentionWatchlistItem
+     *   }
+     * })
+     * 
+     */
+    create<T extends RetentionWatchlistItemCreateArgs>(args: SelectSubset<T, RetentionWatchlistItemCreateArgs<ExtArgs>>): Prisma__RetentionWatchlistItemClient<$Result.GetResult<Prisma.$RetentionWatchlistItemPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many RetentionWatchlistItems.
+     * @param {RetentionWatchlistItemCreateManyArgs} args - Arguments to create many RetentionWatchlistItems.
+     * @example
+     * // Create many RetentionWatchlistItems
+     * const retentionWatchlistItem = await prisma.retentionWatchlistItem.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends RetentionWatchlistItemCreateManyArgs>(args?: SelectSubset<T, RetentionWatchlistItemCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many RetentionWatchlistItems and returns the data saved in the database.
+     * @param {RetentionWatchlistItemCreateManyAndReturnArgs} args - Arguments to create many RetentionWatchlistItems.
+     * @example
+     * // Create many RetentionWatchlistItems
+     * const retentionWatchlistItem = await prisma.retentionWatchlistItem.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many RetentionWatchlistItems and only return the `id`
+     * const retentionWatchlistItemWithIdOnly = await prisma.retentionWatchlistItem.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends RetentionWatchlistItemCreateManyAndReturnArgs>(args?: SelectSubset<T, RetentionWatchlistItemCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RetentionWatchlistItemPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a RetentionWatchlistItem.
+     * @param {RetentionWatchlistItemDeleteArgs} args - Arguments to delete one RetentionWatchlistItem.
+     * @example
+     * // Delete one RetentionWatchlistItem
+     * const RetentionWatchlistItem = await prisma.retentionWatchlistItem.delete({
+     *   where: {
+     *     // ... filter to delete one RetentionWatchlistItem
+     *   }
+     * })
+     * 
+     */
+    delete<T extends RetentionWatchlistItemDeleteArgs>(args: SelectSubset<T, RetentionWatchlistItemDeleteArgs<ExtArgs>>): Prisma__RetentionWatchlistItemClient<$Result.GetResult<Prisma.$RetentionWatchlistItemPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one RetentionWatchlistItem.
+     * @param {RetentionWatchlistItemUpdateArgs} args - Arguments to update one RetentionWatchlistItem.
+     * @example
+     * // Update one RetentionWatchlistItem
+     * const retentionWatchlistItem = await prisma.retentionWatchlistItem.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends RetentionWatchlistItemUpdateArgs>(args: SelectSubset<T, RetentionWatchlistItemUpdateArgs<ExtArgs>>): Prisma__RetentionWatchlistItemClient<$Result.GetResult<Prisma.$RetentionWatchlistItemPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more RetentionWatchlistItems.
+     * @param {RetentionWatchlistItemDeleteManyArgs} args - Arguments to filter RetentionWatchlistItems to delete.
+     * @example
+     * // Delete a few RetentionWatchlistItems
+     * const { count } = await prisma.retentionWatchlistItem.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends RetentionWatchlistItemDeleteManyArgs>(args?: SelectSubset<T, RetentionWatchlistItemDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more RetentionWatchlistItems.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionWatchlistItemUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many RetentionWatchlistItems
+     * const retentionWatchlistItem = await prisma.retentionWatchlistItem.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends RetentionWatchlistItemUpdateManyArgs>(args: SelectSubset<T, RetentionWatchlistItemUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more RetentionWatchlistItems and returns the data updated in the database.
+     * @param {RetentionWatchlistItemUpdateManyAndReturnArgs} args - Arguments to update many RetentionWatchlistItems.
+     * @example
+     * // Update many RetentionWatchlistItems
+     * const retentionWatchlistItem = await prisma.retentionWatchlistItem.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more RetentionWatchlistItems and only return the `id`
+     * const retentionWatchlistItemWithIdOnly = await prisma.retentionWatchlistItem.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends RetentionWatchlistItemUpdateManyAndReturnArgs>(args: SelectSubset<T, RetentionWatchlistItemUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RetentionWatchlistItemPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one RetentionWatchlistItem.
+     * @param {RetentionWatchlistItemUpsertArgs} args - Arguments to update or create a RetentionWatchlistItem.
+     * @example
+     * // Update or create a RetentionWatchlistItem
+     * const retentionWatchlistItem = await prisma.retentionWatchlistItem.upsert({
+     *   create: {
+     *     // ... data to create a RetentionWatchlistItem
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the RetentionWatchlistItem we want to update
+     *   }
+     * })
+     */
+    upsert<T extends RetentionWatchlistItemUpsertArgs>(args: SelectSubset<T, RetentionWatchlistItemUpsertArgs<ExtArgs>>): Prisma__RetentionWatchlistItemClient<$Result.GetResult<Prisma.$RetentionWatchlistItemPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of RetentionWatchlistItems.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionWatchlistItemCountArgs} args - Arguments to filter RetentionWatchlistItems to count.
+     * @example
+     * // Count the number of RetentionWatchlistItems
+     * const count = await prisma.retentionWatchlistItem.count({
+     *   where: {
+     *     // ... the filter for the RetentionWatchlistItems we want to count
+     *   }
+     * })
+    **/
+    count<T extends RetentionWatchlistItemCountArgs>(
+      args?: Subset<T, RetentionWatchlistItemCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], RetentionWatchlistItemCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a RetentionWatchlistItem.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionWatchlistItemAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends RetentionWatchlistItemAggregateArgs>(args: Subset<T, RetentionWatchlistItemAggregateArgs>): Prisma.PrismaPromise<GetRetentionWatchlistItemAggregateType<T>>
+
+    /**
+     * Group by RetentionWatchlistItem.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionWatchlistItemGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends RetentionWatchlistItemGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: RetentionWatchlistItemGroupByArgs['orderBy'] }
+        : { orderBy?: RetentionWatchlistItemGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, RetentionWatchlistItemGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetRetentionWatchlistItemGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the RetentionWatchlistItem model
+   */
+  readonly fields: RetentionWatchlistItemFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for RetentionWatchlistItem.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__RetentionWatchlistItemClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the RetentionWatchlistItem model
+   */
+  interface RetentionWatchlistItemFieldRefs {
+    readonly id: FieldRef<"RetentionWatchlistItem", 'String'>
+    readonly userId: FieldRef<"RetentionWatchlistItem", 'String'>
+    readonly kind: FieldRef<"RetentionWatchlistItem", 'RetentionWatchlistKind'>
+    readonly sportKey: FieldRef<"RetentionWatchlistItem", 'String'>
+    readonly targetId: FieldRef<"RetentionWatchlistItem", 'String'>
+    readonly label: FieldRef<"RetentionWatchlistItem", 'String'>
+    readonly createdAt: FieldRef<"RetentionWatchlistItem", 'DateTime'>
+    readonly updatedAt: FieldRef<"RetentionWatchlistItem", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * RetentionWatchlistItem findUnique
+   */
+  export type RetentionWatchlistItemFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
+     * Filter, which RetentionWatchlistItem to fetch.
+     */
+    where: RetentionWatchlistItemWhereUniqueInput
+  }
+
+  /**
+   * RetentionWatchlistItem findUniqueOrThrow
+   */
+  export type RetentionWatchlistItemFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
+     * Filter, which RetentionWatchlistItem to fetch.
+     */
+    where: RetentionWatchlistItemWhereUniqueInput
+  }
+
+  /**
+   * RetentionWatchlistItem findFirst
+   */
+  export type RetentionWatchlistItemFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
+     * Filter, which RetentionWatchlistItem to fetch.
+     */
+    where?: RetentionWatchlistItemWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RetentionWatchlistItems to fetch.
+     */
+    orderBy?: RetentionWatchlistItemOrderByWithRelationInput | RetentionWatchlistItemOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for RetentionWatchlistItems.
+     */
+    cursor?: RetentionWatchlistItemWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RetentionWatchlistItems from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RetentionWatchlistItems.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of RetentionWatchlistItems.
+     */
+    distinct?: RetentionWatchlistItemScalarFieldEnum | RetentionWatchlistItemScalarFieldEnum[]
+  }
+
+  /**
+   * RetentionWatchlistItem findFirstOrThrow
+   */
+  export type RetentionWatchlistItemFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
+     * Filter, which RetentionWatchlistItem to fetch.
+     */
+    where?: RetentionWatchlistItemWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RetentionWatchlistItems to fetch.
+     */
+    orderBy?: RetentionWatchlistItemOrderByWithRelationInput | RetentionWatchlistItemOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for RetentionWatchlistItems.
+     */
+    cursor?: RetentionWatchlistItemWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RetentionWatchlistItems from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RetentionWatchlistItems.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of RetentionWatchlistItems.
+     */
+    distinct?: RetentionWatchlistItemScalarFieldEnum | RetentionWatchlistItemScalarFieldEnum[]
+  }
+
+  /**
+   * RetentionWatchlistItem findMany
+   */
+  export type RetentionWatchlistItemFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
+     * Filter, which RetentionWatchlistItems to fetch.
+     */
+    where?: RetentionWatchlistItemWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RetentionWatchlistItems to fetch.
+     */
+    orderBy?: RetentionWatchlistItemOrderByWithRelationInput | RetentionWatchlistItemOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing RetentionWatchlistItems.
+     */
+    cursor?: RetentionWatchlistItemWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RetentionWatchlistItems from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RetentionWatchlistItems.
+     */
+    skip?: number
+    distinct?: RetentionWatchlistItemScalarFieldEnum | RetentionWatchlistItemScalarFieldEnum[]
+  }
+
+  /**
+   * RetentionWatchlistItem create
+   */
+  export type RetentionWatchlistItemCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
+     * The data needed to create a RetentionWatchlistItem.
+     */
+    data: XOR<RetentionWatchlistItemCreateInput, RetentionWatchlistItemUncheckedCreateInput>
+  }
+
+  /**
+   * RetentionWatchlistItem createMany
+   */
+  export type RetentionWatchlistItemCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many RetentionWatchlistItems.
+     */
+    data: RetentionWatchlistItemCreateManyInput | RetentionWatchlistItemCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * RetentionWatchlistItem createManyAndReturn
+   */
+  export type RetentionWatchlistItemCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * The data used to create many RetentionWatchlistItems.
+     */
+    data: RetentionWatchlistItemCreateManyInput | RetentionWatchlistItemCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * RetentionWatchlistItem update
+   */
+  export type RetentionWatchlistItemUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
+     * The data needed to update a RetentionWatchlistItem.
+     */
+    data: XOR<RetentionWatchlistItemUpdateInput, RetentionWatchlistItemUncheckedUpdateInput>
+    /**
+     * Choose, which RetentionWatchlistItem to update.
+     */
+    where: RetentionWatchlistItemWhereUniqueInput
+  }
+
+  /**
+   * RetentionWatchlistItem updateMany
+   */
+  export type RetentionWatchlistItemUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update RetentionWatchlistItems.
+     */
+    data: XOR<RetentionWatchlistItemUpdateManyMutationInput, RetentionWatchlistItemUncheckedUpdateManyInput>
+    /**
+     * Filter which RetentionWatchlistItems to update
+     */
+    where?: RetentionWatchlistItemWhereInput
+    /**
+     * Limit how many RetentionWatchlistItems to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * RetentionWatchlistItem updateManyAndReturn
+   */
+  export type RetentionWatchlistItemUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * The data used to update RetentionWatchlistItems.
+     */
+    data: XOR<RetentionWatchlistItemUpdateManyMutationInput, RetentionWatchlistItemUncheckedUpdateManyInput>
+    /**
+     * Filter which RetentionWatchlistItems to update
+     */
+    where?: RetentionWatchlistItemWhereInput
+    /**
+     * Limit how many RetentionWatchlistItems to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * RetentionWatchlistItem upsert
+   */
+  export type RetentionWatchlistItemUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
+     * The filter to search for the RetentionWatchlistItem to update in case it exists.
+     */
+    where: RetentionWatchlistItemWhereUniqueInput
+    /**
+     * In case the RetentionWatchlistItem found by the `where` argument doesn't exist, create a new RetentionWatchlistItem with this data.
+     */
+    create: XOR<RetentionWatchlistItemCreateInput, RetentionWatchlistItemUncheckedCreateInput>
+    /**
+     * In case the RetentionWatchlistItem was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<RetentionWatchlistItemUpdateInput, RetentionWatchlistItemUncheckedUpdateInput>
+  }
+
+  /**
+   * RetentionWatchlistItem delete
+   */
+  export type RetentionWatchlistItemDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
+     * Filter which RetentionWatchlistItem to delete.
+     */
+    where: RetentionWatchlistItemWhereUniqueInput
+  }
+
+  /**
+   * RetentionWatchlistItem deleteMany
+   */
+  export type RetentionWatchlistItemDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which RetentionWatchlistItems to delete
+     */
+    where?: RetentionWatchlistItemWhereInput
+    /**
+     * Limit how many RetentionWatchlistItems to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * RetentionWatchlistItem without action
+   */
+  export type RetentionWatchlistItemDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model RetentionAlertRule
+   */
+
+  export type AggregateRetentionAlertRule = {
+    _count: RetentionAlertRuleCountAggregateOutputType | null
+    _avg: RetentionAlertRuleAvgAggregateOutputType | null
+    _sum: RetentionAlertRuleSumAggregateOutputType | null
+    _min: RetentionAlertRuleMinAggregateOutputType | null
+    _max: RetentionAlertRuleMaxAggregateOutputType | null
+  }
+
+  export type RetentionAlertRuleAvgAggregateOutputType = {
+    threshold: number | null
+    leadMinutes: number | null
+  }
+
+  export type RetentionAlertRuleSumAggregateOutputType = {
+    threshold: number | null
+    leadMinutes: number | null
+  }
+
+  export type RetentionAlertRuleMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    kind: $Enums.RetentionAlertKind | null
+    enabled: boolean | null
+    sportKey: string | null
+    targetId: string | null
+    threshold: number | null
+    leadMinutes: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type RetentionAlertRuleMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    kind: $Enums.RetentionAlertKind | null
+    enabled: boolean | null
+    sportKey: string | null
+    targetId: string | null
+    threshold: number | null
+    leadMinutes: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type RetentionAlertRuleCountAggregateOutputType = {
+    id: number
+    userId: number
+    kind: number
+    enabled: number
+    sportKey: number
+    targetId: number
+    threshold: number
+    leadMinutes: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type RetentionAlertRuleAvgAggregateInputType = {
+    threshold?: true
+    leadMinutes?: true
+  }
+
+  export type RetentionAlertRuleSumAggregateInputType = {
+    threshold?: true
+    leadMinutes?: true
+  }
+
+  export type RetentionAlertRuleMinAggregateInputType = {
+    id?: true
+    userId?: true
+    kind?: true
+    enabled?: true
+    sportKey?: true
+    targetId?: true
+    threshold?: true
+    leadMinutes?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type RetentionAlertRuleMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    kind?: true
+    enabled?: true
+    sportKey?: true
+    targetId?: true
+    threshold?: true
+    leadMinutes?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type RetentionAlertRuleCountAggregateInputType = {
+    id?: true
+    userId?: true
+    kind?: true
+    enabled?: true
+    sportKey?: true
+    targetId?: true
+    threshold?: true
+    leadMinutes?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type RetentionAlertRuleAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which RetentionAlertRule to aggregate.
+     */
+    where?: RetentionAlertRuleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RetentionAlertRules to fetch.
+     */
+    orderBy?: RetentionAlertRuleOrderByWithRelationInput | RetentionAlertRuleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: RetentionAlertRuleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RetentionAlertRules from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RetentionAlertRules.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned RetentionAlertRules
+    **/
+    _count?: true | RetentionAlertRuleCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: RetentionAlertRuleAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: RetentionAlertRuleSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: RetentionAlertRuleMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: RetentionAlertRuleMaxAggregateInputType
+  }
+
+  export type GetRetentionAlertRuleAggregateType<T extends RetentionAlertRuleAggregateArgs> = {
+        [P in keyof T & keyof AggregateRetentionAlertRule]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateRetentionAlertRule[P]>
+      : GetScalarType<T[P], AggregateRetentionAlertRule[P]>
+  }
+
+
+
+
+  export type RetentionAlertRuleGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: RetentionAlertRuleWhereInput
+    orderBy?: RetentionAlertRuleOrderByWithAggregationInput | RetentionAlertRuleOrderByWithAggregationInput[]
+    by: RetentionAlertRuleScalarFieldEnum[] | RetentionAlertRuleScalarFieldEnum
+    having?: RetentionAlertRuleScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: RetentionAlertRuleCountAggregateInputType | true
+    _avg?: RetentionAlertRuleAvgAggregateInputType
+    _sum?: RetentionAlertRuleSumAggregateInputType
+    _min?: RetentionAlertRuleMinAggregateInputType
+    _max?: RetentionAlertRuleMaxAggregateInputType
+  }
+
+  export type RetentionAlertRuleGroupByOutputType = {
+    id: string
+    userId: string
+    kind: $Enums.RetentionAlertKind
+    enabled: boolean
+    sportKey: string | null
+    targetId: string | null
+    threshold: number | null
+    leadMinutes: number | null
+    createdAt: Date
+    updatedAt: Date
+    _count: RetentionAlertRuleCountAggregateOutputType | null
+    _avg: RetentionAlertRuleAvgAggregateOutputType | null
+    _sum: RetentionAlertRuleSumAggregateOutputType | null
+    _min: RetentionAlertRuleMinAggregateOutputType | null
+    _max: RetentionAlertRuleMaxAggregateOutputType | null
+  }
+
+  type GetRetentionAlertRuleGroupByPayload<T extends RetentionAlertRuleGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<RetentionAlertRuleGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof RetentionAlertRuleGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], RetentionAlertRuleGroupByOutputType[P]>
+            : GetScalarType<T[P], RetentionAlertRuleGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type RetentionAlertRuleSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    kind?: boolean
+    enabled?: boolean
+    sportKey?: boolean
+    targetId?: boolean
+    threshold?: boolean
+    leadMinutes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["retentionAlertRule"]>
+
+  export type RetentionAlertRuleSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    kind?: boolean
+    enabled?: boolean
+    sportKey?: boolean
+    targetId?: boolean
+    threshold?: boolean
+    leadMinutes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["retentionAlertRule"]>
+
+  export type RetentionAlertRuleSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    kind?: boolean
+    enabled?: boolean
+    sportKey?: boolean
+    targetId?: boolean
+    threshold?: boolean
+    leadMinutes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["retentionAlertRule"]>
+
+  export type RetentionAlertRuleSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    kind?: boolean
+    enabled?: boolean
+    sportKey?: boolean
+    targetId?: boolean
+    threshold?: boolean
+    leadMinutes?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type RetentionAlertRuleOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "kind" | "enabled" | "sportKey" | "targetId" | "threshold" | "leadMinutes" | "createdAt" | "updatedAt", ExtArgs["result"]["retentionAlertRule"]>
+  export type RetentionAlertRuleInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type RetentionAlertRuleIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type RetentionAlertRuleIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $RetentionAlertRulePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "RetentionAlertRule"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      kind: $Enums.RetentionAlertKind
+      enabled: boolean
+      sportKey: string | null
+      targetId: string | null
+      /**
+       * Absolute line move in points (LINE_MOVE).
+       */
+      threshold: number | null
+      /**
+       * Minutes before kickoff (GAME_START).
+       */
+      leadMinutes: number | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["retentionAlertRule"]>
+    composites: {}
+  }
+
+  type RetentionAlertRuleGetPayload<S extends boolean | null | undefined | RetentionAlertRuleDefaultArgs> = $Result.GetResult<Prisma.$RetentionAlertRulePayload, S>
+
+  type RetentionAlertRuleCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<RetentionAlertRuleFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: RetentionAlertRuleCountAggregateInputType | true
+    }
+
+  export interface RetentionAlertRuleDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['RetentionAlertRule'], meta: { name: 'RetentionAlertRule' } }
+    /**
+     * Find zero or one RetentionAlertRule that matches the filter.
+     * @param {RetentionAlertRuleFindUniqueArgs} args - Arguments to find a RetentionAlertRule
+     * @example
+     * // Get one RetentionAlertRule
+     * const retentionAlertRule = await prisma.retentionAlertRule.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends RetentionAlertRuleFindUniqueArgs>(args: SelectSubset<T, RetentionAlertRuleFindUniqueArgs<ExtArgs>>): Prisma__RetentionAlertRuleClient<$Result.GetResult<Prisma.$RetentionAlertRulePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one RetentionAlertRule that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {RetentionAlertRuleFindUniqueOrThrowArgs} args - Arguments to find a RetentionAlertRule
+     * @example
+     * // Get one RetentionAlertRule
+     * const retentionAlertRule = await prisma.retentionAlertRule.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends RetentionAlertRuleFindUniqueOrThrowArgs>(args: SelectSubset<T, RetentionAlertRuleFindUniqueOrThrowArgs<ExtArgs>>): Prisma__RetentionAlertRuleClient<$Result.GetResult<Prisma.$RetentionAlertRulePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first RetentionAlertRule that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionAlertRuleFindFirstArgs} args - Arguments to find a RetentionAlertRule
+     * @example
+     * // Get one RetentionAlertRule
+     * const retentionAlertRule = await prisma.retentionAlertRule.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends RetentionAlertRuleFindFirstArgs>(args?: SelectSubset<T, RetentionAlertRuleFindFirstArgs<ExtArgs>>): Prisma__RetentionAlertRuleClient<$Result.GetResult<Prisma.$RetentionAlertRulePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first RetentionAlertRule that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionAlertRuleFindFirstOrThrowArgs} args - Arguments to find a RetentionAlertRule
+     * @example
+     * // Get one RetentionAlertRule
+     * const retentionAlertRule = await prisma.retentionAlertRule.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends RetentionAlertRuleFindFirstOrThrowArgs>(args?: SelectSubset<T, RetentionAlertRuleFindFirstOrThrowArgs<ExtArgs>>): Prisma__RetentionAlertRuleClient<$Result.GetResult<Prisma.$RetentionAlertRulePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more RetentionAlertRules that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionAlertRuleFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all RetentionAlertRules
+     * const retentionAlertRules = await prisma.retentionAlertRule.findMany()
+     * 
+     * // Get first 10 RetentionAlertRules
+     * const retentionAlertRules = await prisma.retentionAlertRule.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const retentionAlertRuleWithIdOnly = await prisma.retentionAlertRule.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends RetentionAlertRuleFindManyArgs>(args?: SelectSubset<T, RetentionAlertRuleFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RetentionAlertRulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a RetentionAlertRule.
+     * @param {RetentionAlertRuleCreateArgs} args - Arguments to create a RetentionAlertRule.
+     * @example
+     * // Create one RetentionAlertRule
+     * const RetentionAlertRule = await prisma.retentionAlertRule.create({
+     *   data: {
+     *     // ... data to create a RetentionAlertRule
+     *   }
+     * })
+     * 
+     */
+    create<T extends RetentionAlertRuleCreateArgs>(args: SelectSubset<T, RetentionAlertRuleCreateArgs<ExtArgs>>): Prisma__RetentionAlertRuleClient<$Result.GetResult<Prisma.$RetentionAlertRulePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many RetentionAlertRules.
+     * @param {RetentionAlertRuleCreateManyArgs} args - Arguments to create many RetentionAlertRules.
+     * @example
+     * // Create many RetentionAlertRules
+     * const retentionAlertRule = await prisma.retentionAlertRule.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends RetentionAlertRuleCreateManyArgs>(args?: SelectSubset<T, RetentionAlertRuleCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many RetentionAlertRules and returns the data saved in the database.
+     * @param {RetentionAlertRuleCreateManyAndReturnArgs} args - Arguments to create many RetentionAlertRules.
+     * @example
+     * // Create many RetentionAlertRules
+     * const retentionAlertRule = await prisma.retentionAlertRule.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many RetentionAlertRules and only return the `id`
+     * const retentionAlertRuleWithIdOnly = await prisma.retentionAlertRule.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends RetentionAlertRuleCreateManyAndReturnArgs>(args?: SelectSubset<T, RetentionAlertRuleCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RetentionAlertRulePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a RetentionAlertRule.
+     * @param {RetentionAlertRuleDeleteArgs} args - Arguments to delete one RetentionAlertRule.
+     * @example
+     * // Delete one RetentionAlertRule
+     * const RetentionAlertRule = await prisma.retentionAlertRule.delete({
+     *   where: {
+     *     // ... filter to delete one RetentionAlertRule
+     *   }
+     * })
+     * 
+     */
+    delete<T extends RetentionAlertRuleDeleteArgs>(args: SelectSubset<T, RetentionAlertRuleDeleteArgs<ExtArgs>>): Prisma__RetentionAlertRuleClient<$Result.GetResult<Prisma.$RetentionAlertRulePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one RetentionAlertRule.
+     * @param {RetentionAlertRuleUpdateArgs} args - Arguments to update one RetentionAlertRule.
+     * @example
+     * // Update one RetentionAlertRule
+     * const retentionAlertRule = await prisma.retentionAlertRule.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends RetentionAlertRuleUpdateArgs>(args: SelectSubset<T, RetentionAlertRuleUpdateArgs<ExtArgs>>): Prisma__RetentionAlertRuleClient<$Result.GetResult<Prisma.$RetentionAlertRulePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more RetentionAlertRules.
+     * @param {RetentionAlertRuleDeleteManyArgs} args - Arguments to filter RetentionAlertRules to delete.
+     * @example
+     * // Delete a few RetentionAlertRules
+     * const { count } = await prisma.retentionAlertRule.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends RetentionAlertRuleDeleteManyArgs>(args?: SelectSubset<T, RetentionAlertRuleDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more RetentionAlertRules.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionAlertRuleUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many RetentionAlertRules
+     * const retentionAlertRule = await prisma.retentionAlertRule.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends RetentionAlertRuleUpdateManyArgs>(args: SelectSubset<T, RetentionAlertRuleUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more RetentionAlertRules and returns the data updated in the database.
+     * @param {RetentionAlertRuleUpdateManyAndReturnArgs} args - Arguments to update many RetentionAlertRules.
+     * @example
+     * // Update many RetentionAlertRules
+     * const retentionAlertRule = await prisma.retentionAlertRule.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more RetentionAlertRules and only return the `id`
+     * const retentionAlertRuleWithIdOnly = await prisma.retentionAlertRule.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends RetentionAlertRuleUpdateManyAndReturnArgs>(args: SelectSubset<T, RetentionAlertRuleUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RetentionAlertRulePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one RetentionAlertRule.
+     * @param {RetentionAlertRuleUpsertArgs} args - Arguments to update or create a RetentionAlertRule.
+     * @example
+     * // Update or create a RetentionAlertRule
+     * const retentionAlertRule = await prisma.retentionAlertRule.upsert({
+     *   create: {
+     *     // ... data to create a RetentionAlertRule
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the RetentionAlertRule we want to update
+     *   }
+     * })
+     */
+    upsert<T extends RetentionAlertRuleUpsertArgs>(args: SelectSubset<T, RetentionAlertRuleUpsertArgs<ExtArgs>>): Prisma__RetentionAlertRuleClient<$Result.GetResult<Prisma.$RetentionAlertRulePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of RetentionAlertRules.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionAlertRuleCountArgs} args - Arguments to filter RetentionAlertRules to count.
+     * @example
+     * // Count the number of RetentionAlertRules
+     * const count = await prisma.retentionAlertRule.count({
+     *   where: {
+     *     // ... the filter for the RetentionAlertRules we want to count
+     *   }
+     * })
+    **/
+    count<T extends RetentionAlertRuleCountArgs>(
+      args?: Subset<T, RetentionAlertRuleCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], RetentionAlertRuleCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a RetentionAlertRule.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionAlertRuleAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends RetentionAlertRuleAggregateArgs>(args: Subset<T, RetentionAlertRuleAggregateArgs>): Prisma.PrismaPromise<GetRetentionAlertRuleAggregateType<T>>
+
+    /**
+     * Group by RetentionAlertRule.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {RetentionAlertRuleGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends RetentionAlertRuleGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: RetentionAlertRuleGroupByArgs['orderBy'] }
+        : { orderBy?: RetentionAlertRuleGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, RetentionAlertRuleGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetRetentionAlertRuleGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the RetentionAlertRule model
+   */
+  readonly fields: RetentionAlertRuleFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for RetentionAlertRule.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__RetentionAlertRuleClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the RetentionAlertRule model
+   */
+  interface RetentionAlertRuleFieldRefs {
+    readonly id: FieldRef<"RetentionAlertRule", 'String'>
+    readonly userId: FieldRef<"RetentionAlertRule", 'String'>
+    readonly kind: FieldRef<"RetentionAlertRule", 'RetentionAlertKind'>
+    readonly enabled: FieldRef<"RetentionAlertRule", 'Boolean'>
+    readonly sportKey: FieldRef<"RetentionAlertRule", 'String'>
+    readonly targetId: FieldRef<"RetentionAlertRule", 'String'>
+    readonly threshold: FieldRef<"RetentionAlertRule", 'Float'>
+    readonly leadMinutes: FieldRef<"RetentionAlertRule", 'Int'>
+    readonly createdAt: FieldRef<"RetentionAlertRule", 'DateTime'>
+    readonly updatedAt: FieldRef<"RetentionAlertRule", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * RetentionAlertRule findUnique
+   */
+  export type RetentionAlertRuleFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
+     * Filter, which RetentionAlertRule to fetch.
+     */
+    where: RetentionAlertRuleWhereUniqueInput
+  }
+
+  /**
+   * RetentionAlertRule findUniqueOrThrow
+   */
+  export type RetentionAlertRuleFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
+     * Filter, which RetentionAlertRule to fetch.
+     */
+    where: RetentionAlertRuleWhereUniqueInput
+  }
+
+  /**
+   * RetentionAlertRule findFirst
+   */
+  export type RetentionAlertRuleFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
+     * Filter, which RetentionAlertRule to fetch.
+     */
+    where?: RetentionAlertRuleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RetentionAlertRules to fetch.
+     */
+    orderBy?: RetentionAlertRuleOrderByWithRelationInput | RetentionAlertRuleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for RetentionAlertRules.
+     */
+    cursor?: RetentionAlertRuleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RetentionAlertRules from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RetentionAlertRules.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of RetentionAlertRules.
+     */
+    distinct?: RetentionAlertRuleScalarFieldEnum | RetentionAlertRuleScalarFieldEnum[]
+  }
+
+  /**
+   * RetentionAlertRule findFirstOrThrow
+   */
+  export type RetentionAlertRuleFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
+     * Filter, which RetentionAlertRule to fetch.
+     */
+    where?: RetentionAlertRuleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RetentionAlertRules to fetch.
+     */
+    orderBy?: RetentionAlertRuleOrderByWithRelationInput | RetentionAlertRuleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for RetentionAlertRules.
+     */
+    cursor?: RetentionAlertRuleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RetentionAlertRules from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RetentionAlertRules.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of RetentionAlertRules.
+     */
+    distinct?: RetentionAlertRuleScalarFieldEnum | RetentionAlertRuleScalarFieldEnum[]
+  }
+
+  /**
+   * RetentionAlertRule findMany
+   */
+  export type RetentionAlertRuleFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
+     * Filter, which RetentionAlertRules to fetch.
+     */
+    where?: RetentionAlertRuleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of RetentionAlertRules to fetch.
+     */
+    orderBy?: RetentionAlertRuleOrderByWithRelationInput | RetentionAlertRuleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing RetentionAlertRules.
+     */
+    cursor?: RetentionAlertRuleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` RetentionAlertRules from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` RetentionAlertRules.
+     */
+    skip?: number
+    distinct?: RetentionAlertRuleScalarFieldEnum | RetentionAlertRuleScalarFieldEnum[]
+  }
+
+  /**
+   * RetentionAlertRule create
+   */
+  export type RetentionAlertRuleCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
+     * The data needed to create a RetentionAlertRule.
+     */
+    data: XOR<RetentionAlertRuleCreateInput, RetentionAlertRuleUncheckedCreateInput>
+  }
+
+  /**
+   * RetentionAlertRule createMany
+   */
+  export type RetentionAlertRuleCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many RetentionAlertRules.
+     */
+    data: RetentionAlertRuleCreateManyInput | RetentionAlertRuleCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * RetentionAlertRule createManyAndReturn
+   */
+  export type RetentionAlertRuleCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * The data used to create many RetentionAlertRules.
+     */
+    data: RetentionAlertRuleCreateManyInput | RetentionAlertRuleCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * RetentionAlertRule update
+   */
+  export type RetentionAlertRuleUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
+     * The data needed to update a RetentionAlertRule.
+     */
+    data: XOR<RetentionAlertRuleUpdateInput, RetentionAlertRuleUncheckedUpdateInput>
+    /**
+     * Choose, which RetentionAlertRule to update.
+     */
+    where: RetentionAlertRuleWhereUniqueInput
+  }
+
+  /**
+   * RetentionAlertRule updateMany
+   */
+  export type RetentionAlertRuleUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update RetentionAlertRules.
+     */
+    data: XOR<RetentionAlertRuleUpdateManyMutationInput, RetentionAlertRuleUncheckedUpdateManyInput>
+    /**
+     * Filter which RetentionAlertRules to update
+     */
+    where?: RetentionAlertRuleWhereInput
+    /**
+     * Limit how many RetentionAlertRules to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * RetentionAlertRule updateManyAndReturn
+   */
+  export type RetentionAlertRuleUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * The data used to update RetentionAlertRules.
+     */
+    data: XOR<RetentionAlertRuleUpdateManyMutationInput, RetentionAlertRuleUncheckedUpdateManyInput>
+    /**
+     * Filter which RetentionAlertRules to update
+     */
+    where?: RetentionAlertRuleWhereInput
+    /**
+     * Limit how many RetentionAlertRules to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * RetentionAlertRule upsert
+   */
+  export type RetentionAlertRuleUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
+     * The filter to search for the RetentionAlertRule to update in case it exists.
+     */
+    where: RetentionAlertRuleWhereUniqueInput
+    /**
+     * In case the RetentionAlertRule found by the `where` argument doesn't exist, create a new RetentionAlertRule with this data.
+     */
+    create: XOR<RetentionAlertRuleCreateInput, RetentionAlertRuleUncheckedCreateInput>
+    /**
+     * In case the RetentionAlertRule was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<RetentionAlertRuleUpdateInput, RetentionAlertRuleUncheckedUpdateInput>
+  }
+
+  /**
+   * RetentionAlertRule delete
+   */
+  export type RetentionAlertRuleDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
+     * Filter which RetentionAlertRule to delete.
+     */
+    where: RetentionAlertRuleWhereUniqueInput
+  }
+
+  /**
+   * RetentionAlertRule deleteMany
+   */
+  export type RetentionAlertRuleDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which RetentionAlertRules to delete
+     */
+    where?: RetentionAlertRuleWhereInput
+    /**
+     * Limit how many RetentionAlertRules to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * RetentionAlertRule without action
+   */
+  export type RetentionAlertRuleDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model UserRetentionPrefs
+   */
+
+  export type AggregateUserRetentionPrefs = {
+    _count: UserRetentionPrefsCountAggregateOutputType | null
+    _avg: UserRetentionPrefsAvgAggregateOutputType | null
+    _sum: UserRetentionPrefsSumAggregateOutputType | null
+    _min: UserRetentionPrefsMinAggregateOutputType | null
+    _max: UserRetentionPrefsMaxAggregateOutputType | null
+  }
+
+  export type UserRetentionPrefsAvgAggregateOutputType = {
+    weeklyDigestHour: number | null
+  }
+
+  export type UserRetentionPrefsSumAggregateOutputType = {
+    weeklyDigestHour: number | null
+  }
+
+  export type UserRetentionPrefsMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    timezone: string | null
+    weeklyDigestDay: string | null
+    weeklyDigestHour: number | null
+    alertLineMoves: boolean | null
+    alertGameStarts: boolean | null
+    alertNewInsights: boolean | null
+    defaultSportKey: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type UserRetentionPrefsMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    timezone: string | null
+    weeklyDigestDay: string | null
+    weeklyDigestHour: number | null
+    alertLineMoves: boolean | null
+    alertGameStarts: boolean | null
+    alertNewInsights: boolean | null
+    defaultSportKey: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type UserRetentionPrefsCountAggregateOutputType = {
+    id: number
+    userId: number
+    timezone: number
+    weeklyDigestDay: number
+    weeklyDigestHour: number
+    alertLineMoves: number
+    alertGameStarts: number
+    alertNewInsights: number
+    defaultSportKey: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type UserRetentionPrefsAvgAggregateInputType = {
+    weeklyDigestHour?: true
+  }
+
+  export type UserRetentionPrefsSumAggregateInputType = {
+    weeklyDigestHour?: true
+  }
+
+  export type UserRetentionPrefsMinAggregateInputType = {
+    id?: true
+    userId?: true
+    timezone?: true
+    weeklyDigestDay?: true
+    weeklyDigestHour?: true
+    alertLineMoves?: true
+    alertGameStarts?: true
+    alertNewInsights?: true
+    defaultSportKey?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type UserRetentionPrefsMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    timezone?: true
+    weeklyDigestDay?: true
+    weeklyDigestHour?: true
+    alertLineMoves?: true
+    alertGameStarts?: true
+    alertNewInsights?: true
+    defaultSportKey?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type UserRetentionPrefsCountAggregateInputType = {
+    id?: true
+    userId?: true
+    timezone?: true
+    weeklyDigestDay?: true
+    weeklyDigestHour?: true
+    alertLineMoves?: true
+    alertGameStarts?: true
+    alertNewInsights?: true
+    defaultSportKey?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type UserRetentionPrefsAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which UserRetentionPrefs to aggregate.
+     */
+    where?: UserRetentionPrefsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UserRetentionPrefs to fetch.
+     */
+    orderBy?: UserRetentionPrefsOrderByWithRelationInput | UserRetentionPrefsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: UserRetentionPrefsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UserRetentionPrefs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UserRetentionPrefs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned UserRetentionPrefs
+    **/
+    _count?: true | UserRetentionPrefsCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: UserRetentionPrefsAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: UserRetentionPrefsSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: UserRetentionPrefsMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: UserRetentionPrefsMaxAggregateInputType
+  }
+
+  export type GetUserRetentionPrefsAggregateType<T extends UserRetentionPrefsAggregateArgs> = {
+        [P in keyof T & keyof AggregateUserRetentionPrefs]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateUserRetentionPrefs[P]>
+      : GetScalarType<T[P], AggregateUserRetentionPrefs[P]>
+  }
+
+
+
+
+  export type UserRetentionPrefsGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: UserRetentionPrefsWhereInput
+    orderBy?: UserRetentionPrefsOrderByWithAggregationInput | UserRetentionPrefsOrderByWithAggregationInput[]
+    by: UserRetentionPrefsScalarFieldEnum[] | UserRetentionPrefsScalarFieldEnum
+    having?: UserRetentionPrefsScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: UserRetentionPrefsCountAggregateInputType | true
+    _avg?: UserRetentionPrefsAvgAggregateInputType
+    _sum?: UserRetentionPrefsSumAggregateInputType
+    _min?: UserRetentionPrefsMinAggregateInputType
+    _max?: UserRetentionPrefsMaxAggregateInputType
+  }
+
+  export type UserRetentionPrefsGroupByOutputType = {
+    id: string
+    userId: string
+    timezone: string
+    weeklyDigestDay: string
+    weeklyDigestHour: number
+    alertLineMoves: boolean
+    alertGameStarts: boolean
+    alertNewInsights: boolean
+    defaultSportKey: string
+    createdAt: Date
+    updatedAt: Date
+    _count: UserRetentionPrefsCountAggregateOutputType | null
+    _avg: UserRetentionPrefsAvgAggregateOutputType | null
+    _sum: UserRetentionPrefsSumAggregateOutputType | null
+    _min: UserRetentionPrefsMinAggregateOutputType | null
+    _max: UserRetentionPrefsMaxAggregateOutputType | null
+  }
+
+  type GetUserRetentionPrefsGroupByPayload<T extends UserRetentionPrefsGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<UserRetentionPrefsGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof UserRetentionPrefsGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], UserRetentionPrefsGroupByOutputType[P]>
+            : GetScalarType<T[P], UserRetentionPrefsGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type UserRetentionPrefsSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    timezone?: boolean
+    weeklyDigestDay?: boolean
+    weeklyDigestHour?: boolean
+    alertLineMoves?: boolean
+    alertGameStarts?: boolean
+    alertNewInsights?: boolean
+    defaultSportKey?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["userRetentionPrefs"]>
+
+  export type UserRetentionPrefsSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    timezone?: boolean
+    weeklyDigestDay?: boolean
+    weeklyDigestHour?: boolean
+    alertLineMoves?: boolean
+    alertGameStarts?: boolean
+    alertNewInsights?: boolean
+    defaultSportKey?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["userRetentionPrefs"]>
+
+  export type UserRetentionPrefsSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    timezone?: boolean
+    weeklyDigestDay?: boolean
+    weeklyDigestHour?: boolean
+    alertLineMoves?: boolean
+    alertGameStarts?: boolean
+    alertNewInsights?: boolean
+    defaultSportKey?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["userRetentionPrefs"]>
+
+  export type UserRetentionPrefsSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    timezone?: boolean
+    weeklyDigestDay?: boolean
+    weeklyDigestHour?: boolean
+    alertLineMoves?: boolean
+    alertGameStarts?: boolean
+    alertNewInsights?: boolean
+    defaultSportKey?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type UserRetentionPrefsOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "timezone" | "weeklyDigestDay" | "weeklyDigestHour" | "alertLineMoves" | "alertGameStarts" | "alertNewInsights" | "defaultSportKey" | "createdAt" | "updatedAt", ExtArgs["result"]["userRetentionPrefs"]>
+  export type UserRetentionPrefsInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type UserRetentionPrefsIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type UserRetentionPrefsIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $UserRetentionPrefsPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "UserRetentionPrefs"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      timezone: string
+      weeklyDigestDay: string
+      weeklyDigestHour: number
+      alertLineMoves: boolean
+      alertGameStarts: boolean
+      alertNewInsights: boolean
+      defaultSportKey: string
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["userRetentionPrefs"]>
+    composites: {}
+  }
+
+  type UserRetentionPrefsGetPayload<S extends boolean | null | undefined | UserRetentionPrefsDefaultArgs> = $Result.GetResult<Prisma.$UserRetentionPrefsPayload, S>
+
+  type UserRetentionPrefsCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<UserRetentionPrefsFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: UserRetentionPrefsCountAggregateInputType | true
+    }
+
+  export interface UserRetentionPrefsDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['UserRetentionPrefs'], meta: { name: 'UserRetentionPrefs' } }
+    /**
+     * Find zero or one UserRetentionPrefs that matches the filter.
+     * @param {UserRetentionPrefsFindUniqueArgs} args - Arguments to find a UserRetentionPrefs
+     * @example
+     * // Get one UserRetentionPrefs
+     * const userRetentionPrefs = await prisma.userRetentionPrefs.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends UserRetentionPrefsFindUniqueArgs>(args: SelectSubset<T, UserRetentionPrefsFindUniqueArgs<ExtArgs>>): Prisma__UserRetentionPrefsClient<$Result.GetResult<Prisma.$UserRetentionPrefsPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one UserRetentionPrefs that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {UserRetentionPrefsFindUniqueOrThrowArgs} args - Arguments to find a UserRetentionPrefs
+     * @example
+     * // Get one UserRetentionPrefs
+     * const userRetentionPrefs = await prisma.userRetentionPrefs.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends UserRetentionPrefsFindUniqueOrThrowArgs>(args: SelectSubset<T, UserRetentionPrefsFindUniqueOrThrowArgs<ExtArgs>>): Prisma__UserRetentionPrefsClient<$Result.GetResult<Prisma.$UserRetentionPrefsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first UserRetentionPrefs that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserRetentionPrefsFindFirstArgs} args - Arguments to find a UserRetentionPrefs
+     * @example
+     * // Get one UserRetentionPrefs
+     * const userRetentionPrefs = await prisma.userRetentionPrefs.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends UserRetentionPrefsFindFirstArgs>(args?: SelectSubset<T, UserRetentionPrefsFindFirstArgs<ExtArgs>>): Prisma__UserRetentionPrefsClient<$Result.GetResult<Prisma.$UserRetentionPrefsPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first UserRetentionPrefs that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserRetentionPrefsFindFirstOrThrowArgs} args - Arguments to find a UserRetentionPrefs
+     * @example
+     * // Get one UserRetentionPrefs
+     * const userRetentionPrefs = await prisma.userRetentionPrefs.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends UserRetentionPrefsFindFirstOrThrowArgs>(args?: SelectSubset<T, UserRetentionPrefsFindFirstOrThrowArgs<ExtArgs>>): Prisma__UserRetentionPrefsClient<$Result.GetResult<Prisma.$UserRetentionPrefsPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more UserRetentionPrefs that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserRetentionPrefsFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all UserRetentionPrefs
+     * const userRetentionPrefs = await prisma.userRetentionPrefs.findMany()
+     * 
+     * // Get first 10 UserRetentionPrefs
+     * const userRetentionPrefs = await prisma.userRetentionPrefs.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const userRetentionPrefsWithIdOnly = await prisma.userRetentionPrefs.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends UserRetentionPrefsFindManyArgs>(args?: SelectSubset<T, UserRetentionPrefsFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserRetentionPrefsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a UserRetentionPrefs.
+     * @param {UserRetentionPrefsCreateArgs} args - Arguments to create a UserRetentionPrefs.
+     * @example
+     * // Create one UserRetentionPrefs
+     * const UserRetentionPrefs = await prisma.userRetentionPrefs.create({
+     *   data: {
+     *     // ... data to create a UserRetentionPrefs
+     *   }
+     * })
+     * 
+     */
+    create<T extends UserRetentionPrefsCreateArgs>(args: SelectSubset<T, UserRetentionPrefsCreateArgs<ExtArgs>>): Prisma__UserRetentionPrefsClient<$Result.GetResult<Prisma.$UserRetentionPrefsPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many UserRetentionPrefs.
+     * @param {UserRetentionPrefsCreateManyArgs} args - Arguments to create many UserRetentionPrefs.
+     * @example
+     * // Create many UserRetentionPrefs
+     * const userRetentionPrefs = await prisma.userRetentionPrefs.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends UserRetentionPrefsCreateManyArgs>(args?: SelectSubset<T, UserRetentionPrefsCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many UserRetentionPrefs and returns the data saved in the database.
+     * @param {UserRetentionPrefsCreateManyAndReturnArgs} args - Arguments to create many UserRetentionPrefs.
+     * @example
+     * // Create many UserRetentionPrefs
+     * const userRetentionPrefs = await prisma.userRetentionPrefs.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many UserRetentionPrefs and only return the `id`
+     * const userRetentionPrefsWithIdOnly = await prisma.userRetentionPrefs.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends UserRetentionPrefsCreateManyAndReturnArgs>(args?: SelectSubset<T, UserRetentionPrefsCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserRetentionPrefsPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a UserRetentionPrefs.
+     * @param {UserRetentionPrefsDeleteArgs} args - Arguments to delete one UserRetentionPrefs.
+     * @example
+     * // Delete one UserRetentionPrefs
+     * const UserRetentionPrefs = await prisma.userRetentionPrefs.delete({
+     *   where: {
+     *     // ... filter to delete one UserRetentionPrefs
+     *   }
+     * })
+     * 
+     */
+    delete<T extends UserRetentionPrefsDeleteArgs>(args: SelectSubset<T, UserRetentionPrefsDeleteArgs<ExtArgs>>): Prisma__UserRetentionPrefsClient<$Result.GetResult<Prisma.$UserRetentionPrefsPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one UserRetentionPrefs.
+     * @param {UserRetentionPrefsUpdateArgs} args - Arguments to update one UserRetentionPrefs.
+     * @example
+     * // Update one UserRetentionPrefs
+     * const userRetentionPrefs = await prisma.userRetentionPrefs.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends UserRetentionPrefsUpdateArgs>(args: SelectSubset<T, UserRetentionPrefsUpdateArgs<ExtArgs>>): Prisma__UserRetentionPrefsClient<$Result.GetResult<Prisma.$UserRetentionPrefsPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more UserRetentionPrefs.
+     * @param {UserRetentionPrefsDeleteManyArgs} args - Arguments to filter UserRetentionPrefs to delete.
+     * @example
+     * // Delete a few UserRetentionPrefs
+     * const { count } = await prisma.userRetentionPrefs.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends UserRetentionPrefsDeleteManyArgs>(args?: SelectSubset<T, UserRetentionPrefsDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more UserRetentionPrefs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserRetentionPrefsUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many UserRetentionPrefs
+     * const userRetentionPrefs = await prisma.userRetentionPrefs.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends UserRetentionPrefsUpdateManyArgs>(args: SelectSubset<T, UserRetentionPrefsUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more UserRetentionPrefs and returns the data updated in the database.
+     * @param {UserRetentionPrefsUpdateManyAndReturnArgs} args - Arguments to update many UserRetentionPrefs.
+     * @example
+     * // Update many UserRetentionPrefs
+     * const userRetentionPrefs = await prisma.userRetentionPrefs.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more UserRetentionPrefs and only return the `id`
+     * const userRetentionPrefsWithIdOnly = await prisma.userRetentionPrefs.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends UserRetentionPrefsUpdateManyAndReturnArgs>(args: SelectSubset<T, UserRetentionPrefsUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserRetentionPrefsPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one UserRetentionPrefs.
+     * @param {UserRetentionPrefsUpsertArgs} args - Arguments to update or create a UserRetentionPrefs.
+     * @example
+     * // Update or create a UserRetentionPrefs
+     * const userRetentionPrefs = await prisma.userRetentionPrefs.upsert({
+     *   create: {
+     *     // ... data to create a UserRetentionPrefs
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the UserRetentionPrefs we want to update
+     *   }
+     * })
+     */
+    upsert<T extends UserRetentionPrefsUpsertArgs>(args: SelectSubset<T, UserRetentionPrefsUpsertArgs<ExtArgs>>): Prisma__UserRetentionPrefsClient<$Result.GetResult<Prisma.$UserRetentionPrefsPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of UserRetentionPrefs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserRetentionPrefsCountArgs} args - Arguments to filter UserRetentionPrefs to count.
+     * @example
+     * // Count the number of UserRetentionPrefs
+     * const count = await prisma.userRetentionPrefs.count({
+     *   where: {
+     *     // ... the filter for the UserRetentionPrefs we want to count
+     *   }
+     * })
+    **/
+    count<T extends UserRetentionPrefsCountArgs>(
+      args?: Subset<T, UserRetentionPrefsCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], UserRetentionPrefsCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a UserRetentionPrefs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserRetentionPrefsAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends UserRetentionPrefsAggregateArgs>(args: Subset<T, UserRetentionPrefsAggregateArgs>): Prisma.PrismaPromise<GetUserRetentionPrefsAggregateType<T>>
+
+    /**
+     * Group by UserRetentionPrefs.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserRetentionPrefsGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends UserRetentionPrefsGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: UserRetentionPrefsGroupByArgs['orderBy'] }
+        : { orderBy?: UserRetentionPrefsGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, UserRetentionPrefsGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetUserRetentionPrefsGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the UserRetentionPrefs model
+   */
+  readonly fields: UserRetentionPrefsFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for UserRetentionPrefs.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__UserRetentionPrefsClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the UserRetentionPrefs model
+   */
+  interface UserRetentionPrefsFieldRefs {
+    readonly id: FieldRef<"UserRetentionPrefs", 'String'>
+    readonly userId: FieldRef<"UserRetentionPrefs", 'String'>
+    readonly timezone: FieldRef<"UserRetentionPrefs", 'String'>
+    readonly weeklyDigestDay: FieldRef<"UserRetentionPrefs", 'String'>
+    readonly weeklyDigestHour: FieldRef<"UserRetentionPrefs", 'Int'>
+    readonly alertLineMoves: FieldRef<"UserRetentionPrefs", 'Boolean'>
+    readonly alertGameStarts: FieldRef<"UserRetentionPrefs", 'Boolean'>
+    readonly alertNewInsights: FieldRef<"UserRetentionPrefs", 'Boolean'>
+    readonly defaultSportKey: FieldRef<"UserRetentionPrefs", 'String'>
+    readonly createdAt: FieldRef<"UserRetentionPrefs", 'DateTime'>
+    readonly updatedAt: FieldRef<"UserRetentionPrefs", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * UserRetentionPrefs findUnique
+   */
+  export type UserRetentionPrefsFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
+     * Filter, which UserRetentionPrefs to fetch.
+     */
+    where: UserRetentionPrefsWhereUniqueInput
+  }
+
+  /**
+   * UserRetentionPrefs findUniqueOrThrow
+   */
+  export type UserRetentionPrefsFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
+     * Filter, which UserRetentionPrefs to fetch.
+     */
+    where: UserRetentionPrefsWhereUniqueInput
+  }
+
+  /**
+   * UserRetentionPrefs findFirst
+   */
+  export type UserRetentionPrefsFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
+     * Filter, which UserRetentionPrefs to fetch.
+     */
+    where?: UserRetentionPrefsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UserRetentionPrefs to fetch.
+     */
+    orderBy?: UserRetentionPrefsOrderByWithRelationInput | UserRetentionPrefsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for UserRetentionPrefs.
+     */
+    cursor?: UserRetentionPrefsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UserRetentionPrefs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UserRetentionPrefs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of UserRetentionPrefs.
+     */
+    distinct?: UserRetentionPrefsScalarFieldEnum | UserRetentionPrefsScalarFieldEnum[]
+  }
+
+  /**
+   * UserRetentionPrefs findFirstOrThrow
+   */
+  export type UserRetentionPrefsFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
+     * Filter, which UserRetentionPrefs to fetch.
+     */
+    where?: UserRetentionPrefsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UserRetentionPrefs to fetch.
+     */
+    orderBy?: UserRetentionPrefsOrderByWithRelationInput | UserRetentionPrefsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for UserRetentionPrefs.
+     */
+    cursor?: UserRetentionPrefsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UserRetentionPrefs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UserRetentionPrefs.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of UserRetentionPrefs.
+     */
+    distinct?: UserRetentionPrefsScalarFieldEnum | UserRetentionPrefsScalarFieldEnum[]
+  }
+
+  /**
+   * UserRetentionPrefs findMany
+   */
+  export type UserRetentionPrefsFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
+     * Filter, which UserRetentionPrefs to fetch.
+     */
+    where?: UserRetentionPrefsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UserRetentionPrefs to fetch.
+     */
+    orderBy?: UserRetentionPrefsOrderByWithRelationInput | UserRetentionPrefsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing UserRetentionPrefs.
+     */
+    cursor?: UserRetentionPrefsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UserRetentionPrefs from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UserRetentionPrefs.
+     */
+    skip?: number
+    distinct?: UserRetentionPrefsScalarFieldEnum | UserRetentionPrefsScalarFieldEnum[]
+  }
+
+  /**
+   * UserRetentionPrefs create
+   */
+  export type UserRetentionPrefsCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
+     * The data needed to create a UserRetentionPrefs.
+     */
+    data: XOR<UserRetentionPrefsCreateInput, UserRetentionPrefsUncheckedCreateInput>
+  }
+
+  /**
+   * UserRetentionPrefs createMany
+   */
+  export type UserRetentionPrefsCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many UserRetentionPrefs.
+     */
+    data: UserRetentionPrefsCreateManyInput | UserRetentionPrefsCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * UserRetentionPrefs createManyAndReturn
+   */
+  export type UserRetentionPrefsCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * The data used to create many UserRetentionPrefs.
+     */
+    data: UserRetentionPrefsCreateManyInput | UserRetentionPrefsCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * UserRetentionPrefs update
+   */
+  export type UserRetentionPrefsUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
+     * The data needed to update a UserRetentionPrefs.
+     */
+    data: XOR<UserRetentionPrefsUpdateInput, UserRetentionPrefsUncheckedUpdateInput>
+    /**
+     * Choose, which UserRetentionPrefs to update.
+     */
+    where: UserRetentionPrefsWhereUniqueInput
+  }
+
+  /**
+   * UserRetentionPrefs updateMany
+   */
+  export type UserRetentionPrefsUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update UserRetentionPrefs.
+     */
+    data: XOR<UserRetentionPrefsUpdateManyMutationInput, UserRetentionPrefsUncheckedUpdateManyInput>
+    /**
+     * Filter which UserRetentionPrefs to update
+     */
+    where?: UserRetentionPrefsWhereInput
+    /**
+     * Limit how many UserRetentionPrefs to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * UserRetentionPrefs updateManyAndReturn
+   */
+  export type UserRetentionPrefsUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * The data used to update UserRetentionPrefs.
+     */
+    data: XOR<UserRetentionPrefsUpdateManyMutationInput, UserRetentionPrefsUncheckedUpdateManyInput>
+    /**
+     * Filter which UserRetentionPrefs to update
+     */
+    where?: UserRetentionPrefsWhereInput
+    /**
+     * Limit how many UserRetentionPrefs to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * UserRetentionPrefs upsert
+   */
+  export type UserRetentionPrefsUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
+     * The filter to search for the UserRetentionPrefs to update in case it exists.
+     */
+    where: UserRetentionPrefsWhereUniqueInput
+    /**
+     * In case the UserRetentionPrefs found by the `where` argument doesn't exist, create a new UserRetentionPrefs with this data.
+     */
+    create: XOR<UserRetentionPrefsCreateInput, UserRetentionPrefsUncheckedCreateInput>
+    /**
+     * In case the UserRetentionPrefs was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<UserRetentionPrefsUpdateInput, UserRetentionPrefsUncheckedUpdateInput>
+  }
+
+  /**
+   * UserRetentionPrefs delete
+   */
+  export type UserRetentionPrefsDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
+     * Filter which UserRetentionPrefs to delete.
+     */
+    where: UserRetentionPrefsWhereUniqueInput
+  }
+
+  /**
+   * UserRetentionPrefs deleteMany
+   */
+  export type UserRetentionPrefsDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which UserRetentionPrefs to delete
+     */
+    where?: UserRetentionPrefsWhereInput
+    /**
+     * Limit how many UserRetentionPrefs to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * UserRetentionPrefs without action
+   */
+  export type UserRetentionPrefsDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -16971,11 +32681,104 @@ export namespace Prisma {
     subscriptionPlan: 'subscriptionPlan',
     subscriptionStart: 'subscriptionStart',
     subscriptionEnd: 'subscriptionEnd',
+    stripeCustomerId: 'stripeCustomerId',
+    stripeSubscriptionId: 'stripeSubscriptionId',
+    stripePriceId: 'stripePriceId',
+    cancelAtPeriodEnd: 'cancelAtPeriodEnd',
+    graceUntil: 'graceUntil',
+    billingDisputeOpen: 'billingDisputeOpen',
+    lastStripeEventCreated: 'lastStripeEventCreated',
+    lastStripeEventId: 'lastStripeEventId',
+    billingDisputeId: 'billingDisputeId',
+    billingDisputeEventCreated: 'billingDisputeEventCreated',
+    refundRevokedAt: 'refundRevokedAt',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
 
   export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+  export const StripeWebhookEventScalarFieldEnum: {
+    id: 'id',
+    type: 'type',
+    livemode: 'livemode',
+    status: 'status',
+    processedAt: 'processedAt',
+    claimToken: 'claimToken',
+    claimedAt: 'claimedAt'
+  };
+
+  export type StripeWebhookEventScalarFieldEnum = (typeof StripeWebhookEventScalarFieldEnum)[keyof typeof StripeWebhookEventScalarFieldEnum]
+
+
+  export const StripeInvoiceMapScalarFieldEnum: {
+    invoiceId: 'invoiceId',
+    customerId: 'customerId',
+    subscriptionId: 'subscriptionId',
+    userId: 'userId',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type StripeInvoiceMapScalarFieldEnum = (typeof StripeInvoiceMapScalarFieldEnum)[keyof typeof StripeInvoiceMapScalarFieldEnum]
+
+
+  export const StripePaymentIntentMapScalarFieldEnum: {
+    paymentIntentId: 'paymentIntentId',
+    invoiceId: 'invoiceId',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type StripePaymentIntentMapScalarFieldEnum = (typeof StripePaymentIntentMapScalarFieldEnum)[keyof typeof StripePaymentIntentMapScalarFieldEnum]
+
+
+  export const StripeChargeMapScalarFieldEnum: {
+    chargeId: 'chargeId',
+    paymentIntentId: 'paymentIntentId',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type StripeChargeMapScalarFieldEnum = (typeof StripeChargeMapScalarFieldEnum)[keyof typeof StripeChargeMapScalarFieldEnum]
+
+
+  export const StripePendingDisputeScalarFieldEnum: {
+    disputeId: 'disputeId',
+    chargeId: 'chargeId',
+    paymentIntentId: 'paymentIntentId',
+    eventCreated: 'eventCreated',
+    status: 'status',
+    closed: 'closed',
+    createdAt: 'createdAt'
+  };
+
+  export type StripePendingDisputeScalarFieldEnum = (typeof StripePendingDisputeScalarFieldEnum)[keyof typeof StripePendingDisputeScalarFieldEnum]
+
+
+  export const StripeClosedDisputeScalarFieldEnum: {
+    disputeId: 'disputeId',
+    status: 'status',
+    eventCreated: 'eventCreated',
+    createdAt: 'createdAt'
+  };
+
+  export type StripeClosedDisputeScalarFieldEnum = (typeof StripeClosedDisputeScalarFieldEnum)[keyof typeof StripeClosedDisputeScalarFieldEnum]
+
+
+  export const StripePendingCheckoutScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    plan: 'plan',
+    sessionId: 'sessionId',
+    stripeExpiresAt: 'stripeExpiresAt',
+    idempotencyKey: 'idempotencyKey',
+    expiresAt: 'expiresAt',
+    createdAt: 'createdAt'
+  };
+
+  export type StripePendingCheckoutScalarFieldEnum = (typeof StripePendingCheckoutScalarFieldEnum)[keyof typeof StripePendingCheckoutScalarFieldEnum]
 
 
   export const AccountScalarFieldEnum: {
@@ -17013,6 +32816,47 @@ export namespace Prisma {
   };
 
   export type VerificationTokenScalarFieldEnum = (typeof VerificationTokenScalarFieldEnum)[keyof typeof VerificationTokenScalarFieldEnum]
+
+
+  export const AccountLifecycleTokenScalarFieldEnum: {
+    id: 'id',
+    purpose: 'purpose',
+    email: 'email',
+    userId: 'userId',
+    tokenHash: 'tokenHash',
+    expiresAt: 'expiresAt',
+    usedAt: 'usedAt',
+    createdAt: 'createdAt'
+  };
+
+  export type AccountLifecycleTokenScalarFieldEnum = (typeof AccountLifecycleTokenScalarFieldEnum)[keyof typeof AccountLifecycleTokenScalarFieldEnum]
+
+
+  export const AccountDataRequestScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    type: 'type',
+    status: 'status',
+    notes: 'notes',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type AccountDataRequestScalarFieldEnum = (typeof AccountDataRequestScalarFieldEnum)[keyof typeof AccountDataRequestScalarFieldEnum]
+
+
+  export const UserPreferenceScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    sports: 'sports',
+    oddsFormat: 'oddsFormat',
+    timezone: 'timezone',
+    onboardingCompletedAt: 'onboardingCompletedAt',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type UserPreferenceScalarFieldEnum = (typeof UserPreferenceScalarFieldEnum)[keyof typeof UserPreferenceScalarFieldEnum]
 
 
   export const SportScalarFieldEnum: {
@@ -17143,6 +32987,53 @@ export namespace Prisma {
   export type TeamProfileWeeklyScalarFieldEnum = (typeof TeamProfileWeeklyScalarFieldEnum)[keyof typeof TeamProfileWeeklyScalarFieldEnum]
 
 
+  export const RetentionWatchlistItemScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    kind: 'kind',
+    sportKey: 'sportKey',
+    targetId: 'targetId',
+    label: 'label',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type RetentionWatchlistItemScalarFieldEnum = (typeof RetentionWatchlistItemScalarFieldEnum)[keyof typeof RetentionWatchlistItemScalarFieldEnum]
+
+
+  export const RetentionAlertRuleScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    kind: 'kind',
+    enabled: 'enabled',
+    sportKey: 'sportKey',
+    targetId: 'targetId',
+    threshold: 'threshold',
+    leadMinutes: 'leadMinutes',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type RetentionAlertRuleScalarFieldEnum = (typeof RetentionAlertRuleScalarFieldEnum)[keyof typeof RetentionAlertRuleScalarFieldEnum]
+
+
+  export const UserRetentionPrefsScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    timezone: 'timezone',
+    weeklyDigestDay: 'weeklyDigestDay',
+    weeklyDigestHour: 'weeklyDigestHour',
+    alertLineMoves: 'alertLineMoves',
+    alertGameStarts: 'alertGameStarts',
+    alertNewInsights: 'alertNewInsights',
+    defaultSportKey: 'defaultSportKey',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type UserRetentionPrefsScalarFieldEnum = (typeof UserRetentionPrefsScalarFieldEnum)[keyof typeof UserRetentionPrefsScalarFieldEnum]
+
+
   export const SortOrder: {
     asc: 'asc',
     desc: 'desc'
@@ -17229,6 +33120,13 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'Boolean'
+   */
+  export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+  /**
    * Reference to a field of type 'Int'
    */
   export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
@@ -17243,6 +33141,76 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'StripeWebhookEventStatus'
+   */
+  export type EnumStripeWebhookEventStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StripeWebhookEventStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'StripeWebhookEventStatus[]'
+   */
+  export type ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StripeWebhookEventStatus[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'AccountTokenPurpose'
+   */
+  export type EnumAccountTokenPurposeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccountTokenPurpose'>
+    
+
+
+  /**
+   * Reference to a field of type 'AccountTokenPurpose[]'
+   */
+  export type ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccountTokenPurpose[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'AccountDataRequestType'
+   */
+  export type EnumAccountDataRequestTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccountDataRequestType'>
+    
+
+
+  /**
+   * Reference to a field of type 'AccountDataRequestType[]'
+   */
+  export type ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccountDataRequestType[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'AccountDataRequestStatus'
+   */
+  export type EnumAccountDataRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccountDataRequestStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'AccountDataRequestStatus[]'
+   */
+  export type ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccountDataRequestStatus[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'OddsFormat'
+   */
+  export type EnumOddsFormatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OddsFormat'>
+    
+
+
+  /**
+   * Reference to a field of type 'OddsFormat[]'
+   */
+  export type ListEnumOddsFormatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OddsFormat[]'>
+    
+
+
+  /**
    * Reference to a field of type 'Float'
    */
   export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -17253,13 +33221,6 @@ export namespace Prisma {
    * Reference to a field of type 'Float[]'
    */
   export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
-    
-
-
-  /**
-   * Reference to a field of type 'Boolean'
-   */
-  export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 
@@ -17303,6 +33264,34 @@ export namespace Prisma {
    */
   export type ListEnumInjuryImpactFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InjuryImpact[]'>
     
+
+
+  /**
+   * Reference to a field of type 'RetentionWatchlistKind'
+   */
+  export type EnumRetentionWatchlistKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RetentionWatchlistKind'>
+    
+
+
+  /**
+   * Reference to a field of type 'RetentionWatchlistKind[]'
+   */
+  export type ListEnumRetentionWatchlistKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RetentionWatchlistKind[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'RetentionAlertKind'
+   */
+  export type EnumRetentionAlertKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RetentionAlertKind'>
+    
+
+
+  /**
+   * Reference to a field of type 'RetentionAlertKind[]'
+   */
+  export type ListEnumRetentionAlertKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RetentionAlertKind[]'>
+    
   /**
    * Deep Input Types
    */
@@ -17323,10 +33312,29 @@ export namespace Prisma {
     subscriptionPlan?: StringNullableFilter<"User"> | string | null
     subscriptionStart?: DateTimeNullableFilter<"User"> | Date | string | null
     subscriptionEnd?: DateTimeNullableFilter<"User"> | Date | string | null
+    stripeCustomerId?: StringNullableFilter<"User"> | string | null
+    stripeSubscriptionId?: StringNullableFilter<"User"> | string | null
+    stripePriceId?: StringNullableFilter<"User"> | string | null
+    cancelAtPeriodEnd?: BoolFilter<"User"> | boolean
+    graceUntil?: DateTimeNullableFilter<"User"> | Date | string | null
+    billingDisputeOpen?: BoolFilter<"User"> | boolean
+    lastStripeEventCreated?: IntNullableFilter<"User"> | number | null
+    lastStripeEventId?: StringNullableFilter<"User"> | string | null
+    billingDisputeId?: StringNullableFilter<"User"> | string | null
+    billingDisputeEventCreated?: IntNullableFilter<"User"> | number | null
+    refundRevokedAt?: DateTimeNullableFilter<"User"> | Date | string | null
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     accounts?: AccountListRelationFilter
     sessions?: SessionListRelationFilter
+    lifecycleTokens?: AccountLifecycleTokenListRelationFilter
+    dataRequests?: AccountDataRequestListRelationFilter
+    invoiceMaps?: StripeInvoiceMapListRelationFilter
+    pendingCheckouts?: StripePendingCheckoutListRelationFilter
+    preferences?: XOR<UserPreferenceNullableScalarRelationFilter, UserPreferenceWhereInput> | null
+    retentionWatchlist?: RetentionWatchlistItemListRelationFilter
+    retentionAlertRules?: RetentionAlertRuleListRelationFilter
+    retentionPrefs?: XOR<UserRetentionPrefsNullableScalarRelationFilter, UserRetentionPrefsWhereInput> | null
   }
 
   export type UserOrderByWithRelationInput = {
@@ -17341,15 +33349,36 @@ export namespace Prisma {
     subscriptionPlan?: SortOrderInput | SortOrder
     subscriptionStart?: SortOrderInput | SortOrder
     subscriptionEnd?: SortOrderInput | SortOrder
+    stripeCustomerId?: SortOrderInput | SortOrder
+    stripeSubscriptionId?: SortOrderInput | SortOrder
+    stripePriceId?: SortOrderInput | SortOrder
+    cancelAtPeriodEnd?: SortOrder
+    graceUntil?: SortOrderInput | SortOrder
+    billingDisputeOpen?: SortOrder
+    lastStripeEventCreated?: SortOrderInput | SortOrder
+    lastStripeEventId?: SortOrderInput | SortOrder
+    billingDisputeId?: SortOrderInput | SortOrder
+    billingDisputeEventCreated?: SortOrderInput | SortOrder
+    refundRevokedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     accounts?: AccountOrderByRelationAggregateInput
     sessions?: SessionOrderByRelationAggregateInput
+    lifecycleTokens?: AccountLifecycleTokenOrderByRelationAggregateInput
+    dataRequests?: AccountDataRequestOrderByRelationAggregateInput
+    invoiceMaps?: StripeInvoiceMapOrderByRelationAggregateInput
+    pendingCheckouts?: StripePendingCheckoutOrderByRelationAggregateInput
+    preferences?: UserPreferenceOrderByWithRelationInput
+    retentionWatchlist?: RetentionWatchlistItemOrderByRelationAggregateInput
+    retentionAlertRules?: RetentionAlertRuleOrderByRelationAggregateInput
+    retentionPrefs?: UserRetentionPrefsOrderByWithRelationInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
     id?: string
     email?: string
+    stripeCustomerId?: string
+    stripeSubscriptionId?: string
     AND?: UserWhereInput | UserWhereInput[]
     OR?: UserWhereInput[]
     NOT?: UserWhereInput | UserWhereInput[]
@@ -17362,11 +33391,28 @@ export namespace Prisma {
     subscriptionPlan?: StringNullableFilter<"User"> | string | null
     subscriptionStart?: DateTimeNullableFilter<"User"> | Date | string | null
     subscriptionEnd?: DateTimeNullableFilter<"User"> | Date | string | null
+    stripePriceId?: StringNullableFilter<"User"> | string | null
+    cancelAtPeriodEnd?: BoolFilter<"User"> | boolean
+    graceUntil?: DateTimeNullableFilter<"User"> | Date | string | null
+    billingDisputeOpen?: BoolFilter<"User"> | boolean
+    lastStripeEventCreated?: IntNullableFilter<"User"> | number | null
+    lastStripeEventId?: StringNullableFilter<"User"> | string | null
+    billingDisputeId?: StringNullableFilter<"User"> | string | null
+    billingDisputeEventCreated?: IntNullableFilter<"User"> | number | null
+    refundRevokedAt?: DateTimeNullableFilter<"User"> | Date | string | null
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     accounts?: AccountListRelationFilter
     sessions?: SessionListRelationFilter
-  }, "id" | "email">
+    lifecycleTokens?: AccountLifecycleTokenListRelationFilter
+    dataRequests?: AccountDataRequestListRelationFilter
+    invoiceMaps?: StripeInvoiceMapListRelationFilter
+    pendingCheckouts?: StripePendingCheckoutListRelationFilter
+    preferences?: XOR<UserPreferenceNullableScalarRelationFilter, UserPreferenceWhereInput> | null
+    retentionWatchlist?: RetentionWatchlistItemListRelationFilter
+    retentionAlertRules?: RetentionAlertRuleListRelationFilter
+    retentionPrefs?: XOR<UserRetentionPrefsNullableScalarRelationFilter, UserRetentionPrefsWhereInput> | null
+  }, "id" | "email" | "stripeCustomerId" | "stripeSubscriptionId">
 
   export type UserOrderByWithAggregationInput = {
     id?: SortOrder
@@ -17380,11 +33426,24 @@ export namespace Prisma {
     subscriptionPlan?: SortOrderInput | SortOrder
     subscriptionStart?: SortOrderInput | SortOrder
     subscriptionEnd?: SortOrderInput | SortOrder
+    stripeCustomerId?: SortOrderInput | SortOrder
+    stripeSubscriptionId?: SortOrderInput | SortOrder
+    stripePriceId?: SortOrderInput | SortOrder
+    cancelAtPeriodEnd?: SortOrder
+    graceUntil?: SortOrderInput | SortOrder
+    billingDisputeOpen?: SortOrder
+    lastStripeEventCreated?: SortOrderInput | SortOrder
+    lastStripeEventId?: SortOrderInput | SortOrder
+    billingDisputeId?: SortOrderInput | SortOrder
+    billingDisputeEventCreated?: SortOrderInput | SortOrder
+    refundRevokedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: UserCountOrderByAggregateInput
+    _avg?: UserAvgOrderByAggregateInput
     _max?: UserMaxOrderByAggregateInput
     _min?: UserMinOrderByAggregateInput
+    _sum?: UserSumOrderByAggregateInput
   }
 
   export type UserScalarWhereWithAggregatesInput = {
@@ -17402,8 +33461,419 @@ export namespace Prisma {
     subscriptionPlan?: StringNullableWithAggregatesFilter<"User"> | string | null
     subscriptionStart?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
     subscriptionEnd?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+    stripeCustomerId?: StringNullableWithAggregatesFilter<"User"> | string | null
+    stripeSubscriptionId?: StringNullableWithAggregatesFilter<"User"> | string | null
+    stripePriceId?: StringNullableWithAggregatesFilter<"User"> | string | null
+    cancelAtPeriodEnd?: BoolWithAggregatesFilter<"User"> | boolean
+    graceUntil?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+    billingDisputeOpen?: BoolWithAggregatesFilter<"User"> | boolean
+    lastStripeEventCreated?: IntNullableWithAggregatesFilter<"User"> | number | null
+    lastStripeEventId?: StringNullableWithAggregatesFilter<"User"> | string | null
+    billingDisputeId?: StringNullableWithAggregatesFilter<"User"> | string | null
+    billingDisputeEventCreated?: IntNullableWithAggregatesFilter<"User"> | number | null
+    refundRevokedAt?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
+  }
+
+  export type StripeWebhookEventWhereInput = {
+    AND?: StripeWebhookEventWhereInput | StripeWebhookEventWhereInput[]
+    OR?: StripeWebhookEventWhereInput[]
+    NOT?: StripeWebhookEventWhereInput | StripeWebhookEventWhereInput[]
+    id?: StringFilter<"StripeWebhookEvent"> | string
+    type?: StringFilter<"StripeWebhookEvent"> | string
+    livemode?: BoolFilter<"StripeWebhookEvent"> | boolean
+    status?: EnumStripeWebhookEventStatusFilter<"StripeWebhookEvent"> | $Enums.StripeWebhookEventStatus
+    processedAt?: DateTimeFilter<"StripeWebhookEvent"> | Date | string
+    claimToken?: StringNullableFilter<"StripeWebhookEvent"> | string | null
+    claimedAt?: DateTimeNullableFilter<"StripeWebhookEvent"> | Date | string | null
+  }
+
+  export type StripeWebhookEventOrderByWithRelationInput = {
+    id?: SortOrder
+    type?: SortOrder
+    livemode?: SortOrder
+    status?: SortOrder
+    processedAt?: SortOrder
+    claimToken?: SortOrderInput | SortOrder
+    claimedAt?: SortOrderInput | SortOrder
+  }
+
+  export type StripeWebhookEventWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: StripeWebhookEventWhereInput | StripeWebhookEventWhereInput[]
+    OR?: StripeWebhookEventWhereInput[]
+    NOT?: StripeWebhookEventWhereInput | StripeWebhookEventWhereInput[]
+    type?: StringFilter<"StripeWebhookEvent"> | string
+    livemode?: BoolFilter<"StripeWebhookEvent"> | boolean
+    status?: EnumStripeWebhookEventStatusFilter<"StripeWebhookEvent"> | $Enums.StripeWebhookEventStatus
+    processedAt?: DateTimeFilter<"StripeWebhookEvent"> | Date | string
+    claimToken?: StringNullableFilter<"StripeWebhookEvent"> | string | null
+    claimedAt?: DateTimeNullableFilter<"StripeWebhookEvent"> | Date | string | null
+  }, "id">
+
+  export type StripeWebhookEventOrderByWithAggregationInput = {
+    id?: SortOrder
+    type?: SortOrder
+    livemode?: SortOrder
+    status?: SortOrder
+    processedAt?: SortOrder
+    claimToken?: SortOrderInput | SortOrder
+    claimedAt?: SortOrderInput | SortOrder
+    _count?: StripeWebhookEventCountOrderByAggregateInput
+    _max?: StripeWebhookEventMaxOrderByAggregateInput
+    _min?: StripeWebhookEventMinOrderByAggregateInput
+  }
+
+  export type StripeWebhookEventScalarWhereWithAggregatesInput = {
+    AND?: StripeWebhookEventScalarWhereWithAggregatesInput | StripeWebhookEventScalarWhereWithAggregatesInput[]
+    OR?: StripeWebhookEventScalarWhereWithAggregatesInput[]
+    NOT?: StripeWebhookEventScalarWhereWithAggregatesInput | StripeWebhookEventScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"StripeWebhookEvent"> | string
+    type?: StringWithAggregatesFilter<"StripeWebhookEvent"> | string
+    livemode?: BoolWithAggregatesFilter<"StripeWebhookEvent"> | boolean
+    status?: EnumStripeWebhookEventStatusWithAggregatesFilter<"StripeWebhookEvent"> | $Enums.StripeWebhookEventStatus
+    processedAt?: DateTimeWithAggregatesFilter<"StripeWebhookEvent"> | Date | string
+    claimToken?: StringNullableWithAggregatesFilter<"StripeWebhookEvent"> | string | null
+    claimedAt?: DateTimeNullableWithAggregatesFilter<"StripeWebhookEvent"> | Date | string | null
+  }
+
+  export type StripeInvoiceMapWhereInput = {
+    AND?: StripeInvoiceMapWhereInput | StripeInvoiceMapWhereInput[]
+    OR?: StripeInvoiceMapWhereInput[]
+    NOT?: StripeInvoiceMapWhereInput | StripeInvoiceMapWhereInput[]
+    invoiceId?: StringFilter<"StripeInvoiceMap"> | string
+    customerId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    subscriptionId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    userId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    createdAt?: DateTimeFilter<"StripeInvoiceMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripeInvoiceMap"> | Date | string
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }
+
+  export type StripeInvoiceMapOrderByWithRelationInput = {
+    invoiceId?: SortOrder
+    customerId?: SortOrderInput | SortOrder
+    subscriptionId?: SortOrderInput | SortOrder
+    userId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type StripeInvoiceMapWhereUniqueInput = Prisma.AtLeast<{
+    invoiceId?: string
+    AND?: StripeInvoiceMapWhereInput | StripeInvoiceMapWhereInput[]
+    OR?: StripeInvoiceMapWhereInput[]
+    NOT?: StripeInvoiceMapWhereInput | StripeInvoiceMapWhereInput[]
+    customerId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    subscriptionId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    userId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    createdAt?: DateTimeFilter<"StripeInvoiceMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripeInvoiceMap"> | Date | string
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }, "invoiceId">
+
+  export type StripeInvoiceMapOrderByWithAggregationInput = {
+    invoiceId?: SortOrder
+    customerId?: SortOrderInput | SortOrder
+    subscriptionId?: SortOrderInput | SortOrder
+    userId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: StripeInvoiceMapCountOrderByAggregateInput
+    _max?: StripeInvoiceMapMaxOrderByAggregateInput
+    _min?: StripeInvoiceMapMinOrderByAggregateInput
+  }
+
+  export type StripeInvoiceMapScalarWhereWithAggregatesInput = {
+    AND?: StripeInvoiceMapScalarWhereWithAggregatesInput | StripeInvoiceMapScalarWhereWithAggregatesInput[]
+    OR?: StripeInvoiceMapScalarWhereWithAggregatesInput[]
+    NOT?: StripeInvoiceMapScalarWhereWithAggregatesInput | StripeInvoiceMapScalarWhereWithAggregatesInput[]
+    invoiceId?: StringWithAggregatesFilter<"StripeInvoiceMap"> | string
+    customerId?: StringNullableWithAggregatesFilter<"StripeInvoiceMap"> | string | null
+    subscriptionId?: StringNullableWithAggregatesFilter<"StripeInvoiceMap"> | string | null
+    userId?: StringNullableWithAggregatesFilter<"StripeInvoiceMap"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"StripeInvoiceMap"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"StripeInvoiceMap"> | Date | string
+  }
+
+  export type StripePaymentIntentMapWhereInput = {
+    AND?: StripePaymentIntentMapWhereInput | StripePaymentIntentMapWhereInput[]
+    OR?: StripePaymentIntentMapWhereInput[]
+    NOT?: StripePaymentIntentMapWhereInput | StripePaymentIntentMapWhereInput[]
+    paymentIntentId?: StringFilter<"StripePaymentIntentMap"> | string
+    invoiceId?: StringNullableFilter<"StripePaymentIntentMap"> | string | null
+    createdAt?: DateTimeFilter<"StripePaymentIntentMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripePaymentIntentMap"> | Date | string
+  }
+
+  export type StripePaymentIntentMapOrderByWithRelationInput = {
+    paymentIntentId?: SortOrder
+    invoiceId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripePaymentIntentMapWhereUniqueInput = Prisma.AtLeast<{
+    paymentIntentId?: string
+    AND?: StripePaymentIntentMapWhereInput | StripePaymentIntentMapWhereInput[]
+    OR?: StripePaymentIntentMapWhereInput[]
+    NOT?: StripePaymentIntentMapWhereInput | StripePaymentIntentMapWhereInput[]
+    invoiceId?: StringNullableFilter<"StripePaymentIntentMap"> | string | null
+    createdAt?: DateTimeFilter<"StripePaymentIntentMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripePaymentIntentMap"> | Date | string
+  }, "paymentIntentId">
+
+  export type StripePaymentIntentMapOrderByWithAggregationInput = {
+    paymentIntentId?: SortOrder
+    invoiceId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: StripePaymentIntentMapCountOrderByAggregateInput
+    _max?: StripePaymentIntentMapMaxOrderByAggregateInput
+    _min?: StripePaymentIntentMapMinOrderByAggregateInput
+  }
+
+  export type StripePaymentIntentMapScalarWhereWithAggregatesInput = {
+    AND?: StripePaymentIntentMapScalarWhereWithAggregatesInput | StripePaymentIntentMapScalarWhereWithAggregatesInput[]
+    OR?: StripePaymentIntentMapScalarWhereWithAggregatesInput[]
+    NOT?: StripePaymentIntentMapScalarWhereWithAggregatesInput | StripePaymentIntentMapScalarWhereWithAggregatesInput[]
+    paymentIntentId?: StringWithAggregatesFilter<"StripePaymentIntentMap"> | string
+    invoiceId?: StringNullableWithAggregatesFilter<"StripePaymentIntentMap"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"StripePaymentIntentMap"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"StripePaymentIntentMap"> | Date | string
+  }
+
+  export type StripeChargeMapWhereInput = {
+    AND?: StripeChargeMapWhereInput | StripeChargeMapWhereInput[]
+    OR?: StripeChargeMapWhereInput[]
+    NOT?: StripeChargeMapWhereInput | StripeChargeMapWhereInput[]
+    chargeId?: StringFilter<"StripeChargeMap"> | string
+    paymentIntentId?: StringFilter<"StripeChargeMap"> | string
+    createdAt?: DateTimeFilter<"StripeChargeMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripeChargeMap"> | Date | string
+  }
+
+  export type StripeChargeMapOrderByWithRelationInput = {
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripeChargeMapWhereUniqueInput = Prisma.AtLeast<{
+    chargeId?: string
+    AND?: StripeChargeMapWhereInput | StripeChargeMapWhereInput[]
+    OR?: StripeChargeMapWhereInput[]
+    NOT?: StripeChargeMapWhereInput | StripeChargeMapWhereInput[]
+    paymentIntentId?: StringFilter<"StripeChargeMap"> | string
+    createdAt?: DateTimeFilter<"StripeChargeMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripeChargeMap"> | Date | string
+  }, "chargeId">
+
+  export type StripeChargeMapOrderByWithAggregationInput = {
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: StripeChargeMapCountOrderByAggregateInput
+    _max?: StripeChargeMapMaxOrderByAggregateInput
+    _min?: StripeChargeMapMinOrderByAggregateInput
+  }
+
+  export type StripeChargeMapScalarWhereWithAggregatesInput = {
+    AND?: StripeChargeMapScalarWhereWithAggregatesInput | StripeChargeMapScalarWhereWithAggregatesInput[]
+    OR?: StripeChargeMapScalarWhereWithAggregatesInput[]
+    NOT?: StripeChargeMapScalarWhereWithAggregatesInput | StripeChargeMapScalarWhereWithAggregatesInput[]
+    chargeId?: StringWithAggregatesFilter<"StripeChargeMap"> | string
+    paymentIntentId?: StringWithAggregatesFilter<"StripeChargeMap"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"StripeChargeMap"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"StripeChargeMap"> | Date | string
+  }
+
+  export type StripePendingDisputeWhereInput = {
+    AND?: StripePendingDisputeWhereInput | StripePendingDisputeWhereInput[]
+    OR?: StripePendingDisputeWhereInput[]
+    NOT?: StripePendingDisputeWhereInput | StripePendingDisputeWhereInput[]
+    disputeId?: StringFilter<"StripePendingDispute"> | string
+    chargeId?: StringNullableFilter<"StripePendingDispute"> | string | null
+    paymentIntentId?: StringNullableFilter<"StripePendingDispute"> | string | null
+    eventCreated?: IntFilter<"StripePendingDispute"> | number
+    status?: StringNullableFilter<"StripePendingDispute"> | string | null
+    closed?: BoolFilter<"StripePendingDispute"> | boolean
+    createdAt?: DateTimeFilter<"StripePendingDispute"> | Date | string
+  }
+
+  export type StripePendingDisputeOrderByWithRelationInput = {
+    disputeId?: SortOrder
+    chargeId?: SortOrderInput | SortOrder
+    paymentIntentId?: SortOrderInput | SortOrder
+    eventCreated?: SortOrder
+    status?: SortOrderInput | SortOrder
+    closed?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripePendingDisputeWhereUniqueInput = Prisma.AtLeast<{
+    disputeId?: string
+    AND?: StripePendingDisputeWhereInput | StripePendingDisputeWhereInput[]
+    OR?: StripePendingDisputeWhereInput[]
+    NOT?: StripePendingDisputeWhereInput | StripePendingDisputeWhereInput[]
+    chargeId?: StringNullableFilter<"StripePendingDispute"> | string | null
+    paymentIntentId?: StringNullableFilter<"StripePendingDispute"> | string | null
+    eventCreated?: IntFilter<"StripePendingDispute"> | number
+    status?: StringNullableFilter<"StripePendingDispute"> | string | null
+    closed?: BoolFilter<"StripePendingDispute"> | boolean
+    createdAt?: DateTimeFilter<"StripePendingDispute"> | Date | string
+  }, "disputeId">
+
+  export type StripePendingDisputeOrderByWithAggregationInput = {
+    disputeId?: SortOrder
+    chargeId?: SortOrderInput | SortOrder
+    paymentIntentId?: SortOrderInput | SortOrder
+    eventCreated?: SortOrder
+    status?: SortOrderInput | SortOrder
+    closed?: SortOrder
+    createdAt?: SortOrder
+    _count?: StripePendingDisputeCountOrderByAggregateInput
+    _avg?: StripePendingDisputeAvgOrderByAggregateInput
+    _max?: StripePendingDisputeMaxOrderByAggregateInput
+    _min?: StripePendingDisputeMinOrderByAggregateInput
+    _sum?: StripePendingDisputeSumOrderByAggregateInput
+  }
+
+  export type StripePendingDisputeScalarWhereWithAggregatesInput = {
+    AND?: StripePendingDisputeScalarWhereWithAggregatesInput | StripePendingDisputeScalarWhereWithAggregatesInput[]
+    OR?: StripePendingDisputeScalarWhereWithAggregatesInput[]
+    NOT?: StripePendingDisputeScalarWhereWithAggregatesInput | StripePendingDisputeScalarWhereWithAggregatesInput[]
+    disputeId?: StringWithAggregatesFilter<"StripePendingDispute"> | string
+    chargeId?: StringNullableWithAggregatesFilter<"StripePendingDispute"> | string | null
+    paymentIntentId?: StringNullableWithAggregatesFilter<"StripePendingDispute"> | string | null
+    eventCreated?: IntWithAggregatesFilter<"StripePendingDispute"> | number
+    status?: StringNullableWithAggregatesFilter<"StripePendingDispute"> | string | null
+    closed?: BoolWithAggregatesFilter<"StripePendingDispute"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"StripePendingDispute"> | Date | string
+  }
+
+  export type StripeClosedDisputeWhereInput = {
+    AND?: StripeClosedDisputeWhereInput | StripeClosedDisputeWhereInput[]
+    OR?: StripeClosedDisputeWhereInput[]
+    NOT?: StripeClosedDisputeWhereInput | StripeClosedDisputeWhereInput[]
+    disputeId?: StringFilter<"StripeClosedDispute"> | string
+    status?: StringFilter<"StripeClosedDispute"> | string
+    eventCreated?: IntFilter<"StripeClosedDispute"> | number
+    createdAt?: DateTimeFilter<"StripeClosedDispute"> | Date | string
+  }
+
+  export type StripeClosedDisputeOrderByWithRelationInput = {
+    disputeId?: SortOrder
+    status?: SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripeClosedDisputeWhereUniqueInput = Prisma.AtLeast<{
+    disputeId?: string
+    AND?: StripeClosedDisputeWhereInput | StripeClosedDisputeWhereInput[]
+    OR?: StripeClosedDisputeWhereInput[]
+    NOT?: StripeClosedDisputeWhereInput | StripeClosedDisputeWhereInput[]
+    status?: StringFilter<"StripeClosedDispute"> | string
+    eventCreated?: IntFilter<"StripeClosedDispute"> | number
+    createdAt?: DateTimeFilter<"StripeClosedDispute"> | Date | string
+  }, "disputeId">
+
+  export type StripeClosedDisputeOrderByWithAggregationInput = {
+    disputeId?: SortOrder
+    status?: SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+    _count?: StripeClosedDisputeCountOrderByAggregateInput
+    _avg?: StripeClosedDisputeAvgOrderByAggregateInput
+    _max?: StripeClosedDisputeMaxOrderByAggregateInput
+    _min?: StripeClosedDisputeMinOrderByAggregateInput
+    _sum?: StripeClosedDisputeSumOrderByAggregateInput
+  }
+
+  export type StripeClosedDisputeScalarWhereWithAggregatesInput = {
+    AND?: StripeClosedDisputeScalarWhereWithAggregatesInput | StripeClosedDisputeScalarWhereWithAggregatesInput[]
+    OR?: StripeClosedDisputeScalarWhereWithAggregatesInput[]
+    NOT?: StripeClosedDisputeScalarWhereWithAggregatesInput | StripeClosedDisputeScalarWhereWithAggregatesInput[]
+    disputeId?: StringWithAggregatesFilter<"StripeClosedDispute"> | string
+    status?: StringWithAggregatesFilter<"StripeClosedDispute"> | string
+    eventCreated?: IntWithAggregatesFilter<"StripeClosedDispute"> | number
+    createdAt?: DateTimeWithAggregatesFilter<"StripeClosedDispute"> | Date | string
+  }
+
+  export type StripePendingCheckoutWhereInput = {
+    AND?: StripePendingCheckoutWhereInput | StripePendingCheckoutWhereInput[]
+    OR?: StripePendingCheckoutWhereInput[]
+    NOT?: StripePendingCheckoutWhereInput | StripePendingCheckoutWhereInput[]
+    id?: StringFilter<"StripePendingCheckout"> | string
+    userId?: StringFilter<"StripePendingCheckout"> | string
+    plan?: StringFilter<"StripePendingCheckout"> | string
+    sessionId?: StringNullableFilter<"StripePendingCheckout"> | string | null
+    stripeExpiresAt?: DateTimeNullableFilter<"StripePendingCheckout"> | Date | string | null
+    idempotencyKey?: StringFilter<"StripePendingCheckout"> | string
+    expiresAt?: DateTimeFilter<"StripePendingCheckout"> | Date | string
+    createdAt?: DateTimeFilter<"StripePendingCheckout"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type StripePendingCheckoutOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    plan?: SortOrder
+    sessionId?: SortOrderInput | SortOrder
+    stripeExpiresAt?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type StripePendingCheckoutWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    idempotencyKey?: string
+    userId_plan?: StripePendingCheckoutUserIdPlanCompoundUniqueInput
+    AND?: StripePendingCheckoutWhereInput | StripePendingCheckoutWhereInput[]
+    OR?: StripePendingCheckoutWhereInput[]
+    NOT?: StripePendingCheckoutWhereInput | StripePendingCheckoutWhereInput[]
+    userId?: StringFilter<"StripePendingCheckout"> | string
+    plan?: StringFilter<"StripePendingCheckout"> | string
+    sessionId?: StringNullableFilter<"StripePendingCheckout"> | string | null
+    stripeExpiresAt?: DateTimeNullableFilter<"StripePendingCheckout"> | Date | string | null
+    expiresAt?: DateTimeFilter<"StripePendingCheckout"> | Date | string
+    createdAt?: DateTimeFilter<"StripePendingCheckout"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "id" | "idempotencyKey" | "userId_plan">
+
+  export type StripePendingCheckoutOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    plan?: SortOrder
+    sessionId?: SortOrderInput | SortOrder
+    stripeExpiresAt?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
+    _count?: StripePendingCheckoutCountOrderByAggregateInput
+    _max?: StripePendingCheckoutMaxOrderByAggregateInput
+    _min?: StripePendingCheckoutMinOrderByAggregateInput
+  }
+
+  export type StripePendingCheckoutScalarWhereWithAggregatesInput = {
+    AND?: StripePendingCheckoutScalarWhereWithAggregatesInput | StripePendingCheckoutScalarWhereWithAggregatesInput[]
+    OR?: StripePendingCheckoutScalarWhereWithAggregatesInput[]
+    NOT?: StripePendingCheckoutScalarWhereWithAggregatesInput | StripePendingCheckoutScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"StripePendingCheckout"> | string
+    userId?: StringWithAggregatesFilter<"StripePendingCheckout"> | string
+    plan?: StringWithAggregatesFilter<"StripePendingCheckout"> | string
+    sessionId?: StringNullableWithAggregatesFilter<"StripePendingCheckout"> | string | null
+    stripeExpiresAt?: DateTimeNullableWithAggregatesFilter<"StripePendingCheckout"> | Date | string | null
+    idempotencyKey?: StringWithAggregatesFilter<"StripePendingCheckout"> | string
+    expiresAt?: DateTimeWithAggregatesFilter<"StripePendingCheckout"> | Date | string
+    createdAt?: DateTimeWithAggregatesFilter<"StripePendingCheckout"> | Date | string
   }
 
   export type AccountWhereInput = {
@@ -17590,6 +34060,211 @@ export namespace Prisma {
     identifier?: StringWithAggregatesFilter<"VerificationToken"> | string
     token?: StringWithAggregatesFilter<"VerificationToken"> | string
     expires?: DateTimeWithAggregatesFilter<"VerificationToken"> | Date | string
+  }
+
+  export type AccountLifecycleTokenWhereInput = {
+    AND?: AccountLifecycleTokenWhereInput | AccountLifecycleTokenWhereInput[]
+    OR?: AccountLifecycleTokenWhereInput[]
+    NOT?: AccountLifecycleTokenWhereInput | AccountLifecycleTokenWhereInput[]
+    id?: StringFilter<"AccountLifecycleToken"> | string
+    purpose?: EnumAccountTokenPurposeFilter<"AccountLifecycleToken"> | $Enums.AccountTokenPurpose
+    email?: StringFilter<"AccountLifecycleToken"> | string
+    userId?: StringNullableFilter<"AccountLifecycleToken"> | string | null
+    tokenHash?: StringFilter<"AccountLifecycleToken"> | string
+    expiresAt?: DateTimeFilter<"AccountLifecycleToken"> | Date | string
+    usedAt?: DateTimeNullableFilter<"AccountLifecycleToken"> | Date | string | null
+    createdAt?: DateTimeFilter<"AccountLifecycleToken"> | Date | string
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }
+
+  export type AccountLifecycleTokenOrderByWithRelationInput = {
+    id?: SortOrder
+    purpose?: SortOrder
+    email?: SortOrder
+    userId?: SortOrderInput | SortOrder
+    tokenHash?: SortOrder
+    expiresAt?: SortOrder
+    usedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type AccountLifecycleTokenWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    tokenHash?: string
+    AND?: AccountLifecycleTokenWhereInput | AccountLifecycleTokenWhereInput[]
+    OR?: AccountLifecycleTokenWhereInput[]
+    NOT?: AccountLifecycleTokenWhereInput | AccountLifecycleTokenWhereInput[]
+    purpose?: EnumAccountTokenPurposeFilter<"AccountLifecycleToken"> | $Enums.AccountTokenPurpose
+    email?: StringFilter<"AccountLifecycleToken"> | string
+    userId?: StringNullableFilter<"AccountLifecycleToken"> | string | null
+    expiresAt?: DateTimeFilter<"AccountLifecycleToken"> | Date | string
+    usedAt?: DateTimeNullableFilter<"AccountLifecycleToken"> | Date | string | null
+    createdAt?: DateTimeFilter<"AccountLifecycleToken"> | Date | string
+    user?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }, "id" | "tokenHash">
+
+  export type AccountLifecycleTokenOrderByWithAggregationInput = {
+    id?: SortOrder
+    purpose?: SortOrder
+    email?: SortOrder
+    userId?: SortOrderInput | SortOrder
+    tokenHash?: SortOrder
+    expiresAt?: SortOrder
+    usedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    _count?: AccountLifecycleTokenCountOrderByAggregateInput
+    _max?: AccountLifecycleTokenMaxOrderByAggregateInput
+    _min?: AccountLifecycleTokenMinOrderByAggregateInput
+  }
+
+  export type AccountLifecycleTokenScalarWhereWithAggregatesInput = {
+    AND?: AccountLifecycleTokenScalarWhereWithAggregatesInput | AccountLifecycleTokenScalarWhereWithAggregatesInput[]
+    OR?: AccountLifecycleTokenScalarWhereWithAggregatesInput[]
+    NOT?: AccountLifecycleTokenScalarWhereWithAggregatesInput | AccountLifecycleTokenScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"AccountLifecycleToken"> | string
+    purpose?: EnumAccountTokenPurposeWithAggregatesFilter<"AccountLifecycleToken"> | $Enums.AccountTokenPurpose
+    email?: StringWithAggregatesFilter<"AccountLifecycleToken"> | string
+    userId?: StringNullableWithAggregatesFilter<"AccountLifecycleToken"> | string | null
+    tokenHash?: StringWithAggregatesFilter<"AccountLifecycleToken"> | string
+    expiresAt?: DateTimeWithAggregatesFilter<"AccountLifecycleToken"> | Date | string
+    usedAt?: DateTimeNullableWithAggregatesFilter<"AccountLifecycleToken"> | Date | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"AccountLifecycleToken"> | Date | string
+  }
+
+  export type AccountDataRequestWhereInput = {
+    AND?: AccountDataRequestWhereInput | AccountDataRequestWhereInput[]
+    OR?: AccountDataRequestWhereInput[]
+    NOT?: AccountDataRequestWhereInput | AccountDataRequestWhereInput[]
+    id?: StringFilter<"AccountDataRequest"> | string
+    userId?: StringFilter<"AccountDataRequest"> | string
+    type?: EnumAccountDataRequestTypeFilter<"AccountDataRequest"> | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFilter<"AccountDataRequest"> | $Enums.AccountDataRequestStatus
+    notes?: StringNullableFilter<"AccountDataRequest"> | string | null
+    createdAt?: DateTimeFilter<"AccountDataRequest"> | Date | string
+    updatedAt?: DateTimeFilter<"AccountDataRequest"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type AccountDataRequestOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    notes?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type AccountDataRequestWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: AccountDataRequestWhereInput | AccountDataRequestWhereInput[]
+    OR?: AccountDataRequestWhereInput[]
+    NOT?: AccountDataRequestWhereInput | AccountDataRequestWhereInput[]
+    userId?: StringFilter<"AccountDataRequest"> | string
+    type?: EnumAccountDataRequestTypeFilter<"AccountDataRequest"> | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFilter<"AccountDataRequest"> | $Enums.AccountDataRequestStatus
+    notes?: StringNullableFilter<"AccountDataRequest"> | string | null
+    createdAt?: DateTimeFilter<"AccountDataRequest"> | Date | string
+    updatedAt?: DateTimeFilter<"AccountDataRequest"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "id">
+
+  export type AccountDataRequestOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    notes?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: AccountDataRequestCountOrderByAggregateInput
+    _max?: AccountDataRequestMaxOrderByAggregateInput
+    _min?: AccountDataRequestMinOrderByAggregateInput
+  }
+
+  export type AccountDataRequestScalarWhereWithAggregatesInput = {
+    AND?: AccountDataRequestScalarWhereWithAggregatesInput | AccountDataRequestScalarWhereWithAggregatesInput[]
+    OR?: AccountDataRequestScalarWhereWithAggregatesInput[]
+    NOT?: AccountDataRequestScalarWhereWithAggregatesInput | AccountDataRequestScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"AccountDataRequest"> | string
+    userId?: StringWithAggregatesFilter<"AccountDataRequest"> | string
+    type?: EnumAccountDataRequestTypeWithAggregatesFilter<"AccountDataRequest"> | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusWithAggregatesFilter<"AccountDataRequest"> | $Enums.AccountDataRequestStatus
+    notes?: StringNullableWithAggregatesFilter<"AccountDataRequest"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"AccountDataRequest"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"AccountDataRequest"> | Date | string
+  }
+
+  export type UserPreferenceWhereInput = {
+    AND?: UserPreferenceWhereInput | UserPreferenceWhereInput[]
+    OR?: UserPreferenceWhereInput[]
+    NOT?: UserPreferenceWhereInput | UserPreferenceWhereInput[]
+    id?: StringFilter<"UserPreference"> | string
+    userId?: StringFilter<"UserPreference"> | string
+    sports?: StringNullableListFilter<"UserPreference">
+    oddsFormat?: EnumOddsFormatFilter<"UserPreference"> | $Enums.OddsFormat
+    timezone?: StringFilter<"UserPreference"> | string
+    onboardingCompletedAt?: DateTimeNullableFilter<"UserPreference"> | Date | string | null
+    createdAt?: DateTimeFilter<"UserPreference"> | Date | string
+    updatedAt?: DateTimeFilter<"UserPreference"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type UserPreferenceOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    sports?: SortOrder
+    oddsFormat?: SortOrder
+    timezone?: SortOrder
+    onboardingCompletedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type UserPreferenceWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    userId?: string
+    AND?: UserPreferenceWhereInput | UserPreferenceWhereInput[]
+    OR?: UserPreferenceWhereInput[]
+    NOT?: UserPreferenceWhereInput | UserPreferenceWhereInput[]
+    sports?: StringNullableListFilter<"UserPreference">
+    oddsFormat?: EnumOddsFormatFilter<"UserPreference"> | $Enums.OddsFormat
+    timezone?: StringFilter<"UserPreference"> | string
+    onboardingCompletedAt?: DateTimeNullableFilter<"UserPreference"> | Date | string | null
+    createdAt?: DateTimeFilter<"UserPreference"> | Date | string
+    updatedAt?: DateTimeFilter<"UserPreference"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "id" | "userId">
+
+  export type UserPreferenceOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    sports?: SortOrder
+    oddsFormat?: SortOrder
+    timezone?: SortOrder
+    onboardingCompletedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: UserPreferenceCountOrderByAggregateInput
+    _max?: UserPreferenceMaxOrderByAggregateInput
+    _min?: UserPreferenceMinOrderByAggregateInput
+  }
+
+  export type UserPreferenceScalarWhereWithAggregatesInput = {
+    AND?: UserPreferenceScalarWhereWithAggregatesInput | UserPreferenceScalarWhereWithAggregatesInput[]
+    OR?: UserPreferenceScalarWhereWithAggregatesInput[]
+    NOT?: UserPreferenceScalarWhereWithAggregatesInput | UserPreferenceScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"UserPreference"> | string
+    userId?: StringWithAggregatesFilter<"UserPreference"> | string
+    sports?: StringNullableListFilter<"UserPreference">
+    oddsFormat?: EnumOddsFormatWithAggregatesFilter<"UserPreference"> | $Enums.OddsFormat
+    timezone?: StringWithAggregatesFilter<"UserPreference"> | string
+    onboardingCompletedAt?: DateTimeNullableWithAggregatesFilter<"UserPreference"> | Date | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"UserPreference"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"UserPreference"> | Date | string
   }
 
   export type SportWhereInput = {
@@ -18276,6 +34951,246 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"TeamProfileWeekly"> | Date | string
   }
 
+  export type RetentionWatchlistItemWhereInput = {
+    AND?: RetentionWatchlistItemWhereInput | RetentionWatchlistItemWhereInput[]
+    OR?: RetentionWatchlistItemWhereInput[]
+    NOT?: RetentionWatchlistItemWhereInput | RetentionWatchlistItemWhereInput[]
+    id?: StringFilter<"RetentionWatchlistItem"> | string
+    userId?: StringFilter<"RetentionWatchlistItem"> | string
+    kind?: EnumRetentionWatchlistKindFilter<"RetentionWatchlistItem"> | $Enums.RetentionWatchlistKind
+    sportKey?: StringFilter<"RetentionWatchlistItem"> | string
+    targetId?: StringFilter<"RetentionWatchlistItem"> | string
+    label?: StringFilter<"RetentionWatchlistItem"> | string
+    createdAt?: DateTimeFilter<"RetentionWatchlistItem"> | Date | string
+    updatedAt?: DateTimeFilter<"RetentionWatchlistItem"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type RetentionWatchlistItemOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    kind?: SortOrder
+    sportKey?: SortOrder
+    targetId?: SortOrder
+    label?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type RetentionWatchlistItemWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    userId_kind_sportKey_targetId?: RetentionWatchlistItemUserIdKindSportKeyTargetIdCompoundUniqueInput
+    AND?: RetentionWatchlistItemWhereInput | RetentionWatchlistItemWhereInput[]
+    OR?: RetentionWatchlistItemWhereInput[]
+    NOT?: RetentionWatchlistItemWhereInput | RetentionWatchlistItemWhereInput[]
+    userId?: StringFilter<"RetentionWatchlistItem"> | string
+    kind?: EnumRetentionWatchlistKindFilter<"RetentionWatchlistItem"> | $Enums.RetentionWatchlistKind
+    sportKey?: StringFilter<"RetentionWatchlistItem"> | string
+    targetId?: StringFilter<"RetentionWatchlistItem"> | string
+    label?: StringFilter<"RetentionWatchlistItem"> | string
+    createdAt?: DateTimeFilter<"RetentionWatchlistItem"> | Date | string
+    updatedAt?: DateTimeFilter<"RetentionWatchlistItem"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "id" | "userId_kind_sportKey_targetId">
+
+  export type RetentionWatchlistItemOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    kind?: SortOrder
+    sportKey?: SortOrder
+    targetId?: SortOrder
+    label?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: RetentionWatchlistItemCountOrderByAggregateInput
+    _max?: RetentionWatchlistItemMaxOrderByAggregateInput
+    _min?: RetentionWatchlistItemMinOrderByAggregateInput
+  }
+
+  export type RetentionWatchlistItemScalarWhereWithAggregatesInput = {
+    AND?: RetentionWatchlistItemScalarWhereWithAggregatesInput | RetentionWatchlistItemScalarWhereWithAggregatesInput[]
+    OR?: RetentionWatchlistItemScalarWhereWithAggregatesInput[]
+    NOT?: RetentionWatchlistItemScalarWhereWithAggregatesInput | RetentionWatchlistItemScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"RetentionWatchlistItem"> | string
+    userId?: StringWithAggregatesFilter<"RetentionWatchlistItem"> | string
+    kind?: EnumRetentionWatchlistKindWithAggregatesFilter<"RetentionWatchlistItem"> | $Enums.RetentionWatchlistKind
+    sportKey?: StringWithAggregatesFilter<"RetentionWatchlistItem"> | string
+    targetId?: StringWithAggregatesFilter<"RetentionWatchlistItem"> | string
+    label?: StringWithAggregatesFilter<"RetentionWatchlistItem"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"RetentionWatchlistItem"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"RetentionWatchlistItem"> | Date | string
+  }
+
+  export type RetentionAlertRuleWhereInput = {
+    AND?: RetentionAlertRuleWhereInput | RetentionAlertRuleWhereInput[]
+    OR?: RetentionAlertRuleWhereInput[]
+    NOT?: RetentionAlertRuleWhereInput | RetentionAlertRuleWhereInput[]
+    id?: StringFilter<"RetentionAlertRule"> | string
+    userId?: StringFilter<"RetentionAlertRule"> | string
+    kind?: EnumRetentionAlertKindFilter<"RetentionAlertRule"> | $Enums.RetentionAlertKind
+    enabled?: BoolFilter<"RetentionAlertRule"> | boolean
+    sportKey?: StringNullableFilter<"RetentionAlertRule"> | string | null
+    targetId?: StringNullableFilter<"RetentionAlertRule"> | string | null
+    threshold?: FloatNullableFilter<"RetentionAlertRule"> | number | null
+    leadMinutes?: IntNullableFilter<"RetentionAlertRule"> | number | null
+    createdAt?: DateTimeFilter<"RetentionAlertRule"> | Date | string
+    updatedAt?: DateTimeFilter<"RetentionAlertRule"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type RetentionAlertRuleOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    kind?: SortOrder
+    enabled?: SortOrder
+    sportKey?: SortOrderInput | SortOrder
+    targetId?: SortOrderInput | SortOrder
+    threshold?: SortOrderInput | SortOrder
+    leadMinutes?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type RetentionAlertRuleWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: RetentionAlertRuleWhereInput | RetentionAlertRuleWhereInput[]
+    OR?: RetentionAlertRuleWhereInput[]
+    NOT?: RetentionAlertRuleWhereInput | RetentionAlertRuleWhereInput[]
+    userId?: StringFilter<"RetentionAlertRule"> | string
+    kind?: EnumRetentionAlertKindFilter<"RetentionAlertRule"> | $Enums.RetentionAlertKind
+    enabled?: BoolFilter<"RetentionAlertRule"> | boolean
+    sportKey?: StringNullableFilter<"RetentionAlertRule"> | string | null
+    targetId?: StringNullableFilter<"RetentionAlertRule"> | string | null
+    threshold?: FloatNullableFilter<"RetentionAlertRule"> | number | null
+    leadMinutes?: IntNullableFilter<"RetentionAlertRule"> | number | null
+    createdAt?: DateTimeFilter<"RetentionAlertRule"> | Date | string
+    updatedAt?: DateTimeFilter<"RetentionAlertRule"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "id">
+
+  export type RetentionAlertRuleOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    kind?: SortOrder
+    enabled?: SortOrder
+    sportKey?: SortOrderInput | SortOrder
+    targetId?: SortOrderInput | SortOrder
+    threshold?: SortOrderInput | SortOrder
+    leadMinutes?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: RetentionAlertRuleCountOrderByAggregateInput
+    _avg?: RetentionAlertRuleAvgOrderByAggregateInput
+    _max?: RetentionAlertRuleMaxOrderByAggregateInput
+    _min?: RetentionAlertRuleMinOrderByAggregateInput
+    _sum?: RetentionAlertRuleSumOrderByAggregateInput
+  }
+
+  export type RetentionAlertRuleScalarWhereWithAggregatesInput = {
+    AND?: RetentionAlertRuleScalarWhereWithAggregatesInput | RetentionAlertRuleScalarWhereWithAggregatesInput[]
+    OR?: RetentionAlertRuleScalarWhereWithAggregatesInput[]
+    NOT?: RetentionAlertRuleScalarWhereWithAggregatesInput | RetentionAlertRuleScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"RetentionAlertRule"> | string
+    userId?: StringWithAggregatesFilter<"RetentionAlertRule"> | string
+    kind?: EnumRetentionAlertKindWithAggregatesFilter<"RetentionAlertRule"> | $Enums.RetentionAlertKind
+    enabled?: BoolWithAggregatesFilter<"RetentionAlertRule"> | boolean
+    sportKey?: StringNullableWithAggregatesFilter<"RetentionAlertRule"> | string | null
+    targetId?: StringNullableWithAggregatesFilter<"RetentionAlertRule"> | string | null
+    threshold?: FloatNullableWithAggregatesFilter<"RetentionAlertRule"> | number | null
+    leadMinutes?: IntNullableWithAggregatesFilter<"RetentionAlertRule"> | number | null
+    createdAt?: DateTimeWithAggregatesFilter<"RetentionAlertRule"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"RetentionAlertRule"> | Date | string
+  }
+
+  export type UserRetentionPrefsWhereInput = {
+    AND?: UserRetentionPrefsWhereInput | UserRetentionPrefsWhereInput[]
+    OR?: UserRetentionPrefsWhereInput[]
+    NOT?: UserRetentionPrefsWhereInput | UserRetentionPrefsWhereInput[]
+    id?: StringFilter<"UserRetentionPrefs"> | string
+    userId?: StringFilter<"UserRetentionPrefs"> | string
+    timezone?: StringFilter<"UserRetentionPrefs"> | string
+    weeklyDigestDay?: StringFilter<"UserRetentionPrefs"> | string
+    weeklyDigestHour?: IntFilter<"UserRetentionPrefs"> | number
+    alertLineMoves?: BoolFilter<"UserRetentionPrefs"> | boolean
+    alertGameStarts?: BoolFilter<"UserRetentionPrefs"> | boolean
+    alertNewInsights?: BoolFilter<"UserRetentionPrefs"> | boolean
+    defaultSportKey?: StringFilter<"UserRetentionPrefs"> | string
+    createdAt?: DateTimeFilter<"UserRetentionPrefs"> | Date | string
+    updatedAt?: DateTimeFilter<"UserRetentionPrefs"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type UserRetentionPrefsOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    timezone?: SortOrder
+    weeklyDigestDay?: SortOrder
+    weeklyDigestHour?: SortOrder
+    alertLineMoves?: SortOrder
+    alertGameStarts?: SortOrder
+    alertNewInsights?: SortOrder
+    defaultSportKey?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type UserRetentionPrefsWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    userId?: string
+    AND?: UserRetentionPrefsWhereInput | UserRetentionPrefsWhereInput[]
+    OR?: UserRetentionPrefsWhereInput[]
+    NOT?: UserRetentionPrefsWhereInput | UserRetentionPrefsWhereInput[]
+    timezone?: StringFilter<"UserRetentionPrefs"> | string
+    weeklyDigestDay?: StringFilter<"UserRetentionPrefs"> | string
+    weeklyDigestHour?: IntFilter<"UserRetentionPrefs"> | number
+    alertLineMoves?: BoolFilter<"UserRetentionPrefs"> | boolean
+    alertGameStarts?: BoolFilter<"UserRetentionPrefs"> | boolean
+    alertNewInsights?: BoolFilter<"UserRetentionPrefs"> | boolean
+    defaultSportKey?: StringFilter<"UserRetentionPrefs"> | string
+    createdAt?: DateTimeFilter<"UserRetentionPrefs"> | Date | string
+    updatedAt?: DateTimeFilter<"UserRetentionPrefs"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "id" | "userId">
+
+  export type UserRetentionPrefsOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    timezone?: SortOrder
+    weeklyDigestDay?: SortOrder
+    weeklyDigestHour?: SortOrder
+    alertLineMoves?: SortOrder
+    alertGameStarts?: SortOrder
+    alertNewInsights?: SortOrder
+    defaultSportKey?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: UserRetentionPrefsCountOrderByAggregateInput
+    _avg?: UserRetentionPrefsAvgOrderByAggregateInput
+    _max?: UserRetentionPrefsMaxOrderByAggregateInput
+    _min?: UserRetentionPrefsMinOrderByAggregateInput
+    _sum?: UserRetentionPrefsSumOrderByAggregateInput
+  }
+
+  export type UserRetentionPrefsScalarWhereWithAggregatesInput = {
+    AND?: UserRetentionPrefsScalarWhereWithAggregatesInput | UserRetentionPrefsScalarWhereWithAggregatesInput[]
+    OR?: UserRetentionPrefsScalarWhereWithAggregatesInput[]
+    NOT?: UserRetentionPrefsScalarWhereWithAggregatesInput | UserRetentionPrefsScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"UserRetentionPrefs"> | string
+    userId?: StringWithAggregatesFilter<"UserRetentionPrefs"> | string
+    timezone?: StringWithAggregatesFilter<"UserRetentionPrefs"> | string
+    weeklyDigestDay?: StringWithAggregatesFilter<"UserRetentionPrefs"> | string
+    weeklyDigestHour?: IntWithAggregatesFilter<"UserRetentionPrefs"> | number
+    alertLineMoves?: BoolWithAggregatesFilter<"UserRetentionPrefs"> | boolean
+    alertGameStarts?: BoolWithAggregatesFilter<"UserRetentionPrefs"> | boolean
+    alertNewInsights?: BoolWithAggregatesFilter<"UserRetentionPrefs"> | boolean
+    defaultSportKey?: StringWithAggregatesFilter<"UserRetentionPrefs"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"UserRetentionPrefs"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"UserRetentionPrefs"> | Date | string
+  }
+
   export type UserCreateInput = {
     id?: string
     email: string
@@ -18288,10 +35203,29 @@ export namespace Prisma {
     subscriptionPlan?: string | null
     subscriptionStart?: Date | string | null
     subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -18306,10 +35240,29 @@ export namespace Prisma {
     subscriptionPlan?: string | null
     subscriptionStart?: Date | string | null
     subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserUpdateInput = {
@@ -18324,10 +35277,29 @@ export namespace Prisma {
     subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
     subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -18342,10 +35314,29 @@ export namespace Prisma {
     subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
     subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -18360,6 +35351,17 @@ export namespace Prisma {
     subscriptionPlan?: string | null
     subscriptionStart?: Date | string | null
     subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -18376,6 +35378,17 @@ export namespace Prisma {
     subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
     subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -18392,8 +35405,444 @@ export namespace Prisma {
     subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
     subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeWebhookEventCreateInput = {
+    id: string
+    type: string
+    livemode?: boolean
+    status?: $Enums.StripeWebhookEventStatus
+    processedAt?: Date | string
+    claimToken?: string | null
+    claimedAt?: Date | string | null
+  }
+
+  export type StripeWebhookEventUncheckedCreateInput = {
+    id: string
+    type: string
+    livemode?: boolean
+    status?: $Enums.StripeWebhookEventStatus
+    processedAt?: Date | string
+    claimToken?: string | null
+    claimedAt?: Date | string | null
+  }
+
+  export type StripeWebhookEventUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    livemode?: BoolFieldUpdateOperationsInput | boolean
+    status?: EnumStripeWebhookEventStatusFieldUpdateOperationsInput | $Enums.StripeWebhookEventStatus
+    processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    claimToken?: NullableStringFieldUpdateOperationsInput | string | null
+    claimedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type StripeWebhookEventUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    livemode?: BoolFieldUpdateOperationsInput | boolean
+    status?: EnumStripeWebhookEventStatusFieldUpdateOperationsInput | $Enums.StripeWebhookEventStatus
+    processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    claimToken?: NullableStringFieldUpdateOperationsInput | string | null
+    claimedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type StripeWebhookEventCreateManyInput = {
+    id: string
+    type: string
+    livemode?: boolean
+    status?: $Enums.StripeWebhookEventStatus
+    processedAt?: Date | string
+    claimToken?: string | null
+    claimedAt?: Date | string | null
+  }
+
+  export type StripeWebhookEventUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    livemode?: BoolFieldUpdateOperationsInput | boolean
+    status?: EnumStripeWebhookEventStatusFieldUpdateOperationsInput | $Enums.StripeWebhookEventStatus
+    processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    claimToken?: NullableStringFieldUpdateOperationsInput | string | null
+    claimedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type StripeWebhookEventUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    livemode?: BoolFieldUpdateOperationsInput | boolean
+    status?: EnumStripeWebhookEventStatusFieldUpdateOperationsInput | $Enums.StripeWebhookEventStatus
+    processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    claimToken?: NullableStringFieldUpdateOperationsInput | string | null
+    claimedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type StripeInvoiceMapCreateInput = {
+    invoiceId: string
+    customerId?: string | null
+    subscriptionId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user?: UserCreateNestedOneWithoutInvoiceMapsInput
+  }
+
+  export type StripeInvoiceMapUncheckedCreateInput = {
+    invoiceId: string
+    customerId?: string | null
+    subscriptionId?: string | null
+    userId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeInvoiceMapUpdateInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneWithoutInvoiceMapsNestedInput
+  }
+
+  export type StripeInvoiceMapUncheckedUpdateInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeInvoiceMapCreateManyInput = {
+    invoiceId: string
+    customerId?: string | null
+    subscriptionId?: string | null
+    userId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeInvoiceMapUpdateManyMutationInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeInvoiceMapUncheckedUpdateManyInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePaymentIntentMapCreateInput = {
+    paymentIntentId: string
+    invoiceId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripePaymentIntentMapUncheckedCreateInput = {
+    paymentIntentId: string
+    invoiceId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripePaymentIntentMapUpdateInput = {
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    invoiceId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePaymentIntentMapUncheckedUpdateInput = {
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    invoiceId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePaymentIntentMapCreateManyInput = {
+    paymentIntentId: string
+    invoiceId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripePaymentIntentMapUpdateManyMutationInput = {
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    invoiceId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePaymentIntentMapUncheckedUpdateManyInput = {
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    invoiceId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeChargeMapCreateInput = {
+    chargeId: string
+    paymentIntentId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeChargeMapUncheckedCreateInput = {
+    chargeId: string
+    paymentIntentId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeChargeMapUpdateInput = {
+    chargeId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeChargeMapUncheckedUpdateInput = {
+    chargeId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeChargeMapCreateManyInput = {
+    chargeId: string
+    paymentIntentId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeChargeMapUpdateManyMutationInput = {
+    chargeId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeChargeMapUncheckedUpdateManyInput = {
+    chargeId?: StringFieldUpdateOperationsInput | string
+    paymentIntentId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingDisputeCreateInput = {
+    disputeId: string
+    chargeId?: string | null
+    paymentIntentId?: string | null
+    eventCreated: number
+    status?: string | null
+    closed?: boolean
+    createdAt?: Date | string
+  }
+
+  export type StripePendingDisputeUncheckedCreateInput = {
+    disputeId: string
+    chargeId?: string | null
+    paymentIntentId?: string | null
+    eventCreated: number
+    status?: string | null
+    closed?: boolean
+    createdAt?: Date | string
+  }
+
+  export type StripePendingDisputeUpdateInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    chargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    closed?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingDisputeUncheckedUpdateInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    chargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    closed?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingDisputeCreateManyInput = {
+    disputeId: string
+    chargeId?: string | null
+    paymentIntentId?: string | null
+    eventCreated: number
+    status?: string | null
+    closed?: boolean
+    createdAt?: Date | string
+  }
+
+  export type StripePendingDisputeUpdateManyMutationInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    chargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    closed?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingDisputeUncheckedUpdateManyInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    chargeId?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    closed?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeClosedDisputeCreateInput = {
+    disputeId: string
+    status: string
+    eventCreated: number
+    createdAt?: Date | string
+  }
+
+  export type StripeClosedDisputeUncheckedCreateInput = {
+    disputeId: string
+    status: string
+    eventCreated: number
+    createdAt?: Date | string
+  }
+
+  export type StripeClosedDisputeUpdateInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeClosedDisputeUncheckedUpdateInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeClosedDisputeCreateManyInput = {
+    disputeId: string
+    status: string
+    eventCreated: number
+    createdAt?: Date | string
+  }
+
+  export type StripeClosedDisputeUpdateManyMutationInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeClosedDisputeUncheckedUpdateManyInput = {
+    disputeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    eventCreated?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingCheckoutCreateInput = {
+    id?: string
+    plan: string
+    sessionId?: string | null
+    stripeExpiresAt?: Date | string | null
+    idempotencyKey: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+    user: UserCreateNestedOneWithoutPendingCheckoutsInput
+  }
+
+  export type StripePendingCheckoutUncheckedCreateInput = {
+    id?: string
+    userId: string
+    plan: string
+    sessionId?: string | null
+    stripeExpiresAt?: Date | string | null
+    idempotencyKey: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type StripePendingCheckoutUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutPendingCheckoutsNestedInput
+  }
+
+  export type StripePendingCheckoutUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingCheckoutCreateManyInput = {
+    id?: string
+    userId: string
+    plan: string
+    sessionId?: string | null
+    stripeExpiresAt?: Date | string | null
+    idempotencyKey: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type StripePendingCheckoutUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingCheckoutUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type AccountCreateInput = {
@@ -18588,6 +36037,227 @@ export namespace Prisma {
     identifier?: StringFieldUpdateOperationsInput | string
     token?: StringFieldUpdateOperationsInput | string
     expires?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountLifecycleTokenCreateInput = {
+    id?: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    tokenHash: string
+    expiresAt: Date | string
+    usedAt?: Date | string | null
+    createdAt?: Date | string
+    user?: UserCreateNestedOneWithoutLifecycleTokensInput
+  }
+
+  export type AccountLifecycleTokenUncheckedCreateInput = {
+    id?: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    userId?: string | null
+    tokenHash: string
+    expiresAt: Date | string
+    usedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type AccountLifecycleTokenUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneWithoutLifecycleTokensNestedInput
+  }
+
+  export type AccountLifecycleTokenUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountLifecycleTokenCreateManyInput = {
+    id?: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    userId?: string | null
+    tokenHash: string
+    expiresAt: Date | string
+    usedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type AccountLifecycleTokenUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountLifecycleTokenUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountDataRequestCreateInput = {
+    id?: string
+    type: $Enums.AccountDataRequestType
+    status?: $Enums.AccountDataRequestStatus
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutDataRequestsInput
+  }
+
+  export type AccountDataRequestUncheckedCreateInput = {
+    id?: string
+    userId: string
+    type: $Enums.AccountDataRequestType
+    status?: $Enums.AccountDataRequestStatus
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AccountDataRequestUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutDataRequestsNestedInput
+  }
+
+  export type AccountDataRequestUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountDataRequestCreateManyInput = {
+    id?: string
+    userId: string
+    type: $Enums.AccountDataRequestType
+    status?: $Enums.AccountDataRequestStatus
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AccountDataRequestUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountDataRequestUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserPreferenceCreateInput = {
+    id?: string
+    sports?: UserPreferenceCreatesportsInput | string[]
+    oddsFormat?: $Enums.OddsFormat
+    timezone?: string
+    onboardingCompletedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutPreferencesInput
+  }
+
+  export type UserPreferenceUncheckedCreateInput = {
+    id?: string
+    userId: string
+    sports?: UserPreferenceCreatesportsInput | string[]
+    oddsFormat?: $Enums.OddsFormat
+    timezone?: string
+    onboardingCompletedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserPreferenceUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sports?: UserPreferenceUpdatesportsInput | string[]
+    oddsFormat?: EnumOddsFormatFieldUpdateOperationsInput | $Enums.OddsFormat
+    timezone?: StringFieldUpdateOperationsInput | string
+    onboardingCompletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutPreferencesNestedInput
+  }
+
+  export type UserPreferenceUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    sports?: UserPreferenceUpdatesportsInput | string[]
+    oddsFormat?: EnumOddsFormatFieldUpdateOperationsInput | $Enums.OddsFormat
+    timezone?: StringFieldUpdateOperationsInput | string
+    onboardingCompletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserPreferenceCreateManyInput = {
+    id?: string
+    userId: string
+    sports?: UserPreferenceCreatesportsInput | string[]
+    oddsFormat?: $Enums.OddsFormat
+    timezone?: string
+    onboardingCompletedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserPreferenceUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sports?: UserPreferenceUpdatesportsInput | string[]
+    oddsFormat?: EnumOddsFormatFieldUpdateOperationsInput | $Enums.OddsFormat
+    timezone?: StringFieldUpdateOperationsInput | string
+    onboardingCompletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserPreferenceUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    sports?: UserPreferenceUpdatesportsInput | string[]
+    oddsFormat?: EnumOddsFormatFieldUpdateOperationsInput | $Enums.OddsFormat
+    timezone?: StringFieldUpdateOperationsInput | string
+    onboardingCompletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type SportCreateInput = {
@@ -19327,6 +36997,269 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type RetentionWatchlistItemCreateInput = {
+    id?: string
+    kind: $Enums.RetentionWatchlistKind
+    sportKey: string
+    targetId: string
+    label: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutRetentionWatchlistInput
+  }
+
+  export type RetentionWatchlistItemUncheckedCreateInput = {
+    id?: string
+    userId: string
+    kind: $Enums.RetentionWatchlistKind
+    sportKey: string
+    targetId: string
+    label: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionWatchlistItemUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionWatchlistKindFieldUpdateOperationsInput | $Enums.RetentionWatchlistKind
+    sportKey?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    label?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutRetentionWatchlistNestedInput
+  }
+
+  export type RetentionWatchlistItemUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionWatchlistKindFieldUpdateOperationsInput | $Enums.RetentionWatchlistKind
+    sportKey?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    label?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionWatchlistItemCreateManyInput = {
+    id?: string
+    userId: string
+    kind: $Enums.RetentionWatchlistKind
+    sportKey: string
+    targetId: string
+    label: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionWatchlistItemUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionWatchlistKindFieldUpdateOperationsInput | $Enums.RetentionWatchlistKind
+    sportKey?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    label?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionWatchlistItemUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionWatchlistKindFieldUpdateOperationsInput | $Enums.RetentionWatchlistKind
+    sportKey?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    label?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionAlertRuleCreateInput = {
+    id?: string
+    kind: $Enums.RetentionAlertKind
+    enabled?: boolean
+    sportKey?: string | null
+    targetId?: string | null
+    threshold?: number | null
+    leadMinutes?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutRetentionAlertRulesInput
+  }
+
+  export type RetentionAlertRuleUncheckedCreateInput = {
+    id?: string
+    userId: string
+    kind: $Enums.RetentionAlertKind
+    enabled?: boolean
+    sportKey?: string | null
+    targetId?: string | null
+    threshold?: number | null
+    leadMinutes?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionAlertRuleUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionAlertKindFieldUpdateOperationsInput | $Enums.RetentionAlertKind
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    sportKey?: NullableStringFieldUpdateOperationsInput | string | null
+    targetId?: NullableStringFieldUpdateOperationsInput | string | null
+    threshold?: NullableFloatFieldUpdateOperationsInput | number | null
+    leadMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutRetentionAlertRulesNestedInput
+  }
+
+  export type RetentionAlertRuleUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionAlertKindFieldUpdateOperationsInput | $Enums.RetentionAlertKind
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    sportKey?: NullableStringFieldUpdateOperationsInput | string | null
+    targetId?: NullableStringFieldUpdateOperationsInput | string | null
+    threshold?: NullableFloatFieldUpdateOperationsInput | number | null
+    leadMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionAlertRuleCreateManyInput = {
+    id?: string
+    userId: string
+    kind: $Enums.RetentionAlertKind
+    enabled?: boolean
+    sportKey?: string | null
+    targetId?: string | null
+    threshold?: number | null
+    leadMinutes?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionAlertRuleUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionAlertKindFieldUpdateOperationsInput | $Enums.RetentionAlertKind
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    sportKey?: NullableStringFieldUpdateOperationsInput | string | null
+    targetId?: NullableStringFieldUpdateOperationsInput | string | null
+    threshold?: NullableFloatFieldUpdateOperationsInput | number | null
+    leadMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionAlertRuleUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionAlertKindFieldUpdateOperationsInput | $Enums.RetentionAlertKind
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    sportKey?: NullableStringFieldUpdateOperationsInput | string | null
+    targetId?: NullableStringFieldUpdateOperationsInput | string | null
+    threshold?: NullableFloatFieldUpdateOperationsInput | number | null
+    leadMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserRetentionPrefsCreateInput = {
+    id?: string
+    timezone?: string
+    weeklyDigestDay?: string
+    weeklyDigestHour?: number
+    alertLineMoves?: boolean
+    alertGameStarts?: boolean
+    alertNewInsights?: boolean
+    defaultSportKey?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutRetentionPrefsInput
+  }
+
+  export type UserRetentionPrefsUncheckedCreateInput = {
+    id?: string
+    userId: string
+    timezone?: string
+    weeklyDigestDay?: string
+    weeklyDigestHour?: number
+    alertLineMoves?: boolean
+    alertGameStarts?: boolean
+    alertNewInsights?: boolean
+    defaultSportKey?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserRetentionPrefsUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    weeklyDigestDay?: StringFieldUpdateOperationsInput | string
+    weeklyDigestHour?: IntFieldUpdateOperationsInput | number
+    alertLineMoves?: BoolFieldUpdateOperationsInput | boolean
+    alertGameStarts?: BoolFieldUpdateOperationsInput | boolean
+    alertNewInsights?: BoolFieldUpdateOperationsInput | boolean
+    defaultSportKey?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutRetentionPrefsNestedInput
+  }
+
+  export type UserRetentionPrefsUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    weeklyDigestDay?: StringFieldUpdateOperationsInput | string
+    weeklyDigestHour?: IntFieldUpdateOperationsInput | number
+    alertLineMoves?: BoolFieldUpdateOperationsInput | boolean
+    alertGameStarts?: BoolFieldUpdateOperationsInput | boolean
+    alertNewInsights?: BoolFieldUpdateOperationsInput | boolean
+    defaultSportKey?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserRetentionPrefsCreateManyInput = {
+    id?: string
+    userId: string
+    timezone?: string
+    weeklyDigestDay?: string
+    weeklyDigestHour?: number
+    alertLineMoves?: boolean
+    alertGameStarts?: boolean
+    alertNewInsights?: boolean
+    defaultSportKey?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserRetentionPrefsUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    weeklyDigestDay?: StringFieldUpdateOperationsInput | string
+    weeklyDigestHour?: IntFieldUpdateOperationsInput | number
+    alertLineMoves?: BoolFieldUpdateOperationsInput | boolean
+    alertGameStarts?: BoolFieldUpdateOperationsInput | boolean
+    alertNewInsights?: BoolFieldUpdateOperationsInput | boolean
+    defaultSportKey?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserRetentionPrefsUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    weeklyDigestDay?: StringFieldUpdateOperationsInput | string
+    weeklyDigestHour?: IntFieldUpdateOperationsInput | number
+    alertLineMoves?: BoolFieldUpdateOperationsInput | boolean
+    alertGameStarts?: BoolFieldUpdateOperationsInput | boolean
+    alertNewInsights?: BoolFieldUpdateOperationsInput | boolean
+    defaultSportKey?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -19382,6 +37315,22 @@ export namespace Prisma {
     not?: NestedEnumSubscriptionStatusNullableFilter<$PrismaModel> | $Enums.SubscriptionStatus | null
   }
 
+  export type BoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
+  export type IntNullableFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableFilter<$PrismaModel> | number | null
+  }
+
   export type DateTimeFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -19405,6 +37354,52 @@ export namespace Prisma {
     none?: SessionWhereInput
   }
 
+  export type AccountLifecycleTokenListRelationFilter = {
+    every?: AccountLifecycleTokenWhereInput
+    some?: AccountLifecycleTokenWhereInput
+    none?: AccountLifecycleTokenWhereInput
+  }
+
+  export type AccountDataRequestListRelationFilter = {
+    every?: AccountDataRequestWhereInput
+    some?: AccountDataRequestWhereInput
+    none?: AccountDataRequestWhereInput
+  }
+
+  export type StripeInvoiceMapListRelationFilter = {
+    every?: StripeInvoiceMapWhereInput
+    some?: StripeInvoiceMapWhereInput
+    none?: StripeInvoiceMapWhereInput
+  }
+
+  export type StripePendingCheckoutListRelationFilter = {
+    every?: StripePendingCheckoutWhereInput
+    some?: StripePendingCheckoutWhereInput
+    none?: StripePendingCheckoutWhereInput
+  }
+
+  export type UserPreferenceNullableScalarRelationFilter = {
+    is?: UserPreferenceWhereInput | null
+    isNot?: UserPreferenceWhereInput | null
+  }
+
+  export type RetentionWatchlistItemListRelationFilter = {
+    every?: RetentionWatchlistItemWhereInput
+    some?: RetentionWatchlistItemWhereInput
+    none?: RetentionWatchlistItemWhereInput
+  }
+
+  export type RetentionAlertRuleListRelationFilter = {
+    every?: RetentionAlertRuleWhereInput
+    some?: RetentionAlertRuleWhereInput
+    none?: RetentionAlertRuleWhereInput
+  }
+
+  export type UserRetentionPrefsNullableScalarRelationFilter = {
+    is?: UserRetentionPrefsWhereInput | null
+    isNot?: UserRetentionPrefsWhereInput | null
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -19415,6 +37410,30 @@ export namespace Prisma {
   }
 
   export type SessionOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type AccountLifecycleTokenOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type AccountDataRequestOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type StripeInvoiceMapOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type StripePendingCheckoutOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type RetentionWatchlistItemOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type RetentionAlertRuleOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -19430,8 +37449,24 @@ export namespace Prisma {
     subscriptionPlan?: SortOrder
     subscriptionStart?: SortOrder
     subscriptionEnd?: SortOrder
+    stripeCustomerId?: SortOrder
+    stripeSubscriptionId?: SortOrder
+    stripePriceId?: SortOrder
+    cancelAtPeriodEnd?: SortOrder
+    graceUntil?: SortOrder
+    billingDisputeOpen?: SortOrder
+    lastStripeEventCreated?: SortOrder
+    lastStripeEventId?: SortOrder
+    billingDisputeId?: SortOrder
+    billingDisputeEventCreated?: SortOrder
+    refundRevokedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type UserAvgOrderByAggregateInput = {
+    lastStripeEventCreated?: SortOrder
+    billingDisputeEventCreated?: SortOrder
   }
 
   export type UserMaxOrderByAggregateInput = {
@@ -19446,6 +37481,17 @@ export namespace Prisma {
     subscriptionPlan?: SortOrder
     subscriptionStart?: SortOrder
     subscriptionEnd?: SortOrder
+    stripeCustomerId?: SortOrder
+    stripeSubscriptionId?: SortOrder
+    stripePriceId?: SortOrder
+    cancelAtPeriodEnd?: SortOrder
+    graceUntil?: SortOrder
+    billingDisputeOpen?: SortOrder
+    lastStripeEventCreated?: SortOrder
+    lastStripeEventId?: SortOrder
+    billingDisputeId?: SortOrder
+    billingDisputeEventCreated?: SortOrder
+    refundRevokedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -19462,8 +37508,24 @@ export namespace Prisma {
     subscriptionPlan?: SortOrder
     subscriptionStart?: SortOrder
     subscriptionEnd?: SortOrder
+    stripeCustomerId?: SortOrder
+    stripeSubscriptionId?: SortOrder
+    stripePriceId?: SortOrder
+    cancelAtPeriodEnd?: SortOrder
+    graceUntil?: SortOrder
+    billingDisputeOpen?: SortOrder
+    lastStripeEventCreated?: SortOrder
+    lastStripeEventId?: SortOrder
+    billingDisputeId?: SortOrder
+    billingDisputeEventCreated?: SortOrder
+    refundRevokedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type UserSumOrderByAggregateInput = {
+    lastStripeEventCreated?: SortOrder
+    billingDisputeEventCreated?: SortOrder
   }
 
   export type StringWithAggregatesFilter<$PrismaModel = never> = {
@@ -19536,6 +37598,30 @@ export namespace Prisma {
     _max?: NestedEnumSubscriptionStatusNullableFilter<$PrismaModel>
   }
 
+  export type BoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
+  }
+
+  export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatNullableFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
   export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -19550,20 +37636,262 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
-  export type IntNullableFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel> | null
-    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+  export type EnumStripeWebhookEventStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.StripeWebhookEventStatus | EnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel> | $Enums.StripeWebhookEventStatus
+  }
+
+  export type StripeWebhookEventCountOrderByAggregateInput = {
+    id?: SortOrder
+    type?: SortOrder
+    livemode?: SortOrder
+    status?: SortOrder
+    processedAt?: SortOrder
+    claimToken?: SortOrder
+    claimedAt?: SortOrder
+  }
+
+  export type StripeWebhookEventMaxOrderByAggregateInput = {
+    id?: SortOrder
+    type?: SortOrder
+    livemode?: SortOrder
+    status?: SortOrder
+    processedAt?: SortOrder
+    claimToken?: SortOrder
+    claimedAt?: SortOrder
+  }
+
+  export type StripeWebhookEventMinOrderByAggregateInput = {
+    id?: SortOrder
+    type?: SortOrder
+    livemode?: SortOrder
+    status?: SortOrder
+    processedAt?: SortOrder
+    claimToken?: SortOrder
+    claimedAt?: SortOrder
+  }
+
+  export type EnumStripeWebhookEventStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.StripeWebhookEventStatus | EnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumStripeWebhookEventStatusWithAggregatesFilter<$PrismaModel> | $Enums.StripeWebhookEventStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel>
+    _max?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel>
+  }
+
+  export type UserNullableScalarRelationFilter = {
+    is?: UserWhereInput | null
+    isNot?: UserWhereInput | null
+  }
+
+  export type StripeInvoiceMapCountOrderByAggregateInput = {
+    invoiceId?: SortOrder
+    customerId?: SortOrder
+    subscriptionId?: SortOrder
+    userId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripeInvoiceMapMaxOrderByAggregateInput = {
+    invoiceId?: SortOrder
+    customerId?: SortOrder
+    subscriptionId?: SortOrder
+    userId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripeInvoiceMapMinOrderByAggregateInput = {
+    invoiceId?: SortOrder
+    customerId?: SortOrder
+    subscriptionId?: SortOrder
+    userId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripePaymentIntentMapCountOrderByAggregateInput = {
+    paymentIntentId?: SortOrder
+    invoiceId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripePaymentIntentMapMaxOrderByAggregateInput = {
+    paymentIntentId?: SortOrder
+    invoiceId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripePaymentIntentMapMinOrderByAggregateInput = {
+    paymentIntentId?: SortOrder
+    invoiceId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripeChargeMapCountOrderByAggregateInput = {
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripeChargeMapMaxOrderByAggregateInput = {
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StripeChargeMapMinOrderByAggregateInput = {
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type IntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
     lt?: number | IntFieldRefInput<$PrismaModel>
     lte?: number | IntFieldRefInput<$PrismaModel>
     gt?: number | IntFieldRefInput<$PrismaModel>
     gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntNullableFilter<$PrismaModel> | number | null
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
+  export type StripePendingDisputeCountOrderByAggregateInput = {
+    disputeId?: SortOrder
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    eventCreated?: SortOrder
+    status?: SortOrder
+    closed?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripePendingDisputeAvgOrderByAggregateInput = {
+    eventCreated?: SortOrder
+  }
+
+  export type StripePendingDisputeMaxOrderByAggregateInput = {
+    disputeId?: SortOrder
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    eventCreated?: SortOrder
+    status?: SortOrder
+    closed?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripePendingDisputeMinOrderByAggregateInput = {
+    disputeId?: SortOrder
+    chargeId?: SortOrder
+    paymentIntentId?: SortOrder
+    eventCreated?: SortOrder
+    status?: SortOrder
+    closed?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripePendingDisputeSumOrderByAggregateInput = {
+    eventCreated?: SortOrder
+  }
+
+  export type IntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type StripeClosedDisputeCountOrderByAggregateInput = {
+    disputeId?: SortOrder
+    status?: SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripeClosedDisputeAvgOrderByAggregateInput = {
+    eventCreated?: SortOrder
+  }
+
+  export type StripeClosedDisputeMaxOrderByAggregateInput = {
+    disputeId?: SortOrder
+    status?: SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripeClosedDisputeMinOrderByAggregateInput = {
+    disputeId?: SortOrder
+    status?: SortOrder
+    eventCreated?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripeClosedDisputeSumOrderByAggregateInput = {
+    eventCreated?: SortOrder
   }
 
   export type UserScalarRelationFilter = {
     is?: UserWhereInput
     isNot?: UserWhereInput
+  }
+
+  export type StripePendingCheckoutUserIdPlanCompoundUniqueInput = {
+    userId: string
+    plan: string
+  }
+
+  export type StripePendingCheckoutCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    plan?: SortOrder
+    sessionId?: SortOrder
+    stripeExpiresAt?: SortOrder
+    idempotencyKey?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripePendingCheckoutMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    plan?: SortOrder
+    sessionId?: SortOrder
+    stripeExpiresAt?: SortOrder
+    idempotencyKey?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StripePendingCheckoutMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    plan?: SortOrder
+    sessionId?: SortOrder
+    stripeExpiresAt?: SortOrder
+    idempotencyKey?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
   }
 
   export type AccountProviderProviderAccountIdCompoundUniqueInput = {
@@ -19624,22 +37952,6 @@ export namespace Prisma {
     expires_at?: SortOrder
   }
 
-  export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel> | null
-    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _avg?: NestedFloatNullableFilter<$PrismaModel>
-    _sum?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedIntNullableFilter<$PrismaModel>
-    _max?: NestedIntNullableFilter<$PrismaModel>
-  }
-
   export type SessionCountOrderByAggregateInput = {
     id?: SortOrder
     sessionToken?: SortOrder
@@ -19682,6 +37994,176 @@ export namespace Prisma {
     identifier?: SortOrder
     token?: SortOrder
     expires?: SortOrder
+  }
+
+  export type EnumAccountTokenPurposeFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountTokenPurpose | EnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountTokenPurposeFilter<$PrismaModel> | $Enums.AccountTokenPurpose
+  }
+
+  export type AccountLifecycleTokenCountOrderByAggregateInput = {
+    id?: SortOrder
+    purpose?: SortOrder
+    email?: SortOrder
+    userId?: SortOrder
+    tokenHash?: SortOrder
+    expiresAt?: SortOrder
+    usedAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AccountLifecycleTokenMaxOrderByAggregateInput = {
+    id?: SortOrder
+    purpose?: SortOrder
+    email?: SortOrder
+    userId?: SortOrder
+    tokenHash?: SortOrder
+    expiresAt?: SortOrder
+    usedAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AccountLifecycleTokenMinOrderByAggregateInput = {
+    id?: SortOrder
+    purpose?: SortOrder
+    email?: SortOrder
+    userId?: SortOrder
+    tokenHash?: SortOrder
+    expiresAt?: SortOrder
+    usedAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EnumAccountTokenPurposeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountTokenPurpose | EnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountTokenPurposeWithAggregatesFilter<$PrismaModel> | $Enums.AccountTokenPurpose
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumAccountTokenPurposeFilter<$PrismaModel>
+    _max?: NestedEnumAccountTokenPurposeFilter<$PrismaModel>
+  }
+
+  export type EnumAccountDataRequestTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestType | EnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestTypeFilter<$PrismaModel> | $Enums.AccountDataRequestType
+  }
+
+  export type EnumAccountDataRequestStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestStatus | EnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestStatusFilter<$PrismaModel> | $Enums.AccountDataRequestStatus
+  }
+
+  export type AccountDataRequestCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    notes?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type AccountDataRequestMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    notes?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type AccountDataRequestMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    notes?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EnumAccountDataRequestTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestType | EnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestTypeWithAggregatesFilter<$PrismaModel> | $Enums.AccountDataRequestType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumAccountDataRequestTypeFilter<$PrismaModel>
+    _max?: NestedEnumAccountDataRequestTypeFilter<$PrismaModel>
+  }
+
+  export type EnumAccountDataRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestStatus | EnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.AccountDataRequestStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumAccountDataRequestStatusFilter<$PrismaModel>
+    _max?: NestedEnumAccountDataRequestStatusFilter<$PrismaModel>
+  }
+
+  export type StringNullableListFilter<$PrismaModel = never> = {
+    equals?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    has?: string | StringFieldRefInput<$PrismaModel> | null
+    hasEvery?: string[] | ListStringFieldRefInput<$PrismaModel>
+    hasSome?: string[] | ListStringFieldRefInput<$PrismaModel>
+    isEmpty?: boolean
+  }
+
+  export type EnumOddsFormatFilter<$PrismaModel = never> = {
+    equals?: $Enums.OddsFormat | EnumOddsFormatFieldRefInput<$PrismaModel>
+    in?: $Enums.OddsFormat[] | ListEnumOddsFormatFieldRefInput<$PrismaModel>
+    notIn?: $Enums.OddsFormat[] | ListEnumOddsFormatFieldRefInput<$PrismaModel>
+    not?: NestedEnumOddsFormatFilter<$PrismaModel> | $Enums.OddsFormat
+  }
+
+  export type UserPreferenceCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    sports?: SortOrder
+    oddsFormat?: SortOrder
+    timezone?: SortOrder
+    onboardingCompletedAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type UserPreferenceMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    oddsFormat?: SortOrder
+    timezone?: SortOrder
+    onboardingCompletedAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type UserPreferenceMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    oddsFormat?: SortOrder
+    timezone?: SortOrder
+    onboardingCompletedAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EnumOddsFormatWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.OddsFormat | EnumOddsFormatFieldRefInput<$PrismaModel>
+    in?: $Enums.OddsFormat[] | ListEnumOddsFormatFieldRefInput<$PrismaModel>
+    notIn?: $Enums.OddsFormat[] | ListEnumOddsFormatFieldRefInput<$PrismaModel>
+    not?: NestedEnumOddsFormatWithAggregatesFilter<$PrismaModel> | $Enums.OddsFormat
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumOddsFormatFilter<$PrismaModel>
+    _max?: NestedEnumOddsFormatFilter<$PrismaModel>
   }
 
   export type TeamListRelationFilter = {
@@ -20076,11 +38558,6 @@ export namespace Prisma {
     _max?: NestedFloatFilter<$PrismaModel>
   }
 
-  export type BoolFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolFilter<$PrismaModel> | boolean
-  }
-
   export type EnumEditorStatusFilter<$PrismaModel = never> = {
     equals?: $Enums.EditorStatus | EnumEditorStatusFieldRefInput<$PrismaModel>
     in?: $Enums.EditorStatus[] | ListEnumEditorStatusFieldRefInput<$PrismaModel>
@@ -20119,14 +38596,6 @@ export namespace Prisma {
     body?: SortOrder
     disclosedAi?: SortOrder
     editorStatus?: SortOrder
-  }
-
-  export type BoolWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedBoolFilter<$PrismaModel>
-    _max?: NestedBoolFilter<$PrismaModel>
   }
 
   export type EnumEditorStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -20262,6 +38731,179 @@ export namespace Prisma {
     defPpp?: SortOrder
   }
 
+  export type EnumRetentionWatchlistKindFilter<$PrismaModel = never> = {
+    equals?: $Enums.RetentionWatchlistKind | EnumRetentionWatchlistKindFieldRefInput<$PrismaModel>
+    in?: $Enums.RetentionWatchlistKind[] | ListEnumRetentionWatchlistKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RetentionWatchlistKind[] | ListEnumRetentionWatchlistKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumRetentionWatchlistKindFilter<$PrismaModel> | $Enums.RetentionWatchlistKind
+  }
+
+  export type RetentionWatchlistItemUserIdKindSportKeyTargetIdCompoundUniqueInput = {
+    userId: string
+    kind: $Enums.RetentionWatchlistKind
+    sportKey: string
+    targetId: string
+  }
+
+  export type RetentionWatchlistItemCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    kind?: SortOrder
+    sportKey?: SortOrder
+    targetId?: SortOrder
+    label?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type RetentionWatchlistItemMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    kind?: SortOrder
+    sportKey?: SortOrder
+    targetId?: SortOrder
+    label?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type RetentionWatchlistItemMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    kind?: SortOrder
+    sportKey?: SortOrder
+    targetId?: SortOrder
+    label?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EnumRetentionWatchlistKindWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.RetentionWatchlistKind | EnumRetentionWatchlistKindFieldRefInput<$PrismaModel>
+    in?: $Enums.RetentionWatchlistKind[] | ListEnumRetentionWatchlistKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RetentionWatchlistKind[] | ListEnumRetentionWatchlistKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumRetentionWatchlistKindWithAggregatesFilter<$PrismaModel> | $Enums.RetentionWatchlistKind
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumRetentionWatchlistKindFilter<$PrismaModel>
+    _max?: NestedEnumRetentionWatchlistKindFilter<$PrismaModel>
+  }
+
+  export type EnumRetentionAlertKindFilter<$PrismaModel = never> = {
+    equals?: $Enums.RetentionAlertKind | EnumRetentionAlertKindFieldRefInput<$PrismaModel>
+    in?: $Enums.RetentionAlertKind[] | ListEnumRetentionAlertKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RetentionAlertKind[] | ListEnumRetentionAlertKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumRetentionAlertKindFilter<$PrismaModel> | $Enums.RetentionAlertKind
+  }
+
+  export type RetentionAlertRuleCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    kind?: SortOrder
+    enabled?: SortOrder
+    sportKey?: SortOrder
+    targetId?: SortOrder
+    threshold?: SortOrder
+    leadMinutes?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type RetentionAlertRuleAvgOrderByAggregateInput = {
+    threshold?: SortOrder
+    leadMinutes?: SortOrder
+  }
+
+  export type RetentionAlertRuleMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    kind?: SortOrder
+    enabled?: SortOrder
+    sportKey?: SortOrder
+    targetId?: SortOrder
+    threshold?: SortOrder
+    leadMinutes?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type RetentionAlertRuleMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    kind?: SortOrder
+    enabled?: SortOrder
+    sportKey?: SortOrder
+    targetId?: SortOrder
+    threshold?: SortOrder
+    leadMinutes?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type RetentionAlertRuleSumOrderByAggregateInput = {
+    threshold?: SortOrder
+    leadMinutes?: SortOrder
+  }
+
+  export type EnumRetentionAlertKindWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.RetentionAlertKind | EnumRetentionAlertKindFieldRefInput<$PrismaModel>
+    in?: $Enums.RetentionAlertKind[] | ListEnumRetentionAlertKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RetentionAlertKind[] | ListEnumRetentionAlertKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumRetentionAlertKindWithAggregatesFilter<$PrismaModel> | $Enums.RetentionAlertKind
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumRetentionAlertKindFilter<$PrismaModel>
+    _max?: NestedEnumRetentionAlertKindFilter<$PrismaModel>
+  }
+
+  export type UserRetentionPrefsCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    timezone?: SortOrder
+    weeklyDigestDay?: SortOrder
+    weeklyDigestHour?: SortOrder
+    alertLineMoves?: SortOrder
+    alertGameStarts?: SortOrder
+    alertNewInsights?: SortOrder
+    defaultSportKey?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type UserRetentionPrefsAvgOrderByAggregateInput = {
+    weeklyDigestHour?: SortOrder
+  }
+
+  export type UserRetentionPrefsMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    timezone?: SortOrder
+    weeklyDigestDay?: SortOrder
+    weeklyDigestHour?: SortOrder
+    alertLineMoves?: SortOrder
+    alertGameStarts?: SortOrder
+    alertNewInsights?: SortOrder
+    defaultSportKey?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type UserRetentionPrefsMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    timezone?: SortOrder
+    weeklyDigestDay?: SortOrder
+    weeklyDigestHour?: SortOrder
+    alertLineMoves?: SortOrder
+    alertGameStarts?: SortOrder
+    alertNewInsights?: SortOrder
+    defaultSportKey?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type UserRetentionPrefsSumOrderByAggregateInput = {
+    weeklyDigestHour?: SortOrder
+  }
+
   export type AccountCreateNestedManyWithoutUserInput = {
     create?: XOR<AccountCreateWithoutUserInput, AccountUncheckedCreateWithoutUserInput> | AccountCreateWithoutUserInput[] | AccountUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
@@ -20276,6 +38918,60 @@ export namespace Prisma {
     connect?: SessionWhereUniqueInput | SessionWhereUniqueInput[]
   }
 
+  export type AccountLifecycleTokenCreateNestedManyWithoutUserInput = {
+    create?: XOR<AccountLifecycleTokenCreateWithoutUserInput, AccountLifecycleTokenUncheckedCreateWithoutUserInput> | AccountLifecycleTokenCreateWithoutUserInput[] | AccountLifecycleTokenUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountLifecycleTokenCreateOrConnectWithoutUserInput | AccountLifecycleTokenCreateOrConnectWithoutUserInput[]
+    createMany?: AccountLifecycleTokenCreateManyUserInputEnvelope
+    connect?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+  }
+
+  export type AccountDataRequestCreateNestedManyWithoutUserInput = {
+    create?: XOR<AccountDataRequestCreateWithoutUserInput, AccountDataRequestUncheckedCreateWithoutUserInput> | AccountDataRequestCreateWithoutUserInput[] | AccountDataRequestUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountDataRequestCreateOrConnectWithoutUserInput | AccountDataRequestCreateOrConnectWithoutUserInput[]
+    createMany?: AccountDataRequestCreateManyUserInputEnvelope
+    connect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+  }
+
+  export type StripeInvoiceMapCreateNestedManyWithoutUserInput = {
+    create?: XOR<StripeInvoiceMapCreateWithoutUserInput, StripeInvoiceMapUncheckedCreateWithoutUserInput> | StripeInvoiceMapCreateWithoutUserInput[] | StripeInvoiceMapUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripeInvoiceMapCreateOrConnectWithoutUserInput | StripeInvoiceMapCreateOrConnectWithoutUserInput[]
+    createMany?: StripeInvoiceMapCreateManyUserInputEnvelope
+    connect?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+  }
+
+  export type StripePendingCheckoutCreateNestedManyWithoutUserInput = {
+    create?: XOR<StripePendingCheckoutCreateWithoutUserInput, StripePendingCheckoutUncheckedCreateWithoutUserInput> | StripePendingCheckoutCreateWithoutUserInput[] | StripePendingCheckoutUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripePendingCheckoutCreateOrConnectWithoutUserInput | StripePendingCheckoutCreateOrConnectWithoutUserInput[]
+    createMany?: StripePendingCheckoutCreateManyUserInputEnvelope
+    connect?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+  }
+
+  export type UserPreferenceCreateNestedOneWithoutUserInput = {
+    create?: XOR<UserPreferenceCreateWithoutUserInput, UserPreferenceUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserPreferenceCreateOrConnectWithoutUserInput
+    connect?: UserPreferenceWhereUniqueInput
+  }
+
+  export type RetentionWatchlistItemCreateNestedManyWithoutUserInput = {
+    create?: XOR<RetentionWatchlistItemCreateWithoutUserInput, RetentionWatchlistItemUncheckedCreateWithoutUserInput> | RetentionWatchlistItemCreateWithoutUserInput[] | RetentionWatchlistItemUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionWatchlistItemCreateOrConnectWithoutUserInput | RetentionWatchlistItemCreateOrConnectWithoutUserInput[]
+    createMany?: RetentionWatchlistItemCreateManyUserInputEnvelope
+    connect?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+  }
+
+  export type RetentionAlertRuleCreateNestedManyWithoutUserInput = {
+    create?: XOR<RetentionAlertRuleCreateWithoutUserInput, RetentionAlertRuleUncheckedCreateWithoutUserInput> | RetentionAlertRuleCreateWithoutUserInput[] | RetentionAlertRuleUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionAlertRuleCreateOrConnectWithoutUserInput | RetentionAlertRuleCreateOrConnectWithoutUserInput[]
+    createMany?: RetentionAlertRuleCreateManyUserInputEnvelope
+    connect?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+  }
+
+  export type UserRetentionPrefsCreateNestedOneWithoutUserInput = {
+    create?: XOR<UserRetentionPrefsCreateWithoutUserInput, UserRetentionPrefsUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserRetentionPrefsCreateOrConnectWithoutUserInput
+    connect?: UserRetentionPrefsWhereUniqueInput
+  }
+
   export type AccountUncheckedCreateNestedManyWithoutUserInput = {
     create?: XOR<AccountCreateWithoutUserInput, AccountUncheckedCreateWithoutUserInput> | AccountCreateWithoutUserInput[] | AccountUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
@@ -20288,6 +38984,60 @@ export namespace Prisma {
     connectOrCreate?: SessionCreateOrConnectWithoutUserInput | SessionCreateOrConnectWithoutUserInput[]
     createMany?: SessionCreateManyUserInputEnvelope
     connect?: SessionWhereUniqueInput | SessionWhereUniqueInput[]
+  }
+
+  export type AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<AccountLifecycleTokenCreateWithoutUserInput, AccountLifecycleTokenUncheckedCreateWithoutUserInput> | AccountLifecycleTokenCreateWithoutUserInput[] | AccountLifecycleTokenUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountLifecycleTokenCreateOrConnectWithoutUserInput | AccountLifecycleTokenCreateOrConnectWithoutUserInput[]
+    createMany?: AccountLifecycleTokenCreateManyUserInputEnvelope
+    connect?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+  }
+
+  export type AccountDataRequestUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<AccountDataRequestCreateWithoutUserInput, AccountDataRequestUncheckedCreateWithoutUserInput> | AccountDataRequestCreateWithoutUserInput[] | AccountDataRequestUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountDataRequestCreateOrConnectWithoutUserInput | AccountDataRequestCreateOrConnectWithoutUserInput[]
+    createMany?: AccountDataRequestCreateManyUserInputEnvelope
+    connect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+  }
+
+  export type StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<StripeInvoiceMapCreateWithoutUserInput, StripeInvoiceMapUncheckedCreateWithoutUserInput> | StripeInvoiceMapCreateWithoutUserInput[] | StripeInvoiceMapUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripeInvoiceMapCreateOrConnectWithoutUserInput | StripeInvoiceMapCreateOrConnectWithoutUserInput[]
+    createMany?: StripeInvoiceMapCreateManyUserInputEnvelope
+    connect?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+  }
+
+  export type StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<StripePendingCheckoutCreateWithoutUserInput, StripePendingCheckoutUncheckedCreateWithoutUserInput> | StripePendingCheckoutCreateWithoutUserInput[] | StripePendingCheckoutUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripePendingCheckoutCreateOrConnectWithoutUserInput | StripePendingCheckoutCreateOrConnectWithoutUserInput[]
+    createMany?: StripePendingCheckoutCreateManyUserInputEnvelope
+    connect?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+  }
+
+  export type UserPreferenceUncheckedCreateNestedOneWithoutUserInput = {
+    create?: XOR<UserPreferenceCreateWithoutUserInput, UserPreferenceUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserPreferenceCreateOrConnectWithoutUserInput
+    connect?: UserPreferenceWhereUniqueInput
+  }
+
+  export type RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<RetentionWatchlistItemCreateWithoutUserInput, RetentionWatchlistItemUncheckedCreateWithoutUserInput> | RetentionWatchlistItemCreateWithoutUserInput[] | RetentionWatchlistItemUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionWatchlistItemCreateOrConnectWithoutUserInput | RetentionWatchlistItemCreateOrConnectWithoutUserInput[]
+    createMany?: RetentionWatchlistItemCreateManyUserInputEnvelope
+    connect?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+  }
+
+  export type RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<RetentionAlertRuleCreateWithoutUserInput, RetentionAlertRuleUncheckedCreateWithoutUserInput> | RetentionAlertRuleCreateWithoutUserInput[] | RetentionAlertRuleUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionAlertRuleCreateOrConnectWithoutUserInput | RetentionAlertRuleCreateOrConnectWithoutUserInput[]
+    createMany?: RetentionAlertRuleCreateManyUserInputEnvelope
+    connect?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+  }
+
+  export type UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput = {
+    create?: XOR<UserRetentionPrefsCreateWithoutUserInput, UserRetentionPrefsUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserRetentionPrefsCreateOrConnectWithoutUserInput
+    connect?: UserRetentionPrefsWhereUniqueInput
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -20308,6 +39058,18 @@ export namespace Prisma {
 
   export type NullableEnumSubscriptionStatusFieldUpdateOperationsInput = {
     set?: $Enums.SubscriptionStatus | null
+  }
+
+  export type BoolFieldUpdateOperationsInput = {
+    set?: boolean
+  }
+
+  export type NullableIntFieldUpdateOperationsInput = {
+    set?: number | null
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
   }
 
   export type DateTimeFieldUpdateOperationsInput = {
@@ -20342,6 +39104,110 @@ export namespace Prisma {
     deleteMany?: SessionScalarWhereInput | SessionScalarWhereInput[]
   }
 
+  export type AccountLifecycleTokenUpdateManyWithoutUserNestedInput = {
+    create?: XOR<AccountLifecycleTokenCreateWithoutUserInput, AccountLifecycleTokenUncheckedCreateWithoutUserInput> | AccountLifecycleTokenCreateWithoutUserInput[] | AccountLifecycleTokenUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountLifecycleTokenCreateOrConnectWithoutUserInput | AccountLifecycleTokenCreateOrConnectWithoutUserInput[]
+    upsert?: AccountLifecycleTokenUpsertWithWhereUniqueWithoutUserInput | AccountLifecycleTokenUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: AccountLifecycleTokenCreateManyUserInputEnvelope
+    set?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    disconnect?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    delete?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    connect?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    update?: AccountLifecycleTokenUpdateWithWhereUniqueWithoutUserInput | AccountLifecycleTokenUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: AccountLifecycleTokenUpdateManyWithWhereWithoutUserInput | AccountLifecycleTokenUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: AccountLifecycleTokenScalarWhereInput | AccountLifecycleTokenScalarWhereInput[]
+  }
+
+  export type AccountDataRequestUpdateManyWithoutUserNestedInput = {
+    create?: XOR<AccountDataRequestCreateWithoutUserInput, AccountDataRequestUncheckedCreateWithoutUserInput> | AccountDataRequestCreateWithoutUserInput[] | AccountDataRequestUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountDataRequestCreateOrConnectWithoutUserInput | AccountDataRequestCreateOrConnectWithoutUserInput[]
+    upsert?: AccountDataRequestUpsertWithWhereUniqueWithoutUserInput | AccountDataRequestUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: AccountDataRequestCreateManyUserInputEnvelope
+    set?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    disconnect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    delete?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    connect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    update?: AccountDataRequestUpdateWithWhereUniqueWithoutUserInput | AccountDataRequestUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: AccountDataRequestUpdateManyWithWhereWithoutUserInput | AccountDataRequestUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: AccountDataRequestScalarWhereInput | AccountDataRequestScalarWhereInput[]
+  }
+
+  export type StripeInvoiceMapUpdateManyWithoutUserNestedInput = {
+    create?: XOR<StripeInvoiceMapCreateWithoutUserInput, StripeInvoiceMapUncheckedCreateWithoutUserInput> | StripeInvoiceMapCreateWithoutUserInput[] | StripeInvoiceMapUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripeInvoiceMapCreateOrConnectWithoutUserInput | StripeInvoiceMapCreateOrConnectWithoutUserInput[]
+    upsert?: StripeInvoiceMapUpsertWithWhereUniqueWithoutUserInput | StripeInvoiceMapUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: StripeInvoiceMapCreateManyUserInputEnvelope
+    set?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    disconnect?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    delete?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    connect?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    update?: StripeInvoiceMapUpdateWithWhereUniqueWithoutUserInput | StripeInvoiceMapUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: StripeInvoiceMapUpdateManyWithWhereWithoutUserInput | StripeInvoiceMapUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: StripeInvoiceMapScalarWhereInput | StripeInvoiceMapScalarWhereInput[]
+  }
+
+  export type StripePendingCheckoutUpdateManyWithoutUserNestedInput = {
+    create?: XOR<StripePendingCheckoutCreateWithoutUserInput, StripePendingCheckoutUncheckedCreateWithoutUserInput> | StripePendingCheckoutCreateWithoutUserInput[] | StripePendingCheckoutUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripePendingCheckoutCreateOrConnectWithoutUserInput | StripePendingCheckoutCreateOrConnectWithoutUserInput[]
+    upsert?: StripePendingCheckoutUpsertWithWhereUniqueWithoutUserInput | StripePendingCheckoutUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: StripePendingCheckoutCreateManyUserInputEnvelope
+    set?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    disconnect?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    delete?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    connect?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    update?: StripePendingCheckoutUpdateWithWhereUniqueWithoutUserInput | StripePendingCheckoutUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: StripePendingCheckoutUpdateManyWithWhereWithoutUserInput | StripePendingCheckoutUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: StripePendingCheckoutScalarWhereInput | StripePendingCheckoutScalarWhereInput[]
+  }
+
+  export type UserPreferenceUpdateOneWithoutUserNestedInput = {
+    create?: XOR<UserPreferenceCreateWithoutUserInput, UserPreferenceUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserPreferenceCreateOrConnectWithoutUserInput
+    upsert?: UserPreferenceUpsertWithoutUserInput
+    disconnect?: UserPreferenceWhereInput | boolean
+    delete?: UserPreferenceWhereInput | boolean
+    connect?: UserPreferenceWhereUniqueInput
+    update?: XOR<XOR<UserPreferenceUpdateToOneWithWhereWithoutUserInput, UserPreferenceUpdateWithoutUserInput>, UserPreferenceUncheckedUpdateWithoutUserInput>
+  }
+
+  export type RetentionWatchlistItemUpdateManyWithoutUserNestedInput = {
+    create?: XOR<RetentionWatchlistItemCreateWithoutUserInput, RetentionWatchlistItemUncheckedCreateWithoutUserInput> | RetentionWatchlistItemCreateWithoutUserInput[] | RetentionWatchlistItemUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionWatchlistItemCreateOrConnectWithoutUserInput | RetentionWatchlistItemCreateOrConnectWithoutUserInput[]
+    upsert?: RetentionWatchlistItemUpsertWithWhereUniqueWithoutUserInput | RetentionWatchlistItemUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: RetentionWatchlistItemCreateManyUserInputEnvelope
+    set?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    disconnect?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    delete?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    connect?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    update?: RetentionWatchlistItemUpdateWithWhereUniqueWithoutUserInput | RetentionWatchlistItemUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: RetentionWatchlistItemUpdateManyWithWhereWithoutUserInput | RetentionWatchlistItemUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: RetentionWatchlistItemScalarWhereInput | RetentionWatchlistItemScalarWhereInput[]
+  }
+
+  export type RetentionAlertRuleUpdateManyWithoutUserNestedInput = {
+    create?: XOR<RetentionAlertRuleCreateWithoutUserInput, RetentionAlertRuleUncheckedCreateWithoutUserInput> | RetentionAlertRuleCreateWithoutUserInput[] | RetentionAlertRuleUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionAlertRuleCreateOrConnectWithoutUserInput | RetentionAlertRuleCreateOrConnectWithoutUserInput[]
+    upsert?: RetentionAlertRuleUpsertWithWhereUniqueWithoutUserInput | RetentionAlertRuleUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: RetentionAlertRuleCreateManyUserInputEnvelope
+    set?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    disconnect?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    delete?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    connect?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    update?: RetentionAlertRuleUpdateWithWhereUniqueWithoutUserInput | RetentionAlertRuleUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: RetentionAlertRuleUpdateManyWithWhereWithoutUserInput | RetentionAlertRuleUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: RetentionAlertRuleScalarWhereInput | RetentionAlertRuleScalarWhereInput[]
+  }
+
+  export type UserRetentionPrefsUpdateOneWithoutUserNestedInput = {
+    create?: XOR<UserRetentionPrefsCreateWithoutUserInput, UserRetentionPrefsUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserRetentionPrefsCreateOrConnectWithoutUserInput
+    upsert?: UserRetentionPrefsUpsertWithoutUserInput
+    disconnect?: UserRetentionPrefsWhereInput | boolean
+    delete?: UserRetentionPrefsWhereInput | boolean
+    connect?: UserRetentionPrefsWhereUniqueInput
+    update?: XOR<XOR<UserRetentionPrefsUpdateToOneWithWhereWithoutUserInput, UserRetentionPrefsUpdateWithoutUserInput>, UserRetentionPrefsUncheckedUpdateWithoutUserInput>
+  }
+
   export type AccountUncheckedUpdateManyWithoutUserNestedInput = {
     create?: XOR<AccountCreateWithoutUserInput, AccountUncheckedCreateWithoutUserInput> | AccountCreateWithoutUserInput[] | AccountUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
@@ -20370,18 +39236,156 @@ export namespace Prisma {
     deleteMany?: SessionScalarWhereInput | SessionScalarWhereInput[]
   }
 
-  export type UserCreateNestedOneWithoutAccountsInput = {
-    create?: XOR<UserCreateWithoutAccountsInput, UserUncheckedCreateWithoutAccountsInput>
-    connectOrCreate?: UserCreateOrConnectWithoutAccountsInput
+  export type AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<AccountLifecycleTokenCreateWithoutUserInput, AccountLifecycleTokenUncheckedCreateWithoutUserInput> | AccountLifecycleTokenCreateWithoutUserInput[] | AccountLifecycleTokenUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountLifecycleTokenCreateOrConnectWithoutUserInput | AccountLifecycleTokenCreateOrConnectWithoutUserInput[]
+    upsert?: AccountLifecycleTokenUpsertWithWhereUniqueWithoutUserInput | AccountLifecycleTokenUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: AccountLifecycleTokenCreateManyUserInputEnvelope
+    set?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    disconnect?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    delete?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    connect?: AccountLifecycleTokenWhereUniqueInput | AccountLifecycleTokenWhereUniqueInput[]
+    update?: AccountLifecycleTokenUpdateWithWhereUniqueWithoutUserInput | AccountLifecycleTokenUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: AccountLifecycleTokenUpdateManyWithWhereWithoutUserInput | AccountLifecycleTokenUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: AccountLifecycleTokenScalarWhereInput | AccountLifecycleTokenScalarWhereInput[]
+  }
+
+  export type AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<AccountDataRequestCreateWithoutUserInput, AccountDataRequestUncheckedCreateWithoutUserInput> | AccountDataRequestCreateWithoutUserInput[] | AccountDataRequestUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: AccountDataRequestCreateOrConnectWithoutUserInput | AccountDataRequestCreateOrConnectWithoutUserInput[]
+    upsert?: AccountDataRequestUpsertWithWhereUniqueWithoutUserInput | AccountDataRequestUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: AccountDataRequestCreateManyUserInputEnvelope
+    set?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    disconnect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    delete?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    connect?: AccountDataRequestWhereUniqueInput | AccountDataRequestWhereUniqueInput[]
+    update?: AccountDataRequestUpdateWithWhereUniqueWithoutUserInput | AccountDataRequestUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: AccountDataRequestUpdateManyWithWhereWithoutUserInput | AccountDataRequestUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: AccountDataRequestScalarWhereInput | AccountDataRequestScalarWhereInput[]
+  }
+
+  export type StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<StripeInvoiceMapCreateWithoutUserInput, StripeInvoiceMapUncheckedCreateWithoutUserInput> | StripeInvoiceMapCreateWithoutUserInput[] | StripeInvoiceMapUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripeInvoiceMapCreateOrConnectWithoutUserInput | StripeInvoiceMapCreateOrConnectWithoutUserInput[]
+    upsert?: StripeInvoiceMapUpsertWithWhereUniqueWithoutUserInput | StripeInvoiceMapUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: StripeInvoiceMapCreateManyUserInputEnvelope
+    set?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    disconnect?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    delete?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    connect?: StripeInvoiceMapWhereUniqueInput | StripeInvoiceMapWhereUniqueInput[]
+    update?: StripeInvoiceMapUpdateWithWhereUniqueWithoutUserInput | StripeInvoiceMapUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: StripeInvoiceMapUpdateManyWithWhereWithoutUserInput | StripeInvoiceMapUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: StripeInvoiceMapScalarWhereInput | StripeInvoiceMapScalarWhereInput[]
+  }
+
+  export type StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<StripePendingCheckoutCreateWithoutUserInput, StripePendingCheckoutUncheckedCreateWithoutUserInput> | StripePendingCheckoutCreateWithoutUserInput[] | StripePendingCheckoutUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: StripePendingCheckoutCreateOrConnectWithoutUserInput | StripePendingCheckoutCreateOrConnectWithoutUserInput[]
+    upsert?: StripePendingCheckoutUpsertWithWhereUniqueWithoutUserInput | StripePendingCheckoutUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: StripePendingCheckoutCreateManyUserInputEnvelope
+    set?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    disconnect?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    delete?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    connect?: StripePendingCheckoutWhereUniqueInput | StripePendingCheckoutWhereUniqueInput[]
+    update?: StripePendingCheckoutUpdateWithWhereUniqueWithoutUserInput | StripePendingCheckoutUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: StripePendingCheckoutUpdateManyWithWhereWithoutUserInput | StripePendingCheckoutUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: StripePendingCheckoutScalarWhereInput | StripePendingCheckoutScalarWhereInput[]
+  }
+
+  export type UserPreferenceUncheckedUpdateOneWithoutUserNestedInput = {
+    create?: XOR<UserPreferenceCreateWithoutUserInput, UserPreferenceUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserPreferenceCreateOrConnectWithoutUserInput
+    upsert?: UserPreferenceUpsertWithoutUserInput
+    disconnect?: UserPreferenceWhereInput | boolean
+    delete?: UserPreferenceWhereInput | boolean
+    connect?: UserPreferenceWhereUniqueInput
+    update?: XOR<XOR<UserPreferenceUpdateToOneWithWhereWithoutUserInput, UserPreferenceUpdateWithoutUserInput>, UserPreferenceUncheckedUpdateWithoutUserInput>
+  }
+
+  export type RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<RetentionWatchlistItemCreateWithoutUserInput, RetentionWatchlistItemUncheckedCreateWithoutUserInput> | RetentionWatchlistItemCreateWithoutUserInput[] | RetentionWatchlistItemUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionWatchlistItemCreateOrConnectWithoutUserInput | RetentionWatchlistItemCreateOrConnectWithoutUserInput[]
+    upsert?: RetentionWatchlistItemUpsertWithWhereUniqueWithoutUserInput | RetentionWatchlistItemUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: RetentionWatchlistItemCreateManyUserInputEnvelope
+    set?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    disconnect?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    delete?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    connect?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    update?: RetentionWatchlistItemUpdateWithWhereUniqueWithoutUserInput | RetentionWatchlistItemUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: RetentionWatchlistItemUpdateManyWithWhereWithoutUserInput | RetentionWatchlistItemUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: RetentionWatchlistItemScalarWhereInput | RetentionWatchlistItemScalarWhereInput[]
+  }
+
+  export type RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<RetentionAlertRuleCreateWithoutUserInput, RetentionAlertRuleUncheckedCreateWithoutUserInput> | RetentionAlertRuleCreateWithoutUserInput[] | RetentionAlertRuleUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionAlertRuleCreateOrConnectWithoutUserInput | RetentionAlertRuleCreateOrConnectWithoutUserInput[]
+    upsert?: RetentionAlertRuleUpsertWithWhereUniqueWithoutUserInput | RetentionAlertRuleUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: RetentionAlertRuleCreateManyUserInputEnvelope
+    set?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    disconnect?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    delete?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    connect?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    update?: RetentionAlertRuleUpdateWithWhereUniqueWithoutUserInput | RetentionAlertRuleUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: RetentionAlertRuleUpdateManyWithWhereWithoutUserInput | RetentionAlertRuleUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: RetentionAlertRuleScalarWhereInput | RetentionAlertRuleScalarWhereInput[]
+  }
+
+  export type UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput = {
+    create?: XOR<UserRetentionPrefsCreateWithoutUserInput, UserRetentionPrefsUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserRetentionPrefsCreateOrConnectWithoutUserInput
+    upsert?: UserRetentionPrefsUpsertWithoutUserInput
+    disconnect?: UserRetentionPrefsWhereInput | boolean
+    delete?: UserRetentionPrefsWhereInput | boolean
+    connect?: UserRetentionPrefsWhereUniqueInput
+    update?: XOR<XOR<UserRetentionPrefsUpdateToOneWithWhereWithoutUserInput, UserRetentionPrefsUpdateWithoutUserInput>, UserRetentionPrefsUncheckedUpdateWithoutUserInput>
+  }
+
+  export type EnumStripeWebhookEventStatusFieldUpdateOperationsInput = {
+    set?: $Enums.StripeWebhookEventStatus
+  }
+
+  export type UserCreateNestedOneWithoutInvoiceMapsInput = {
+    create?: XOR<UserCreateWithoutInvoiceMapsInput, UserUncheckedCreateWithoutInvoiceMapsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutInvoiceMapsInput
     connect?: UserWhereUniqueInput
   }
 
-  export type NullableIntFieldUpdateOperationsInput = {
-    set?: number | null
+  export type UserUpdateOneWithoutInvoiceMapsNestedInput = {
+    create?: XOR<UserCreateWithoutInvoiceMapsInput, UserUncheckedCreateWithoutInvoiceMapsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutInvoiceMapsInput
+    upsert?: UserUpsertWithoutInvoiceMapsInput
+    disconnect?: UserWhereInput | boolean
+    delete?: UserWhereInput | boolean
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutInvoiceMapsInput, UserUpdateWithoutInvoiceMapsInput>, UserUncheckedUpdateWithoutInvoiceMapsInput>
+  }
+
+  export type IntFieldUpdateOperationsInput = {
+    set?: number
     increment?: number
     decrement?: number
     multiply?: number
     divide?: number
+  }
+
+  export type UserCreateNestedOneWithoutPendingCheckoutsInput = {
+    create?: XOR<UserCreateWithoutPendingCheckoutsInput, UserUncheckedCreateWithoutPendingCheckoutsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutPendingCheckoutsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type UserUpdateOneRequiredWithoutPendingCheckoutsNestedInput = {
+    create?: XOR<UserCreateWithoutPendingCheckoutsInput, UserUncheckedCreateWithoutPendingCheckoutsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutPendingCheckoutsInput
+    upsert?: UserUpsertWithoutPendingCheckoutsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutPendingCheckoutsInput, UserUpdateWithoutPendingCheckoutsInput>, UserUncheckedUpdateWithoutPendingCheckoutsInput>
+  }
+
+  export type UserCreateNestedOneWithoutAccountsInput = {
+    create?: XOR<UserCreateWithoutAccountsInput, UserUncheckedCreateWithoutAccountsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutAccountsInput
+    connect?: UserWhereUniqueInput
   }
 
   export type UserUpdateOneRequiredWithoutAccountsNestedInput = {
@@ -20404,6 +39408,75 @@ export namespace Prisma {
     upsert?: UserUpsertWithoutSessionsInput
     connect?: UserWhereUniqueInput
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutSessionsInput, UserUpdateWithoutSessionsInput>, UserUncheckedUpdateWithoutSessionsInput>
+  }
+
+  export type UserCreateNestedOneWithoutLifecycleTokensInput = {
+    create?: XOR<UserCreateWithoutLifecycleTokensInput, UserUncheckedCreateWithoutLifecycleTokensInput>
+    connectOrCreate?: UserCreateOrConnectWithoutLifecycleTokensInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EnumAccountTokenPurposeFieldUpdateOperationsInput = {
+    set?: $Enums.AccountTokenPurpose
+  }
+
+  export type UserUpdateOneWithoutLifecycleTokensNestedInput = {
+    create?: XOR<UserCreateWithoutLifecycleTokensInput, UserUncheckedCreateWithoutLifecycleTokensInput>
+    connectOrCreate?: UserCreateOrConnectWithoutLifecycleTokensInput
+    upsert?: UserUpsertWithoutLifecycleTokensInput
+    disconnect?: UserWhereInput | boolean
+    delete?: UserWhereInput | boolean
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutLifecycleTokensInput, UserUpdateWithoutLifecycleTokensInput>, UserUncheckedUpdateWithoutLifecycleTokensInput>
+  }
+
+  export type UserCreateNestedOneWithoutDataRequestsInput = {
+    create?: XOR<UserCreateWithoutDataRequestsInput, UserUncheckedCreateWithoutDataRequestsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutDataRequestsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EnumAccountDataRequestTypeFieldUpdateOperationsInput = {
+    set?: $Enums.AccountDataRequestType
+  }
+
+  export type EnumAccountDataRequestStatusFieldUpdateOperationsInput = {
+    set?: $Enums.AccountDataRequestStatus
+  }
+
+  export type UserUpdateOneRequiredWithoutDataRequestsNestedInput = {
+    create?: XOR<UserCreateWithoutDataRequestsInput, UserUncheckedCreateWithoutDataRequestsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutDataRequestsInput
+    upsert?: UserUpsertWithoutDataRequestsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutDataRequestsInput, UserUpdateWithoutDataRequestsInput>, UserUncheckedUpdateWithoutDataRequestsInput>
+  }
+
+  export type UserPreferenceCreatesportsInput = {
+    set: string[]
+  }
+
+  export type UserCreateNestedOneWithoutPreferencesInput = {
+    create?: XOR<UserCreateWithoutPreferencesInput, UserUncheckedCreateWithoutPreferencesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutPreferencesInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type UserPreferenceUpdatesportsInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type EnumOddsFormatFieldUpdateOperationsInput = {
+    set?: $Enums.OddsFormat
+  }
+
+  export type UserUpdateOneRequiredWithoutPreferencesNestedInput = {
+    create?: XOR<UserCreateWithoutPreferencesInput, UserUncheckedCreateWithoutPreferencesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutPreferencesInput
+    upsert?: UserUpsertWithoutPreferencesInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutPreferencesInput, UserUpdateWithoutPreferencesInput>, UserUncheckedUpdateWithoutPreferencesInput>
   }
 
   export type TeamCreateNestedManyWithoutSportInput = {
@@ -20916,10 +39989,6 @@ export namespace Prisma {
     connect?: GameWhereUniqueInput
   }
 
-  export type BoolFieldUpdateOperationsInput = {
-    set?: boolean
-  }
-
   export type EnumEditorStatusFieldUpdateOperationsInput = {
     set?: $Enums.EditorStatus
   }
@@ -20966,6 +40035,56 @@ export namespace Prisma {
     upsert?: TeamUpsertWithoutProfilesInput
     connect?: TeamWhereUniqueInput
     update?: XOR<XOR<TeamUpdateToOneWithWhereWithoutProfilesInput, TeamUpdateWithoutProfilesInput>, TeamUncheckedUpdateWithoutProfilesInput>
+  }
+
+  export type UserCreateNestedOneWithoutRetentionWatchlistInput = {
+    create?: XOR<UserCreateWithoutRetentionWatchlistInput, UserUncheckedCreateWithoutRetentionWatchlistInput>
+    connectOrCreate?: UserCreateOrConnectWithoutRetentionWatchlistInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EnumRetentionWatchlistKindFieldUpdateOperationsInput = {
+    set?: $Enums.RetentionWatchlistKind
+  }
+
+  export type UserUpdateOneRequiredWithoutRetentionWatchlistNestedInput = {
+    create?: XOR<UserCreateWithoutRetentionWatchlistInput, UserUncheckedCreateWithoutRetentionWatchlistInput>
+    connectOrCreate?: UserCreateOrConnectWithoutRetentionWatchlistInput
+    upsert?: UserUpsertWithoutRetentionWatchlistInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutRetentionWatchlistInput, UserUpdateWithoutRetentionWatchlistInput>, UserUncheckedUpdateWithoutRetentionWatchlistInput>
+  }
+
+  export type UserCreateNestedOneWithoutRetentionAlertRulesInput = {
+    create?: XOR<UserCreateWithoutRetentionAlertRulesInput, UserUncheckedCreateWithoutRetentionAlertRulesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutRetentionAlertRulesInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EnumRetentionAlertKindFieldUpdateOperationsInput = {
+    set?: $Enums.RetentionAlertKind
+  }
+
+  export type UserUpdateOneRequiredWithoutRetentionAlertRulesNestedInput = {
+    create?: XOR<UserCreateWithoutRetentionAlertRulesInput, UserUncheckedCreateWithoutRetentionAlertRulesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutRetentionAlertRulesInput
+    upsert?: UserUpsertWithoutRetentionAlertRulesInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutRetentionAlertRulesInput, UserUpdateWithoutRetentionAlertRulesInput>, UserUncheckedUpdateWithoutRetentionAlertRulesInput>
+  }
+
+  export type UserCreateNestedOneWithoutRetentionPrefsInput = {
+    create?: XOR<UserCreateWithoutRetentionPrefsInput, UserUncheckedCreateWithoutRetentionPrefsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutRetentionPrefsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type UserUpdateOneRequiredWithoutRetentionPrefsNestedInput = {
+    create?: XOR<UserCreateWithoutRetentionPrefsInput, UserUncheckedCreateWithoutRetentionPrefsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutRetentionPrefsInput
+    upsert?: UserUpsertWithoutRetentionPrefsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutRetentionPrefsInput, UserUpdateWithoutRetentionPrefsInput>, UserUncheckedUpdateWithoutRetentionPrefsInput>
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -21021,6 +40140,22 @@ export namespace Prisma {
     not?: NestedEnumSubscriptionStatusNullableFilter<$PrismaModel> | $Enums.SubscriptionStatus | null
   }
 
+  export type NestedBoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
+  export type NestedIntNullableFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableFilter<$PrismaModel> | number | null
+  }
+
   export type NestedDateTimeFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -21074,17 +40209,6 @@ export namespace Prisma {
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
-  export type NestedIntNullableFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel> | null
-    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntNullableFilter<$PrismaModel> | number | null
-  }
-
   export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel> | null
     in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
@@ -21122,18 +40246,12 @@ export namespace Prisma {
     _max?: NestedEnumSubscriptionStatusNullableFilter<$PrismaModel>
   }
 
-  export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
+  export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
     _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedDateTimeFilter<$PrismaModel>
-    _max?: NestedDateTimeFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
   }
 
   export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -21163,6 +40281,132 @@ export namespace Prisma {
     not?: NestedFloatNullableFilter<$PrismaModel> | number | null
   }
 
+  export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedDateTimeFilter<$PrismaModel>
+    _max?: NestedDateTimeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumStripeWebhookEventStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.StripeWebhookEventStatus | EnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel> | $Enums.StripeWebhookEventStatus
+  }
+
+  export type NestedEnumStripeWebhookEventStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.StripeWebhookEventStatus | EnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.StripeWebhookEventStatus[] | ListEnumStripeWebhookEventStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumStripeWebhookEventStatusWithAggregatesFilter<$PrismaModel> | $Enums.StripeWebhookEventStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel>
+    _max?: NestedEnumStripeWebhookEventStatusFilter<$PrismaModel>
+  }
+
+  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type NestedFloatFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel>
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatFilter<$PrismaModel> | number
+  }
+
+  export type NestedEnumAccountTokenPurposeFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountTokenPurpose | EnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountTokenPurposeFilter<$PrismaModel> | $Enums.AccountTokenPurpose
+  }
+
+  export type NestedEnumAccountTokenPurposeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountTokenPurpose | EnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountTokenPurpose[] | ListEnumAccountTokenPurposeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountTokenPurposeWithAggregatesFilter<$PrismaModel> | $Enums.AccountTokenPurpose
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumAccountTokenPurposeFilter<$PrismaModel>
+    _max?: NestedEnumAccountTokenPurposeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumAccountDataRequestTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestType | EnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestTypeFilter<$PrismaModel> | $Enums.AccountDataRequestType
+  }
+
+  export type NestedEnumAccountDataRequestStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestStatus | EnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestStatusFilter<$PrismaModel> | $Enums.AccountDataRequestStatus
+  }
+
+  export type NestedEnumAccountDataRequestTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestType | EnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestType[] | ListEnumAccountDataRequestTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestTypeWithAggregatesFilter<$PrismaModel> | $Enums.AccountDataRequestType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumAccountDataRequestTypeFilter<$PrismaModel>
+    _max?: NestedEnumAccountDataRequestTypeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumAccountDataRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.AccountDataRequestStatus | EnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.AccountDataRequestStatus[] | ListEnumAccountDataRequestStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumAccountDataRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.AccountDataRequestStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumAccountDataRequestStatusFilter<$PrismaModel>
+    _max?: NestedEnumAccountDataRequestStatusFilter<$PrismaModel>
+  }
+
+  export type NestedEnumOddsFormatFilter<$PrismaModel = never> = {
+    equals?: $Enums.OddsFormat | EnumOddsFormatFieldRefInput<$PrismaModel>
+    in?: $Enums.OddsFormat[] | ListEnumOddsFormatFieldRefInput<$PrismaModel>
+    notIn?: $Enums.OddsFormat[] | ListEnumOddsFormatFieldRefInput<$PrismaModel>
+    not?: NestedEnumOddsFormatFilter<$PrismaModel> | $Enums.OddsFormat
+  }
+
+  export type NestedEnumOddsFormatWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.OddsFormat | EnumOddsFormatFieldRefInput<$PrismaModel>
+    in?: $Enums.OddsFormat[] | ListEnumOddsFormatFieldRefInput<$PrismaModel>
+    notIn?: $Enums.OddsFormat[] | ListEnumOddsFormatFieldRefInput<$PrismaModel>
+    not?: NestedEnumOddsFormatWithAggregatesFilter<$PrismaModel> | $Enums.OddsFormat
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumOddsFormatFilter<$PrismaModel>
+    _max?: NestedEnumOddsFormatFilter<$PrismaModel>
+  }
+
   export type NestedFloatNullableWithAggregatesFilter<$PrismaModel = never> = {
     equals?: number | FloatFieldRefInput<$PrismaModel> | null
     in?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
@@ -21177,17 +40421,6 @@ export namespace Prisma {
     _sum?: NestedFloatNullableFilter<$PrismaModel>
     _min?: NestedFloatNullableFilter<$PrismaModel>
     _max?: NestedFloatNullableFilter<$PrismaModel>
-  }
-
-  export type NestedFloatFilter<$PrismaModel = never> = {
-    equals?: number | FloatFieldRefInput<$PrismaModel>
-    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
-    lt?: number | FloatFieldRefInput<$PrismaModel>
-    lte?: number | FloatFieldRefInput<$PrismaModel>
-    gt?: number | FloatFieldRefInput<$PrismaModel>
-    gte?: number | FloatFieldRefInput<$PrismaModel>
-    not?: NestedFloatFilter<$PrismaModel> | number
   }
 
   export type NestedFloatWithAggregatesFilter<$PrismaModel = never> = {
@@ -21206,24 +40439,11 @@ export namespace Prisma {
     _max?: NestedFloatFilter<$PrismaModel>
   }
 
-  export type NestedBoolFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolFilter<$PrismaModel> | boolean
-  }
-
   export type NestedEnumEditorStatusFilter<$PrismaModel = never> = {
     equals?: $Enums.EditorStatus | EnumEditorStatusFieldRefInput<$PrismaModel>
     in?: $Enums.EditorStatus[] | ListEnumEditorStatusFieldRefInput<$PrismaModel>
     notIn?: $Enums.EditorStatus[] | ListEnumEditorStatusFieldRefInput<$PrismaModel>
     not?: NestedEnumEditorStatusFilter<$PrismaModel> | $Enums.EditorStatus
-  }
-
-  export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedBoolFilter<$PrismaModel>
-    _max?: NestedBoolFilter<$PrismaModel>
   }
 
   export type NestedEnumEditorStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -21268,6 +40488,40 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedEnumInjuryImpactNullableFilter<$PrismaModel>
     _max?: NestedEnumInjuryImpactNullableFilter<$PrismaModel>
+  }
+
+  export type NestedEnumRetentionWatchlistKindFilter<$PrismaModel = never> = {
+    equals?: $Enums.RetentionWatchlistKind | EnumRetentionWatchlistKindFieldRefInput<$PrismaModel>
+    in?: $Enums.RetentionWatchlistKind[] | ListEnumRetentionWatchlistKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RetentionWatchlistKind[] | ListEnumRetentionWatchlistKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumRetentionWatchlistKindFilter<$PrismaModel> | $Enums.RetentionWatchlistKind
+  }
+
+  export type NestedEnumRetentionWatchlistKindWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.RetentionWatchlistKind | EnumRetentionWatchlistKindFieldRefInput<$PrismaModel>
+    in?: $Enums.RetentionWatchlistKind[] | ListEnumRetentionWatchlistKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RetentionWatchlistKind[] | ListEnumRetentionWatchlistKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumRetentionWatchlistKindWithAggregatesFilter<$PrismaModel> | $Enums.RetentionWatchlistKind
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumRetentionWatchlistKindFilter<$PrismaModel>
+    _max?: NestedEnumRetentionWatchlistKindFilter<$PrismaModel>
+  }
+
+  export type NestedEnumRetentionAlertKindFilter<$PrismaModel = never> = {
+    equals?: $Enums.RetentionAlertKind | EnumRetentionAlertKindFieldRefInput<$PrismaModel>
+    in?: $Enums.RetentionAlertKind[] | ListEnumRetentionAlertKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RetentionAlertKind[] | ListEnumRetentionAlertKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumRetentionAlertKindFilter<$PrismaModel> | $Enums.RetentionAlertKind
+  }
+
+  export type NestedEnumRetentionAlertKindWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.RetentionAlertKind | EnumRetentionAlertKindFieldRefInput<$PrismaModel>
+    in?: $Enums.RetentionAlertKind[] | ListEnumRetentionAlertKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.RetentionAlertKind[] | ListEnumRetentionAlertKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumRetentionAlertKindWithAggregatesFilter<$PrismaModel> | $Enums.RetentionAlertKind
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumRetentionAlertKindFilter<$PrismaModel>
+    _max?: NestedEnumRetentionAlertKindFilter<$PrismaModel>
   }
 
   export type AccountCreateWithoutUserInput = {
@@ -21330,6 +40584,240 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type AccountLifecycleTokenCreateWithoutUserInput = {
+    id?: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    tokenHash: string
+    expiresAt: Date | string
+    usedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type AccountLifecycleTokenUncheckedCreateWithoutUserInput = {
+    id?: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    tokenHash: string
+    expiresAt: Date | string
+    usedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type AccountLifecycleTokenCreateOrConnectWithoutUserInput = {
+    where: AccountLifecycleTokenWhereUniqueInput
+    create: XOR<AccountLifecycleTokenCreateWithoutUserInput, AccountLifecycleTokenUncheckedCreateWithoutUserInput>
+  }
+
+  export type AccountLifecycleTokenCreateManyUserInputEnvelope = {
+    data: AccountLifecycleTokenCreateManyUserInput | AccountLifecycleTokenCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type AccountDataRequestCreateWithoutUserInput = {
+    id?: string
+    type: $Enums.AccountDataRequestType
+    status?: $Enums.AccountDataRequestStatus
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AccountDataRequestUncheckedCreateWithoutUserInput = {
+    id?: string
+    type: $Enums.AccountDataRequestType
+    status?: $Enums.AccountDataRequestStatus
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AccountDataRequestCreateOrConnectWithoutUserInput = {
+    where: AccountDataRequestWhereUniqueInput
+    create: XOR<AccountDataRequestCreateWithoutUserInput, AccountDataRequestUncheckedCreateWithoutUserInput>
+  }
+
+  export type AccountDataRequestCreateManyUserInputEnvelope = {
+    data: AccountDataRequestCreateManyUserInput | AccountDataRequestCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type StripeInvoiceMapCreateWithoutUserInput = {
+    invoiceId: string
+    customerId?: string | null
+    subscriptionId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeInvoiceMapUncheckedCreateWithoutUserInput = {
+    invoiceId: string
+    customerId?: string | null
+    subscriptionId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeInvoiceMapCreateOrConnectWithoutUserInput = {
+    where: StripeInvoiceMapWhereUniqueInput
+    create: XOR<StripeInvoiceMapCreateWithoutUserInput, StripeInvoiceMapUncheckedCreateWithoutUserInput>
+  }
+
+  export type StripeInvoiceMapCreateManyUserInputEnvelope = {
+    data: StripeInvoiceMapCreateManyUserInput | StripeInvoiceMapCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type StripePendingCheckoutCreateWithoutUserInput = {
+    id?: string
+    plan: string
+    sessionId?: string | null
+    stripeExpiresAt?: Date | string | null
+    idempotencyKey: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type StripePendingCheckoutUncheckedCreateWithoutUserInput = {
+    id?: string
+    plan: string
+    sessionId?: string | null
+    stripeExpiresAt?: Date | string | null
+    idempotencyKey: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type StripePendingCheckoutCreateOrConnectWithoutUserInput = {
+    where: StripePendingCheckoutWhereUniqueInput
+    create: XOR<StripePendingCheckoutCreateWithoutUserInput, StripePendingCheckoutUncheckedCreateWithoutUserInput>
+  }
+
+  export type StripePendingCheckoutCreateManyUserInputEnvelope = {
+    data: StripePendingCheckoutCreateManyUserInput | StripePendingCheckoutCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type UserPreferenceCreateWithoutUserInput = {
+    id?: string
+    sports?: UserPreferenceCreatesportsInput | string[]
+    oddsFormat?: $Enums.OddsFormat
+    timezone?: string
+    onboardingCompletedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserPreferenceUncheckedCreateWithoutUserInput = {
+    id?: string
+    sports?: UserPreferenceCreatesportsInput | string[]
+    oddsFormat?: $Enums.OddsFormat
+    timezone?: string
+    onboardingCompletedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserPreferenceCreateOrConnectWithoutUserInput = {
+    where: UserPreferenceWhereUniqueInput
+    create: XOR<UserPreferenceCreateWithoutUserInput, UserPreferenceUncheckedCreateWithoutUserInput>
+  }
+
+  export type RetentionWatchlistItemCreateWithoutUserInput = {
+    id?: string
+    kind: $Enums.RetentionWatchlistKind
+    sportKey: string
+    targetId: string
+    label: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionWatchlistItemUncheckedCreateWithoutUserInput = {
+    id?: string
+    kind: $Enums.RetentionWatchlistKind
+    sportKey: string
+    targetId: string
+    label: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionWatchlistItemCreateOrConnectWithoutUserInput = {
+    where: RetentionWatchlistItemWhereUniqueInput
+    create: XOR<RetentionWatchlistItemCreateWithoutUserInput, RetentionWatchlistItemUncheckedCreateWithoutUserInput>
+  }
+
+  export type RetentionWatchlistItemCreateManyUserInputEnvelope = {
+    data: RetentionWatchlistItemCreateManyUserInput | RetentionWatchlistItemCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type RetentionAlertRuleCreateWithoutUserInput = {
+    id?: string
+    kind: $Enums.RetentionAlertKind
+    enabled?: boolean
+    sportKey?: string | null
+    targetId?: string | null
+    threshold?: number | null
+    leadMinutes?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionAlertRuleUncheckedCreateWithoutUserInput = {
+    id?: string
+    kind: $Enums.RetentionAlertKind
+    enabled?: boolean
+    sportKey?: string | null
+    targetId?: string | null
+    threshold?: number | null
+    leadMinutes?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionAlertRuleCreateOrConnectWithoutUserInput = {
+    where: RetentionAlertRuleWhereUniqueInput
+    create: XOR<RetentionAlertRuleCreateWithoutUserInput, RetentionAlertRuleUncheckedCreateWithoutUserInput>
+  }
+
+  export type RetentionAlertRuleCreateManyUserInputEnvelope = {
+    data: RetentionAlertRuleCreateManyUserInput | RetentionAlertRuleCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type UserRetentionPrefsCreateWithoutUserInput = {
+    id?: string
+    timezone?: string
+    weeklyDigestDay?: string
+    weeklyDigestHour?: number
+    alertLineMoves?: boolean
+    alertGameStarts?: boolean
+    alertNewInsights?: boolean
+    defaultSportKey?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserRetentionPrefsUncheckedCreateWithoutUserInput = {
+    id?: string
+    timezone?: string
+    weeklyDigestDay?: string
+    weeklyDigestHour?: number
+    alertLineMoves?: boolean
+    alertGameStarts?: boolean
+    alertNewInsights?: boolean
+    defaultSportKey?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserRetentionPrefsCreateOrConnectWithoutUserInput = {
+    where: UserRetentionPrefsWhereUniqueInput
+    create: XOR<UserRetentionPrefsCreateWithoutUserInput, UserRetentionPrefsUncheckedCreateWithoutUserInput>
+  }
+
   export type AccountUpsertWithWhereUniqueWithoutUserInput = {
     where: AccountWhereUniqueInput
     update: XOR<AccountUpdateWithoutUserInput, AccountUncheckedUpdateWithoutUserInput>
@@ -21390,6 +40878,573 @@ export namespace Prisma {
     expires?: DateTimeFilter<"Session"> | Date | string
   }
 
+  export type AccountLifecycleTokenUpsertWithWhereUniqueWithoutUserInput = {
+    where: AccountLifecycleTokenWhereUniqueInput
+    update: XOR<AccountLifecycleTokenUpdateWithoutUserInput, AccountLifecycleTokenUncheckedUpdateWithoutUserInput>
+    create: XOR<AccountLifecycleTokenCreateWithoutUserInput, AccountLifecycleTokenUncheckedCreateWithoutUserInput>
+  }
+
+  export type AccountLifecycleTokenUpdateWithWhereUniqueWithoutUserInput = {
+    where: AccountLifecycleTokenWhereUniqueInput
+    data: XOR<AccountLifecycleTokenUpdateWithoutUserInput, AccountLifecycleTokenUncheckedUpdateWithoutUserInput>
+  }
+
+  export type AccountLifecycleTokenUpdateManyWithWhereWithoutUserInput = {
+    where: AccountLifecycleTokenScalarWhereInput
+    data: XOR<AccountLifecycleTokenUpdateManyMutationInput, AccountLifecycleTokenUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type AccountLifecycleTokenScalarWhereInput = {
+    AND?: AccountLifecycleTokenScalarWhereInput | AccountLifecycleTokenScalarWhereInput[]
+    OR?: AccountLifecycleTokenScalarWhereInput[]
+    NOT?: AccountLifecycleTokenScalarWhereInput | AccountLifecycleTokenScalarWhereInput[]
+    id?: StringFilter<"AccountLifecycleToken"> | string
+    purpose?: EnumAccountTokenPurposeFilter<"AccountLifecycleToken"> | $Enums.AccountTokenPurpose
+    email?: StringFilter<"AccountLifecycleToken"> | string
+    userId?: StringNullableFilter<"AccountLifecycleToken"> | string | null
+    tokenHash?: StringFilter<"AccountLifecycleToken"> | string
+    expiresAt?: DateTimeFilter<"AccountLifecycleToken"> | Date | string
+    usedAt?: DateTimeNullableFilter<"AccountLifecycleToken"> | Date | string | null
+    createdAt?: DateTimeFilter<"AccountLifecycleToken"> | Date | string
+  }
+
+  export type AccountDataRequestUpsertWithWhereUniqueWithoutUserInput = {
+    where: AccountDataRequestWhereUniqueInput
+    update: XOR<AccountDataRequestUpdateWithoutUserInput, AccountDataRequestUncheckedUpdateWithoutUserInput>
+    create: XOR<AccountDataRequestCreateWithoutUserInput, AccountDataRequestUncheckedCreateWithoutUserInput>
+  }
+
+  export type AccountDataRequestUpdateWithWhereUniqueWithoutUserInput = {
+    where: AccountDataRequestWhereUniqueInput
+    data: XOR<AccountDataRequestUpdateWithoutUserInput, AccountDataRequestUncheckedUpdateWithoutUserInput>
+  }
+
+  export type AccountDataRequestUpdateManyWithWhereWithoutUserInput = {
+    where: AccountDataRequestScalarWhereInput
+    data: XOR<AccountDataRequestUpdateManyMutationInput, AccountDataRequestUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type AccountDataRequestScalarWhereInput = {
+    AND?: AccountDataRequestScalarWhereInput | AccountDataRequestScalarWhereInput[]
+    OR?: AccountDataRequestScalarWhereInput[]
+    NOT?: AccountDataRequestScalarWhereInput | AccountDataRequestScalarWhereInput[]
+    id?: StringFilter<"AccountDataRequest"> | string
+    userId?: StringFilter<"AccountDataRequest"> | string
+    type?: EnumAccountDataRequestTypeFilter<"AccountDataRequest"> | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFilter<"AccountDataRequest"> | $Enums.AccountDataRequestStatus
+    notes?: StringNullableFilter<"AccountDataRequest"> | string | null
+    createdAt?: DateTimeFilter<"AccountDataRequest"> | Date | string
+    updatedAt?: DateTimeFilter<"AccountDataRequest"> | Date | string
+  }
+
+  export type StripeInvoiceMapUpsertWithWhereUniqueWithoutUserInput = {
+    where: StripeInvoiceMapWhereUniqueInput
+    update: XOR<StripeInvoiceMapUpdateWithoutUserInput, StripeInvoiceMapUncheckedUpdateWithoutUserInput>
+    create: XOR<StripeInvoiceMapCreateWithoutUserInput, StripeInvoiceMapUncheckedCreateWithoutUserInput>
+  }
+
+  export type StripeInvoiceMapUpdateWithWhereUniqueWithoutUserInput = {
+    where: StripeInvoiceMapWhereUniqueInput
+    data: XOR<StripeInvoiceMapUpdateWithoutUserInput, StripeInvoiceMapUncheckedUpdateWithoutUserInput>
+  }
+
+  export type StripeInvoiceMapUpdateManyWithWhereWithoutUserInput = {
+    where: StripeInvoiceMapScalarWhereInput
+    data: XOR<StripeInvoiceMapUpdateManyMutationInput, StripeInvoiceMapUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type StripeInvoiceMapScalarWhereInput = {
+    AND?: StripeInvoiceMapScalarWhereInput | StripeInvoiceMapScalarWhereInput[]
+    OR?: StripeInvoiceMapScalarWhereInput[]
+    NOT?: StripeInvoiceMapScalarWhereInput | StripeInvoiceMapScalarWhereInput[]
+    invoiceId?: StringFilter<"StripeInvoiceMap"> | string
+    customerId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    subscriptionId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    userId?: StringNullableFilter<"StripeInvoiceMap"> | string | null
+    createdAt?: DateTimeFilter<"StripeInvoiceMap"> | Date | string
+    updatedAt?: DateTimeFilter<"StripeInvoiceMap"> | Date | string
+  }
+
+  export type StripePendingCheckoutUpsertWithWhereUniqueWithoutUserInput = {
+    where: StripePendingCheckoutWhereUniqueInput
+    update: XOR<StripePendingCheckoutUpdateWithoutUserInput, StripePendingCheckoutUncheckedUpdateWithoutUserInput>
+    create: XOR<StripePendingCheckoutCreateWithoutUserInput, StripePendingCheckoutUncheckedCreateWithoutUserInput>
+  }
+
+  export type StripePendingCheckoutUpdateWithWhereUniqueWithoutUserInput = {
+    where: StripePendingCheckoutWhereUniqueInput
+    data: XOR<StripePendingCheckoutUpdateWithoutUserInput, StripePendingCheckoutUncheckedUpdateWithoutUserInput>
+  }
+
+  export type StripePendingCheckoutUpdateManyWithWhereWithoutUserInput = {
+    where: StripePendingCheckoutScalarWhereInput
+    data: XOR<StripePendingCheckoutUpdateManyMutationInput, StripePendingCheckoutUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type StripePendingCheckoutScalarWhereInput = {
+    AND?: StripePendingCheckoutScalarWhereInput | StripePendingCheckoutScalarWhereInput[]
+    OR?: StripePendingCheckoutScalarWhereInput[]
+    NOT?: StripePendingCheckoutScalarWhereInput | StripePendingCheckoutScalarWhereInput[]
+    id?: StringFilter<"StripePendingCheckout"> | string
+    userId?: StringFilter<"StripePendingCheckout"> | string
+    plan?: StringFilter<"StripePendingCheckout"> | string
+    sessionId?: StringNullableFilter<"StripePendingCheckout"> | string | null
+    stripeExpiresAt?: DateTimeNullableFilter<"StripePendingCheckout"> | Date | string | null
+    idempotencyKey?: StringFilter<"StripePendingCheckout"> | string
+    expiresAt?: DateTimeFilter<"StripePendingCheckout"> | Date | string
+    createdAt?: DateTimeFilter<"StripePendingCheckout"> | Date | string
+  }
+
+  export type UserPreferenceUpsertWithoutUserInput = {
+    update: XOR<UserPreferenceUpdateWithoutUserInput, UserPreferenceUncheckedUpdateWithoutUserInput>
+    create: XOR<UserPreferenceCreateWithoutUserInput, UserPreferenceUncheckedCreateWithoutUserInput>
+    where?: UserPreferenceWhereInput
+  }
+
+  export type UserPreferenceUpdateToOneWithWhereWithoutUserInput = {
+    where?: UserPreferenceWhereInput
+    data: XOR<UserPreferenceUpdateWithoutUserInput, UserPreferenceUncheckedUpdateWithoutUserInput>
+  }
+
+  export type UserPreferenceUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sports?: UserPreferenceUpdatesportsInput | string[]
+    oddsFormat?: EnumOddsFormatFieldUpdateOperationsInput | $Enums.OddsFormat
+    timezone?: StringFieldUpdateOperationsInput | string
+    onboardingCompletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserPreferenceUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sports?: UserPreferenceUpdatesportsInput | string[]
+    oddsFormat?: EnumOddsFormatFieldUpdateOperationsInput | $Enums.OddsFormat
+    timezone?: StringFieldUpdateOperationsInput | string
+    onboardingCompletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionWatchlistItemUpsertWithWhereUniqueWithoutUserInput = {
+    where: RetentionWatchlistItemWhereUniqueInput
+    update: XOR<RetentionWatchlistItemUpdateWithoutUserInput, RetentionWatchlistItemUncheckedUpdateWithoutUserInput>
+    create: XOR<RetentionWatchlistItemCreateWithoutUserInput, RetentionWatchlistItemUncheckedCreateWithoutUserInput>
+  }
+
+  export type RetentionWatchlistItemUpdateWithWhereUniqueWithoutUserInput = {
+    where: RetentionWatchlistItemWhereUniqueInput
+    data: XOR<RetentionWatchlistItemUpdateWithoutUserInput, RetentionWatchlistItemUncheckedUpdateWithoutUserInput>
+  }
+
+  export type RetentionWatchlistItemUpdateManyWithWhereWithoutUserInput = {
+    where: RetentionWatchlistItemScalarWhereInput
+    data: XOR<RetentionWatchlistItemUpdateManyMutationInput, RetentionWatchlistItemUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type RetentionWatchlistItemScalarWhereInput = {
+    AND?: RetentionWatchlistItemScalarWhereInput | RetentionWatchlistItemScalarWhereInput[]
+    OR?: RetentionWatchlistItemScalarWhereInput[]
+    NOT?: RetentionWatchlistItemScalarWhereInput | RetentionWatchlistItemScalarWhereInput[]
+    id?: StringFilter<"RetentionWatchlistItem"> | string
+    userId?: StringFilter<"RetentionWatchlistItem"> | string
+    kind?: EnumRetentionWatchlistKindFilter<"RetentionWatchlistItem"> | $Enums.RetentionWatchlistKind
+    sportKey?: StringFilter<"RetentionWatchlistItem"> | string
+    targetId?: StringFilter<"RetentionWatchlistItem"> | string
+    label?: StringFilter<"RetentionWatchlistItem"> | string
+    createdAt?: DateTimeFilter<"RetentionWatchlistItem"> | Date | string
+    updatedAt?: DateTimeFilter<"RetentionWatchlistItem"> | Date | string
+  }
+
+  export type RetentionAlertRuleUpsertWithWhereUniqueWithoutUserInput = {
+    where: RetentionAlertRuleWhereUniqueInput
+    update: XOR<RetentionAlertRuleUpdateWithoutUserInput, RetentionAlertRuleUncheckedUpdateWithoutUserInput>
+    create: XOR<RetentionAlertRuleCreateWithoutUserInput, RetentionAlertRuleUncheckedCreateWithoutUserInput>
+  }
+
+  export type RetentionAlertRuleUpdateWithWhereUniqueWithoutUserInput = {
+    where: RetentionAlertRuleWhereUniqueInput
+    data: XOR<RetentionAlertRuleUpdateWithoutUserInput, RetentionAlertRuleUncheckedUpdateWithoutUserInput>
+  }
+
+  export type RetentionAlertRuleUpdateManyWithWhereWithoutUserInput = {
+    where: RetentionAlertRuleScalarWhereInput
+    data: XOR<RetentionAlertRuleUpdateManyMutationInput, RetentionAlertRuleUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type RetentionAlertRuleScalarWhereInput = {
+    AND?: RetentionAlertRuleScalarWhereInput | RetentionAlertRuleScalarWhereInput[]
+    OR?: RetentionAlertRuleScalarWhereInput[]
+    NOT?: RetentionAlertRuleScalarWhereInput | RetentionAlertRuleScalarWhereInput[]
+    id?: StringFilter<"RetentionAlertRule"> | string
+    userId?: StringFilter<"RetentionAlertRule"> | string
+    kind?: EnumRetentionAlertKindFilter<"RetentionAlertRule"> | $Enums.RetentionAlertKind
+    enabled?: BoolFilter<"RetentionAlertRule"> | boolean
+    sportKey?: StringNullableFilter<"RetentionAlertRule"> | string | null
+    targetId?: StringNullableFilter<"RetentionAlertRule"> | string | null
+    threshold?: FloatNullableFilter<"RetentionAlertRule"> | number | null
+    leadMinutes?: IntNullableFilter<"RetentionAlertRule"> | number | null
+    createdAt?: DateTimeFilter<"RetentionAlertRule"> | Date | string
+    updatedAt?: DateTimeFilter<"RetentionAlertRule"> | Date | string
+  }
+
+  export type UserRetentionPrefsUpsertWithoutUserInput = {
+    update: XOR<UserRetentionPrefsUpdateWithoutUserInput, UserRetentionPrefsUncheckedUpdateWithoutUserInput>
+    create: XOR<UserRetentionPrefsCreateWithoutUserInput, UserRetentionPrefsUncheckedCreateWithoutUserInput>
+    where?: UserRetentionPrefsWhereInput
+  }
+
+  export type UserRetentionPrefsUpdateToOneWithWhereWithoutUserInput = {
+    where?: UserRetentionPrefsWhereInput
+    data: XOR<UserRetentionPrefsUpdateWithoutUserInput, UserRetentionPrefsUncheckedUpdateWithoutUserInput>
+  }
+
+  export type UserRetentionPrefsUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    weeklyDigestDay?: StringFieldUpdateOperationsInput | string
+    weeklyDigestHour?: IntFieldUpdateOperationsInput | number
+    alertLineMoves?: BoolFieldUpdateOperationsInput | boolean
+    alertGameStarts?: BoolFieldUpdateOperationsInput | boolean
+    alertNewInsights?: BoolFieldUpdateOperationsInput | boolean
+    defaultSportKey?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserRetentionPrefsUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    weeklyDigestDay?: StringFieldUpdateOperationsInput | string
+    weeklyDigestHour?: IntFieldUpdateOperationsInput | number
+    alertLineMoves?: BoolFieldUpdateOperationsInput | boolean
+    alertGameStarts?: BoolFieldUpdateOperationsInput | boolean
+    alertNewInsights?: BoolFieldUpdateOperationsInput | boolean
+    defaultSportKey?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserCreateWithoutInvoiceMapsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutInvoiceMapsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutInvoiceMapsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutInvoiceMapsInput, UserUncheckedCreateWithoutInvoiceMapsInput>
+  }
+
+  export type UserUpsertWithoutInvoiceMapsInput = {
+    update: XOR<UserUpdateWithoutInvoiceMapsInput, UserUncheckedUpdateWithoutInvoiceMapsInput>
+    create: XOR<UserCreateWithoutInvoiceMapsInput, UserUncheckedCreateWithoutInvoiceMapsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutInvoiceMapsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutInvoiceMapsInput, UserUncheckedUpdateWithoutInvoiceMapsInput>
+  }
+
+  export type UserUpdateWithoutInvoiceMapsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutInvoiceMapsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutPendingCheckoutsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutPendingCheckoutsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutPendingCheckoutsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutPendingCheckoutsInput, UserUncheckedCreateWithoutPendingCheckoutsInput>
+  }
+
+  export type UserUpsertWithoutPendingCheckoutsInput = {
+    update: XOR<UserUpdateWithoutPendingCheckoutsInput, UserUncheckedUpdateWithoutPendingCheckoutsInput>
+    create: XOR<UserCreateWithoutPendingCheckoutsInput, UserUncheckedCreateWithoutPendingCheckoutsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutPendingCheckoutsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutPendingCheckoutsInput, UserUncheckedUpdateWithoutPendingCheckoutsInput>
+  }
+
+  export type UserUpdateWithoutPendingCheckoutsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutPendingCheckoutsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
+  }
+
   export type UserCreateWithoutAccountsInput = {
     id?: string
     email: string
@@ -21402,9 +41457,28 @@ export namespace Prisma {
     subscriptionPlan?: string | null
     subscriptionStart?: Date | string | null
     subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutAccountsInput = {
@@ -21419,9 +41493,28 @@ export namespace Prisma {
     subscriptionPlan?: string | null
     subscriptionStart?: Date | string | null
     subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutAccountsInput = {
@@ -21452,9 +41545,28 @@ export namespace Prisma {
     subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
     subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -21469,9 +41581,28 @@ export namespace Prisma {
     subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
     subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserCreateWithoutSessionsInput = {
@@ -21486,9 +41617,28 @@ export namespace Prisma {
     subscriptionPlan?: string | null
     subscriptionStart?: Date | string | null
     subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutSessionsInput = {
@@ -21503,9 +41653,28 @@ export namespace Prisma {
     subscriptionPlan?: string | null
     subscriptionStart?: Date | string | null
     subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutSessionsInput = {
@@ -21536,9 +41705,28 @@ export namespace Prisma {
     subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
     subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -21553,9 +41741,508 @@ export namespace Prisma {
     subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
     subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutLifecycleTokensInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutLifecycleTokensInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutLifecycleTokensInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutLifecycleTokensInput, UserUncheckedCreateWithoutLifecycleTokensInput>
+  }
+
+  export type UserUpsertWithoutLifecycleTokensInput = {
+    update: XOR<UserUpdateWithoutLifecycleTokensInput, UserUncheckedUpdateWithoutLifecycleTokensInput>
+    create: XOR<UserCreateWithoutLifecycleTokensInput, UserUncheckedCreateWithoutLifecycleTokensInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutLifecycleTokensInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutLifecycleTokensInput, UserUncheckedUpdateWithoutLifecycleTokensInput>
+  }
+
+  export type UserUpdateWithoutLifecycleTokensInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutLifecycleTokensInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutDataRequestsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutDataRequestsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutDataRequestsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutDataRequestsInput, UserUncheckedCreateWithoutDataRequestsInput>
+  }
+
+  export type UserUpsertWithoutDataRequestsInput = {
+    update: XOR<UserUpdateWithoutDataRequestsInput, UserUncheckedUpdateWithoutDataRequestsInput>
+    create: XOR<UserCreateWithoutDataRequestsInput, UserUncheckedCreateWithoutDataRequestsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutDataRequestsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutDataRequestsInput, UserUncheckedUpdateWithoutDataRequestsInput>
+  }
+
+  export type UserUpdateWithoutDataRequestsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutDataRequestsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutPreferencesInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutPreferencesInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutPreferencesInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutPreferencesInput, UserUncheckedCreateWithoutPreferencesInput>
+  }
+
+  export type UserUpsertWithoutPreferencesInput = {
+    update: XOR<UserUpdateWithoutPreferencesInput, UserUncheckedUpdateWithoutPreferencesInput>
+    create: XOR<UserCreateWithoutPreferencesInput, UserUncheckedCreateWithoutPreferencesInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutPreferencesInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutPreferencesInput, UserUncheckedUpdateWithoutPreferencesInput>
+  }
+
+  export type UserUpdateWithoutPreferencesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutPreferencesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type TeamCreateWithoutSportInput = {
@@ -22858,6 +43545,486 @@ export namespace Prisma {
     injuries?: InjuryUncheckedUpdateManyWithoutTeamNestedInput
   }
 
+  export type UserCreateWithoutRetentionWatchlistInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutRetentionWatchlistInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutRetentionWatchlistInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutRetentionWatchlistInput, UserUncheckedCreateWithoutRetentionWatchlistInput>
+  }
+
+  export type UserUpsertWithoutRetentionWatchlistInput = {
+    update: XOR<UserUpdateWithoutRetentionWatchlistInput, UserUncheckedUpdateWithoutRetentionWatchlistInput>
+    create: XOR<UserCreateWithoutRetentionWatchlistInput, UserUncheckedCreateWithoutRetentionWatchlistInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutRetentionWatchlistInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutRetentionWatchlistInput, UserUncheckedUpdateWithoutRetentionWatchlistInput>
+  }
+
+  export type UserUpdateWithoutRetentionWatchlistInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutRetentionWatchlistInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutRetentionAlertRulesInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutRetentionAlertRulesInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutRetentionAlertRulesInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutRetentionAlertRulesInput, UserUncheckedCreateWithoutRetentionAlertRulesInput>
+  }
+
+  export type UserUpsertWithoutRetentionAlertRulesInput = {
+    update: XOR<UserUpdateWithoutRetentionAlertRulesInput, UserUncheckedUpdateWithoutRetentionAlertRulesInput>
+    create: XOR<UserCreateWithoutRetentionAlertRulesInput, UserUncheckedCreateWithoutRetentionAlertRulesInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutRetentionAlertRulesInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutRetentionAlertRulesInput, UserUncheckedUpdateWithoutRetentionAlertRulesInput>
+  }
+
+  export type UserUpdateWithoutRetentionAlertRulesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutRetentionAlertRulesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutRetentionPrefsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutRetentionPrefsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutRetentionPrefsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutRetentionPrefsInput, UserUncheckedCreateWithoutRetentionPrefsInput>
+  }
+
+  export type UserUpsertWithoutRetentionPrefsInput = {
+    update: XOR<UserUpdateWithoutRetentionPrefsInput, UserUncheckedUpdateWithoutRetentionPrefsInput>
+    create: XOR<UserCreateWithoutRetentionPrefsInput, UserUncheckedCreateWithoutRetentionPrefsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutRetentionPrefsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutRetentionPrefsInput, UserUncheckedUpdateWithoutRetentionPrefsInput>
+  }
+
+  export type UserUpdateWithoutRetentionPrefsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutRetentionPrefsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+  }
+
   export type AccountCreateManyUserInput = {
     id?: string
     type: string
@@ -22876,6 +44043,65 @@ export namespace Prisma {
     id?: string
     sessionToken: string
     expires: Date | string
+  }
+
+  export type AccountLifecycleTokenCreateManyUserInput = {
+    id?: string
+    purpose: $Enums.AccountTokenPurpose
+    email: string
+    tokenHash: string
+    expiresAt: Date | string
+    usedAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type AccountDataRequestCreateManyUserInput = {
+    id?: string
+    type: $Enums.AccountDataRequestType
+    status?: $Enums.AccountDataRequestStatus
+    notes?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripeInvoiceMapCreateManyUserInput = {
+    invoiceId: string
+    customerId?: string | null
+    subscriptionId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StripePendingCheckoutCreateManyUserInput = {
+    id?: string
+    plan: string
+    sessionId?: string | null
+    stripeExpiresAt?: Date | string | null
+    idempotencyKey: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type RetentionWatchlistItemCreateManyUserInput = {
+    id?: string
+    kind: $Enums.RetentionWatchlistKind
+    sportKey: string
+    targetId: string
+    label: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionAlertRuleCreateManyUserInput = {
+    id?: string
+    kind: $Enums.RetentionAlertKind
+    enabled?: boolean
+    sportKey?: string | null
+    targetId?: string | null
+    threshold?: number | null
+    leadMinutes?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type AccountUpdateWithoutUserInput = {
@@ -22936,6 +44162,183 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     sessionToken?: StringFieldUpdateOperationsInput | string
     expires?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountLifecycleTokenUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountLifecycleTokenUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountLifecycleTokenUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    purpose?: EnumAccountTokenPurposeFieldUpdateOperationsInput | $Enums.AccountTokenPurpose
+    email?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountDataRequestUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountDataRequestUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccountDataRequestUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumAccountDataRequestTypeFieldUpdateOperationsInput | $Enums.AccountDataRequestType
+    status?: EnumAccountDataRequestStatusFieldUpdateOperationsInput | $Enums.AccountDataRequestStatus
+    notes?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeInvoiceMapUpdateWithoutUserInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeInvoiceMapUncheckedUpdateWithoutUserInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripeInvoiceMapUncheckedUpdateManyWithoutUserInput = {
+    invoiceId?: StringFieldUpdateOperationsInput | string
+    customerId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingCheckoutUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingCheckoutUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StripePendingCheckoutUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    plan?: StringFieldUpdateOperationsInput | string
+    sessionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionWatchlistItemUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionWatchlistKindFieldUpdateOperationsInput | $Enums.RetentionWatchlistKind
+    sportKey?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    label?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionWatchlistItemUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionWatchlistKindFieldUpdateOperationsInput | $Enums.RetentionWatchlistKind
+    sportKey?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    label?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionWatchlistItemUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionWatchlistKindFieldUpdateOperationsInput | $Enums.RetentionWatchlistKind
+    sportKey?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    label?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionAlertRuleUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionAlertKindFieldUpdateOperationsInput | $Enums.RetentionAlertKind
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    sportKey?: NullableStringFieldUpdateOperationsInput | string | null
+    targetId?: NullableStringFieldUpdateOperationsInput | string | null
+    threshold?: NullableFloatFieldUpdateOperationsInput | number | null
+    leadMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionAlertRuleUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionAlertKindFieldUpdateOperationsInput | $Enums.RetentionAlertKind
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    sportKey?: NullableStringFieldUpdateOperationsInput | string | null
+    targetId?: NullableStringFieldUpdateOperationsInput | string | null
+    threshold?: NullableFloatFieldUpdateOperationsInput | number | null
+    leadMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionAlertRuleUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionAlertKindFieldUpdateOperationsInput | $Enums.RetentionAlertKind
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    sportKey?: NullableStringFieldUpdateOperationsInput | string | null
+    targetId?: NullableStringFieldUpdateOperationsInput | string | null
+    threshold?: NullableFloatFieldUpdateOperationsInput | number | null
+    leadMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type TeamCreateManySportInput = {

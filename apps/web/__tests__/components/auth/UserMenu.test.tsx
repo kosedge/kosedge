@@ -27,6 +27,12 @@ describe("UserMenu", () => {
 
     expect(screen.getByText("Sign In")).toBeInTheDocument();
     expect(screen.getByText("Sign Up")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign In" })).toHaveClass(
+      "min-h-11",
+    );
+    expect(screen.getByRole("link", { name: "Sign Up" })).toHaveClass(
+      "min-h-11",
+    );
   });
 
   it("should show loading state while checking session", () => {
@@ -58,6 +64,61 @@ describe("UserMenu", () => {
     render(<UserMenu />);
 
     expect(screen.getByText("Test User")).toBeInTheDocument();
+  });
+
+  it("does not grant Pro from the session role on the client", async () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: {
+          id: "user-1",
+          email: "test@example.com",
+          name: "Test User",
+          role: "USER",
+        },
+      },
+      status: "authenticated",
+    } as any);
+
+    const user = userEvent.setup();
+    render(<UserMenu />);
+    const menuButton = screen.getByText("Test User").closest("button");
+    if (menuButton) await user.click(menuButton);
+
+    expect(screen.getByText("Billing").closest("a")).toHaveAttribute(
+      "href",
+      "/account/billing",
+    );
+    expect(screen.queryByText("You are Pro")).not.toBeInTheDocument();
+  });
+
+  it("points Pro Dashboard at /pro", async () => {
+    vi.mocked(useSession).mockReturnValue({
+      data: {
+        user: {
+          id: "user-1",
+          email: "test@example.com",
+          name: "Test User",
+          role: "USER",
+        },
+      },
+      status: "authenticated",
+    } as any);
+
+    const user = userEvent.setup();
+    render(<UserMenu />);
+    const menuButton = screen.getByText("Test User").closest("button");
+    expect(menuButton).toBeTruthy();
+    await user.click(menuButton!);
+    expect(
+      screen.getByRole("menuitem", { name: "Pro Dashboard" }),
+    ).toHaveAttribute("href", "/pro");
+    expect(
+      screen.getByRole("menuitem", { name: "Account Settings" }),
+    ).toHaveAttribute("href", "/account");
+    expect(screen.getByRole("menuitem", { name: "Support" })).toHaveAttribute(
+      "href",
+      "/support",
+    );
   });
 
   it("should show user email when name is not available", () => {
@@ -121,7 +182,7 @@ describe("UserMenu", () => {
       await user.click(menuButton);
     }
 
-    const signOutButton = screen.getByText("Sign Out");
+    const signOutButton = screen.getByRole("menuitem", { name: "Sign Out" });
     await user.click(signOutButton);
 
     expect(mockSignOut).toHaveBeenCalledWith({ callbackUrl: "/" });

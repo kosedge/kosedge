@@ -1,6 +1,8 @@
 import type { SportKey } from "@/lib/sports";
 import { SPORTS } from "@/lib/sports";
 import type { InsightArticle } from "../types";
+import { listReadableInsights } from "../publishing/evaluate";
+import type { InsightPublishContext } from "../publishing/types";
 import { getDoctrineArticles, getDoctrineBySlug } from "./doctrine";
 import {
   getAllDeskNotes,
@@ -20,10 +22,16 @@ export {
   getRecentDeskNotes,
 };
 
-/** Featured desk note for Pro hub teaser (newest free or any recent). */
-export function getFeaturedDeskNote(): InsightArticle | null {
-  const recent = getRecentDeskNotes(21);
-  return recent[0] ?? getAllDeskNotes()[0] ?? null;
+/**
+ * Featured desk note for Pro hub teaser.
+ * Current published notes only — expired copy must not look like This Week.
+ */
+export function getFeaturedDeskNote(
+  ctx?: InsightPublishContext,
+): InsightArticle | null {
+  const { current } = listReadableInsights("pro", "desk-note", ctx);
+  const first = current[0];
+  return first && first.ok ? first.article : null;
 }
 
 export function getArticleBySlug(slug: string): InsightArticle | null {

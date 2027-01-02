@@ -1,11 +1,15 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import NflProShell from "@/components/pro/nfl/NflProShell";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import {
   fetchNflFairLines,
   formatAmericanOdds,
   formatKickoff,
   type NflFairLineRow,
 } from "@/lib/nfl-fair-lines";
+import { presentNflFailClosedFairLinesBoard } from "@/lib/nfl-assemble-fail-closed";
+import { isFootballPublicNumbersDisabled } from "@/lib/cfb-edge-board-public";
 
 export const dynamic = "force-dynamic";
 
@@ -42,15 +46,30 @@ export default async function PredictionMarketPage({
 }: {
   searchParams?: Promise<Record<string, SearchValue>>;
 }) {
+  // T6 fail-closed + T8 Option B: cert-aware evaluator cannot bind a
+  // served payload, so this page stays closed even under a valid cert.
+  if (
+    isFootballPublicNumbersDisabled("nfl") ||
+    !(await evaluateNflSubscriberForecastReleaseForRequest()).allowed
+  ) {
+    return (
+      <FootballSubscriberForecastUnavailable
+        sport="nfl"
+        title="Prediction Market"
+      />
+    );
+  }
   const sp = searchParams ? await searchParams : {};
-  const mode: MarketMode =
-    firstValue(sp.market) === "total" ? "total" : "ml";
+  const mode: MarketMode = firstValue(sp.market) === "total" ? "total" : "ml";
   const weekRaw = Number(firstValue(sp.week));
 
   const board = await fetchNflFairLines({
     season: 2026,
     daysAhead: 120,
     includePastDays: 0,
+  });
+  board.lines = presentNflFailClosedFairLinesBoard(board.lines, {
+    expectedModelVersion: board.modelVersion,
   });
   const week =
     Number.isFinite(weekRaw) && weekRaw >= 1
@@ -66,9 +85,7 @@ export default async function PredictionMarketPage({
         (a.startTime ?? "").localeCompare(b.startTime ?? ""),
     );
 
-  const largest = rows
-    .filter((r) => discrepancyScore(r, mode) > 0)
-    .slice(0, 5);
+  const largest = rows.filter((r) => discrepancyScore(r, mode) > 0).slice(0, 5);
 
   const weeks = Array.from(
     new Set(

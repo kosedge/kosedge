@@ -1,9 +1,19 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import { getCfbConferencePreviews } from "@/lib/cfb-previews";
+import { evaluateCfbSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 
 export const dynamic = "force-dynamic";
 
-export default function CfbConferencesIndexPage() {
+export default async function CfbConferencesIndexPage() {
+  if (!(await evaluateCfbSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable
+        sport="cfb"
+        title="Conference Previews"
+      />
+    );
+  }
   const articles = getCfbConferencePreviews();
 
   return (

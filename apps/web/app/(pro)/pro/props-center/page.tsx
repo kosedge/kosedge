@@ -15,7 +15,7 @@ export default function PropsCenterPage() {
       </Link>
       <h1 className="text-3xl font-semibold text-kos-text">Props Center</h1>
       <p className="mt-2 text-kos-text/70">
-        Cross-sport props and fantasy tools for launch-ready pro leagues.
+        Links to player props pages by sport.
       </p>
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {proSports.map((s) => (

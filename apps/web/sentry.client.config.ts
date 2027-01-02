@@ -1,25 +1,108 @@
 // apps/web/sentry.client.config.ts
 import * as Sentry from "@sentry/nextjs";
+import { sentryDsnFromEnv, sentryRuntimeHooks } from "./lib/sentry-runtime";
+import {
+  hasAnalyticsConsent,
+  subscribeAnalyticsConsent,
+} from "./lib/analytics/consent";
 
-Sentry.init({
-  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+const SESSION_SAMPLE_RATE = 0.1;
 
-  // Adjust this value in production, or use tracesSampler for greater control
-  tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1.0,
+const dsn = sentryDsnFromEnv(process.env.NEXT_PUBLIC_SENTRY_DSN);
+if (dsn) {
+  Sentry.init({
+    dsn,
+    tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1.0,
+    debug: process.env.NODE_ENV === "development",
+    replaysOnErrorSampleRate: 1.0,
+    replaysSessionSampleRate: SESSION_SAMPLE_RATE,
+    ...sentryRuntimeHooks,
+  });
 
-  // Setting this option to true will print useful information to the console while you're setting up Sentry.
-  debug: process.env.NODE_ENV === "development",
+  // Error reporting and performance data run regardless of consent.
+  // Session replay is loaded only after the visitor chooses Accept.
+  if (typeof window !== "undefined") {
+    type Replay = ReturnType<
+      (typeof import("./lib/sentry-replay"))["replayIntegration"]
+    >;
+    let replay: Replay | undefined;
+    let active = false;
+    let loading = false;
+    let transportGuarded = false;
+    let stopping: Promise<void> = Promise.resolve();
 
-  replaysOnErrorSampleRate: 1.0,
+    try {
+      const transport = Sentry.getClient()?.getTransport();
+      if (transport) {
+        const send = transport.send.bind(transport);
+        transport.send = (envelope) => {
+          const isReplay = envelope[1].some(
+            ([header]) =>
+              header.type === "replay_event" ||
+              header.type === "replay_recording",
+          );
+          // Drop buffered, flushed or retried replay data after consent is withdrawn.
+          if (isReplay && !hasAnalyticsConsent()) return Promise.resolve({});
+          return send(envelope);
+        };
+        transportGuarded = true;
+      }
+    } catch {
+      // Without a transport guard, replay stays off. Error reporting continues.
+    }
 
-  // This sets the sample rate to be 10%. You may want this to be 100% while in development and sample at a lower rate in production
-  replaysSessionSampleRate: 0.1,
+    const syncReplay = async () => {
+      try {
+        if (!hasAnalyticsConsent()) {
+          if (active && replay) {
+            active = false;
+            stopping = replay.stop().then(
+              () => undefined,
+              () => undefined,
+            );
+          }
+          return;
+        }
+        if (!transportGuarded || active || loading) return;
 
-  integrations: [
-    Sentry.replayIntegration({
-      // Mask all text content and user input
-      maskAllText: true,
-      blockAllMedia: true,
-    }),
-  ],
-});
+        loading = true;
+        try {
+          await stopping;
+          if (!hasAnalyticsConsent()) return;
+          if (replay) {
+            // Re-accepting on the same page keeps the original sampling rates.
+            if (Math.random() < SESSION_SAMPLE_RATE) replay.start();
+            else replay.startBuffering();
+            active = true;
+            return;
+          }
+          const mod = await import("./lib/sentry-replay");
+          if (!hasAnalyticsConsent()) return;
+          const instance = mod.replayIntegration({
+            maskAllText: true,
+            blockAllMedia: true,
+          });
+          Sentry.addIntegration(instance);
+          replay = instance;
+          active = true;
+          if (!hasAnalyticsConsent()) {
+            active = false;
+            stopping = instance.stop().then(
+              () => undefined,
+              () => undefined,
+            );
+          }
+        } finally {
+          loading = false;
+        }
+      } catch {
+        // Replay is optional; a loading failure must not affect error reporting.
+      }
+    };
+
+    subscribeAnalyticsConsent(() => {
+      void syncReplay();
+    });
+    void syncReplay();
+  }
+}

@@ -1,6 +1,8 @@
 import Link from "next/link";
+import UpgradeCta from "@/components/subscription/UpgradeCta";
 import type { InsightArticle } from "@/lib/insights/types";
 import { formatInsightDate, sportLabel } from "@/lib/insights/format";
+import { PRO_ARTICLE_COMING_SOON } from "@/lib/insights/publishing/copy";
 
 function hrefFor(article: InsightArticle): string {
   if (article.kind === "doctrine") {
@@ -12,19 +14,25 @@ function hrefFor(article: InsightArticle): string {
 export default function InsightCard({
   article,
   teaserOnly = false,
+  archived = false,
+  comingSoon = false,
 }: {
   article: InsightArticle;
   /** Show teaser + Pro CTA instead of bottom line deep dive. */
   teaserOnly?: boolean;
+  archived?: boolean;
+  /** Pro body is not served — list title/teaser only, no upgrade CTA. */
+  comingSoon?: boolean;
 }) {
   const href = hrefFor(article);
-  const summary = teaserOnly
-    ? (article.teaser ?? article.bottomLine)
-    : article.bottomLine;
+  const withheld = comingSoon;
+  const showComingSoon = withheld && !archived;
+  const summary =
+    withheld || teaserOnly ? (article.teaser ?? "") : article.bottomLine;
 
   return (
     <article className="rounded-2xl border border-kos-border bg-kos-surface/40 p-5 transition hover:border-kos-gold/35">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-kos-text/55">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-kos-text/70">
         <time dateTime={article.updatedAt}>
           {formatInsightDate(article.updatedAt)}
         </time>
@@ -46,6 +54,11 @@ export default function InsightCard({
             Pro
           </span>
         )}
+        {archived && (
+          <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-100/80">
+            Archived
+          </span>
+        )}
       </div>
 
       <h2 className="mt-3 text-xl font-semibold tracking-tight text-kos-text">
@@ -61,15 +74,18 @@ export default function InsightCard({
           href={href}
           className="text-sm font-semibold text-kos-gold hover:underline"
         >
-          {teaserOnly ? "Preview →" : "Read →"}
+          {comingSoon || teaserOnly ? "Preview →" : "Read →"}
         </Link>
-        {teaserOnly && (
-          <Link
-            href="/pro"
-            className="text-sm font-semibold text-kos-green hover:underline"
+        {showComingSoon ? (
+          <span
+            data-testid="pro-article-coming-soon"
+            className="text-xs text-kos-text/55"
           >
-            Unlock with Pro →
-          </Link>
+            {PRO_ARTICLE_COMING_SOON}
+          </span>
+        ) : (
+          !archived &&
+          teaserOnly && <UpgradeCta intent="learn" variant="compact" />
         )}
       </div>
     </article>

@@ -48,17 +48,17 @@ describe("NFL KEI Lines live board (not pipeline stub)", () => {
     expect(nextConfig).toContain('destination: "/pro/nfl/fair-lines"');
   });
 
-  it("permanently redirects /pro/{sport}/kei-lines → fair-lines for all six", () => {
+  it("permanently redirects /pro/{sport}/kei-lines → fair-lines for all seven", () => {
     const nextConfig = readFileSync(
       path.join(process.cwd(), "next.config.ts"),
       "utf8",
     );
     expect(nextConfig).toContain(
-      'source: "/pro/:sport(nfl|cfb|mlb|nba|nhl|wnba)/kei-lines"',
+      'source: "/pro/:sport(nfl|cfb|mlb|nba|nhl|wnba|ncaam)/kei-lines"',
     );
     expect(nextConfig).toContain('destination: "/pro/:sport/fair-lines"');
     expect(nextConfig).toMatch(
-      /source: "\/pro\/:sport\(nfl\|cfb\|mlb\|nba\|nhl\|wnba\)\/kei-lines"[\s\S]*?permanent: true/,
+      /source: "\/pro\/:sport\(nfl\|cfb\|mlb\|nba\|nhl\|wnba\|ncaam\)\/kei-lines"[\s\S]*?permanent: true/,
     );
   });
 

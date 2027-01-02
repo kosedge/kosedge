@@ -179,12 +179,8 @@ export function modelFromNflFairLine(args: {
       "NFL fair-lines row is missing gameId / modelVersion.",
     );
   }
-  const spread =
-    args.row.modelSpreadHome ??
-    args.row.spreadHome ??
-    args.row.handicapSpreadHome;
-  const total =
-    args.row.totalMean ?? args.row.modelTotal ?? args.row.handicapTotal;
+  const spread = args.row.modelFairSpreadHome ?? args.row.modelSpreadHome;
+  const total = args.row.modelFairTotal ?? args.row.modelTotal;
   if (spread == null || total == null) {
     return closed(
       "missing_model_run",

@@ -1,0 +1,25 @@
+{
+  "id": "evt_test_invoice_failed",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1700003600,
+  "livemode": false,
+  "type": "invoice.payment_failed",
+  "data": {
+    "object": {
+      "id": "in_test_failed",
+      "object": "invoice",
+      "customer": "cus_test_1",
+      "period_end": 1702592000,
+      "parent": {
+        "type": "subscription_details",
+        "quote_details": null,
+        "subscription_details": {
+          "subscription": "sub_test_1",
+          "metadata": { "userId": "user_1" }
+        }
+      },
+      "metadata": { "userId": "user_1" }
+    }
+  }
+}

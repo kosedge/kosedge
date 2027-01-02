@@ -57,4 +57,11 @@ describe("line-curve American / EV", () => {
   it("fair American is roughly -110 near 52.38%", () => {
     expect(fairAmericanFromProb(110 / 210)).toBe(-110);
   });
+
+  it("fair American is +100 at even money and null outside (0, 1)", () => {
+    expect(fairAmericanFromProb(0.5)).toBe(100);
+    expect(fairAmericanFromProb(0)).toBeNull();
+    expect(fairAmericanFromProb(1)).toBeNull();
+    expect(fairAmericanFromProb(Number.NaN)).toBeNull();
+  });
 });

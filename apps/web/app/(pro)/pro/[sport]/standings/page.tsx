@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { NflTruthStateBadges } from "@/components/pro/nfl/NflTruthStateBadge";
 import { fetchNflIntel } from "@/lib/nfl-intel";
 import { fetchEspnNflStandings } from "@/lib/nfl-espn-schedule";
@@ -66,6 +68,11 @@ export default async function StandingsPage({
   const { sport } = await params;
   const filters = await searchParams;
   if (sport !== "nfl") notFound();
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="Standings" />
+    );
+  }
 
   const viewRaw = (firstValue(filters.view) ?? "division").toLowerCase();
   const view: ViewMode =

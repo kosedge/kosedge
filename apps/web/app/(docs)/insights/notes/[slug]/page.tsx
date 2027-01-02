@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import InsightArticleView from "@/components/insights/InsightArticleView";
-import { isEntitledProUser } from "@/lib/auth/pro";
-import {
-  canReadFullArticle,
-  getAllDeskNotes,
-  getDeskNoteBySlug,
-} from "@/lib/insights/content";
+import { getEntitledProAccessState } from "@/lib/auth/pro";
+import { getAllDeskNotes } from "@/lib/insights/content";
+import { insightAudienceFromProState } from "@/lib/insights/publishing/audience";
+import { evaluateInsightForReaders } from "@/lib/insights/publishing/evaluate";
+import { insightRouteMetadata } from "@/lib/insights/publishing/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -20,12 +19,9 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = getDeskNoteBySlug(slug);
-  if (!article) return { title: "Desk note" };
-  return {
-    title: `${article.title} — Insights`,
-    description: article.bottomLine,
-  };
+  // Crawlers are anonymous — never emit Pro bodies or current-looking expired copy.
+  const view = evaluateInsightForReaders(slug, "anonymous");
+  return insightRouteMetadata(view);
 }
 
 export default async function DeskNotePage({
@@ -34,15 +30,17 @@ export default async function DeskNotePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = getDeskNoteBySlug(slug);
-  if (!article) return notFound();
-
-  // Entitlement only — ignore OPEN_ACCESS_PREVIEW for Pro desk notes.
-  const isPro = await isEntitledProUser();
-  const locked = !canReadFullArticle(article, isPro);
+  const audience = insightAudienceFromProState(
+    await getEntitledProAccessState(),
+  );
+  const view = evaluateInsightForReaders(slug, audience);
+  if (!view.ok) return notFound();
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-14">
+    <main
+      id="main-content"
+      className="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-14"
+    >
       <Link
         href="/insights"
         className="text-sm font-medium text-kos-text/60 hover:text-kos-gold"
@@ -50,7 +48,12 @@ export default async function DeskNotePage({
         ← This Week
       </Link>
       <div className="mt-8">
-        <InsightArticleView article={article} locked={locked} />
+        <InsightArticleView
+          article={view.article}
+          locked={view.bodyRedacted}
+          archived={view.visibility === "archived"}
+          comingSoon={view.bodyWithheld}
+        />
       </div>
     </main>
   );

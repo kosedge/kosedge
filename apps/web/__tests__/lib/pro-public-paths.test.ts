@@ -11,6 +11,7 @@ describe("isPublicProPath", () => {
   it("does not open the rest of Pro", () => {
     expect(isPublicProPath("/pro/nfl/overview")).toBe(false);
     expect(isPublicProPath("/pro/nfl/edges")).toBe(false);
+    expect(isPublicProPath("/pro/launch-notes")).toBe(false);
     expect(isPublicProPath(null)).toBe(false);
   });
 });

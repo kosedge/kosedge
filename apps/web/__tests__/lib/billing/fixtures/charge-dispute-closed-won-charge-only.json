@@ -1,0 +1,16 @@
+{
+  "id": "evt_test_dispute_closed_won_charge_only",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1700007300,
+  "livemode": false,
+  "type": "charge.dispute.closed",
+  "data": {
+    "object": {
+      "id": "dp_test_1",
+      "object": "dispute",
+      "charge": "ch_test_1",
+      "status": "won"
+    }
+  }
+}

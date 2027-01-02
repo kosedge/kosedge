@@ -33,6 +33,7 @@ enum SubscriptionStatus {
   CANCELLED
   EXPIRED
   TRIAL
+  PAST_DUE
 }
 
 model User {
@@ -43,22 +44,142 @@ model User {
   password      String? // Hashed password for credentials provider
   image         String?
   role          UserRole  @default(USER)
-  
+
   // Subscription management
   subscriptionStatus SubscriptionStatus?
   subscriptionPlan   String? // "weekly", "monthly", "yearly"
   subscriptionStart  DateTime?
   subscriptionEnd    DateTime?
-  
+
+  // Stripe billing (test-mode path). Price IDs live in env, not here.
+  stripeCustomerId       String?   @unique
+  stripeSubscriptionId   String?   @unique
+  stripePriceId          String?
+  cancelAtPeriodEnd      Boolean   @default(false)
+  graceUntil             DateTime?
+  billingDisputeOpen     Boolean   @default(false)
+  lastStripeEventCreated Int?
+  lastStripeEventId      String?
+  billingDisputeId           String?
+  billingDisputeEventCreated Int?
+  /// Set on full-refund revoke; granting writes require this NULL (B2).
+  refundRevokedAt            DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  accounts Account[]
-  sessions Session[]
+  accounts          Account[]
+  sessions          Session[]
+  lifecycleTokens   AccountLifecycleToken[]
+  dataRequests      AccountDataRequest[]
+  invoiceMaps       StripeInvoiceMap[]
+  pendingCheckouts  StripePendingCheckout[]
+  preferences       UserPreference?
+  retentionWatchlist  RetentionWatchlistItem[]
+  retentionAlertRules RetentionAlertRule[]
+  retentionPrefs      UserRetentionPrefs?
 
   @@index([email])
   @@index([role])
   @@index([subscriptionStatus])
+}
+
+enum StripeWebhookEventStatus {
+  PROCESSING
+  DONE
+  FAILED
+}
+
+/// Idempotency ledger for Stripe webhook deliveries. Primary key is Stripe event.id.
+/// Legacy rows default DONE; new claims set PROCESSING + claimToken explicitly.
+model StripeWebhookEvent {
+  id          String                   @id
+  type        String
+  livemode    Boolean                  @default(false)
+  status      StripeWebhookEventStatus @default(DONE)
+  processedAt DateTime                 @default(now())
+  claimToken  String?
+  claimedAt   DateTime?
+
+  @@index([type])
+  @@index([status])
+}
+
+/// invoice.paid / invoice.payment_succeeded: invoice id → customer + sub + user.
+model StripeInvoiceMap {
+  invoiceId      String   @id
+  customerId     String?
+  subscriptionId String?
+  userId         String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([customerId])
+}
+
+/// invoice_payment.paid: PaymentIntent id → invoice id.
+model StripePaymentIntentMap {
+  paymentIntentId String   @id
+  invoiceId       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([invoiceId])
+}
+
+/// charge.succeeded: charge id → PaymentIntent id.
+model StripeChargeMap {
+  chargeId        String   @id
+  paymentIntentId String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([paymentIntentId])
+}
+
+/// Unresolved charge.dispute.created / dispute.closed until the join completes.
+model StripePendingDispute {
+  disputeId       String   @id
+  chargeId        String?
+  paymentIntentId String?
+  eventCreated    Int
+  /// Stripe Dispute.status when known (needs_response, won, lost, …).
+  status          String?
+  /// True when this row is a pending dispute.closed (won/lost), not created.
+  closed          Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@index([chargeId])
+  @@index([paymentIntentId])
+  @@index([createdAt])
+}
+
+/// Terminal charge.dispute.closed ledger. dispute.created must not reopen these.
+model StripeClosedDispute {
+  disputeId    String   @id
+  status       String
+  eventCreated Int
+  createdAt    DateTime @default(now())
+}
+
+/// Open Checkout Session for Stripe idempotency (30-minute lease).
+model StripePendingCheckout {
+  id              String    @id @default(cuid())
+  userId          String
+  plan            String
+  sessionId       String?
+  /// Stripe Checkout Session.expires_at (unix seconds → Date).
+  stripeExpiresAt DateTime?
+  idempotencyKey  String    @unique
+  expiresAt       DateTime
+  createdAt       DateTime  @default(now())
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, plan])
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Account {
@@ -98,6 +219,89 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+/**
+ * Hashed, single-use account tokens (password reset + email verification).
+ * Raw tokens never persist. Additive 2026-12-31 lifecycle draft.
+ */
+enum AccountTokenPurpose {
+  PASSWORD_RESET
+  EMAIL_VERIFICATION
+}
+
+model AccountLifecycleToken {
+  id        String              @id @default(cuid())
+  purpose   AccountTokenPurpose
+  email     String
+  userId    String?
+  tokenHash String              @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, purpose])
+  @@index([expiresAt])
+}
+
+enum AccountDataRequestType {
+  EXPORT
+  DELETE
+}
+
+enum AccountDataRequestStatus {
+  RECEIVED
+  PROCESSING
+  COMPLETED
+  REJECTED
+}
+
+model AccountDataRequest {
+  id        String                    @id @default(cuid())
+  userId    String
+  type      AccountDataRequestType
+  status    AccountDataRequestStatus  @default(RECEIVED)
+  notes     String?
+  createdAt DateTime                  @default(now())
+  updatedAt DateTime                  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+enum OddsFormat {
+  AMERICAN
+  DECIMAL
+  FRACTIONAL
+}
+
+/**
+ * Subscriber display preferences (sports, odds format, timezone).
+ * Migration: 20270102000000_user_preference. Runtime Pro UI uses the
+ * DB-backed store (lib/preferences) only when PREFERENCE_STORE=db is set
+ * explicitly; the default is memory.
+ *
+ * The 20270102000000_user_preference and 20270102001000_retention_user_fk
+ * migrations must NOT be applied before the Jan 4, 2027 account-DB
+ * preservation/restore. Applying them is a separate go-live step after that.
+ * Apply and verify both migrations first, then set PREFERENCE_STORE=db.
+ */
+model UserPreference {
+  id                    String     @id @default(cuid())
+  userId                String     @unique
+  sports                String[]   @default([])
+  oddsFormat            OddsFormat @default(AMERICAN)
+  timezone              String     @default("America/New_York")
+  onboardingCompletedAt DateTime?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // ============================================
@@ -290,4 +494,77 @@ model TeamProfileWeekly {
 
   @@unique([teamId, weekStart])
   @@index([weekStart])
+}
+
+// ============================================
+// Retention (P4) — namespaced, no User @relation
+// Runtime store is in-memory (no production DB writes).
+// Do not share field names with onboarding prefs.
+// ============================================
+
+enum RetentionWatchlistKind {
+  TEAM
+  GAME
+}
+
+enum RetentionAlertKind {
+  LINE_MOVE
+  GAME_START
+  NEW_INSIGHT
+}
+
+/// Subscriber watchlist of teams and games. FK to User added by
+/// 20270102001000_retention_user_fk (ON DELETE CASCADE).
+model RetentionWatchlistItem {
+  id        String                 @id @default(cuid())
+  userId    String
+  kind      RetentionWatchlistKind
+  sportKey  String
+  targetId  String
+  label     String
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, sportKey, targetId])
+  @@index([userId])
+}
+
+model RetentionAlertRule {
+  id          String             @id @default(cuid())
+  userId      String
+  kind        RetentionAlertKind
+  enabled     Boolean            @default(true)
+  sportKey    String?
+  targetId    String?
+  /// Absolute line move in points (LINE_MOVE).
+  threshold   Float?
+  /// Minutes before kickoff (GAME_START).
+  leadMinutes Int?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, kind])
+}
+
+/// Namespaced retention preferences. Onboarding owns its own model
+/// (do not reuse these field names on a shared UserPrefs table).
+model UserRetentionPrefs {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  timezone            String   @default("America/New_York")
+  weeklyDigestDay     String   @default("monday")
+  weeklyDigestHour    Int      @default(8)
+  alertLineMoves      Boolean  @default(true)
+  alertGameStarts     Boolean  @default(true)
+  alertNewInsights    Boolean  @default(true)
+  defaultSportKey     String   @default("cfb")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

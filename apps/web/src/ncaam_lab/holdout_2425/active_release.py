@@ -1,4 +1,4 @@
-"""Authoritative read API for the active sealed holdout release (CURRENT).
+"""Authoritative read API for the active protected evaluation release (CURRENT).
 
 Phase 2.6F CR7 — one shared SoT for governed consumers.
 

@@ -40,6 +40,7 @@ function emptyPayload(sport: string): ComparePayload {
     books: booksForSport(sport),
     asOf: null,
     bookAsOf: [],
+    quoteStatus: "empty",
   };
 }
 
@@ -101,16 +102,31 @@ export async function GET(
       });
     }
   }
-  if (comparison.rows.length === 0 && cached && cached.data.rows.length > 0) {
-    return NextResponse.json(cached.data, { headers: CACHE_HEADERS });
+  if (comparison.rows.length === 0 && fetchErrors > 0) {
+    const prior = cached?.data.rows.length ? cached.data : distributed?.data;
+    if (prior && prior.rows.length > 0) {
+      return NextResponse.json(
+        { ...prior, stale: true, quoteStatus: "stale" as const },
+        { headers: CACHE_HEADERS },
+      );
+    }
+    return NextResponse.json(
+      {
+        error: "Odds temporarily unavailable.",
+        quoteStatus: "unavailable",
+      },
+      { status: 503, headers: { "cache-control": "no-store" } },
+    );
   }
   try {
     const books = booksForSport(sport);
+    const rows = slimOddsComparisonForBoard(comparison.rows);
     const data: ComparePayload = {
-      rows: slimOddsComparisonForBoard(comparison.rows),
+      rows,
       books,
       asOf: comparison.asOf,
       bookAsOf: comparison.bookAsOf,
+      quoteStatus: rows.length > 0 && comparison.asOf ? "live" : "empty",
     };
     const payload = { data, ts: now };
     // Never persist empty payloads after API failures — that froze Compare Odds
@@ -129,8 +145,15 @@ export async function GET(
       sport,
       route: "odds/compare",
     });
-    if (cached && cached.data.rows.length > 0)
-      return NextResponse.json(cached.data, { headers: CACHE_HEADERS });
-    return NextResponse.json(emptyPayload(sport), { headers: CACHE_HEADERS });
+    if (cached && cached.data.rows.length > 0) {
+      return NextResponse.json(
+        { ...cached.data, stale: true },
+        { headers: CACHE_HEADERS },
+      );
+    }
+    return NextResponse.json(
+      { error: "Odds temporarily unavailable." },
+      { status: 503, headers: { "cache-control": "no-store" } },
+    );
   }
 }

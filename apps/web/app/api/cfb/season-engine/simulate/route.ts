@@ -1,5 +1,8 @@
-import { NextResponse } from "next/server";
 import { gateEntitledOrInternalSecret } from "@/lib/auth/internal-secret";
+import {
+  footballForecastJsonResponse,
+  footballUncertifiedForecastHttpResponse,
+} from "@/lib/football-internal-qa";
 import { fetchCfbSimulate } from "@/lib/cfb-season-engine";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +43,8 @@ function parseBody(raw: unknown): {
 export async function POST(req: Request) {
   const denied = await gateEntitledOrInternalSecret(req);
   if (denied) return denied;
+  const uncertified = await footballUncertifiedForecastHttpResponse("cfb");
+  if (uncertified) return uncertified;
   let raw: unknown = {};
   try {
     raw = await req.json();
@@ -56,7 +61,7 @@ export async function POST(req: Request) {
   });
   if (result.error) {
     const status = result.error.includes("must") ? 400 : 502;
-    return NextResponse.json(result, { status });
+    return footballForecastJsonResponse("cfb", result, status);
   }
-  return NextResponse.json(result);
+  return footballForecastJsonResponse("cfb", result);
 }

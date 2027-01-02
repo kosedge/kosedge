@@ -5,11 +5,16 @@ import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { ACCOUNT_UNAVAILABLE_COPY } from "@/lib/auth/account-unavailable";
+import { safeAuthCallbackUrl } from "@/lib/auth/safe-callback-url";
 
 function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/pro";
+  const callbackUrl = safeAuthCallbackUrl(
+    searchParams.get("callbackUrl"),
+    "/pro",
+  );
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,7 +34,11 @@ function SignInForm() {
       });
 
       if (result?.error) {
-        setError("Invalid email or password");
+        setError(
+          result.error === "CredentialsSignin"
+            ? "Invalid email or password"
+            : ACCOUNT_UNAVAILABLE_COPY,
+        );
         setLoading(false);
         return;
       }
@@ -37,7 +46,7 @@ function SignInForm() {
       router.push(callbackUrl);
       router.refresh();
     } catch {
-      setError("An error occurred. Please try again.");
+      setError(ACCOUNT_UNAVAILABLE_COPY);
       setLoading(false);
     }
   };
@@ -51,7 +60,10 @@ function SignInForm() {
         <div className="absolute inset-0 bg-linear-to-b from-black/60 via-transparent to-black/70" />
       </div>
 
-      <main className="relative z-10 flex min-h-screen items-center justify-center px-5 py-16">
+      <main
+        id="main-content"
+        className="relative z-10 flex min-h-screen items-center justify-center px-5 py-16"
+      >
         <div className="w-full max-w-md">
           <div className="bg-black/30 border border-white/12 rounded-2xl p-8 backdrop-blur-xl shadow-xl">
             <div className="mb-8 text-center">
@@ -116,11 +128,20 @@ function SignInForm() {
               </button>
             </form>
 
+            <div className="mt-4 text-center text-sm">
+              <Link
+                href="/auth/forgot-password"
+                className="inline-flex min-h-11 items-center text-kos-gold hover:text-kos-gold/80 font-semibold"
+              >
+                Forgot password?
+              </Link>
+            </div>
+
             <div className="mt-6 text-center text-sm text-gray-400">
               Don&apos;t have an account?{" "}
               <Link
                 href={`/auth/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`}
-                className="text-kos-gold hover:text-kos-gold/80 font-semibold"
+                className="inline-flex min-h-11 items-center text-kos-gold hover:text-kos-gold/80 font-semibold"
               >
                 Sign up
               </Link>
@@ -129,7 +150,7 @@ function SignInForm() {
             <div className="mt-4 text-center">
               <Link
                 href="/"
-                className="text-xs text-gray-500 hover:text-gray-400"
+                className="inline-flex min-h-11 items-center text-xs text-gray-400 hover:text-gray-300"
               >
                 ← Back to home
               </Link>

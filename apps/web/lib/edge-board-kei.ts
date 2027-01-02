@@ -120,7 +120,7 @@ function registerGame(
   sportKey: string,
   g: KeiLineGame,
 ) {
-  // Edge / tags always use handicap (identity fallback to model / proj*).
+  // Edge / tags always use handicap. Missing model stays null (never copy).
   const h = resolveHandicapFields(g);
   const value: KeiProjection = {
     projSpreadHome: h.spreadHome,
@@ -128,11 +128,11 @@ function registerGame(
     projHomeMl: h.homeMl,
     projAwayMl: h.awayMl,
     homeWinProb: h.homeWinProb,
-    modelSpreadHome: g.modelSpreadHome ?? h.spreadHome,
-    modelTotal: g.modelTotal ?? h.total,
-    modelHomeMl: g.modelHomeMl ?? h.homeMl,
-    modelAwayMl: g.modelAwayMl ?? h.awayMl,
-    modelHomeWinProb: g.modelHomeWinProb ?? h.homeWinProb,
+    modelSpreadHome: g.modelSpreadHome ?? null,
+    modelTotal: g.modelTotal ?? null,
+    modelHomeMl: g.modelHomeMl ?? null,
+    modelAwayMl: g.modelAwayMl ?? null,
+    modelHomeWinProb: g.modelHomeWinProb ?? null,
     period: g.period ?? (h.total != null ? "fg" : null),
   };
   const keys =

@@ -11,11 +11,17 @@ import {
   type DeskSegmentSummary,
 } from "@/lib/desk-record";
 import {
-  getSport,
   resolveSportKey,
   sportDisplayLabel,
   type SportKey,
 } from "@/lib/sports";
+import { recordSportTrackingState } from "@/lib/record-sports";
+import { publicPageMetadata } from "@/lib/seo";
+import FootballNumbersUnavailable from "@/components/FootballNumbersUnavailable";
+import {
+  evaluateCfbSubscriberForecastReleaseForRequest,
+  evaluateNflSubscriberForecastReleaseForRequest,
+} from "@/lib/football-internal-qa";
 
 export const dynamic = "force-dynamic";
 
@@ -112,10 +118,11 @@ export async function generateMetadata({
       : ((params as { sport?: string }) ?? {});
   const sportKey = resolveSportKey(resolved?.sport, "cfb");
   const label = sportDisplayLabel(sportKey, "Sport");
-  return {
+  return publicPageMetadata({
     title: `${label} desk record`,
     description: `Kos Edge ${label} desk PLAY/LEAN ATS and ROI at best pre-kick juice. Public record — not a picks feed.`,
-  };
+    path: `/record/${sportKey}`,
+  });
 }
 
 export default async function DeskRecordPage({
@@ -142,14 +149,44 @@ export default async function DeskRecordPage({
   const [resolved, sp] = await Promise.all([paramsPromise, searchPromise]);
   const sportKey = resolveSportKey(resolved?.sport, "cfb") as SportKey;
   const view = parseView(sp.view);
-  const sport = getSport(sportKey);
   const label = sportDisplayLabel(sportKey, "Sport");
-  const supported = RECORD_SPORTS.includes(sportKey);
-  const summary = supported
-    ? loadDeskRecord(sportKey, SEASON)
-    : loadDeskRecord("cfb", SEASON);
-  const segment = segmentFor(summary, view);
-  const empty = summary.n_tickets === 0;
+  // Option B: no served JSON artifact to hash. Stays closed with
+  // observed_binding_unavailable even under a valid signed cert.
+  if (
+    sportKey === "nfl" &&
+    !(await evaluateNflSubscriberForecastReleaseForRequest()).allowed
+  ) {
+    return (
+      <main className="min-h-screen bg-kos-black text-kos-text">
+        <SiteHeader />
+        <FootballNumbersUnavailable
+          sport="nfl"
+          title={`${label} desk record`}
+        />
+        <SiteFooter />
+      </main>
+    );
+  }
+  if (
+    sportKey === "cfb" &&
+    !(await evaluateCfbSubscriberForecastReleaseForRequest()).allowed
+  ) {
+    return (
+      <main className="min-h-screen bg-kos-black text-kos-text">
+        <SiteHeader />
+        <FootballNumbersUnavailable
+          sport="cfb"
+          title={`${label} desk record`}
+        />
+        <SiteFooter />
+      </main>
+    );
+  }
+  const tracking = recordSportTrackingState(sportKey);
+  const supported = tracking === "tracked";
+  const summary = supported ? loadDeskRecord(sportKey, SEASON) : null;
+  const segment = summary ? segmentFor(summary, view) : null;
+  const empty = summary ? summary.n_tickets === 0 : true;
 
   const viewHref = (v: RecordView) =>
     v === "all" ? `/record/${sportKey}` : `/record/${sportKey}?view=${v}`;
@@ -190,11 +227,29 @@ export default async function DeskRecordPage({
           })}
         </div>
 
-        {!supported || (sport == null && sportKey !== "cfb") ? (
+        {tracking === "unknown" ? (
           <p className="mt-8 text-sm text-white/60">
             Unknown sport token. Use CFB or NFL.
           </p>
-        ) : empty ? (
+        ) : tracking === "not_yet_tracked" ? (
+          <section
+            className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] p-6"
+            data-testid="record-not-yet-tracked"
+          >
+            <h2 className="text-lg font-semibold text-kos-gold">
+              Not yet tracked
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-white/70">
+              Kos Edge does not publish a desk PLAY/LEAN record for {label} yet.
+              CFB and NFL are the sports with a public ledger. This page does
+              not invent a record, ATS, or ROI.
+            </p>
+            <p className="mt-3 text-sm text-white/55">
+              Tracked sports:{" "}
+              {RECORD_SPORTS.map((s) => sportDisplayLabel(s)).join(" · ")}.
+            </p>
+          </section>
+        ) : empty || !summary || !segment ? (
           <section className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
             <h2 className="text-lg font-semibold text-kos-gold">
               No tickets yet

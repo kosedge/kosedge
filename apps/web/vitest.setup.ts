@@ -1,5 +1,9 @@
 // apps/web/vitest.setup.ts
 import "@testing-library/jest-dom";
+
+// Unit tests use the in-memory preference/retention stores and never open a
+// database. DB-backed behaviour is covered by the disposable-PG proof.
+process.env.PREFERENCE_STORE = "memory";
 import React from "react";
 import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
@@ -24,6 +28,9 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/",
   useSearchParams: () => new URLSearchParams(),
   redirect: vi.fn(),
+  forbidden: vi.fn(),
+  unauthorized: vi.fn(),
+  notFound: vi.fn(),
 }));
 
 // Mock next-auth/react

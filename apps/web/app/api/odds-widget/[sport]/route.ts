@@ -12,6 +12,8 @@ const MARKET_NAMES = "h2h:Moneyline,spreads:Spread,totals:Over/Under";
 
 export const dynamic = "force-dynamic";
 
+/** T8 exempt: third-party The Odds API market widget. No house KEI/fair/PLAY. */
+
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ sport: string }> },

@@ -232,11 +232,12 @@ export default function EdgeBoardSportClient({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <nav aria-label="Sports" className="mt-4 flex flex-wrap gap-2">
         {publicEdgeBoardSports(SPORTS).map((s) => (
           <Link
             key={s.key}
             href={`/edge-board/${s.key}`}
+            aria-current={s.key === sportKey ? "page" : undefined}
             className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
               s.key === sportKey
                 ? "bg-edge-green/20 border border-edge-green/50 text-edge-green shadow-[0_0_16px_rgba(57,255,20,0.2)]"
@@ -246,7 +247,7 @@ export default function EdgeBoardSportClient({
             {s.label}
           </Link>
         ))}
-      </div>
+      </nav>
 
       {sportKey === "cfb" ? (
         <div className="mt-3 space-y-1.5">

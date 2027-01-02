@@ -1,3 +1,8 @@
+/**
+ * T8 exempt: directory + warehouse intel (actual W–L, EPA, pass rate).
+ * Model E[wins] / True PR live on /pro/nfl/standings and team overview
+ * (those routes are gated).
+ */
 import Link from "next/link";
 import TeamIntelFilterBar from "@/components/pro/TeamIntelFilterBar";
 import { buildMetricRankMaps } from "@/lib/intel-ranking";
@@ -15,7 +20,10 @@ import {
   teamDisplayName,
 } from "@/lib/nfl-team-intel";
 import { assignTeamPreviewWriter } from "@/lib/team-research";
-import { nflActualRecordColumnLabel, resolveNflTruthLabel } from "@/lib/nfl-truth-label";
+import {
+  nflActualRecordColumnLabel,
+  resolveNflTruthLabel,
+} from "@/lib/nfl-truth-label";
 import NflTruthStateBadge from "@/components/pro/nfl/NflTruthStateBadge";
 
 export default async function NflTeamsIndexPage({

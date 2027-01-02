@@ -9,6 +9,16 @@ describe("rateLimit", () => {
     expect(res).toBeNull();
   });
 
+  it("does not rate-limit Stripe webhooks", async () => {
+    const res = await rateLimit(
+      new NextRequest("http://localhost/api/webhooks/stripe", {
+        method: "POST",
+        headers: { "x-forwarded-for": "stripe-webhook-test" },
+      }),
+    );
+    expect(res).toBeNull();
+  });
+
   it("allows first request to API path", async () => {
     const req = new NextRequest("http://localhost/api/ping", {
       headers: { "x-forwarded-for": "192.168.1.100" },
@@ -41,6 +51,67 @@ describe("rateLimit", () => {
     expect(data.code).toBe("RATE_LIMIT_EXCEEDED");
     expect(data.retryAfter).toBeDefined();
     expect(res!.headers.get("X-RateLimit-Limit")).toBe("10");
+  });
+
+  it("cannot bypass auth limiter by rotating User-Agent", async () => {
+    const clientIp = "rate-limit-ua-rotation-" + Date.now();
+    const base = "http://localhost/api/auth/signin";
+
+    for (let i = 0; i < 10; i++) {
+      const req = new NextRequest(base, {
+        headers: {
+          "x-forwarded-for": clientIp,
+          "user-agent": `Mozilla/${i}`,
+        },
+      });
+      const res = await rateLimit(req);
+      expect(res).toBeNull();
+    }
+
+    const req = new NextRequest(base, {
+      headers: {
+        "x-forwarded-for": clientIp,
+        "user-agent": "Chrome/rotate",
+      },
+    });
+    const res = await rateLimit(req);
+    expect(res).not.toBeNull();
+    expect(res!.status).toBe(429);
+  });
+
+  it("keys by x-real-ip ahead of x-forwarded-for", async () => {
+    const realIp = "rate-limit-real-ip-" + Date.now();
+    const spoofed = "rate-limit-spoofed-" + Date.now();
+    const base = "http://localhost/api/auth/signin";
+
+    for (let i = 0; i < 10; i++) {
+      const req = new NextRequest(base, {
+        headers: {
+          "x-real-ip": realIp,
+          "x-forwarded-for": spoofed,
+        },
+      });
+      const res = await rateLimit(req);
+      expect(res).toBeNull();
+    }
+
+    const blocked = await rateLimit(
+      new NextRequest(base, {
+        headers: {
+          "x-real-ip": realIp,
+          "x-forwarded-for": "203.0.113.1",
+        },
+      }),
+    );
+    expect(blocked).not.toBeNull();
+    expect(blocked!.status).toBe(429);
+
+    const otherForwarded = await rateLimit(
+      new NextRequest(base, {
+        headers: { "x-forwarded-for": spoofed },
+      }),
+    );
+    expect(otherForwarded).toBeNull();
   });
 
   it("cannot bypass auth limiter by rotating Authorization header", async () => {

@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { getProAccessState } from "@/lib/auth/pro";
 import { fetchNflFairLines } from "@/lib/nfl-fair-lines";
 import {
+  nflFailClosedProductionContract,
+  presentNflFailClosedFairLines,
+} from "@/lib/nfl-assemble-fail-closed";
+import {
   pageDataCacheHeaders,
   pageDataPrivateJsonResponse,
 } from "@/lib/page-data-cache";
@@ -65,7 +69,14 @@ export async function GET(req: Request) {
       // Read-only subscriber path — beat/worker owns odds_snapshots persist.
       persistOdds: false,
     });
-    return pageDataPrivateJsonResponse(board);
+    const lines = presentNflFailClosedFairLines(board.lines, {
+      contract: (line) =>
+        nflFailClosedProductionContract(line, {
+          expectedModelVersion: board.modelVersion,
+        }),
+      independent: false,
+    });
+    return pageDataPrivateJsonResponse({ ...board, lines });
   } catch (err) {
     return pageDataUpstreamErrorResponse(err);
   }

@@ -1,0 +1,22 @@
+{
+  "id": "evt_test_charge_refunded_no_invoice",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1700008310,
+  "livemode": false,
+  "type": "charge.refunded",
+  "data": {
+    "object": {
+      "id": "ch_test_refund_no_invoice",
+      "object": "charge",
+      "amount": 1299,
+      "amount_refunded": 1299,
+      "customer": "cus_test_1",
+      "payment_intent": "pi_test_unexpanded",
+      "disputed": false,
+      "paid": true,
+      "refunded": true,
+      "status": "succeeded"
+    }
+  }
+}

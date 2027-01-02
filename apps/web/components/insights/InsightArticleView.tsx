@@ -1,4 +1,9 @@
 import Link from "next/link";
+import UpgradeCta from "@/components/subscription/UpgradeCta";
+import {
+  ARCHIVED_BANNER,
+  PRO_ARTICLE_COMING_SOON,
+} from "@/lib/insights/publishing/copy";
 import type { InsightArticle, InsightBlock } from "@/lib/insights/types";
 import { formatInsightDate, sportLabel } from "@/lib/insights/format";
 
@@ -27,11 +32,21 @@ function Blocks({ blocks }: { blocks: InsightBlock[] }) {
 export default function InsightArticleView({
   article,
   locked = false,
+  archived = false,
+  comingSoon = false,
 }: {
   article: InsightArticle;
   /** Pro-gated: show bottom line / teaser only. */
   locked?: boolean;
+  /** Archived (expiry or manual) — must not look like current desk copy. */
+  archived?: boolean;
+  /**
+   * ProBodySource withheld the body (`none` / private stub). Neutral
+   * state — not a paywall. Wins over `locked`.
+   */
+  comingSoon?: boolean;
 }) {
+  const showComingSoon = comingSoon && !archived;
   return (
     <article className="mx-auto max-w-3xl">
       <header>
@@ -60,18 +75,54 @@ export default function InsightArticleView({
         <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
           {article.title}
         </h1>
+        {archived && (
+          <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-100/90">
+            {ARCHIVED_BANNER}
+          </p>
+        )}
       </header>
 
-      <section className="mt-8 rounded-2xl border border-kos-gold/30 bg-kos-gold/5 p-5">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-kos-gold">
-          Bottom line
-        </h2>
-        <p className="mt-2 text-base leading-7 text-kos-text/95">
-          {article.bottomLine}
-        </p>
-      </section>
+      {showComingSoon ? (
+        <>
+          {article.teaser ? (
+            <p className="mt-8 text-base leading-7 text-kos-text/85">
+              {article.teaser}
+            </p>
+          ) : null}
+          <div
+            data-testid="pro-article-coming-soon"
+            className="mt-10 rounded-2xl border border-kos-border bg-kos-surface/40 p-6 text-center sm:p-8"
+          >
+            <p className="text-sm leading-6 text-kos-text/75">
+              {PRO_ARTICLE_COMING_SOON}
+            </p>
+          </div>
+        </>
+      ) : comingSoon ? (
+        article.teaser ? (
+          <p className="mt-8 text-base leading-7 text-kos-text/85">
+            {article.teaser}
+          </p>
+        ) : (
+          <p
+            data-testid="pro-article-unavailable"
+            className="mt-8 text-sm leading-6 text-kos-text/65"
+          >
+            This article is not available.
+          </p>
+        )
+      ) : article.bottomLine ? (
+        <section className="mt-8 rounded-2xl border border-kos-gold/30 bg-kos-gold/5 p-5">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-kos-gold">
+            Bottom line
+          </h2>
+          <p className="mt-2 text-base leading-7 text-kos-text/95">
+            {article.bottomLine}
+          </p>
+        </section>
+      ) : null}
 
-      {locked ? (
+      {comingSoon ? null : locked ? (
         <div className="mt-10 rounded-2xl border border-kos-border bg-kos-surface/40 p-6 text-center sm:p-8">
           <p className="text-sm leading-6 text-kos-text/75">
             {article.teaser ??
@@ -81,12 +132,9 @@ export default function InsightArticleView({
             Full weekly desk notes and archives are for Pro members. Doctrine
             stays free.
           </p>
-          <Link
-            href="/pro"
-            className="mt-5 inline-flex rounded-xl bg-kos-gold px-5 py-3 text-sm font-semibold text-black hover:opacity-90"
-          >
-            Go Pro
-          </Link>
+          <div className="mt-5">
+            <UpgradeCta intent="learn" variant="inline" />
+          </div>
         </div>
       ) : (
         <>

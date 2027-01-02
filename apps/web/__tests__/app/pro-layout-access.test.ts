@@ -25,13 +25,21 @@ const { default: ProRootLayout } = await import("@/app/(pro)/pro/layout");
 describe("Pro layout redirects (A6)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    headersGet.mockReturnValue("/pro/nfl/overview");
+    headersGet.mockReturnValue("/pro");
   });
 
   it("redirects unauthenticated users to sign-in", async () => {
     getProAccessState.mockResolvedValue("unauthenticated");
     await expect(ProRootLayout({ children: "desk" })).rejects.toThrow(
-      "NEXT_REDIRECT /auth/signin?callbackUrl=/pro/welcome",
+      "NEXT_REDIRECT /auth/signin?callbackUrl=%2Fpro",
+    );
+  });
+
+  it("preserves a safe Pro path as the post-login callback", async () => {
+    headersGet.mockReturnValue("/pro/onboarding");
+    getProAccessState.mockResolvedValue("unauthenticated");
+    await expect(ProRootLayout({ children: "desk" })).rejects.toThrow(
+      "NEXT_REDIRECT /auth/signin?callbackUrl=%2Fpro%2Fonboarding",
     );
   });
 

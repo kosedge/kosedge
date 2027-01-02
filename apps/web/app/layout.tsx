@@ -1,33 +1,80 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
-import { GoogleAnalytics } from "@next/third-parties/google";
-import { Inter } from "next/font/google";
-import { Providers } from "./providers";
+import { Bebas_Neue, Inter } from "next/font/google";
 import { ErrorBoundary } from "@/components/error/ErrorBoundary";
 import { DeploymentRecovery } from "@/components/DeploymentRecovery";
-import { GA4_MEASUREMENT_ID } from "@/lib/analytics/ga4";
+import SkipToContent from "@/components/layout/SkipToContent";
+import LegalNotices from "@/components/layout/LegalNotices";
+import JsonLd from "@/components/seo/JsonLd";
+import DeferredGoogleAnalytics from "@/lib/analytics/DeferredGoogleAnalytics";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_OG_IMAGE,
+  DEFAULT_TITLE,
+  SITE_NAME,
+  SITE_ORIGIN,
+  organizationJsonLd,
+} from "@/lib/seo";
 
 const sans = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
+  preload: false,
+  adjustFontFallback: true,
+});
+
+const display = Bebas_Neue({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+  preload: true,
+  adjustFontFallback: true,
 });
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  themeColor: "#070a0f",
+  colorScheme: "dark",
 };
 
 export const metadata: Metadata = {
   title: {
-    default: "Kos Edge Analytics",
-    template: "%s • Kos Edge Analytics",
+    default: DEFAULT_TITLE,
+    template: `%s • ${SITE_NAME}`,
   },
-  description:
-    "Premium sports handicapping insights built on data. Driven by edge.",
-  metadataBase: new URL("https://www.kosedge.com"),
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  metadataBase: new URL(SITE_ORIGIN),
+  robots: {
+    index: true,
+    follow: true,
+  },
   icons: {
     icon: "/favicon.ico",
+    apple: "/apple-touch-icon.png",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: SITE_ORIGIN,
+    siteName: SITE_NAME,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        alt: SITE_NAME,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 
@@ -36,12 +83,20 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Marketing pages stay server-rendered. Legal notices are client-only.
+  // Account chrome mounts its own session island (PublicAccountNav).
   return (
-    <html lang="en" className={sans.variable} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${sans.variable} ${display.variable}`}
+      suppressHydrationWarning
+    >
       <body
-        className="overflow-x-hidden"
+        className={`${sans.className} overflow-x-hidden`}
         style={{ backgroundColor: "#070a0f", color: "#e9eef5" }}
       >
+        <SkipToContent />
+        <JsonLd data={organizationJsonLd()} />
         <noscript>
           <div
             style={{
@@ -63,11 +118,10 @@ export default function RootLayout({
           </div>
         </noscript>
         <DeploymentRecovery />
-        <ErrorBoundary>
-          <Providers>{children}</Providers>
-        </ErrorBoundary>
+        <ErrorBoundary>{children}</ErrorBoundary>
+        <LegalNotices />
+        <DeferredGoogleAnalytics />
       </body>
-      <GoogleAnalytics gaId={GA4_MEASUREMENT_ID} />
     </html>
   );
 }

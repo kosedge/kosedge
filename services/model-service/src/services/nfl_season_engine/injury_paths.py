@@ -105,7 +105,13 @@ class InjuryPath:
 
 @dataclass
 class AvailabilityAdjustment:
-    """Inspectable record of what an injury path did for one week."""
+    """Inspectable record of what an injury path did for one week.
+
+    Strength-model ledger (offense_delta, share reallocation) — **out of
+    fair-line ledger scope**. Mixed units (availability, offense index)
+    are not home-spread / total / win-prob. Do not emit T3 fair-ledger
+    fields here.
+    """
 
     player_key: str
     player_name: str

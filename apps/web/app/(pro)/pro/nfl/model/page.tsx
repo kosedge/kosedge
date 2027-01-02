@@ -1,5 +1,7 @@
 import Link from "next/link";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
 import SportHubShell from "@/components/pro/SportHubShell";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import TruePrDriversBoard from "@/components/pro/nfl/TruePrDriversBoard";
 import { fetchSeasonEngineStatus } from "@/lib/nfl-season-engine";
 import { fetchTruePrProductSurface } from "@/lib/nfl-true-pr";
@@ -20,6 +22,11 @@ const TOOLS = [
 ] as const;
 
 export default async function NflSeasonModelHubPage() {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="Season Model" />
+    );
+  }
   const [status, truePr] = await Promise.all([
     fetchSeasonEngineStatus(),
     fetchTruePrProductSurface({ season: 2026, asOfWeek: 1 }),

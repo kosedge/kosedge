@@ -233,6 +233,14 @@ export function toPublishActionLabel(
   return "PASS";
 }
 
+/** NFL mobile: prefer the server publish tag. Missing tag is PASS, not action. */
+export function nflMobilePublishStatus(
+  tag: Tag | null | undefined,
+): PublishActionLabel {
+  if (tag === "PLAY" || tag === "LEAN" || tag === "PASS") return tag;
+  return "PASS";
+}
+
 export function formatCustomerConfidence(args: {
   band?: ConfidenceBand | null;
   score?: number | null;
@@ -557,7 +565,9 @@ export function composeEdgeBoardMobileCard(args: {
   const spreadFail =
     flags.includes("spread_fair_market_edge_mismatch") ||
     flags.includes("spread_side_disagrees_favor");
-  const spreadStatus = toPublishActionLabel(row.actionLabelLine ?? row.tagLine);
+  const spreadStatus = isNfl
+    ? nflMobilePublishStatus(row.tagLine)
+    : toPublishActionLabel(row.actionLabelLine ?? row.tagLine);
   let spreadInterp: MobileInterpretation | null = null;
   if (!isMlb && (spreadStatus || spreadReconcile?.status === "ok")) {
     const spreadAdv =
@@ -585,9 +595,9 @@ export function composeEdgeBoardMobileCard(args: {
       };
     }
   } else if (isMlb) {
-    const spreadStatusMl = toPublishActionLabel(
-      row.actionLabelLine ?? row.tagLine,
-    );
+    const spreadStatusMl = isNfl
+      ? nflMobilePublishStatus(row.tagLine)
+      : toPublishActionLabel(row.actionLabelLine ?? row.tagLine);
     const sideLabel = row.edgeLineFavor
       ? presentationAbbr({
           sportKey: sport,
@@ -636,7 +646,9 @@ export function composeEdgeBoardMobileCard(args: {
   const totalFail =
     flags.includes("total_fair_market_edge_mismatch") ||
     flags.includes("total_side_disagrees_favor");
-  const totalStatus = toPublishActionLabel(row.actionLabelOU ?? row.tagOU);
+  const totalStatus = isNfl
+    ? nflMobilePublishStatus(row.tagOU)
+    : toPublishActionLabel(row.actionLabelOU ?? row.tagOU);
   let totalInterp: MobileInterpretation | null = null;
   if (totalStatus || totalReconcile?.status === "ok") {
     const totalAdv =

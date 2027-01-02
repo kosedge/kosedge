@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateNflSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import DepthChartRenderer from "@/components/pro/DepthChartRenderer";
 import InjuryStatusPanel from "@/components/pro/InjuryStatusPanel";
 import TruePrTeamStrip from "@/components/pro/nfl/TruePrTeamStrip";
@@ -65,6 +67,11 @@ export default async function NflTeamIntelViewPage({
   params: Promise<{ team: string; view: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (!(await evaluateNflSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="nfl" title="Team intel" />
+    );
+  }
   const { team: requestedTeam, view } = await params;
   const rawSearch = await searchParams;
   if (!isNflTeamIntelView(view)) notFound();

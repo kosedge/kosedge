@@ -2,6 +2,12 @@
 import { NextResponse } from "next/server";
 import { logError } from "@/lib/logger";
 import { ZodError } from "zod";
+import {
+  ACCOUNT_UNAVAILABLE_CODE,
+  ACCOUNT_UNAVAILABLE_COPY,
+  isAccountDatabaseUnavailable,
+  logAccountDatabaseOutage,
+} from "@/lib/auth/account-unavailable";
 
 export class ApiError extends Error {
   constructor(
@@ -16,7 +22,19 @@ export class ApiError extends Error {
 }
 
 export function handleApiError(error: unknown): NextResponse {
-  // Log the error
+  if (isAccountDatabaseUnavailable(error)) {
+    logAccountDatabaseOutage("api", error);
+    return NextResponse.json(
+      {
+        error: ACCOUNT_UNAVAILABLE_COPY,
+        code: ACCOUNT_UNAVAILABLE_CODE,
+      },
+      { status: 503 },
+    );
+  }
+
+  // Non-outage path: logError strips Prisma client + driver message/stack/args.
+  // ACCOUNT_UNAVAILABLE is logged only by logAccountDatabaseOutage above.
   if (error instanceof Error) {
     logError(error, {
       apiError: true,

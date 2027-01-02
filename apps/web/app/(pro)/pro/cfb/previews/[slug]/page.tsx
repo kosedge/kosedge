@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import FootballSubscriberForecastUnavailable from "@/components/FootballSubscriberForecastUnavailable";
+import { evaluateCfbSubscriberForecastReleaseForRequest } from "@/lib/football-internal-qa";
 import { cfbTeamDisplayName } from "@/lib/cfb-conferences";
-import {
-  findCfbTeamPreview,
-  getCfbTeamPreviews,
-} from "@/lib/cfb-previews";
+import { findCfbTeamPreview, getCfbTeamPreviews } from "@/lib/cfb-previews";
 import {
   findCfbPowerTeam,
   projectGameHref,
@@ -33,6 +32,11 @@ export default async function CfbTeamPreviewPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  if (!(await evaluateCfbSubscriberForecastReleaseForRequest()).allowed) {
+    return (
+      <FootballSubscriberForecastUnavailable sport="cfb" title="Team Preview" />
+    );
+  }
   const resolved = await params;
   const preview = findCfbTeamPreview(resolved?.slug || "");
   if (!preview) notFound();
@@ -52,7 +56,9 @@ export default async function CfbTeamPreviewPage({
           Previews
         </Link>
         <span>/</span>
-        <span className="text-kos-text">{cfbTeamDisplayName(preview.team)}</span>
+        <span className="text-kos-text">
+          {cfbTeamDisplayName(preview.team)}
+        </span>
       </nav>
 
       <header className="rounded-2xl border border-kos-gold/25 bg-black/35 p-5 sm:p-7">
