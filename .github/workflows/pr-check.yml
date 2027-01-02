@@ -338,6 +338,8 @@ jobs:
               tests/test_nfl_dfs_value_ownership_env.py \
               tests/test_nfl_dfs_store_identity.py \
               tests/test_nfl_week1_kei_publish_fail_closed.py \
+              tests/test_nfl_t2_fair_separation.py \
+              tests/test_nfl_t3_adjustment_ledger.py \
               tests/test_nfl_projection_endpoints.py::test_nfl_fair_lines_get_default_zero_persist_writes \
               tests/test_tasks_persistence.py::test_pull_odds_snapshot_persists_rows \
               tests/test_tasks_persistence.py::test_pull_odds_snapshot_meters_shared_run_id \
@@ -345,6 +347,8 @@ jobs:
           else
             pytest -q \
               tests/test_nfl_week1_kei_publish_fail_closed.py \
+              tests/test_nfl_t2_fair_separation.py \
+              tests/test_nfl_t3_adjustment_ledger.py \
               tests/test_nfl_projection_endpoints.py::test_nfl_fair_lines_get_default_zero_persist_writes \
               tests/test_tasks_persistence.py::test_pull_odds_snapshot_persists_rows \
               tests/test_tasks_persistence.py::test_pull_odds_snapshot_meters_shared_run_id \
@@ -353,6 +357,18 @@ jobs:
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
           INTERNAL_API_SECRET: test-internal-secret
+
+      - name: NFL T2/T3 readiness evidence (synthetic)
+        if: steps.paths.outputs.nfl_ms == '1'
+        run: |
+          set -euo pipefail
+          cd services/model-service
+          echo "T2 raw vs handicap-adjusted fair separation"
+          pytest -q tests/test_nfl_t2_fair_separation.py
+          echo "T3 timestamped attributed adjustment ledger"
+          pytest -q tests/test_nfl_t3_adjustment_ledger.py
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
 
       - name: NFL fair-lines GET zero-persist + worker snapshot proofs
         # Explicit named step so CI logs always show both node ids (Platform review).
