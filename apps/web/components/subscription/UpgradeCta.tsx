@@ -24,25 +24,23 @@ export default function UpgradeCta({
     intent === "upgrade" ? UPGRADE_PAYWALL_LABEL : UPGRADE_LEARN_LABEL;
 
   if (variant === "compact") {
-    return (
-      intent === "upgrade" ? (
-        <span
-          data-testid="upgrade-cta"
-          data-cta-intent={intent}
-          className="text-sm font-semibold text-kos-gold"
-        >
-          {label}
-        </span>
-      ) : (
-        <Link
-          href={href}
-          data-testid="upgrade-cta"
-          data-cta-intent={intent}
-          className="text-sm font-semibold text-kos-gold hover:underline"
-        >
-          {label} →
-        </Link>
-      )
+    return intent === "upgrade" ? (
+      <span
+        data-testid="upgrade-cta"
+        data-cta-intent={intent}
+        className="text-sm font-semibold text-kos-gold"
+      >
+        {label}
+      </span>
+    ) : (
+      <Link
+        href={href}
+        data-testid="upgrade-cta"
+        data-cta-intent={intent}
+        className="text-sm font-semibold text-kos-gold hover:underline"
+      >
+        {label} →
+      </Link>
     );
   }
 

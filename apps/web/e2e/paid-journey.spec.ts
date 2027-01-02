@@ -39,9 +39,7 @@ test.describe("paid subscription journey (mocked, no Stripe network)", () => {
     await expect(page).toHaveURL(/\/auth\/signin/);
   });
 
-  test("checkout start without session fails closed", async ({
-    request,
-  }) => {
+  test("checkout start without session fails closed", async ({ request }) => {
     const res = await request.post("/api/billing/checkout", {
       data: { plan: "monthly" },
       headers: { "Content-Type": "application/json" },

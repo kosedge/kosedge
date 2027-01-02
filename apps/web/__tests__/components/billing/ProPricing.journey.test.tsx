@@ -76,7 +76,12 @@ describe("ProPricing checkout start (mocked, no Stripe network)", () => {
     } as Response);
 
     render(
-      <ProPricing checkoutEnabled openAccessPreview={false} plans={plans} checkoutConfigured />,
+      <ProPricing
+        checkoutEnabled
+        openAccessPreview={false}
+        plans={plans}
+        checkoutConfigured
+      />,
     );
 
     await userEvent.click(
@@ -117,7 +122,12 @@ describe("ProPricing checkout start (mocked, no Stripe network)", () => {
     });
 
     render(
-      <ProPricing checkoutEnabled openAccessPreview={false} plans={plans} checkoutConfigured />,
+      <ProPricing
+        checkoutEnabled
+        openAccessPreview={false}
+        plans={plans}
+        checkoutConfigured
+      />,
     );
 
     const subscribe = screen.getAllByRole("button", { name: "Subscribe" });
@@ -136,7 +146,14 @@ describe("ProPricing checkout start (mocked, no Stripe network)", () => {
   });
 
   it("does not call checkout when OPEN_ACCESS_PREVIEW is on", async () => {
-    render(<ProPricing checkoutEnabled openAccessPreview plans={plans} checkoutConfigured />);
+    render(
+      <ProPricing
+        checkoutEnabled
+        openAccessPreview
+        plans={plans}
+        checkoutConfigured
+      />,
+    );
 
     await userEvent.click(
       screen.getAllByRole("button", { name: "Explore Pro" })[0],

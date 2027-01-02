@@ -225,7 +225,8 @@ export const SUBSCRIPTION_FEATURES: readonly SubscriptionFeature[] = [
   {
     id: "kei-lines",
     name: "KEI lines",
-    description: "KEI lines are not available while model data is unavailable. Football KEI coming soon.",
+    description:
+      "KEI lines are not available while model data is unavailable. Football KEI coming soon.",
     route: "/pro/kei-lines",
     href: "/pro/kei-lines",
     pageFile: "app/(pro)/pro/kei-lines/page.tsx",
