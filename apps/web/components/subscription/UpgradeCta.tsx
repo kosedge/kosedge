@@ -5,7 +5,6 @@ import {
   UPGRADE_LEARN_HREF,
   UPGRADE_LEARN_LABEL,
   UPGRADE_PAYWALL_LABEL,
-  UPGRADE_SIGNUP_HREF,
 } from "@/lib/config/subscription-value";
 
 export type UpgradeCtaIntent = "learn" | "upgrade";
@@ -20,12 +19,20 @@ export default function UpgradeCta({
   variant?: UpgradeCtaVariant;
   showFreeLink?: boolean;
 }) {
-  const href = intent === "upgrade" ? UPGRADE_SIGNUP_HREF : UPGRADE_LEARN_HREF;
+  const href = UPGRADE_LEARN_HREF;
   const label =
     intent === "upgrade" ? UPGRADE_PAYWALL_LABEL : UPGRADE_LEARN_LABEL;
 
   if (variant === "compact") {
-    return (
+    return intent === "upgrade" ? (
+      <span
+        data-testid="upgrade-cta"
+        data-cta-intent={intent}
+        className="text-sm font-semibold text-kos-gold"
+      >
+        {label}
+      </span>
+    ) : (
       <Link
         href={href}
         data-testid="upgrade-cta"
@@ -44,12 +51,18 @@ export default function UpgradeCta({
         data-testid="upgrade-cta"
         data-cta-intent={intent}
       >
-        <Link
-          href={href}
-          className="inline-flex rounded-xl bg-kos-gold px-5 py-3 text-sm font-semibold text-black hover:brightness-110"
-        >
-          {label}
-        </Link>
+        {intent === "upgrade" ? (
+          <span className="inline-flex rounded-xl border border-kos-gold/30 px-5 py-3 text-sm font-semibold text-kos-gold">
+            {label}
+          </span>
+        ) : (
+          <Link
+            href={href}
+            className="inline-flex rounded-xl bg-kos-gold px-5 py-3 text-sm font-semibold text-black hover:brightness-110"
+          >
+            {label}
+          </Link>
+        )}
         {showFreeLink ? (
           <Link
             href={FREE_DESK_HREF}
@@ -69,20 +82,26 @@ export default function UpgradeCta({
       className="rounded-2xl border border-kos-gold/30 bg-kos-gold/5 p-6"
     >
       <h2 className="text-lg font-semibold text-kos-gold">
-        {intent === "upgrade" ? "Pro unlocks the full desk" : "Free vs Pro"}
+        {intent === "upgrade" ? "Pro tools" : "Free vs Pro"}
       </h2>
       <p className="mt-2 text-sm leading-6 text-gray-200/85">
         {intent === "upgrade"
-          ? "Public boards, odds, and Doctrine stay free. Desk notes, KEI, and entitled sport hubs need Pro."
+          ? "Public boards, odds, and Doctrine stay free. Pro adds the educational odds calculator."
           : "See exactly which routes stay free, which Pro unlocks, and which are Coming soon."}
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Link
-          href={href}
-          className="inline-flex rounded-xl bg-kos-gold px-5 py-3 text-sm font-semibold text-black hover:brightness-110"
-        >
-          {label}
-        </Link>
+        {intent === "upgrade" ? (
+          <span className="inline-flex rounded-xl border border-kos-gold/30 px-5 py-3 text-sm font-semibold text-kos-gold">
+            {label}
+          </span>
+        ) : (
+          <Link
+            href={href}
+            className="inline-flex rounded-xl bg-kos-gold px-5 py-3 text-sm font-semibold text-black hover:brightness-110"
+          >
+            {label}
+          </Link>
+        )}
         {showFreeLink ? (
           <Link
             href={FREE_DESK_HREF}

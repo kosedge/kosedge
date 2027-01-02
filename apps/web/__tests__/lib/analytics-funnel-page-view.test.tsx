@@ -13,6 +13,7 @@ describe("FunnelPageView", () => {
   it("fires the catalog event once on mount", () => {
     const gtag = vi.fn();
     window.gtag = gtag;
+    window.__keAnalyticsConsent = "granted";
 
     render(<FunnelPageView event="discovery" surface="home" />);
 

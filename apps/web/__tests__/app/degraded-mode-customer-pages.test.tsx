@@ -68,9 +68,9 @@ describe("degraded-mode customer pages", () => {
     vi.unstubAllGlobals();
   });
 
-  it("keeps the public KEI comparison row Included (entitlement, not a live-service claim)", () => {
+  it("marks the public KEI comparison row Coming soon while model data is unavailable", () => {
     const kei = SUBSCRIPTION_FEATURES.find((f) => f.id === "kei-lines");
-    expect(kei?.pro).toBe("included");
+    expect(kei?.pro).toBe("coming_soon");
     expect(kei?.availability).toBe("live");
   });
 

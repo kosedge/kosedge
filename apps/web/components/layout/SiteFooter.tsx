@@ -5,6 +5,7 @@ import {
   HELP_PHONE_TEL,
   TRUST_FOOTER_LINKS,
 } from "@/lib/legal/trust-ui";
+import CookieSettingsButton from "@/components/legal/CookieSettingsButton";
 
 export default function SiteFooter({
   tagline = "Built on Data. Driven by Edge.",
@@ -27,6 +28,7 @@ export default function SiteFooter({
               {link.label}
             </Link>
           ))}
+          <CookieSettingsButton />
         </nav>
         <p className="mt-4 text-center text-sm font-medium text-kos-gold">
           {tagline}

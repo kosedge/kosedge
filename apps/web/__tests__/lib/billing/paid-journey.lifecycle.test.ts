@@ -68,6 +68,7 @@ const ENV_KEYS = [
   "STRIPE_PRICE_MONTHLY",
   "STRIPE_PRICE_YEARLY",
   "AUTH_URL",
+  "CHECKOUT_ENABLED",
   "OPEN_ACCESS_PREVIEW",
   "NEXT_PUBLIC_OPEN_ACCESS_PREVIEW",
 ] as const;
@@ -83,6 +84,7 @@ function restoreEnv() {
 }
 
 function applyTestBillingEnv() {
+  process.env.CHECKOUT_ENABLED = "true";
   process.env.STRIPE_SECRET_KEY = "sk_test_placeholder_not_real";
   process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_placeholder_not_real";
   process.env.STRIPE_PRICE_WEEKLY = "price_test_weekly";

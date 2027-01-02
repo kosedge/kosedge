@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SubscriptionStatus } from "#prisma";
 
 const auth = vi.fn();
@@ -128,6 +128,7 @@ describe("POST /api/billing/checkout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     pendingRows.length = 0;
+    process.env.CHECKOUT_ENABLED = "true";
     process.env.STRIPE_SECRET_KEY = "sk_test_placeholder_not_real";
     process.env.STRIPE_PRICE_MONTHLY = "price_test_monthly";
     process.env.AUTH_URL = "http://localhost:3000";
@@ -271,5 +272,72 @@ describe("POST /api/billing/checkout", () => {
     expect(body.error).toBe(
       "Checkout could not be started. Please try again later.",
     );
+  });
+});
+
+afterAll(() => {
+  delete process.env.CHECKOUT_ENABLED;
+});
+
+describe("POST /api/billing/checkout when paid checkout is off", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    pendingRows.length = 0;
+    delete process.env.CHECKOUT_ENABLED;
+    process.env.STRIPE_SECRET_KEY = "sk_test_placeholder_not_real";
+    process.env.STRIPE_PRICE_MONTHLY = "price_test_monthly";
+    process.env.AUTH_URL = "http://localhost:3000";
+    auth.mockResolvedValue({
+      user: { id: "user_1", email: "a@example.com" },
+    });
+    findUnique.mockResolvedValue({
+      id: "user_1",
+      email: "a@example.com",
+      stripeCustomerId: null,
+    });
+    sessionsCreate.mockResolvedValue({
+      id: "cs_test_1",
+      url: "https://checkout.stripe.com/test",
+    });
+  });
+
+  const request = (body: string) =>
+    new Request("http://localhost/api/billing/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+
+  it.each([undefined, "", "false", "0", "1", "yes", "on", "TRUE"])(
+    "returns a fixed 403 without creating a checkout when CHECKOUT_ENABLED=%s",
+    async (value) => {
+      if (value !== undefined) process.env.CHECKOUT_ENABLED = value;
+      const { POST } = await import("@/app/api/billing/checkout/route");
+      for (const body of [JSON.stringify({ plan: "monthly" }), "not json"]) {
+        const res = await POST(request(body));
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({
+          error: "Paid checkout is not available.",
+          code: "CHECKOUT_DISABLED",
+        });
+        expect(res.headers.get("Cache-Control")).toBe("no-store");
+      }
+      expect(sessionsCreate).not.toHaveBeenCalled();
+      expect(findUnique).not.toHaveBeenCalled();
+      expect(pendingRows).toHaveLength(0);
+    },
+  );
+
+  it("returns the same 403 when Stripe is unconfigured and the visitor is signed out", async () => {
+    delete process.env.STRIPE_SECRET_KEY;
+    auth.mockResolvedValue(null);
+    const { POST } = await import("@/app/api/billing/checkout/route");
+    const res = await POST(request(JSON.stringify({ plan: "monthly" })));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      error: "Paid checkout is not available.",
+      code: "CHECKOUT_DISABLED",
+    });
+    expect(sessionsCreate).not.toHaveBeenCalled();
   });
 });

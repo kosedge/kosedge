@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "NFL mock drafts are over",
-  description: "Draft season is over. This week's DFS slate is live.",
+  description: "Draft season is over. NFL DFS is coming soon.",
 };
 
 /** In-season: hide the mock room. Engine stays in-repo; landing is DFS. */
@@ -16,7 +16,7 @@ export default function NflFantasyMockHiddenPage() {
         Fantasy · in-season
       </p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-kos-text">
-        Drafts are over — DFS is live
+        Drafts are over — NFL DFS is coming soon.
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-kos-text/75">
         Mock draft rooms are parked for the regular season. This week&apos;s DFS

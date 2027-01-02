@@ -86,7 +86,7 @@ describe("visitor age notice then cookie notice", () => {
       </>,
     );
     expect(await screen.findByTestId("cookie-notice")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "OK" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
   });
 });
 

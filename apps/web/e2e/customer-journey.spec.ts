@@ -133,7 +133,7 @@ test.describe("age gate on a fresh visitor", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: /i am 21 or older/i }).click();
     await expect(page.getByTestId("cookie-notice")).toBeVisible();
-    await expect(page.getByRole("button", { name: "OK" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Accept" })).toBeVisible();
   });
 });
 

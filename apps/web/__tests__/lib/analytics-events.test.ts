@@ -170,6 +170,7 @@ describe("trackFunnelEvent helper", () => {
   it("sends a validated event through the existing gtag hook", () => {
     const gtag = vi.fn();
     window.gtag = gtag;
+    window.__keAnalyticsConsent = "granted";
 
     const result = trackFunnelEvent("discovery", {
       surface: "home",
@@ -187,6 +188,7 @@ describe("trackFunnelEvent helper", () => {
   });
 
   it("falls back to dataLayer when gtag is not installed yet", () => {
+    window.__keAnalyticsConsent = "granted";
     window.dataLayer = [];
     const result = trackFunnelEvent("free_value_view", {
       surface: "methodology",
@@ -218,9 +220,27 @@ describe("trackFunnelEvent helper", () => {
     expect(maySendFunnelEvent(window)).toBe(false);
   });
 
+  it("does not send when no consent choice has been made", () => {
+    const gtag = vi.fn();
+    window.gtag = gtag;
+    window.dataLayer = [];
+
+    const result = trackFunnelEvent("discovery", {
+      surface: "home",
+      page_path: "/",
+    });
+
+    expect(result.ok && result.sent).toBe(false);
+    expect(gtag).not.toHaveBeenCalled();
+    expect(window.dataLayer).toEqual([]);
+    expect(readFunnelConsent(window)).toBe("unset");
+    expect(maySendFunnelEvent(window)).toBe(false);
+  });
+
   it("does not send invalid payloads", () => {
     const gtag = vi.fn();
     window.gtag = gtag;
+    window.__keAnalyticsConsent = "granted";
     const result = trackFunnelEvent("signup_complete", {
       surface: "signup",
       user_id: "cus_123",

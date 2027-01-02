@@ -9,6 +9,10 @@ import {
   getStripeSecretKey,
 } from "@/lib/billing/config";
 import { getStripe } from "@/lib/billing/stripe";
+import {
+  CHECKOUT_DISABLED_MESSAGE,
+  isCheckoutEnabled,
+} from "@/lib/billing/checkout-flag";
 import { getStripePriceId, isPlanId } from "@/lib/billing/plans";
 import { hasBlockingPaidSubscription } from "@/lib/billing/entitlement";
 import {
@@ -27,6 +31,13 @@ const bodySchema = z.object({
 });
 
 async function checkoutHandler(req: Request): Promise<NextResponse> {
+  if (!isCheckoutEnabled()) {
+    return NextResponse.json(
+      { error: CHECKOUT_DISABLED_MESSAGE, code: "CHECKOUT_DISABLED" },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   try {
     getStripeSecretKey();
   } catch (err) {

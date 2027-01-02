@@ -2,22 +2,29 @@
 
 import { useEffect } from "react";
 import { GA4_MEASUREMENT_ID } from "./ga4";
+import {
+  hasAnalyticsConsent,
+  subscribeAnalyticsConsent,
+  syncAnalyticsConsentHook,
+} from "./consent";
 
 /**
- * Installs the existing GA4 tag after first input (or 30s) so public LCP
- * is not blocked by gtag.js. Funnel events still queue on `dataLayer`.
+ * Installs the existing GA4 tag only after the visitor explicitly accepts
+ * analytics in the cookie notice. Until then (and after Decline) no gtag.js
+ * request is made and no dataLayer is created, so funnel events cannot queue.
+ * After consent, the tag loads on first input (or 30s) so public LCP is not
+ * blocked by gtag.js.
  */
 export default function DeferredGoogleAnalytics() {
   useEffect(() => {
-    window.dataLayer = window.dataLayer || [];
-    if (typeof window.gtag !== "function") {
-      window.gtag = (...args: unknown[]) => {
-        window.dataLayer?.push(args);
-      };
-    }
+    syncAnalyticsConsentHook();
 
     let loaded = false;
+    let armed = false;
+    let late: number | undefined;
+
     const load = () => {
+      if (!hasAnalyticsConsent()) return;
       if (loaded || document.getElementById("ga4-gtag")) return;
       loaded = true;
       const script = document.createElement("script");
@@ -32,17 +39,37 @@ export default function DeferredGoogleAnalytics() {
     };
 
     const onInteract = () => load();
-    window.addEventListener("pointerdown", onInteract, { once: true });
-    window.addEventListener("keydown", onInteract, { once: true });
 
-    // Idle would still pull gtag.js into Lighthouse's quiet-window. Real
-    // visitors who never click still get the tag after a long delay.
-    const late = window.setTimeout(load, 30_000);
+    const arm = () => {
+      if (armed || !hasAnalyticsConsent()) return;
+      armed = true;
+      window.dataLayer = window.dataLayer || [];
+      if (typeof window.gtag !== "function") {
+        window.gtag = (...args: unknown[]) => {
+          window.dataLayer?.push(args);
+        };
+      }
+      window.addEventListener("pointerdown", onInteract, { once: true });
+      window.addEventListener("keydown", onInteract, { once: true });
+      // Idle would still pull gtag.js into Lighthouse's quiet-window. Real
+      // visitors who accepted and never click still get the tag after a delay.
+      late = window.setTimeout(load, 30_000);
+    };
+
+    arm();
+    const unsubscribe = subscribeAnalyticsConsent(() => {
+      if (hasAnalyticsConsent()) {
+        arm();
+        // Accepting is itself a click; load now rather than wait for another.
+        load();
+      }
+    });
 
     return () => {
+      unsubscribe();
       window.removeEventListener("pointerdown", onInteract);
       window.removeEventListener("keydown", onInteract);
-      window.clearTimeout(late);
+      if (late !== undefined) window.clearTimeout(late);
     };
   }, []);
 

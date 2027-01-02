@@ -62,23 +62,21 @@ const COPY: Record<
     id: "weekly",
     title: "Weekly",
     cadence: "per week",
-    description: "Full Pro desk for a short look. Cancel anytime.",
+    description: "Pro access for a short look. Cancel anytime.",
     badge: "Check Us Out",
   },
   monthly: {
     id: "monthly",
     title: "Monthly",
     cadence: "per month",
-    description: "Most popular for the ongoing season desk.",
-    badge: "Most Popular",
+    description: "Monthly Pro access.",
     highlight: true,
   },
   yearly: {
     id: "yearly",
     title: "Yearly",
     cadence: "per year",
-    description: "Best long-term rate for a full season process.",
-    badge: "Best Value",
+    description: "Yearly Pro access.",
   },
 };
 

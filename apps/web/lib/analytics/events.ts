@@ -231,12 +231,11 @@ function dispatchToGa4(name: FunnelEventName, params: Ga4EventParams): boolean {
     return true;
   }
 
-  if (Array.isArray(window.dataLayer)) {
-    window.dataLayer.push(["event", name, params]);
-    return true;
-  }
-
-  return false;
+  // Consent granted but the deferred tag has not initialised dataLayer yet
+  // (e.g. the visitor just clicked Accept). Queue on dataLayer for gtag.js.
+  window.dataLayer = Array.isArray(window.dataLayer) ? window.dataLayer : [];
+  window.dataLayer.push(["event", name, params]);
+  return true;
 }
 
 export type TrackFunnelEventResult =

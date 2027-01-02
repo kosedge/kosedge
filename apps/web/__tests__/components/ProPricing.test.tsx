@@ -26,7 +26,7 @@ describe("ProPricing", () => {
   });
 
   it("keeps paid plan CTAs enabled (no checkout from this page)", () => {
-    render(<ProPricing />);
+    render(<ProPricing checkoutEnabled />);
     const explore = screen.getAllByRole("button", { name: "Explore Pro" });
     expect(explore.length).toBeGreaterThanOrEqual(3);
     for (const button of explore) {

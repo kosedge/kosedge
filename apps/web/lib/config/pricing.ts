@@ -39,7 +39,7 @@ export const WEEKLY_PLAN: PricingPlan = {
   title: "Weekly",
   price: "$5.99",
   cadence: "per week",
-  blurb: "Full Pro desk for a short look. Cancel anytime.",
+  blurb: "Pro access for a short look. Cancel anytime.",
   badge: "Check Us Out",
   cta: "Explore Pro",
 };
@@ -49,9 +49,8 @@ export const MONTHLY_PLAN: PricingPlan = {
   title: "Monthly",
   price: "$12.99",
   cadence: "per month",
-  blurb: "Most popular for the ongoing season desk.",
+  blurb: "Monthly Pro access.",
   highlight: true,
-  badge: "Most Popular",
   cta: "Explore Pro",
 };
 
@@ -60,8 +59,7 @@ export const YEARLY_PLAN: PricingPlan = {
   title: "Yearly",
   price: "$116.91",
   cadence: "per year",
-  blurb: "Best long-term rate for a full season process.",
-  badge: "Best Value",
+  blurb: "Yearly Pro access.",
   cta: "Explore Pro",
 };
 
@@ -81,13 +79,11 @@ export const FREE_PLAN_FEATURES = [
 ] as const;
 
 export const PRO_PLAN_FEATURES = [
-  "Multi-sport Edge Boards with KEI / Edge / tags",
-  "Model vs KEI where live",
-  "NFL season engine, game boxes, and survivor tools",
-  "Fantasy draft desk + mocks",
-  "CFB project-game / model views",
-  "Full Insights — weekly desk notes + archive",
-  "Sport hubs, power ratings, and deeper Pro tools",
+  "Educational odds calculator for spread, total, and moneyline; remembers your last inputs in this browser",
+  "Billing and account pages, including subscription status",
+  "Insights summaries and the Insights Doctrine",
+  "Edge boards and sport hubs that are published today (some show sample or pending data)",
+  "Model transparency page",
 ] as const;
 
 export function formatPlanPrice(plan: PricingPlan): string {

@@ -19,7 +19,7 @@ export const UPGRADE_SIGNUP_HREF = "/auth/signup?callbackUrl=/pricing";
 export const FREE_DESK_HREF = "/edge-board/ncaam";
 
 export const UPGRADE_LEARN_LABEL = "See what’s free vs Pro";
-export const UPGRADE_PAYWALL_LABEL = "Upgrade to Pro";
+export const UPGRADE_PAYWALL_LABEL = "Pro — coming soon";
 export const FREE_DESK_LABEL = "Browse the free desk";
 
 /**
@@ -148,13 +148,13 @@ export const SUBSCRIPTION_FEATURES: readonly SubscriptionFeature[] = [
     id: "insights-desk-notes",
     name: "Full Insights desk notes",
     description:
-      "Full weekly notes and archive. Entitlement only — preview override cannot open them.",
+      "Insights summaries only. Full Pro desk notes are not available yet.",
     route: "/insights/notes/[slug]",
     href: "/insights",
     pageFile: "app/(docs)/insights/notes/[slug]/page.tsx",
     gate: "insights-entitled",
     free: "not_included",
-    pro: "included",
+    pro: "teaser",
     availability: "live",
     featured: true,
   },
@@ -225,13 +225,14 @@ export const SUBSCRIPTION_FEATURES: readonly SubscriptionFeature[] = [
   {
     id: "kei-lines",
     name: "KEI lines",
-    description: "Entitled KEI line desk. Football KEI Coming soon.",
+    description:
+      "KEI lines are not available while model data is unavailable. Football KEI coming soon.",
     route: "/pro/kei-lines",
     href: "/pro/kei-lines",
     pageFile: "app/(pro)/pro/kei-lines/page.tsx",
     gate: "pro-layout",
     free: "not_included",
-    pro: "included",
+    pro: "coming_soon",
     availability: "live",
     featured: true,
   },
