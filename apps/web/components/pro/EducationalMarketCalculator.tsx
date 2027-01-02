@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   clearCalculatorDraft,
   loadCalculatorDraft,
@@ -164,38 +164,62 @@ function OddsField({
   );
 }
 
-export default function EducationalMarketCalculator({
-  sportLabel,
-}: {
+const subscribeToHydration = () => () => {};
+
+export default function EducationalMarketCalculator(props: {
   sportLabel?: string;
 }) {
-  const [market, setMarket] = useState<CalculatorMarket>("spread");
-  const [bookA, setBookA] = useState<BookFields>({
-    ...EMPTY_BOOK,
-    label: "Book A",
-  });
-  const [bookB, setBookB] = useState<BookFields>({
-    ...EMPTY_BOOK,
-    label: "Book B",
-  });
+  // Keep server and hydration markup identical, then restore browser inputs.
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
+  return (
+    <EducationalMarketCalculatorContent
+      {...props}
+      key={hydrated ? "client" : "server"}
+      hydrated={hydrated}
+    />
+  );
+}
 
-  // LOCAL PROTOTYPE: restore last inputs from this browser only (after mount, so SSR markup matches).
-  const [draftReady, setDraftReady] = useState(false);
-  const [restoredAt, setRestoredAt] = useState<string | null>(null);
+function EducationalMarketCalculatorContent({
+  sportLabel,
+  hydrated,
+}: {
+  sportLabel?: string;
+  hydrated: boolean;
+}) {
+  // LOCAL PROTOTYPE: restore last inputs from this browser only.
+  const [initialDraft] = useState(() =>
+    hydrated ? loadCalculatorDraft() : null,
+  );
+  const [market, setMarket] = useState<CalculatorMarket>(
+    initialDraft?.market ?? "spread",
+  );
+  const [bookA, setBookA] = useState<BookFields>(
+    () =>
+      initialDraft?.bookA ?? {
+        ...EMPTY_BOOK,
+        label: "Book A",
+      },
+  );
+  const [bookB, setBookB] = useState<BookFields>(
+    () =>
+      initialDraft?.bookB ?? {
+        ...EMPTY_BOOK,
+        label: "Book B",
+      },
+  );
+
+  const [restoredAt, setRestoredAt] = useState<string | null>(
+    initialDraft ? initialDraft.savedAt || "saved" : null,
+  );
   useEffect(() => {
-    const d = loadCalculatorDraft();
-    if (d) {
-      setMarket(d.market);
-      setBookA(d.bookA);
-      setBookB(d.bookB);
-      setRestoredAt(d.savedAt || "saved");
-    }
-    setDraftReady(true);
-  }, []);
-  useEffect(() => {
-    if (!draftReady) return;
+    if (!hydrated) return;
     saveCalculatorDraft({ market, bookA, bookB });
-  }, [draftReady, market, bookA, bookB]);
+  }, [hydrated, market, bookA, bookB]);
   const clearDraft = () => {
     clearCalculatorDraft();
     setMarket("spread");
