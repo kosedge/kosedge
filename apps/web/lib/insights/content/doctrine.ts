@@ -224,7 +224,7 @@ export const DOCTRINE: InsightArticle[] = [
         link: { label: "KEI Lines", href: "/pro/kei-lines" },
       },
       {
-        text: "Scan This Week for injury/reprice desk notes when the slate is live.",
+        text: "Scan Desk notes for injury and reprice updates when the slate is live.",
         link: { label: "Desk notes", href: "/insights" },
       },
     ],
@@ -354,7 +354,7 @@ export const DOCTRINE: InsightArticle[] = [
         link: { label: "Edge Board", href: "/edge-board" },
       },
       {
-        text: "Read This Week for trap callouts — not a mandate to fill a card.",
+        text: "Read Desk notes for trap callouts — not a mandate to fill a card.",
         link: { label: "Desk notes", href: "/insights" },
       },
     ],

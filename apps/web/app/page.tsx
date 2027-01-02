@@ -140,19 +140,10 @@ export default function Home() {
           aria-label="Model status"
           className="mb-8 rounded-xl border border-kos-gold/30 bg-black/30 px-4 py-3 text-sm text-gray-200"
         >
-          <strong className="text-kos-gold">
-            Preseason model in development · waitlist open
-          </strong>
+          <strong className="text-kos-gold">Model in development</strong>
           <span>
             {" "}
-            · NFL model features are coming soon. Enjoy the free preview, or{" "}
-            <a
-              href="mailto:support@kosedge.com?subject=KosEdge%20waitlist"
-              className="underline underline-offset-2 hover:text-kos-gold"
-            >
-              email us to request a place on the waitlist
-            </a>
-            .
+            · NFL model features are coming soon. Enjoy the free preview.
           </span>
         </aside>
         {/* Hero row grows with the taller Edge Board; clear gap before lower block */}
