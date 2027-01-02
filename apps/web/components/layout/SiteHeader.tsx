@@ -27,6 +27,9 @@ export default function SiteHeader() {
         <Link className="hover:text-white" href="/methodology">
           Methodology
         </Link>
+        <Link className="hover:text-white" href="/limitations">
+          Limitations
+        </Link>
         <Link className="hover:text-white" href="/insights">
           Insights
         </Link>
