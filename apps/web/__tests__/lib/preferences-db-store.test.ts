@@ -52,29 +52,44 @@ const prefRow = (userId: string, sports: string[]) => ({
 
 beforeEach(() => {
   for (const model of Object.values(db)) {
-    for (const fn of Object.values(model)) (fn as ReturnType<typeof vi.fn>).mockReset();
+    for (const fn of Object.values(model))
+      (fn as ReturnType<typeof vi.fn>).mockReset();
   }
   vi.mocked(getProAccessState).mockResolvedValue("authorized");
 });
 
 describe("PrismaPreferenceStore isolation", () => {
   it("reads only the signed-in user's row", async () => {
-    db.userPreference.findUnique.mockImplementation(async ({ where }: { where: { userId: string } }) =>
-      where.userId === "user-a" ? prefRow("user-a", ["nba"]) : null,
+    db.userPreference.findUnique.mockImplementation(
+      async ({ where }: { where: { userId: string } }) =>
+        where.userId === "user-a" ? prefRow("user-a", ["nba"]) : null,
     );
     const store = new PrismaPreferenceStore();
-    await expect(store.get("user-a")).resolves.toMatchObject({ userId: "user-a", sports: ["nba"], oddsFormat: "decimal" });
+    await expect(store.get("user-a")).resolves.toMatchObject({
+      userId: "user-a",
+      sports: ["nba"],
+      oddsFormat: "decimal",
+    });
     await expect(store.get("user-b")).resolves.toBeNull();
-    expect(db.userPreference.findUnique).toHaveBeenNthCalledWith(1, { where: { userId: "user-a" } });
-    expect(db.userPreference.findUnique).toHaveBeenNthCalledWith(2, { where: { userId: "user-b" } });
+    expect(db.userPreference.findUnique).toHaveBeenNthCalledWith(1, {
+      where: { userId: "user-a" },
+    });
+    expect(db.userPreference.findUnique).toHaveBeenNthCalledWith(2, {
+      where: { userId: "user-b" },
+    });
   });
 
   it("writes only the signed-in user's row", async () => {
-    db.userPreference.upsert.mockImplementation(async ({ where }: { where: { userId: string } }) =>
-      prefRow(where.userId, ["mlb"]),
+    db.userPreference.upsert.mockImplementation(
+      async ({ where }: { where: { userId: string } }) =>
+        prefRow(where.userId, ["mlb"]),
     );
     const store = new PrismaPreferenceStore();
-    await store.save("user-b", { sports: ["mlb"], oddsFormat: "decimal", timezone: "America/Chicago" });
+    await store.save("user-b", {
+      sports: ["mlb"],
+      oddsFormat: "decimal",
+      timezone: "America/Chicago",
+    });
     const arg = db.userPreference.upsert.mock.calls[0][0];
     expect(arg.where).toEqual({ userId: "user-b" });
     expect(arg.create.userId).toBe("user-b");
@@ -86,17 +101,33 @@ describe("PrismaPreferenceStore isolation", () => {
     await expect(store.get("pro-preview")).resolves.toBeNull();
     expect(db.userPreference.findUnique).not.toHaveBeenCalled();
     await expect(
-      store.save("pro-preview", { sports: ["mlb"], oddsFormat: "decimal", timezone: "UTC" }),
+      store.save("pro-preview", {
+        sports: ["mlb"],
+        oddsFormat: "decimal",
+        timezone: "UTC",
+      }),
     ).rejects.toBeInstanceOf(PreferenceStoreUnavailableError);
   });
 
   it("fails soft when the database is unavailable", async () => {
-    db.userPreference.findUnique.mockRejectedValue(Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }));
-    db.userPreference.upsert.mockRejectedValue(new Error("Can't reach database server"));
+    db.userPreference.findUnique.mockRejectedValue(
+      Object.assign(new Error("connect ECONNREFUSED"), {
+        code: "ECONNREFUSED",
+      }),
+    );
+    db.userPreference.upsert.mockRejectedValue(
+      new Error("Can't reach database server"),
+    );
     const store = new PrismaPreferenceStore();
-    await expect(store.get("user-a")).rejects.toBeInstanceOf(PreferenceStoreUnavailableError);
+    await expect(store.get("user-a")).rejects.toBeInstanceOf(
+      PreferenceStoreUnavailableError,
+    );
     await expect(
-      store.save("user-a", { sports: ["mlb"], oddsFormat: "decimal", timezone: "UTC" }),
+      store.save("user-a", {
+        sports: ["mlb"],
+        oddsFormat: "decimal",
+        timezone: "UTC",
+      }),
     ).rejects.toThrow(/could not be reached/);
   });
 });
@@ -113,11 +144,19 @@ describe("/api/pro/preferences with the DB store", () => {
         new Request("http://localhost/api/pro/preferences", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sports: ["nba"], oddsFormat: "american", timezone: "UTC" }),
+          body: JSON.stringify({
+            sports: ["nba"],
+            oddsFormat: "american",
+            timezone: "UTC",
+          }),
         }),
       );
       expect(put.status).toBe(503);
-      const putBody = (await put.json()) as { error: string; saved: boolean; code: string };
+      const putBody = (await put.json()) as {
+        error: string;
+        saved: boolean;
+        code: string;
+      };
       expect(putBody.saved).toBe(false);
       expect(putBody.code).toBe("PREFERENCES_UNAVAILABLE");
       expect(putBody.error).toMatch(/could not be reached/);
@@ -137,13 +176,20 @@ describe("/api/pro/preferences with the DB store", () => {
     process.env.PREFERENCE_STORE = "db";
     try {
       vi.mocked(auth).mockResolvedValue({ user: { id: "user-a" } } as never);
-      db.userPreference.findUnique.mockResolvedValue(prefRow("user-a", ["nba"]));
+      db.userPreference.findUnique.mockResolvedValue(
+        prefRow("user-a", ["nba"]),
+      );
       const get = await GET();
       expect(get.status).toBe(200);
-      const body = (await get.json()) as { store: string; preferences: { userId: string } };
+      const body = (await get.json()) as {
+        store: string;
+        preferences: { userId: string };
+      };
       expect(body.store).toBe("db");
       expect(body.preferences.userId).toBe("user-a");
-      expect(db.userPreference.findUnique).toHaveBeenCalledWith({ where: { userId: "user-a" } });
+      expect(db.userPreference.findUnique).toHaveBeenCalledWith({
+        where: { userId: "user-a" },
+      });
     } finally {
       process.env.PREFERENCE_STORE = prev;
     }
@@ -168,24 +214,39 @@ describe("PrismaRetentionStore isolation", () => {
     const repo = new PrismaRetentionStore();
     await repo.listWatchlist("user-b");
     await repo.listAlertRules("user-b");
-    expect(db.retentionWatchlistItem.findMany.mock.calls[0][0].where).toEqual({ userId: "user-b" });
-    expect(db.retentionAlertRule.findMany.mock.calls[0][0].where).toEqual({ userId: "user-b" });
+    expect(db.retentionWatchlistItem.findMany.mock.calls[0][0].where).toEqual({
+      userId: "user-b",
+    });
+    expect(db.retentionAlertRule.findMany.mock.calls[0][0].where).toEqual({
+      userId: "user-b",
+    });
   });
 
   it("cannot remove another user's watchlist item or alert rule", async () => {
     // Row belongs to user-a; user-b asks to delete it. The lookup is scoped
     // by (id, userId), so it finds nothing and nothing is deleted.
-    db.retentionWatchlistItem.findFirst.mockImplementation(async ({ where }: { where: { id: string; userId: string } }) =>
-      where.userId === "user-a" && where.id === "wl-a" ? wl("wl-a", "user-a") : null,
+    db.retentionWatchlistItem.findFirst.mockImplementation(
+      async ({ where }: { where: { id: string; userId: string } }) =>
+        where.userId === "user-a" && where.id === "wl-a"
+          ? wl("wl-a", "user-a")
+          : null,
     );
     db.retentionAlertRule.findFirst.mockResolvedValue(null);
     const repo = new PrismaRetentionStore();
-    await expect(repo.removeWatchlist("user-b", "wl-a")).rejects.toBeInstanceOf(RetentionNotFoundError);
-    expect(db.retentionWatchlistItem.findFirst).toHaveBeenCalledWith({ where: { id: "wl-a", userId: "user-b" } });
+    await expect(repo.removeWatchlist("user-b", "wl-a")).rejects.toBeInstanceOf(
+      RetentionNotFoundError,
+    );
+    expect(db.retentionWatchlistItem.findFirst).toHaveBeenCalledWith({
+      where: { id: "wl-a", userId: "user-b" },
+    });
     expect(db.retentionWatchlistItem.deleteMany).not.toHaveBeenCalled();
 
-    await expect(repo.removeAlertRule("user-b", "ar-a")).rejects.toBeInstanceOf(RetentionNotFoundError);
-    await expect(repo.updateAlertRule("user-b", "ar-a", { enabled: false })).rejects.toBeInstanceOf(RetentionNotFoundError);
+    await expect(repo.removeAlertRule("user-b", "ar-a")).rejects.toBeInstanceOf(
+      RetentionNotFoundError,
+    );
+    await expect(
+      repo.updateAlertRule("user-b", "ar-a", { enabled: false }),
+    ).rejects.toBeInstanceOf(RetentionNotFoundError);
     expect(db.retentionAlertRule.updateMany).not.toHaveBeenCalled();
     expect(db.retentionAlertRule.deleteMany).not.toHaveBeenCalled();
   });
@@ -195,7 +256,9 @@ describe("PrismaRetentionStore isolation", () => {
     db.retentionWatchlistItem.deleteMany.mockResolvedValue({ count: 1 });
     const repo = new PrismaRetentionStore();
     await repo.removeWatchlist("user-a", "wl-a");
-    expect(db.retentionWatchlistItem.deleteMany).toHaveBeenCalledWith({ where: { id: "wl-a", userId: "user-a" } });
+    expect(db.retentionWatchlistItem.deleteMany).toHaveBeenCalledWith({
+      where: { id: "wl-a", userId: "user-a" },
+    });
   });
 
   it("reads retention prefs by userId and returns defaults without writing", async () => {
@@ -203,13 +266,18 @@ describe("PrismaRetentionStore isolation", () => {
     const repo = new PrismaRetentionStore();
     const prefs = await repo.getPrefs("user-b");
     expect(prefs.userId).toBe("user-b");
-    expect(db.userRetentionPrefs.findUnique).toHaveBeenCalledWith({ where: { userId: "user-b" } });
+    expect(db.userRetentionPrefs.findUnique).toHaveBeenCalledWith({
+      where: { userId: "user-b" },
+    });
     expect(db.userRetentionPrefs.upsert).not.toHaveBeenCalled();
   });
 
   it("fails soft with 503 when the database is unavailable", async () => {
     db.retentionWatchlistItem.findMany.mockRejectedValue(new Error("db down"));
     const repo = new PrismaRetentionStore();
-    await expect(repo.listWatchlist("user-a")).rejects.toMatchObject({ status: 503, name: "RetentionStoreUnavailableError" });
+    await expect(repo.listWatchlist("user-a")).rejects.toMatchObject({
+      status: 503,
+      name: "RetentionStoreUnavailableError",
+    });
   });
 });

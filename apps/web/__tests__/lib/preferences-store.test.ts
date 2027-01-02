@@ -14,13 +14,17 @@ describe("preference store", () => {
   });
 
   it("uses the in-memory backend when PREFERENCE_STORE=memory (unit tests)", () => {
-    expect(resolveAccountDataBackend({ PREFERENCE_STORE: "memory" })).toBe("memory");
+    expect(resolveAccountDataBackend({ PREFERENCE_STORE: "memory" })).toBe(
+      "memory",
+    );
     expect(getPreferenceStore()).toBe(memoryPreferenceStore);
   });
 
   it("defaults to the memory backend when no switch is given, even with DATABASE_URL set", () => {
     expect(
-      resolveAccountDataBackend({ DATABASE_URL: "postgresql://example.invalid/db" }),
+      resolveAccountDataBackend({
+        DATABASE_URL: "postgresql://example.invalid/db",
+      }),
     ).toBe("memory");
     for (const value of ["", "  "]) {
       expect(
@@ -58,7 +62,10 @@ describe("preference store", () => {
     const names = readdirSync(migrationsDir);
     const pref = names.find((n) => /user.?preference/i.test(n));
     expect(pref).toBeTruthy();
-    const sql = readFileSync(path.join(migrationsDir, pref!, "migration.sql"), "utf8");
+    const sql = readFileSync(
+      path.join(migrationsDir, pref!, "migration.sql"),
+      "utf8",
+    );
     expect(sql).toContain('CREATE TABLE "UserPreference"');
     expect(sql).toContain('CREATE TYPE "OddsFormat"');
     expect(sql).toMatch(
@@ -66,12 +73,25 @@ describe("preference store", () => {
     );
     const fk = names.find((n) => /retention.?user.?fk/i.test(n));
     expect(fk).toBeTruthy();
-    const fkSql = readFileSync(path.join(migrationsDir, fk!, "migration.sql"), "utf8");
-    for (const t of ["RetentionWatchlistItem", "RetentionAlertRule", "UserRetentionPrefs"]) {
-      expect(fkSql).toContain('ALTER TABLE "' + t + '" ADD CONSTRAINT "' + t + '_userId_fkey"');
+    const fkSql = readFileSync(
+      path.join(migrationsDir, fk!, "migration.sql"),
+      "utf8",
+    );
+    for (const t of [
+      "RetentionWatchlistItem",
+      "RetentionAlertRule",
+      "UserRetentionPrefs",
+    ]) {
+      expect(fkSql).toContain(
+        'ALTER TABLE "' + t + '" ADD CONSTRAINT "' + t + '_userId_fkey"',
+      );
     }
-    expect(fkSql.match(/ON DELETE CASCADE ON UPDATE CASCADE;/g)?.length).toBe(3);
-    const statements = fkSql.split(String.fromCharCode(10)).filter((line) => line.trim() && !line.trim().startsWith("--"));
+    expect(fkSql.match(/ON DELETE CASCADE ON UPDATE CASCADE;/g)?.length).toBe(
+      3,
+    );
+    const statements = fkSql
+      .split(String.fromCharCode(10))
+      .filter((line) => line.trim() && !line.trim().startsWith("--"));
     expect(statements[0]).toBe("SET lock_timeout = '5s';");
     expect(fkSql).toContain("RAISE EXCEPTION 'retention_user_fk:");
     expect(fkSql.toUpperCase()).not.toContain("DELETE FROM");

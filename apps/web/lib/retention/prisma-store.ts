@@ -1,10 +1,7 @@
 import { prisma } from "@/lib/db";
 import type { SportKey } from "@/lib/sports";
 import { NON_ACCOUNT_USER_IDS } from "@/lib/preferences/backend";
-import {
-  RetentionConflictError,
-  RetentionNotFoundError,
-} from "./errors";
+import { RetentionConflictError, RetentionNotFoundError } from "./errors";
 import { defaultPrefsFor, validatePrefsPatch } from "./prefs";
 import type { RetentionRepository } from "./repository";
 import type {

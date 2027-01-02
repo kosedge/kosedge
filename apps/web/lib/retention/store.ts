@@ -24,7 +24,10 @@ function getOrCreate(): RetentionRepository {
 }
 
 export function getRetentionRepository(): RetentionRepository {
-  if (globalForRetention.retentionStoreOverride && globalForRetention.retentionStore) {
+  if (
+    globalForRetention.retentionStoreOverride &&
+    globalForRetention.retentionStore
+  ) {
     return globalForRetention.retentionStore;
   }
   if (resolveAccountDataBackend() === "db") {

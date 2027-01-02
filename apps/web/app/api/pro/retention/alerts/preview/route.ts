@@ -1,7 +1,10 @@
 import { evaluateAlertRules } from "@/lib/retention/alert-rules";
 import { createWiredDeliveryChannel } from "@/lib/retention/delivery";
-import { retentionErrorResponse,
-  retentionJson, withRetentionUser } from "@/lib/retention/http";
+import {
+  retentionErrorResponse,
+  retentionJson,
+  withRetentionUser,
+} from "@/lib/retention/http";
 import { getRetentionRepository } from "@/lib/retention/store";
 import {
   SYNTHETIC_NOW_ISO,

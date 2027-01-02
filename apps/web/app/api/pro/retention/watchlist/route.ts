@@ -13,7 +13,9 @@ export async function GET() {
   try {
     const gated = await withRetentionUser();
     if ("response" in gated) return gated.response;
-    const items = await getRetentionRepository().listWatchlist(gated.gate.userId);
+    const items = await getRetentionRepository().listWatchlist(
+      gated.gate.userId,
+    );
     return retentionJson({ items, count: items.length });
   } catch (err) {
     return retentionErrorResponse(err);

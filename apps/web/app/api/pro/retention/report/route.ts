@@ -1,6 +1,9 @@
 import { generateWeeklyReport } from "@/lib/retention/report";
-import { retentionErrorResponse,
-  retentionJson, withRetentionUser } from "@/lib/retention/http";
+import {
+  retentionErrorResponse,
+  retentionJson,
+  withRetentionUser,
+} from "@/lib/retention/http";
 import { getRetentionRepository } from "@/lib/retention/store";
 import { SYNTHETIC_NOW_ISO } from "@/lib/retention/synthetic-fixtures";
 

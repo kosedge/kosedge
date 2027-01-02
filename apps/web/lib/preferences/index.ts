@@ -41,7 +41,9 @@ export function isPrismaPreferenceStoreEnabled(): boolean {
  * DB (table "UserPreference") only when PREFERENCE_STORE=db is set explicitly;
  * otherwise memory (the default). See ./backend.ts.
  */
-export function getPreferenceStore(): PreferenceStore & { impl?: "db" | "memory" } {
+export function getPreferenceStore(): PreferenceStore & {
+  impl?: "db" | "memory";
+} {
   if (resolveAccountDataBackend() === "db") {
     return prismaPreferenceStore;
   }

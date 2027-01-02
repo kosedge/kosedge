@@ -13,7 +13,11 @@ import type {
   UserPreferenceInput,
   UserPreferenceRecord,
 } from "./types";
-import { ODDS_FORMATS, PREFERENCE_TIMEZONES, PRISMA_ODDS_FORMAT } from "./types";
+import {
+  ODDS_FORMATS,
+  PREFERENCE_TIMEZONES,
+  PRISMA_ODDS_FORMAT,
+} from "./types";
 
 const SPORT_KEYS = new Set<string>(SPORTS.map((s) => s.key));
 
@@ -61,7 +65,9 @@ function unavailable(op: "read" | "save", err: unknown): never {
     typeof err === "object" && err !== null && "code" in err
       ? String((err as { code?: unknown }).code)
       : "";
-  console.error(`[preferences] db ${op} failed (${name}${code ? " " + code : ""})`);
+  console.error(
+    `[preferences] db ${op} failed (${name}${code ? " " + code : ""})`,
+  );
   throw new PreferenceStoreUnavailableError(
     op === "save" ? PREFERENCES_SAVE_UNAVAILABLE_MESSAGE : undefined,
   );
