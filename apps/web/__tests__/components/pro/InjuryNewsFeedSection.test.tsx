@@ -148,7 +148,9 @@ describe("nflverse injury updates generator", () => {
         2026,
       );
       expect(item.change).toBe(expected);
-      expect(item.text).not.toMatch(/upgrad|downgrad|still listed|newly listed/i);
+      expect(item.text).not.toMatch(
+        /upgrad|downgrad|still listed|newly listed/i,
+      );
     },
   );
 

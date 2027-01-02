@@ -193,7 +193,12 @@ export function generateNflInjuryUpdates(
       previousPractice && practiceStatus && previousPractice !== practiceStatus,
     );
     if (practiceChanged) {
-      practice += " (Week " + Number(previous!.week) + " report: " + previousPractice + ")";
+      practice +=
+        " (Week " +
+        Number(previous!.week) +
+        " report: " +
+        previousPractice +
+        ")";
     }
     const injuryLabel = injury.toLowerCase().startsWith("not injury related")
       ? "Reason"
