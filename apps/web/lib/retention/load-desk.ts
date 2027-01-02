@@ -1,5 +1,9 @@
 import { requireRetentionUser } from "./gate";
 import { getRetentionRepository } from "./store";
+import {
+  RETENTION_UNAVAILABLE_MESSAGE,
+  isRetentionStoreUnavailable,
+} from "./prisma-store";
 import { syntheticCatalog } from "./synthetic-fixtures";
 import type {
   RetentionAlertRule,
@@ -18,7 +22,7 @@ export type RetentionDeskData = {
 
 export type RetentionDeskDenied = {
   ok: false;
-  status: 401 | 403;
+  status: 401 | 403 | 503;
   error: string;
 };
 
@@ -30,11 +34,21 @@ export async function loadRetentionDesk(): Promise<
     return { ok: false, status: gate.status, error: gate.error };
   }
   const repo = getRetentionRepository();
-  const [watchlist, rules, prefs] = await Promise.all([
-    repo.listWatchlist(gate.userId),
-    repo.listAlertRules(gate.userId),
-    repo.getPrefs(gate.userId),
-  ]);
+  let watchlist: RetentionWatchlistItem[];
+  let rules: RetentionAlertRule[];
+  let prefs: UserRetentionPrefs;
+  try {
+    [watchlist, rules, prefs] = await Promise.all([
+      repo.listWatchlist(gate.userId),
+      repo.listAlertRules(gate.userId),
+      repo.getPrefs(gate.userId),
+    ]);
+  } catch (err) {
+    if (isRetentionStoreUnavailable(err)) {
+      return { ok: false, status: 503, error: RETENTION_UNAVAILABLE_MESSAGE };
+    }
+    throw err;
+  }
   return {
     ok: true,
     userId: gate.userId,

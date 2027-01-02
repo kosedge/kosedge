@@ -1,11 +1,12 @@
+import { resolveAccountDataBackend } from "./backend";
 import { memoryPreferenceStore } from "./memory-store";
-import { USE_PRISMA_PREFERENCE_STORE, type PreferenceStore } from "./types";
+import { prismaPreferenceStore } from "./prisma-store";
+import type { PreferenceStore } from "./types";
 
 export {
   ODDS_FORMATS,
   PREFERENCE_TIMEZONES,
   PRISMA_ODDS_FORMAT,
-  USE_PRISMA_PREFERENCE_STORE,
   type OddsFormatPref,
   type PreferenceStore,
   type PreferenceTimezone,
@@ -17,17 +18,38 @@ export {
   memoryPreferenceStore,
   parsePreferenceInput,
 } from "./memory-store";
+export { PrismaPreferenceStore, prismaPreferenceStore } from "./prisma-store";
+export {
+  PREFERENCES_SAVE_UNAVAILABLE_MESSAGE,
+  PREFERENCES_UNAVAILABLE_MESSAGE,
+  PreferenceStoreUnavailableError,
+  isPreferenceStoreUnavailable,
+  resolveAccountDataBackend,
+  type AccountDataBackend,
+} from "./backend";
+
+/**
+ * True when the DB store is selected for this process. Replaces the old
+ * compile-time lock (USE_PRISMA_PREFERENCE_STORE = false).
+ */
+export function isPrismaPreferenceStoreEnabled(): boolean {
+  return resolveAccountDataBackend() === "db";
+}
 
 /**
  * Preferences backend for Pro onboarding / dashboard.
- * Hard-locked to the in-memory store. Prisma UserPreference is schema-only
- * until the post–2027-01-04 account-DB restore migration batch (CoS 2026-12-31).
+ * DB (table "UserPreference") only when PREFERENCE_STORE=db is set explicitly;
+ * otherwise memory (the default). See ./backend.ts.
  */
-export function getPreferenceStore(): PreferenceStore {
-  if (USE_PRISMA_PREFERENCE_STORE) {
-    throw new Error(
-      "Prisma preference writes are disabled. UserPreference is additive schema only.",
-    );
+export function getPreferenceStore(): PreferenceStore & {
+  impl?: "db" | "memory";
+} {
+  if (resolveAccountDataBackend() === "db") {
+    return prismaPreferenceStore;
   }
   return memoryPreferenceStore;
+}
+
+export function getPreferenceStoreImpl(): "db" | "memory" {
+  return resolveAccountDataBackend();
 }

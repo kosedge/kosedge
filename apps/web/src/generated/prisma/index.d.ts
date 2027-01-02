@@ -83,11 +83,8 @@ export type AccountDataRequest = $Result.DefaultSelection<Prisma.$AccountDataReq
  * Model UserPreference
  * *
  *  * Subscriber display preferences (sports, odds format, timezone).
- *  * Additive schema only — no migration in this PR. Runtime Pro UI uses the
- *  * in-memory store (lib/preferences), never prisma.userPreference.
- *  *
- *  * CoS 2026-12-31: apply UserPreference to Postgres in the migration batch
- *  * after the account database is restored, which is after 2027-01-04.
+ *  * Migration: 20270102000000_user_preference. Runtime Pro UI uses the
+ *  * DB-backed store (lib/preferences) when PREFERENCE_STORE resolves to db.
  */
 export type UserPreference = $Result.DefaultSelection<Prisma.$UserPreferencePayload>
 /**
@@ -137,8 +134,8 @@ export type Injury = $Result.DefaultSelection<Prisma.$InjuryPayload>
 export type TeamProfileWeekly = $Result.DefaultSelection<Prisma.$TeamProfileWeeklyPayload>
 /**
  * Model RetentionWatchlistItem
- * Subscriber watchlist of teams and games. No FK to User so onboarding
- * / account agents can extend User without colliding on this branch.
+ * Subscriber watchlist of teams and games. FK to User added by
+ * 20270102001000_retention_user_fk (ON DELETE CASCADE).
  */
 export type RetentionWatchlistItem = $Result.DefaultSelection<Prisma.$RetentionWatchlistItemPayload>
 /**
@@ -3314,6 +3311,8 @@ export namespace Prisma {
     dataRequests: number
     invoiceMaps: number
     pendingCheckouts: number
+    retentionWatchlist: number
+    retentionAlertRules: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3323,6 +3322,8 @@ export namespace Prisma {
     dataRequests?: boolean | UserCountOutputTypeCountDataRequestsArgs
     invoiceMaps?: boolean | UserCountOutputTypeCountInvoiceMapsArgs
     pendingCheckouts?: boolean | UserCountOutputTypeCountPendingCheckoutsArgs
+    retentionWatchlist?: boolean | UserCountOutputTypeCountRetentionWatchlistArgs
+    retentionAlertRules?: boolean | UserCountOutputTypeCountRetentionAlertRulesArgs
   }
 
   // Custom InputTypes
@@ -3376,6 +3377,20 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountPendingCheckoutsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: StripePendingCheckoutWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountRetentionWatchlistArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: RetentionWatchlistItemWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountRetentionAlertRulesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: RetentionAlertRuleWhereInput
   }
 
 
@@ -3873,6 +3888,9 @@ export namespace Prisma {
     invoiceMaps?: boolean | User$invoiceMapsArgs<ExtArgs>
     pendingCheckouts?: boolean | User$pendingCheckoutsArgs<ExtArgs>
     preferences?: boolean | User$preferencesArgs<ExtArgs>
+    retentionWatchlist?: boolean | User$retentionWatchlistArgs<ExtArgs>
+    retentionAlertRules?: boolean | User$retentionAlertRulesArgs<ExtArgs>
+    retentionPrefs?: boolean | User$retentionPrefsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -3966,6 +3984,9 @@ export namespace Prisma {
     invoiceMaps?: boolean | User$invoiceMapsArgs<ExtArgs>
     pendingCheckouts?: boolean | User$pendingCheckoutsArgs<ExtArgs>
     preferences?: boolean | User$preferencesArgs<ExtArgs>
+    retentionWatchlist?: boolean | User$retentionWatchlistArgs<ExtArgs>
+    retentionAlertRules?: boolean | User$retentionAlertRulesArgs<ExtArgs>
+    retentionPrefs?: boolean | User$retentionPrefsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -3981,6 +4002,9 @@ export namespace Prisma {
       invoiceMaps: Prisma.$StripeInvoiceMapPayload<ExtArgs>[]
       pendingCheckouts: Prisma.$StripePendingCheckoutPayload<ExtArgs>[]
       preferences: Prisma.$UserPreferencePayload<ExtArgs> | null
+      retentionWatchlist: Prisma.$RetentionWatchlistItemPayload<ExtArgs>[]
+      retentionAlertRules: Prisma.$RetentionAlertRulePayload<ExtArgs>[]
+      retentionPrefs: Prisma.$UserRetentionPrefsPayload<ExtArgs> | null
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -4411,6 +4435,9 @@ export namespace Prisma {
     invoiceMaps<T extends User$invoiceMapsArgs<ExtArgs> = {}>(args?: Subset<T, User$invoiceMapsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripeInvoiceMapPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     pendingCheckouts<T extends User$pendingCheckoutsArgs<ExtArgs> = {}>(args?: Subset<T, User$pendingCheckoutsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StripePendingCheckoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     preferences<T extends User$preferencesArgs<ExtArgs> = {}>(args?: Subset<T, User$preferencesArgs<ExtArgs>>): Prisma__UserPreferenceClient<$Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    retentionWatchlist<T extends User$retentionWatchlistArgs<ExtArgs> = {}>(args?: Subset<T, User$retentionWatchlistArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RetentionWatchlistItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    retentionAlertRules<T extends User$retentionAlertRulesArgs<ExtArgs> = {}>(args?: Subset<T, User$retentionAlertRulesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RetentionAlertRulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    retentionPrefs<T extends User$retentionPrefsArgs<ExtArgs> = {}>(args?: Subset<T, User$retentionPrefsArgs<ExtArgs>>): Prisma__UserRetentionPrefsClient<$Result.GetResult<Prisma.$UserRetentionPrefsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -5012,6 +5039,73 @@ export namespace Prisma {
      */
     include?: UserPreferenceInclude<ExtArgs> | null
     where?: UserPreferenceWhereInput
+  }
+
+  /**
+   * User.retentionWatchlist
+   */
+  export type User$retentionWatchlistArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionWatchlistItem
+     */
+    select?: RetentionWatchlistItemSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionWatchlistItem
+     */
+    omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    where?: RetentionWatchlistItemWhereInput
+    orderBy?: RetentionWatchlistItemOrderByWithRelationInput | RetentionWatchlistItemOrderByWithRelationInput[]
+    cursor?: RetentionWatchlistItemWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: RetentionWatchlistItemScalarFieldEnum | RetentionWatchlistItemScalarFieldEnum[]
+  }
+
+  /**
+   * User.retentionAlertRules
+   */
+  export type User$retentionAlertRulesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the RetentionAlertRule
+     */
+    select?: RetentionAlertRuleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the RetentionAlertRule
+     */
+    omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    where?: RetentionAlertRuleWhereInput
+    orderBy?: RetentionAlertRuleOrderByWithRelationInput | RetentionAlertRuleOrderByWithRelationInput[]
+    cursor?: RetentionAlertRuleWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: RetentionAlertRuleScalarFieldEnum | RetentionAlertRuleScalarFieldEnum[]
+  }
+
+  /**
+   * User.retentionPrefs
+   */
+  export type User$retentionPrefsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserRetentionPrefs
+     */
+    select?: UserRetentionPrefsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserRetentionPrefs
+     */
+    omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    where?: UserRetentionPrefsWhereInput
   }
 
   /**
@@ -29315,6 +29409,7 @@ export namespace Prisma {
     label?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["retentionWatchlistItem"]>
 
   export type RetentionWatchlistItemSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -29326,6 +29421,7 @@ export namespace Prisma {
     label?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["retentionWatchlistItem"]>
 
   export type RetentionWatchlistItemSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -29337,6 +29433,7 @@ export namespace Prisma {
     label?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["retentionWatchlistItem"]>
 
   export type RetentionWatchlistItemSelectScalar = {
@@ -29351,10 +29448,21 @@ export namespace Prisma {
   }
 
   export type RetentionWatchlistItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "kind" | "sportKey" | "targetId" | "label" | "createdAt" | "updatedAt", ExtArgs["result"]["retentionWatchlistItem"]>
+  export type RetentionWatchlistItemInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type RetentionWatchlistItemIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type RetentionWatchlistItemIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
 
   export type $RetentionWatchlistItemPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "RetentionWatchlistItem"
-    objects: {}
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       userId: string
@@ -29758,6 +29866,7 @@ export namespace Prisma {
    */
   export interface Prisma__RetentionWatchlistItemClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -29812,6 +29921,10 @@ export namespace Prisma {
      */
     omit?: RetentionWatchlistItemOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
      * Filter, which RetentionWatchlistItem to fetch.
      */
     where: RetentionWatchlistItemWhereUniqueInput
@@ -29830,6 +29943,10 @@ export namespace Prisma {
      */
     omit?: RetentionWatchlistItemOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
      * Filter, which RetentionWatchlistItem to fetch.
      */
     where: RetentionWatchlistItemWhereUniqueInput
@@ -29847,6 +29964,10 @@ export namespace Prisma {
      * Omit specific fields from the RetentionWatchlistItem
      */
     omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
     /**
      * Filter, which RetentionWatchlistItem to fetch.
      */
@@ -29896,6 +30017,10 @@ export namespace Prisma {
      */
     omit?: RetentionWatchlistItemOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
      * Filter, which RetentionWatchlistItem to fetch.
      */
     where?: RetentionWatchlistItemWhereInput
@@ -29944,6 +30069,10 @@ export namespace Prisma {
      */
     omit?: RetentionWatchlistItemOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
      * Filter, which RetentionWatchlistItems to fetch.
      */
     where?: RetentionWatchlistItemWhereInput
@@ -29987,6 +30116,10 @@ export namespace Prisma {
      */
     omit?: RetentionWatchlistItemOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
+    /**
      * The data needed to create a RetentionWatchlistItem.
      */
     data: XOR<RetentionWatchlistItemCreateInput, RetentionWatchlistItemUncheckedCreateInput>
@@ -30020,6 +30153,10 @@ export namespace Prisma {
      */
     data: RetentionWatchlistItemCreateManyInput | RetentionWatchlistItemCreateManyInput[]
     skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemIncludeCreateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -30034,6 +30171,10 @@ export namespace Prisma {
      * Omit specific fields from the RetentionWatchlistItem
      */
     omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
     /**
      * The data needed to update a RetentionWatchlistItem.
      */
@@ -30086,6 +30227,10 @@ export namespace Prisma {
      * Limit how many RetentionWatchlistItems to update.
      */
     limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemIncludeUpdateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -30100,6 +30245,10 @@ export namespace Prisma {
      * Omit specific fields from the RetentionWatchlistItem
      */
     omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
     /**
      * The filter to search for the RetentionWatchlistItem to update in case it exists.
      */
@@ -30126,6 +30275,10 @@ export namespace Prisma {
      * Omit specific fields from the RetentionWatchlistItem
      */
     omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
     /**
      * Filter which RetentionWatchlistItem to delete.
      */
@@ -30158,6 +30311,10 @@ export namespace Prisma {
      * Omit specific fields from the RetentionWatchlistItem
      */
     omit?: RetentionWatchlistItemOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionWatchlistItemInclude<ExtArgs> | null
   }
 
 
@@ -30403,6 +30560,7 @@ export namespace Prisma {
     leadMinutes?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["retentionAlertRule"]>
 
   export type RetentionAlertRuleSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -30416,6 +30574,7 @@ export namespace Prisma {
     leadMinutes?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["retentionAlertRule"]>
 
   export type RetentionAlertRuleSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -30429,6 +30588,7 @@ export namespace Prisma {
     leadMinutes?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["retentionAlertRule"]>
 
   export type RetentionAlertRuleSelectScalar = {
@@ -30445,10 +30605,21 @@ export namespace Prisma {
   }
 
   export type RetentionAlertRuleOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "kind" | "enabled" | "sportKey" | "targetId" | "threshold" | "leadMinutes" | "createdAt" | "updatedAt", ExtArgs["result"]["retentionAlertRule"]>
+  export type RetentionAlertRuleInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type RetentionAlertRuleIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type RetentionAlertRuleIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
 
   export type $RetentionAlertRulePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "RetentionAlertRule"
-    objects: {}
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       userId: string
@@ -30860,6 +31031,7 @@ export namespace Prisma {
    */
   export interface Prisma__RetentionAlertRuleClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -30916,6 +31088,10 @@ export namespace Prisma {
      */
     omit?: RetentionAlertRuleOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
      * Filter, which RetentionAlertRule to fetch.
      */
     where: RetentionAlertRuleWhereUniqueInput
@@ -30934,6 +31110,10 @@ export namespace Prisma {
      */
     omit?: RetentionAlertRuleOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
      * Filter, which RetentionAlertRule to fetch.
      */
     where: RetentionAlertRuleWhereUniqueInput
@@ -30951,6 +31131,10 @@ export namespace Prisma {
      * Omit specific fields from the RetentionAlertRule
      */
     omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
     /**
      * Filter, which RetentionAlertRule to fetch.
      */
@@ -31000,6 +31184,10 @@ export namespace Prisma {
      */
     omit?: RetentionAlertRuleOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
      * Filter, which RetentionAlertRule to fetch.
      */
     where?: RetentionAlertRuleWhereInput
@@ -31048,6 +31236,10 @@ export namespace Prisma {
      */
     omit?: RetentionAlertRuleOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
      * Filter, which RetentionAlertRules to fetch.
      */
     where?: RetentionAlertRuleWhereInput
@@ -31091,6 +31283,10 @@ export namespace Prisma {
      */
     omit?: RetentionAlertRuleOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
+    /**
      * The data needed to create a RetentionAlertRule.
      */
     data: XOR<RetentionAlertRuleCreateInput, RetentionAlertRuleUncheckedCreateInput>
@@ -31124,6 +31320,10 @@ export namespace Prisma {
      */
     data: RetentionAlertRuleCreateManyInput | RetentionAlertRuleCreateManyInput[]
     skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleIncludeCreateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -31138,6 +31338,10 @@ export namespace Prisma {
      * Omit specific fields from the RetentionAlertRule
      */
     omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
     /**
      * The data needed to update a RetentionAlertRule.
      */
@@ -31190,6 +31394,10 @@ export namespace Prisma {
      * Limit how many RetentionAlertRules to update.
      */
     limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleIncludeUpdateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -31204,6 +31412,10 @@ export namespace Prisma {
      * Omit specific fields from the RetentionAlertRule
      */
     omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
     /**
      * The filter to search for the RetentionAlertRule to update in case it exists.
      */
@@ -31230,6 +31442,10 @@ export namespace Prisma {
      * Omit specific fields from the RetentionAlertRule
      */
     omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
     /**
      * Filter which RetentionAlertRule to delete.
      */
@@ -31262,6 +31478,10 @@ export namespace Prisma {
      * Omit specific fields from the RetentionAlertRule
      */
     omit?: RetentionAlertRuleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: RetentionAlertRuleInclude<ExtArgs> | null
   }
 
 
@@ -31511,6 +31731,7 @@ export namespace Prisma {
     defaultSportKey?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["userRetentionPrefs"]>
 
   export type UserRetentionPrefsSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -31525,6 +31746,7 @@ export namespace Prisma {
     defaultSportKey?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["userRetentionPrefs"]>
 
   export type UserRetentionPrefsSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -31539,6 +31761,7 @@ export namespace Prisma {
     defaultSportKey?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["userRetentionPrefs"]>
 
   export type UserRetentionPrefsSelectScalar = {
@@ -31556,10 +31779,21 @@ export namespace Prisma {
   }
 
   export type UserRetentionPrefsOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "timezone" | "weeklyDigestDay" | "weeklyDigestHour" | "alertLineMoves" | "alertGameStarts" | "alertNewInsights" | "defaultSportKey" | "createdAt" | "updatedAt", ExtArgs["result"]["userRetentionPrefs"]>
+  export type UserRetentionPrefsInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type UserRetentionPrefsIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type UserRetentionPrefsIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
 
   export type $UserRetentionPrefsPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "UserRetentionPrefs"
-    objects: {}
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       userId: string
@@ -31966,6 +32200,7 @@ export namespace Prisma {
    */
   export interface Prisma__UserRetentionPrefsClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -32023,6 +32258,10 @@ export namespace Prisma {
      */
     omit?: UserRetentionPrefsOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
      * Filter, which UserRetentionPrefs to fetch.
      */
     where: UserRetentionPrefsWhereUniqueInput
@@ -32041,6 +32280,10 @@ export namespace Prisma {
      */
     omit?: UserRetentionPrefsOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
      * Filter, which UserRetentionPrefs to fetch.
      */
     where: UserRetentionPrefsWhereUniqueInput
@@ -32058,6 +32301,10 @@ export namespace Prisma {
      * Omit specific fields from the UserRetentionPrefs
      */
     omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
     /**
      * Filter, which UserRetentionPrefs to fetch.
      */
@@ -32107,6 +32354,10 @@ export namespace Prisma {
      */
     omit?: UserRetentionPrefsOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
      * Filter, which UserRetentionPrefs to fetch.
      */
     where?: UserRetentionPrefsWhereInput
@@ -32155,6 +32406,10 @@ export namespace Prisma {
      */
     omit?: UserRetentionPrefsOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
      * Filter, which UserRetentionPrefs to fetch.
      */
     where?: UserRetentionPrefsWhereInput
@@ -32198,6 +32453,10 @@ export namespace Prisma {
      */
     omit?: UserRetentionPrefsOmit<ExtArgs> | null
     /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
+    /**
      * The data needed to create a UserRetentionPrefs.
      */
     data: XOR<UserRetentionPrefsCreateInput, UserRetentionPrefsUncheckedCreateInput>
@@ -32231,6 +32490,10 @@ export namespace Prisma {
      */
     data: UserRetentionPrefsCreateManyInput | UserRetentionPrefsCreateManyInput[]
     skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsIncludeCreateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -32245,6 +32508,10 @@ export namespace Prisma {
      * Omit specific fields from the UserRetentionPrefs
      */
     omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
     /**
      * The data needed to update a UserRetentionPrefs.
      */
@@ -32297,6 +32564,10 @@ export namespace Prisma {
      * Limit how many UserRetentionPrefs to update.
      */
     limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsIncludeUpdateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -32311,6 +32582,10 @@ export namespace Prisma {
      * Omit specific fields from the UserRetentionPrefs
      */
     omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
     /**
      * The filter to search for the UserRetentionPrefs to update in case it exists.
      */
@@ -32337,6 +32612,10 @@ export namespace Prisma {
      * Omit specific fields from the UserRetentionPrefs
      */
     omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
     /**
      * Filter which UserRetentionPrefs to delete.
      */
@@ -32369,6 +32648,10 @@ export namespace Prisma {
      * Omit specific fields from the UserRetentionPrefs
      */
     omit?: UserRetentionPrefsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserRetentionPrefsInclude<ExtArgs> | null
   }
 
 
@@ -33049,6 +33332,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapListRelationFilter
     pendingCheckouts?: StripePendingCheckoutListRelationFilter
     preferences?: XOR<UserPreferenceNullableScalarRelationFilter, UserPreferenceWhereInput> | null
+    retentionWatchlist?: RetentionWatchlistItemListRelationFilter
+    retentionAlertRules?: RetentionAlertRuleListRelationFilter
+    retentionPrefs?: XOR<UserRetentionPrefsNullableScalarRelationFilter, UserRetentionPrefsWhereInput> | null
   }
 
   export type UserOrderByWithRelationInput = {
@@ -33083,6 +33369,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapOrderByRelationAggregateInput
     pendingCheckouts?: StripePendingCheckoutOrderByRelationAggregateInput
     preferences?: UserPreferenceOrderByWithRelationInput
+    retentionWatchlist?: RetentionWatchlistItemOrderByRelationAggregateInput
+    retentionAlertRules?: RetentionAlertRuleOrderByRelationAggregateInput
+    retentionPrefs?: UserRetentionPrefsOrderByWithRelationInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -33120,6 +33409,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapListRelationFilter
     pendingCheckouts?: StripePendingCheckoutListRelationFilter
     preferences?: XOR<UserPreferenceNullableScalarRelationFilter, UserPreferenceWhereInput> | null
+    retentionWatchlist?: RetentionWatchlistItemListRelationFilter
+    retentionAlertRules?: RetentionAlertRuleListRelationFilter
+    retentionPrefs?: XOR<UserRetentionPrefsNullableScalarRelationFilter, UserRetentionPrefsWhereInput> | null
   }, "id" | "email" | "stripeCustomerId" | "stripeSubscriptionId">
 
   export type UserOrderByWithAggregationInput = {
@@ -34671,6 +34963,7 @@ export namespace Prisma {
     label?: StringFilter<"RetentionWatchlistItem"> | string
     createdAt?: DateTimeFilter<"RetentionWatchlistItem"> | Date | string
     updatedAt?: DateTimeFilter<"RetentionWatchlistItem"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
   }
 
   export type RetentionWatchlistItemOrderByWithRelationInput = {
@@ -34682,6 +34975,7 @@ export namespace Prisma {
     label?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
   }
 
   export type RetentionWatchlistItemWhereUniqueInput = Prisma.AtLeast<{
@@ -34697,6 +34991,7 @@ export namespace Prisma {
     label?: StringFilter<"RetentionWatchlistItem"> | string
     createdAt?: DateTimeFilter<"RetentionWatchlistItem"> | Date | string
     updatedAt?: DateTimeFilter<"RetentionWatchlistItem"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
   }, "id" | "userId_kind_sportKey_targetId">
 
   export type RetentionWatchlistItemOrderByWithAggregationInput = {
@@ -34741,6 +35036,7 @@ export namespace Prisma {
     leadMinutes?: IntNullableFilter<"RetentionAlertRule"> | number | null
     createdAt?: DateTimeFilter<"RetentionAlertRule"> | Date | string
     updatedAt?: DateTimeFilter<"RetentionAlertRule"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
   }
 
   export type RetentionAlertRuleOrderByWithRelationInput = {
@@ -34754,6 +35050,7 @@ export namespace Prisma {
     leadMinutes?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
   }
 
   export type RetentionAlertRuleWhereUniqueInput = Prisma.AtLeast<{
@@ -34770,6 +35067,7 @@ export namespace Prisma {
     leadMinutes?: IntNullableFilter<"RetentionAlertRule"> | number | null
     createdAt?: DateTimeFilter<"RetentionAlertRule"> | Date | string
     updatedAt?: DateTimeFilter<"RetentionAlertRule"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
   }, "id">
 
   export type RetentionAlertRuleOrderByWithAggregationInput = {
@@ -34821,6 +35119,7 @@ export namespace Prisma {
     defaultSportKey?: StringFilter<"UserRetentionPrefs"> | string
     createdAt?: DateTimeFilter<"UserRetentionPrefs"> | Date | string
     updatedAt?: DateTimeFilter<"UserRetentionPrefs"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
   }
 
   export type UserRetentionPrefsOrderByWithRelationInput = {
@@ -34835,6 +35134,7 @@ export namespace Prisma {
     defaultSportKey?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
   }
 
   export type UserRetentionPrefsWhereUniqueInput = Prisma.AtLeast<{
@@ -34852,6 +35152,7 @@ export namespace Prisma {
     defaultSportKey?: StringFilter<"UserRetentionPrefs"> | string
     createdAt?: DateTimeFilter<"UserRetentionPrefs"> | Date | string
     updatedAt?: DateTimeFilter<"UserRetentionPrefs"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
   }, "id" | "userId">
 
   export type UserRetentionPrefsOrderByWithAggregationInput = {
@@ -34922,6 +35223,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -34956,6 +35260,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserUpdateInput = {
@@ -34990,6 +35297,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -35024,6 +35334,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -36686,13 +36999,13 @@ export namespace Prisma {
 
   export type RetentionWatchlistItemCreateInput = {
     id?: string
-    userId: string
     kind: $Enums.RetentionWatchlistKind
     sportKey: string
     targetId: string
     label: string
     createdAt?: Date | string
     updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutRetentionWatchlistInput
   }
 
   export type RetentionWatchlistItemUncheckedCreateInput = {
@@ -36708,13 +37021,13 @@ export namespace Prisma {
 
   export type RetentionWatchlistItemUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
-    userId?: StringFieldUpdateOperationsInput | string
     kind?: EnumRetentionWatchlistKindFieldUpdateOperationsInput | $Enums.RetentionWatchlistKind
     sportKey?: StringFieldUpdateOperationsInput | string
     targetId?: StringFieldUpdateOperationsInput | string
     label?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutRetentionWatchlistNestedInput
   }
 
   export type RetentionWatchlistItemUncheckedUpdateInput = {
@@ -36741,7 +37054,6 @@ export namespace Prisma {
 
   export type RetentionWatchlistItemUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
-    userId?: StringFieldUpdateOperationsInput | string
     kind?: EnumRetentionWatchlistKindFieldUpdateOperationsInput | $Enums.RetentionWatchlistKind
     sportKey?: StringFieldUpdateOperationsInput | string
     targetId?: StringFieldUpdateOperationsInput | string
@@ -36763,7 +37075,6 @@ export namespace Prisma {
 
   export type RetentionAlertRuleCreateInput = {
     id?: string
-    userId: string
     kind: $Enums.RetentionAlertKind
     enabled?: boolean
     sportKey?: string | null
@@ -36772,6 +37083,7 @@ export namespace Prisma {
     leadMinutes?: number | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutRetentionAlertRulesInput
   }
 
   export type RetentionAlertRuleUncheckedCreateInput = {
@@ -36789,7 +37101,6 @@ export namespace Prisma {
 
   export type RetentionAlertRuleUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
-    userId?: StringFieldUpdateOperationsInput | string
     kind?: EnumRetentionAlertKindFieldUpdateOperationsInput | $Enums.RetentionAlertKind
     enabled?: BoolFieldUpdateOperationsInput | boolean
     sportKey?: NullableStringFieldUpdateOperationsInput | string | null
@@ -36798,6 +37109,7 @@ export namespace Prisma {
     leadMinutes?: NullableIntFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutRetentionAlertRulesNestedInput
   }
 
   export type RetentionAlertRuleUncheckedUpdateInput = {
@@ -36828,7 +37140,6 @@ export namespace Prisma {
 
   export type RetentionAlertRuleUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
-    userId?: StringFieldUpdateOperationsInput | string
     kind?: EnumRetentionAlertKindFieldUpdateOperationsInput | $Enums.RetentionAlertKind
     enabled?: BoolFieldUpdateOperationsInput | boolean
     sportKey?: NullableStringFieldUpdateOperationsInput | string | null
@@ -36854,7 +37165,6 @@ export namespace Prisma {
 
   export type UserRetentionPrefsCreateInput = {
     id?: string
-    userId: string
     timezone?: string
     weeklyDigestDay?: string
     weeklyDigestHour?: number
@@ -36864,6 +37174,7 @@ export namespace Prisma {
     defaultSportKey?: string
     createdAt?: Date | string
     updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutRetentionPrefsInput
   }
 
   export type UserRetentionPrefsUncheckedCreateInput = {
@@ -36882,7 +37193,6 @@ export namespace Prisma {
 
   export type UserRetentionPrefsUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
-    userId?: StringFieldUpdateOperationsInput | string
     timezone?: StringFieldUpdateOperationsInput | string
     weeklyDigestDay?: StringFieldUpdateOperationsInput | string
     weeklyDigestHour?: IntFieldUpdateOperationsInput | number
@@ -36892,6 +37202,7 @@ export namespace Prisma {
     defaultSportKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutRetentionPrefsNestedInput
   }
 
   export type UserRetentionPrefsUncheckedUpdateInput = {
@@ -36924,7 +37235,6 @@ export namespace Prisma {
 
   export type UserRetentionPrefsUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
-    userId?: StringFieldUpdateOperationsInput | string
     timezone?: StringFieldUpdateOperationsInput | string
     weeklyDigestDay?: StringFieldUpdateOperationsInput | string
     weeklyDigestHour?: IntFieldUpdateOperationsInput | number
@@ -37073,6 +37383,23 @@ export namespace Prisma {
     isNot?: UserPreferenceWhereInput | null
   }
 
+  export type RetentionWatchlistItemListRelationFilter = {
+    every?: RetentionWatchlistItemWhereInput
+    some?: RetentionWatchlistItemWhereInput
+    none?: RetentionWatchlistItemWhereInput
+  }
+
+  export type RetentionAlertRuleListRelationFilter = {
+    every?: RetentionAlertRuleWhereInput
+    some?: RetentionAlertRuleWhereInput
+    none?: RetentionAlertRuleWhereInput
+  }
+
+  export type UserRetentionPrefsNullableScalarRelationFilter = {
+    is?: UserRetentionPrefsWhereInput | null
+    isNot?: UserRetentionPrefsWhereInput | null
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -37099,6 +37426,14 @@ export namespace Prisma {
   }
 
   export type StripePendingCheckoutOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type RetentionWatchlistItemOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type RetentionAlertRuleOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -38617,6 +38952,26 @@ export namespace Prisma {
     connect?: UserPreferenceWhereUniqueInput
   }
 
+  export type RetentionWatchlistItemCreateNestedManyWithoutUserInput = {
+    create?: XOR<RetentionWatchlistItemCreateWithoutUserInput, RetentionWatchlistItemUncheckedCreateWithoutUserInput> | RetentionWatchlistItemCreateWithoutUserInput[] | RetentionWatchlistItemUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionWatchlistItemCreateOrConnectWithoutUserInput | RetentionWatchlistItemCreateOrConnectWithoutUserInput[]
+    createMany?: RetentionWatchlistItemCreateManyUserInputEnvelope
+    connect?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+  }
+
+  export type RetentionAlertRuleCreateNestedManyWithoutUserInput = {
+    create?: XOR<RetentionAlertRuleCreateWithoutUserInput, RetentionAlertRuleUncheckedCreateWithoutUserInput> | RetentionAlertRuleCreateWithoutUserInput[] | RetentionAlertRuleUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionAlertRuleCreateOrConnectWithoutUserInput | RetentionAlertRuleCreateOrConnectWithoutUserInput[]
+    createMany?: RetentionAlertRuleCreateManyUserInputEnvelope
+    connect?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+  }
+
+  export type UserRetentionPrefsCreateNestedOneWithoutUserInput = {
+    create?: XOR<UserRetentionPrefsCreateWithoutUserInput, UserRetentionPrefsUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserRetentionPrefsCreateOrConnectWithoutUserInput
+    connect?: UserRetentionPrefsWhereUniqueInput
+  }
+
   export type AccountUncheckedCreateNestedManyWithoutUserInput = {
     create?: XOR<AccountCreateWithoutUserInput, AccountUncheckedCreateWithoutUserInput> | AccountCreateWithoutUserInput[] | AccountUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
@@ -38663,6 +39018,26 @@ export namespace Prisma {
     create?: XOR<UserPreferenceCreateWithoutUserInput, UserPreferenceUncheckedCreateWithoutUserInput>
     connectOrCreate?: UserPreferenceCreateOrConnectWithoutUserInput
     connect?: UserPreferenceWhereUniqueInput
+  }
+
+  export type RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<RetentionWatchlistItemCreateWithoutUserInput, RetentionWatchlistItemUncheckedCreateWithoutUserInput> | RetentionWatchlistItemCreateWithoutUserInput[] | RetentionWatchlistItemUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionWatchlistItemCreateOrConnectWithoutUserInput | RetentionWatchlistItemCreateOrConnectWithoutUserInput[]
+    createMany?: RetentionWatchlistItemCreateManyUserInputEnvelope
+    connect?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+  }
+
+  export type RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<RetentionAlertRuleCreateWithoutUserInput, RetentionAlertRuleUncheckedCreateWithoutUserInput> | RetentionAlertRuleCreateWithoutUserInput[] | RetentionAlertRuleUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionAlertRuleCreateOrConnectWithoutUserInput | RetentionAlertRuleCreateOrConnectWithoutUserInput[]
+    createMany?: RetentionAlertRuleCreateManyUserInputEnvelope
+    connect?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+  }
+
+  export type UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput = {
+    create?: XOR<UserRetentionPrefsCreateWithoutUserInput, UserRetentionPrefsUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserRetentionPrefsCreateOrConnectWithoutUserInput
+    connect?: UserRetentionPrefsWhereUniqueInput
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -38795,6 +39170,44 @@ export namespace Prisma {
     update?: XOR<XOR<UserPreferenceUpdateToOneWithWhereWithoutUserInput, UserPreferenceUpdateWithoutUserInput>, UserPreferenceUncheckedUpdateWithoutUserInput>
   }
 
+  export type RetentionWatchlistItemUpdateManyWithoutUserNestedInput = {
+    create?: XOR<RetentionWatchlistItemCreateWithoutUserInput, RetentionWatchlistItemUncheckedCreateWithoutUserInput> | RetentionWatchlistItemCreateWithoutUserInput[] | RetentionWatchlistItemUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionWatchlistItemCreateOrConnectWithoutUserInput | RetentionWatchlistItemCreateOrConnectWithoutUserInput[]
+    upsert?: RetentionWatchlistItemUpsertWithWhereUniqueWithoutUserInput | RetentionWatchlistItemUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: RetentionWatchlistItemCreateManyUserInputEnvelope
+    set?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    disconnect?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    delete?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    connect?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    update?: RetentionWatchlistItemUpdateWithWhereUniqueWithoutUserInput | RetentionWatchlistItemUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: RetentionWatchlistItemUpdateManyWithWhereWithoutUserInput | RetentionWatchlistItemUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: RetentionWatchlistItemScalarWhereInput | RetentionWatchlistItemScalarWhereInput[]
+  }
+
+  export type RetentionAlertRuleUpdateManyWithoutUserNestedInput = {
+    create?: XOR<RetentionAlertRuleCreateWithoutUserInput, RetentionAlertRuleUncheckedCreateWithoutUserInput> | RetentionAlertRuleCreateWithoutUserInput[] | RetentionAlertRuleUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionAlertRuleCreateOrConnectWithoutUserInput | RetentionAlertRuleCreateOrConnectWithoutUserInput[]
+    upsert?: RetentionAlertRuleUpsertWithWhereUniqueWithoutUserInput | RetentionAlertRuleUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: RetentionAlertRuleCreateManyUserInputEnvelope
+    set?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    disconnect?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    delete?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    connect?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    update?: RetentionAlertRuleUpdateWithWhereUniqueWithoutUserInput | RetentionAlertRuleUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: RetentionAlertRuleUpdateManyWithWhereWithoutUserInput | RetentionAlertRuleUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: RetentionAlertRuleScalarWhereInput | RetentionAlertRuleScalarWhereInput[]
+  }
+
+  export type UserRetentionPrefsUpdateOneWithoutUserNestedInput = {
+    create?: XOR<UserRetentionPrefsCreateWithoutUserInput, UserRetentionPrefsUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserRetentionPrefsCreateOrConnectWithoutUserInput
+    upsert?: UserRetentionPrefsUpsertWithoutUserInput
+    disconnect?: UserRetentionPrefsWhereInput | boolean
+    delete?: UserRetentionPrefsWhereInput | boolean
+    connect?: UserRetentionPrefsWhereUniqueInput
+    update?: XOR<XOR<UserRetentionPrefsUpdateToOneWithWhereWithoutUserInput, UserRetentionPrefsUpdateWithoutUserInput>, UserRetentionPrefsUncheckedUpdateWithoutUserInput>
+  }
+
   export type AccountUncheckedUpdateManyWithoutUserNestedInput = {
     create?: XOR<AccountCreateWithoutUserInput, AccountUncheckedCreateWithoutUserInput> | AccountCreateWithoutUserInput[] | AccountUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
@@ -38887,6 +39300,44 @@ export namespace Prisma {
     delete?: UserPreferenceWhereInput | boolean
     connect?: UserPreferenceWhereUniqueInput
     update?: XOR<XOR<UserPreferenceUpdateToOneWithWhereWithoutUserInput, UserPreferenceUpdateWithoutUserInput>, UserPreferenceUncheckedUpdateWithoutUserInput>
+  }
+
+  export type RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<RetentionWatchlistItemCreateWithoutUserInput, RetentionWatchlistItemUncheckedCreateWithoutUserInput> | RetentionWatchlistItemCreateWithoutUserInput[] | RetentionWatchlistItemUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionWatchlistItemCreateOrConnectWithoutUserInput | RetentionWatchlistItemCreateOrConnectWithoutUserInput[]
+    upsert?: RetentionWatchlistItemUpsertWithWhereUniqueWithoutUserInput | RetentionWatchlistItemUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: RetentionWatchlistItemCreateManyUserInputEnvelope
+    set?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    disconnect?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    delete?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    connect?: RetentionWatchlistItemWhereUniqueInput | RetentionWatchlistItemWhereUniqueInput[]
+    update?: RetentionWatchlistItemUpdateWithWhereUniqueWithoutUserInput | RetentionWatchlistItemUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: RetentionWatchlistItemUpdateManyWithWhereWithoutUserInput | RetentionWatchlistItemUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: RetentionWatchlistItemScalarWhereInput | RetentionWatchlistItemScalarWhereInput[]
+  }
+
+  export type RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<RetentionAlertRuleCreateWithoutUserInput, RetentionAlertRuleUncheckedCreateWithoutUserInput> | RetentionAlertRuleCreateWithoutUserInput[] | RetentionAlertRuleUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: RetentionAlertRuleCreateOrConnectWithoutUserInput | RetentionAlertRuleCreateOrConnectWithoutUserInput[]
+    upsert?: RetentionAlertRuleUpsertWithWhereUniqueWithoutUserInput | RetentionAlertRuleUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: RetentionAlertRuleCreateManyUserInputEnvelope
+    set?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    disconnect?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    delete?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    connect?: RetentionAlertRuleWhereUniqueInput | RetentionAlertRuleWhereUniqueInput[]
+    update?: RetentionAlertRuleUpdateWithWhereUniqueWithoutUserInput | RetentionAlertRuleUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: RetentionAlertRuleUpdateManyWithWhereWithoutUserInput | RetentionAlertRuleUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: RetentionAlertRuleScalarWhereInput | RetentionAlertRuleScalarWhereInput[]
+  }
+
+  export type UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput = {
+    create?: XOR<UserRetentionPrefsCreateWithoutUserInput, UserRetentionPrefsUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserRetentionPrefsCreateOrConnectWithoutUserInput
+    upsert?: UserRetentionPrefsUpsertWithoutUserInput
+    disconnect?: UserRetentionPrefsWhereInput | boolean
+    delete?: UserRetentionPrefsWhereInput | boolean
+    connect?: UserRetentionPrefsWhereUniqueInput
+    update?: XOR<XOR<UserRetentionPrefsUpdateToOneWithWhereWithoutUserInput, UserRetentionPrefsUpdateWithoutUserInput>, UserRetentionPrefsUncheckedUpdateWithoutUserInput>
   }
 
   export type EnumStripeWebhookEventStatusFieldUpdateOperationsInput = {
@@ -39586,12 +40037,54 @@ export namespace Prisma {
     update?: XOR<XOR<TeamUpdateToOneWithWhereWithoutProfilesInput, TeamUpdateWithoutProfilesInput>, TeamUncheckedUpdateWithoutProfilesInput>
   }
 
+  export type UserCreateNestedOneWithoutRetentionWatchlistInput = {
+    create?: XOR<UserCreateWithoutRetentionWatchlistInput, UserUncheckedCreateWithoutRetentionWatchlistInput>
+    connectOrCreate?: UserCreateOrConnectWithoutRetentionWatchlistInput
+    connect?: UserWhereUniqueInput
+  }
+
   export type EnumRetentionWatchlistKindFieldUpdateOperationsInput = {
     set?: $Enums.RetentionWatchlistKind
   }
 
+  export type UserUpdateOneRequiredWithoutRetentionWatchlistNestedInput = {
+    create?: XOR<UserCreateWithoutRetentionWatchlistInput, UserUncheckedCreateWithoutRetentionWatchlistInput>
+    connectOrCreate?: UserCreateOrConnectWithoutRetentionWatchlistInput
+    upsert?: UserUpsertWithoutRetentionWatchlistInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutRetentionWatchlistInput, UserUpdateWithoutRetentionWatchlistInput>, UserUncheckedUpdateWithoutRetentionWatchlistInput>
+  }
+
+  export type UserCreateNestedOneWithoutRetentionAlertRulesInput = {
+    create?: XOR<UserCreateWithoutRetentionAlertRulesInput, UserUncheckedCreateWithoutRetentionAlertRulesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutRetentionAlertRulesInput
+    connect?: UserWhereUniqueInput
+  }
+
   export type EnumRetentionAlertKindFieldUpdateOperationsInput = {
     set?: $Enums.RetentionAlertKind
+  }
+
+  export type UserUpdateOneRequiredWithoutRetentionAlertRulesNestedInput = {
+    create?: XOR<UserCreateWithoutRetentionAlertRulesInput, UserUncheckedCreateWithoutRetentionAlertRulesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutRetentionAlertRulesInput
+    upsert?: UserUpsertWithoutRetentionAlertRulesInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutRetentionAlertRulesInput, UserUpdateWithoutRetentionAlertRulesInput>, UserUncheckedUpdateWithoutRetentionAlertRulesInput>
+  }
+
+  export type UserCreateNestedOneWithoutRetentionPrefsInput = {
+    create?: XOR<UserCreateWithoutRetentionPrefsInput, UserUncheckedCreateWithoutRetentionPrefsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutRetentionPrefsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type UserUpdateOneRequiredWithoutRetentionPrefsNestedInput = {
+    create?: XOR<UserCreateWithoutRetentionPrefsInput, UserUncheckedCreateWithoutRetentionPrefsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutRetentionPrefsInput
+    upsert?: UserUpsertWithoutRetentionPrefsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutRetentionPrefsInput, UserUpdateWithoutRetentionPrefsInput>, UserUncheckedUpdateWithoutRetentionPrefsInput>
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -40230,6 +40723,101 @@ export namespace Prisma {
     create: XOR<UserPreferenceCreateWithoutUserInput, UserPreferenceUncheckedCreateWithoutUserInput>
   }
 
+  export type RetentionWatchlistItemCreateWithoutUserInput = {
+    id?: string
+    kind: $Enums.RetentionWatchlistKind
+    sportKey: string
+    targetId: string
+    label: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionWatchlistItemUncheckedCreateWithoutUserInput = {
+    id?: string
+    kind: $Enums.RetentionWatchlistKind
+    sportKey: string
+    targetId: string
+    label: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionWatchlistItemCreateOrConnectWithoutUserInput = {
+    where: RetentionWatchlistItemWhereUniqueInput
+    create: XOR<RetentionWatchlistItemCreateWithoutUserInput, RetentionWatchlistItemUncheckedCreateWithoutUserInput>
+  }
+
+  export type RetentionWatchlistItemCreateManyUserInputEnvelope = {
+    data: RetentionWatchlistItemCreateManyUserInput | RetentionWatchlistItemCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type RetentionAlertRuleCreateWithoutUserInput = {
+    id?: string
+    kind: $Enums.RetentionAlertKind
+    enabled?: boolean
+    sportKey?: string | null
+    targetId?: string | null
+    threshold?: number | null
+    leadMinutes?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionAlertRuleUncheckedCreateWithoutUserInput = {
+    id?: string
+    kind: $Enums.RetentionAlertKind
+    enabled?: boolean
+    sportKey?: string | null
+    targetId?: string | null
+    threshold?: number | null
+    leadMinutes?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionAlertRuleCreateOrConnectWithoutUserInput = {
+    where: RetentionAlertRuleWhereUniqueInput
+    create: XOR<RetentionAlertRuleCreateWithoutUserInput, RetentionAlertRuleUncheckedCreateWithoutUserInput>
+  }
+
+  export type RetentionAlertRuleCreateManyUserInputEnvelope = {
+    data: RetentionAlertRuleCreateManyUserInput | RetentionAlertRuleCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type UserRetentionPrefsCreateWithoutUserInput = {
+    id?: string
+    timezone?: string
+    weeklyDigestDay?: string
+    weeklyDigestHour?: number
+    alertLineMoves?: boolean
+    alertGameStarts?: boolean
+    alertNewInsights?: boolean
+    defaultSportKey?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserRetentionPrefsUncheckedCreateWithoutUserInput = {
+    id?: string
+    timezone?: string
+    weeklyDigestDay?: string
+    weeklyDigestHour?: number
+    alertLineMoves?: boolean
+    alertGameStarts?: boolean
+    alertNewInsights?: boolean
+    defaultSportKey?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserRetentionPrefsCreateOrConnectWithoutUserInput = {
+    where: UserRetentionPrefsWhereUniqueInput
+    create: XOR<UserRetentionPrefsCreateWithoutUserInput, UserRetentionPrefsUncheckedCreateWithoutUserInput>
+  }
+
   export type AccountUpsertWithWhereUniqueWithoutUserInput = {
     where: AccountWhereUniqueInput
     update: XOR<AccountUpdateWithoutUserInput, AccountUncheckedUpdateWithoutUserInput>
@@ -40438,6 +41026,105 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type RetentionWatchlistItemUpsertWithWhereUniqueWithoutUserInput = {
+    where: RetentionWatchlistItemWhereUniqueInput
+    update: XOR<RetentionWatchlistItemUpdateWithoutUserInput, RetentionWatchlistItemUncheckedUpdateWithoutUserInput>
+    create: XOR<RetentionWatchlistItemCreateWithoutUserInput, RetentionWatchlistItemUncheckedCreateWithoutUserInput>
+  }
+
+  export type RetentionWatchlistItemUpdateWithWhereUniqueWithoutUserInput = {
+    where: RetentionWatchlistItemWhereUniqueInput
+    data: XOR<RetentionWatchlistItemUpdateWithoutUserInput, RetentionWatchlistItemUncheckedUpdateWithoutUserInput>
+  }
+
+  export type RetentionWatchlistItemUpdateManyWithWhereWithoutUserInput = {
+    where: RetentionWatchlistItemScalarWhereInput
+    data: XOR<RetentionWatchlistItemUpdateManyMutationInput, RetentionWatchlistItemUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type RetentionWatchlistItemScalarWhereInput = {
+    AND?: RetentionWatchlistItemScalarWhereInput | RetentionWatchlistItemScalarWhereInput[]
+    OR?: RetentionWatchlistItemScalarWhereInput[]
+    NOT?: RetentionWatchlistItemScalarWhereInput | RetentionWatchlistItemScalarWhereInput[]
+    id?: StringFilter<"RetentionWatchlistItem"> | string
+    userId?: StringFilter<"RetentionWatchlistItem"> | string
+    kind?: EnumRetentionWatchlistKindFilter<"RetentionWatchlistItem"> | $Enums.RetentionWatchlistKind
+    sportKey?: StringFilter<"RetentionWatchlistItem"> | string
+    targetId?: StringFilter<"RetentionWatchlistItem"> | string
+    label?: StringFilter<"RetentionWatchlistItem"> | string
+    createdAt?: DateTimeFilter<"RetentionWatchlistItem"> | Date | string
+    updatedAt?: DateTimeFilter<"RetentionWatchlistItem"> | Date | string
+  }
+
+  export type RetentionAlertRuleUpsertWithWhereUniqueWithoutUserInput = {
+    where: RetentionAlertRuleWhereUniqueInput
+    update: XOR<RetentionAlertRuleUpdateWithoutUserInput, RetentionAlertRuleUncheckedUpdateWithoutUserInput>
+    create: XOR<RetentionAlertRuleCreateWithoutUserInput, RetentionAlertRuleUncheckedCreateWithoutUserInput>
+  }
+
+  export type RetentionAlertRuleUpdateWithWhereUniqueWithoutUserInput = {
+    where: RetentionAlertRuleWhereUniqueInput
+    data: XOR<RetentionAlertRuleUpdateWithoutUserInput, RetentionAlertRuleUncheckedUpdateWithoutUserInput>
+  }
+
+  export type RetentionAlertRuleUpdateManyWithWhereWithoutUserInput = {
+    where: RetentionAlertRuleScalarWhereInput
+    data: XOR<RetentionAlertRuleUpdateManyMutationInput, RetentionAlertRuleUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type RetentionAlertRuleScalarWhereInput = {
+    AND?: RetentionAlertRuleScalarWhereInput | RetentionAlertRuleScalarWhereInput[]
+    OR?: RetentionAlertRuleScalarWhereInput[]
+    NOT?: RetentionAlertRuleScalarWhereInput | RetentionAlertRuleScalarWhereInput[]
+    id?: StringFilter<"RetentionAlertRule"> | string
+    userId?: StringFilter<"RetentionAlertRule"> | string
+    kind?: EnumRetentionAlertKindFilter<"RetentionAlertRule"> | $Enums.RetentionAlertKind
+    enabled?: BoolFilter<"RetentionAlertRule"> | boolean
+    sportKey?: StringNullableFilter<"RetentionAlertRule"> | string | null
+    targetId?: StringNullableFilter<"RetentionAlertRule"> | string | null
+    threshold?: FloatNullableFilter<"RetentionAlertRule"> | number | null
+    leadMinutes?: IntNullableFilter<"RetentionAlertRule"> | number | null
+    createdAt?: DateTimeFilter<"RetentionAlertRule"> | Date | string
+    updatedAt?: DateTimeFilter<"RetentionAlertRule"> | Date | string
+  }
+
+  export type UserRetentionPrefsUpsertWithoutUserInput = {
+    update: XOR<UserRetentionPrefsUpdateWithoutUserInput, UserRetentionPrefsUncheckedUpdateWithoutUserInput>
+    create: XOR<UserRetentionPrefsCreateWithoutUserInput, UserRetentionPrefsUncheckedCreateWithoutUserInput>
+    where?: UserRetentionPrefsWhereInput
+  }
+
+  export type UserRetentionPrefsUpdateToOneWithWhereWithoutUserInput = {
+    where?: UserRetentionPrefsWhereInput
+    data: XOR<UserRetentionPrefsUpdateWithoutUserInput, UserRetentionPrefsUncheckedUpdateWithoutUserInput>
+  }
+
+  export type UserRetentionPrefsUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    weeklyDigestDay?: StringFieldUpdateOperationsInput | string
+    weeklyDigestHour?: IntFieldUpdateOperationsInput | number
+    alertLineMoves?: BoolFieldUpdateOperationsInput | boolean
+    alertGameStarts?: BoolFieldUpdateOperationsInput | boolean
+    alertNewInsights?: BoolFieldUpdateOperationsInput | boolean
+    defaultSportKey?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserRetentionPrefsUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    weeklyDigestDay?: StringFieldUpdateOperationsInput | string
+    weeklyDigestHour?: IntFieldUpdateOperationsInput | number
+    alertLineMoves?: BoolFieldUpdateOperationsInput | boolean
+    alertGameStarts?: BoolFieldUpdateOperationsInput | boolean
+    alertNewInsights?: BoolFieldUpdateOperationsInput | boolean
+    defaultSportKey?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type UserCreateWithoutInvoiceMapsInput = {
     id?: string
     email: string
@@ -40469,6 +41156,9 @@ export namespace Prisma {
     dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutInvoiceMapsInput = {
@@ -40502,6 +41192,9 @@ export namespace Prisma {
     dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutInvoiceMapsInput = {
@@ -40551,6 +41244,9 @@ export namespace Prisma {
     dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutInvoiceMapsInput = {
@@ -40584,6 +41280,9 @@ export namespace Prisma {
     dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserCreateWithoutPendingCheckoutsInput = {
@@ -40617,6 +41316,9 @@ export namespace Prisma {
     dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
     invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutPendingCheckoutsInput = {
@@ -40650,6 +41352,9 @@ export namespace Prisma {
     dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
     invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutPendingCheckoutsInput = {
@@ -40699,6 +41404,9 @@ export namespace Prisma {
     dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
     invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutPendingCheckoutsInput = {
@@ -40732,6 +41440,9 @@ export namespace Prisma {
     dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
     invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserCreateWithoutAccountsInput = {
@@ -40765,6 +41476,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutAccountsInput = {
@@ -40798,6 +41512,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutAccountsInput = {
@@ -40847,6 +41564,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -40880,6 +41600,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserCreateWithoutSessionsInput = {
@@ -40913,6 +41636,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutSessionsInput = {
@@ -40946,6 +41672,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutSessionsInput = {
@@ -40995,6 +41724,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -41028,6 +41760,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserCreateWithoutLifecycleTokensInput = {
@@ -41061,6 +41796,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutLifecycleTokensInput = {
@@ -41094,6 +41832,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutLifecycleTokensInput = {
@@ -41143,6 +41884,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutLifecycleTokensInput = {
@@ -41176,6 +41920,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserCreateWithoutDataRequestsInput = {
@@ -41209,6 +41956,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutDataRequestsInput = {
@@ -41242,6 +41992,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
     preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutDataRequestsInput = {
@@ -41291,6 +42044,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutDataRequestsInput = {
@@ -41324,6 +42080,9 @@ export namespace Prisma {
     invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
     preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserCreateWithoutPreferencesInput = {
@@ -41357,6 +42116,9 @@ export namespace Prisma {
     dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
     invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutPreferencesInput = {
@@ -41390,6 +42152,9 @@ export namespace Prisma {
     dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
     invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
     pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutPreferencesInput = {
@@ -41439,6 +42204,9 @@ export namespace Prisma {
     dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
     invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutPreferencesInput = {
@@ -41472,6 +42240,9 @@ export namespace Prisma {
     dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
     invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
     pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type TeamCreateWithoutSportInput = {
@@ -42774,6 +43545,486 @@ export namespace Prisma {
     injuries?: InjuryUncheckedUpdateManyWithoutTeamNestedInput
   }
 
+  export type UserCreateWithoutRetentionWatchlistInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutRetentionWatchlistInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutRetentionWatchlistInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutRetentionWatchlistInput, UserUncheckedCreateWithoutRetentionWatchlistInput>
+  }
+
+  export type UserUpsertWithoutRetentionWatchlistInput = {
+    update: XOR<UserUpdateWithoutRetentionWatchlistInput, UserUncheckedUpdateWithoutRetentionWatchlistInput>
+    create: XOR<UserCreateWithoutRetentionWatchlistInput, UserUncheckedCreateWithoutRetentionWatchlistInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutRetentionWatchlistInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutRetentionWatchlistInput, UserUncheckedUpdateWithoutRetentionWatchlistInput>
+  }
+
+  export type UserUpdateWithoutRetentionWatchlistInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutRetentionWatchlistInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutRetentionAlertRulesInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutRetentionAlertRulesInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionPrefs?: UserRetentionPrefsUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutRetentionAlertRulesInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutRetentionAlertRulesInput, UserUncheckedCreateWithoutRetentionAlertRulesInput>
+  }
+
+  export type UserUpsertWithoutRetentionAlertRulesInput = {
+    update: XOR<UserUpdateWithoutRetentionAlertRulesInput, UserUncheckedUpdateWithoutRetentionAlertRulesInput>
+    create: XOR<UserCreateWithoutRetentionAlertRulesInput, UserUncheckedCreateWithoutRetentionAlertRulesInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutRetentionAlertRulesInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutRetentionAlertRulesInput, UserUncheckedUpdateWithoutRetentionAlertRulesInput>
+  }
+
+  export type UserUpdateWithoutRetentionAlertRulesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutRetentionAlertRulesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionPrefs?: UserRetentionPrefsUncheckedUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutRetentionPrefsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutRetentionPrefsInput = {
+    id?: string
+    email: string
+    emailVerified?: Date | string | null
+    name?: string | null
+    password?: string | null
+    image?: string | null
+    role?: $Enums.UserRole
+    subscriptionStatus?: $Enums.SubscriptionStatus | null
+    subscriptionPlan?: string | null
+    subscriptionStart?: Date | string | null
+    subscriptionEnd?: Date | string | null
+    stripeCustomerId?: string | null
+    stripeSubscriptionId?: string | null
+    stripePriceId?: string | null
+    cancelAtPeriodEnd?: boolean
+    graceUntil?: Date | string | null
+    billingDisputeOpen?: boolean
+    lastStripeEventCreated?: number | null
+    lastStripeEventId?: string | null
+    billingDisputeId?: string | null
+    billingDisputeEventCreated?: number | null
+    refundRevokedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedCreateNestedManyWithoutUserInput
+    dataRequests?: AccountDataRequestUncheckedCreateNestedManyWithoutUserInput
+    invoiceMaps?: StripeInvoiceMapUncheckedCreateNestedManyWithoutUserInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedCreateNestedManyWithoutUserInput
+    preferences?: UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedCreateNestedManyWithoutUserInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutRetentionPrefsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutRetentionPrefsInput, UserUncheckedCreateWithoutRetentionPrefsInput>
+  }
+
+  export type UserUpsertWithoutRetentionPrefsInput = {
+    update: XOR<UserUpdateWithoutRetentionPrefsInput, UserUncheckedUpdateWithoutRetentionPrefsInput>
+    create: XOR<UserCreateWithoutRetentionPrefsInput, UserUncheckedCreateWithoutRetentionPrefsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutRetentionPrefsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutRetentionPrefsInput, UserUncheckedUpdateWithoutRetentionPrefsInput>
+  }
+
+  export type UserUpdateWithoutRetentionPrefsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutRetentionPrefsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    subscriptionStatus?: NullableEnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus | null
+    subscriptionPlan?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionStart?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    subscriptionEnd?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeCustomerId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeSubscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePriceId?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelAtPeriodEnd?: BoolFieldUpdateOperationsInput | boolean
+    graceUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    billingDisputeOpen?: BoolFieldUpdateOperationsInput | boolean
+    lastStripeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    lastStripeEventId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeId?: NullableStringFieldUpdateOperationsInput | string | null
+    billingDisputeEventCreated?: NullableIntFieldUpdateOperationsInput | number | null
+    refundRevokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lifecycleTokens?: AccountLifecycleTokenUncheckedUpdateManyWithoutUserNestedInput
+    dataRequests?: AccountDataRequestUncheckedUpdateManyWithoutUserNestedInput
+    invoiceMaps?: StripeInvoiceMapUncheckedUpdateManyWithoutUserNestedInput
+    pendingCheckouts?: StripePendingCheckoutUncheckedUpdateManyWithoutUserNestedInput
+    preferences?: UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+    retentionWatchlist?: RetentionWatchlistItemUncheckedUpdateManyWithoutUserNestedInput
+    retentionAlertRules?: RetentionAlertRuleUncheckedUpdateManyWithoutUserNestedInput
+  }
+
   export type AccountCreateManyUserInput = {
     id?: string
     type: string
@@ -42829,6 +44080,28 @@ export namespace Prisma {
     idempotencyKey: string
     expiresAt: Date | string
     createdAt?: Date | string
+  }
+
+  export type RetentionWatchlistItemCreateManyUserInput = {
+    id?: string
+    kind: $Enums.RetentionWatchlistKind
+    sportKey: string
+    targetId: string
+    label: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type RetentionAlertRuleCreateManyUserInput = {
+    id?: string
+    kind: $Enums.RetentionAlertKind
+    enabled?: boolean
+    sportKey?: string | null
+    targetId?: string | null
+    threshold?: number | null
+    leadMinutes?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type AccountUpdateWithoutUserInput = {
@@ -43000,6 +44273,72 @@ export namespace Prisma {
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionWatchlistItemUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionWatchlistKindFieldUpdateOperationsInput | $Enums.RetentionWatchlistKind
+    sportKey?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    label?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionWatchlistItemUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionWatchlistKindFieldUpdateOperationsInput | $Enums.RetentionWatchlistKind
+    sportKey?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    label?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionWatchlistItemUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionWatchlistKindFieldUpdateOperationsInput | $Enums.RetentionWatchlistKind
+    sportKey?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    label?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionAlertRuleUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionAlertKindFieldUpdateOperationsInput | $Enums.RetentionAlertKind
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    sportKey?: NullableStringFieldUpdateOperationsInput | string | null
+    targetId?: NullableStringFieldUpdateOperationsInput | string | null
+    threshold?: NullableFloatFieldUpdateOperationsInput | number | null
+    leadMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionAlertRuleUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionAlertKindFieldUpdateOperationsInput | $Enums.RetentionAlertKind
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    sportKey?: NullableStringFieldUpdateOperationsInput | string | null
+    targetId?: NullableStringFieldUpdateOperationsInput | string | null
+    threshold?: NullableFloatFieldUpdateOperationsInput | number | null
+    leadMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type RetentionAlertRuleUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    kind?: EnumRetentionAlertKindFieldUpdateOperationsInput | $Enums.RetentionAlertKind
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    sportKey?: NullableStringFieldUpdateOperationsInput | string | null
+    targetId?: NullableStringFieldUpdateOperationsInput | string | null
+    threshold?: NullableFloatFieldUpdateOperationsInput | number | null
+    leadMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type TeamCreateManySportInput = {

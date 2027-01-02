@@ -74,8 +74,10 @@ model User {
   dataRequests      AccountDataRequest[]
   invoiceMaps       StripeInvoiceMap[]
   pendingCheckouts  StripePendingCheckout[]
-  // Additive — runtime Pro preferences use the in-memory store, not this table.
   preferences       UserPreference?
+  retentionWatchlist  RetentionWatchlistItem[]
+  retentionAlertRules RetentionAlertRule[]
+  retentionPrefs      UserRetentionPrefs?
 
   @@index([email])
   @@index([role])
@@ -278,11 +280,14 @@ enum OddsFormat {
 
 /**
  * Subscriber display preferences (sports, odds format, timezone).
- * Additive schema only — no migration in this PR. Runtime Pro UI uses the
- * in-memory store (lib/preferences), never prisma.userPreference.
+ * Migration: 20270102000000_user_preference. Runtime Pro UI uses the
+ * DB-backed store (lib/preferences) only when PREFERENCE_STORE=db is set
+ * explicitly; the default is memory.
  *
- * CoS 2026-12-31: apply UserPreference to Postgres in the migration batch
- * after the account database is restored, which is after 2027-01-04.
+ * The 20270102000000_user_preference and 20270102001000_retention_user_fk
+ * migrations must NOT be applied before the Jan 4, 2027 account-DB
+ * preservation/restore. Applying them is a separate go-live step after that.
+ * Apply and verify both migrations first, then set PREFERENCE_STORE=db.
  */
 model UserPreference {
   id                    String     @id @default(cuid())
@@ -508,8 +513,8 @@ enum RetentionAlertKind {
   NEW_INSIGHT
 }
 
-/// Subscriber watchlist of teams and games. No FK to User so onboarding
-/// / account agents can extend User without colliding on this branch.
+/// Subscriber watchlist of teams and games. FK to User added by
+/// 20270102001000_retention_user_fk (ON DELETE CASCADE).
 model RetentionWatchlistItem {
   id        String                 @id @default(cuid())
   userId    String
@@ -519,6 +524,8 @@ model RetentionWatchlistItem {
   label     String
   createdAt DateTime               @default(now())
   updatedAt DateTime               @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, kind, sportKey, targetId])
   @@index([userId])
@@ -538,6 +545,8 @@ model RetentionAlertRule {
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
   @@index([userId, kind])
 }
@@ -556,4 +565,6 @@ model UserRetentionPrefs {
   defaultSportKey     String   @default("cfb")
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

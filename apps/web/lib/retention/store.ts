@@ -1,15 +1,19 @@
+import { resolveAccountDataBackend } from "@/lib/preferences/backend";
 import { InMemoryRetentionStore } from "./memory-store";
+import { prismaRetentionStore } from "./prisma-store";
 import type { RetentionRepository } from "./repository";
 
 /**
- * The only wired store. A Prisma adapter is intentionally absent so this
- * draft cannot write production rows even if DATABASE_URL is set.
+ * Retention store selection uses the same switch as preferences
+ * (PREFERENCE_STORE=db|memory; default memory unless PREFERENCE_STORE=db is set explicitly).
  *
- * Held on globalThis so Next.js RSC and route handlers in the same process
- * share one bag (same pattern as lib/db.ts).
+ * The in-memory bag is held on globalThis so Next.js RSC and route handlers
+ * in the same process share one bag (same pattern as lib/db.ts). It is lost
+ * on restart; the db store persists in the account DB.
  */
 const globalForRetention = globalThis as unknown as {
   retentionStore?: RetentionRepository;
+  retentionStoreOverride?: boolean;
 };
 
 function getOrCreate(): RetentionRepository {
@@ -20,6 +24,15 @@ function getOrCreate(): RetentionRepository {
 }
 
 export function getRetentionRepository(): RetentionRepository {
+  if (
+    globalForRetention.retentionStoreOverride &&
+    globalForRetention.retentionStore
+  ) {
+    return globalForRetention.retentionStore;
+  }
+  if (resolveAccountDataBackend() === "db") {
+    return prismaRetentionStore;
+  }
   return getOrCreate();
 }
 
@@ -28,9 +41,10 @@ export function resetRetentionRepository(
   next: RetentionRepository = new InMemoryRetentionStore(),
 ): RetentionRepository {
   globalForRetention.retentionStore = next;
+  globalForRetention.retentionStoreOverride = true;
   return globalForRetention.retentionStore;
 }
 
-export function getWiredRetentionStoreImpl(): "memory" {
+export function getWiredRetentionStoreImpl(): "memory" | "db" {
   return getRetentionRepository().impl;
 }
