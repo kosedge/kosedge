@@ -39,14 +39,18 @@ test.describe("paid subscription journey (mocked, no Stripe network)", () => {
     await expect(page).toHaveURL(/\/auth\/signin/);
   });
 
-  test("checkout start without session fails closed (401 or 503)", async ({
+  test("checkout start without session fails closed", async ({
     request,
   }) => {
     const res = await request.post("/api/billing/checkout", {
       data: { plan: "monthly" },
       headers: { "Content-Type": "application/json" },
     });
-    expect([401, 503]).toContain(res.status());
+    if (process.env.CHECKOUT_ENABLED === "true") {
+      expect([401, 503]).toContain(res.status());
+    } else {
+      expect(res.status()).toBe(403);
+    }
     const body = (await res.json().catch(() => ({}))) as { url?: string };
     expect(body.url).toBeUndefined();
   });
