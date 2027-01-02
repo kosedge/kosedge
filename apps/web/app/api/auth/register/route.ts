@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { hash } from "bcryptjs";
 import { z } from "zod";
 import { withErrorHandler, ApiError } from "@/lib/api/error-handler";
+import { requestEmailVerification } from "@/lib/auth/account-lifecycle";
+import { readClientIp } from "@/lib/auth/request-ip";
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -49,6 +51,12 @@ async function registerHandler(req: Request): Promise<NextResponse> {
       role: true,
     },
   });
+
+  try {
+    await requestEmailVerification({ email, ip: readClientIp(req) });
+  } catch {
+    // Draft: signup succeeds even if verification token/mail cannot be issued.
+  }
 
   return NextResponse.json(
     { message: "User created successfully", user },

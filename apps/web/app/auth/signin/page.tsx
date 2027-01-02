@@ -116,6 +116,15 @@ function SignInForm() {
               </button>
             </form>
 
+            <div className="mt-4 text-center text-sm">
+              <Link
+                href="/auth/forgot-password"
+                className="text-kos-gold hover:text-kos-gold/80 font-semibold"
+              >
+                Forgot password?
+              </Link>
+            </div>
+
             <div className="mt-6 text-center text-sm text-gray-400">
               Don&apos;t have an account?{" "}
               <Link
