@@ -1,7 +1,7 @@
 """NFL Current-line hygiene — simple book-line gate.
 
-Spread valid if: number in [-20, 20] AND (integer or *.0 or *.5).
-Total valid if: number in [30, 65] AND (integer or *.0 or *.5).
+Spread valid if: number in [-20, 20] AND posted grid (integer / .0 / .5 / .25 / .75).
+Total valid if: number in [30, 65] AND the same posted grid.
 Else Current for that market is None (honest —). Never round junk into a
 nearby half-point. Never reject because Current equals Open.
 
@@ -102,13 +102,24 @@ def is_nfl_half_point(value: float, *, eps: float = _HALF_POINT_EPS) -> bool:
     return abs(doubled - round(doubled)) < eps
 
 
+def is_nfl_posted_line(value: float, *, eps: float = _HALF_POINT_EPS) -> bool:
+    """Integer, half-point, or quarter-point (.25/.75) consensus averages."""
+    quadrupled = value * 4.0
+    return abs(quadrupled - round(quadrupled)) < eps
+
+
 def canonicalize_half_point(value: float) -> float:
     """Snap a value already known to be on the half-point grid (no invention)."""
     return round(value * 2.0) / 2.0
 
 
+def canonicalize_posted_line(value: float) -> float:
+    """Snap a value already known to be on the quarter-point grid (no invention)."""
+    return round(value * 4.0) / 4.0
+
+
 def sanitize_nfl_spread(value: Any) -> Tuple[Optional[float], Optional[str]]:
-    """Spread: [-20, 20] and integer / *.0 / *.5. Else —."""
+    """Spread: [-20, 20] and integer / *.0 / *.5 / *.25 / *.75. Else —."""
     if value is None or value == "":
         return None, "null"
     num = to_float(value)
@@ -116,13 +127,13 @@ def sanitize_nfl_spread(value: Any) -> Tuple[Optional[float], Optional[str]]:
         return None, "non_finite"
     if num < SPREAD_MIN or num > SPREAD_MAX:
         return None, "out_of_range"
-    if not is_nfl_half_point(num):
+    if not is_nfl_posted_line(num):
         return None, "not_half_point"
-    return canonicalize_half_point(num), None
+    return canonicalize_posted_line(num), None
 
 
 def sanitize_nfl_total(value: Any) -> Tuple[Optional[float], Optional[str]]:
-    """Total: [30, 65] and integer / *.0 / *.5. Else —."""
+    """Total: [30, 65] and integer / *.0 / *.5 / *.25 / *.75. Else —."""
     if value is None or value == "":
         return None, "null"
     num = to_float(value)
@@ -130,9 +141,9 @@ def sanitize_nfl_total(value: Any) -> Tuple[Optional[float], Optional[str]]:
         return None, "non_finite"
     if num < TOTAL_MIN or num > TOTAL_MAX:
         return None, "out_of_range"
-    if not is_nfl_half_point(num):
+    if not is_nfl_posted_line(num):
         return None, "not_half_point"
-    return canonicalize_half_point(num), None
+    return canonicalize_posted_line(num), None
 
 
 def sanitize_nfl_ml(value: Any) -> Tuple[Optional[float], Optional[str]]:
