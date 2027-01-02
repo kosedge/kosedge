@@ -311,6 +311,66 @@ def _odds_event_id(event: Mapping[str, Any]) -> str:
     return ""
 
 
+def _event_season(event: Mapping[str, Any]) -> Optional[int]:
+    raw = event.get("season")
+    if raw is None or str(raw).strip() == "":
+        return None
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def _event_commence(event: Mapping[str, Any]) -> Optional[datetime]:
+    return _parse_aware_dt(
+        event.get("commence_time")
+        or event.get("commence")
+        or event.get("start_time")
+        or event.get("game_date")
+    )
+
+
+def _bare_pair_compatible(
+    event: Mapping[str, Any],
+    *,
+    season_i: Optional[int],
+    start: Optional[datetime],
+    game_date: Any,
+    window: timedelta,
+) -> bool:
+    """Guard for the bare (home, away) fallback (NC-02).
+
+    The single remaining pair event may be returned only if nothing shows it
+    belongs to a different game: its season (when both sides state one) must
+    equal the game season, and its kickoff must sit inside the same tight
+    window the time/date stages use (commence_window_hours of start_time, or
+    +/-1 day of game_date). When the game gives no season/time/date at all,
+    the unique-pair rule is unchanged.
+    """
+    ev_season = _event_season(event)
+    if season_i is not None and ev_season is not None and ev_season != season_i:
+        return False
+    commence = _event_commence(event)
+    if start is not None:
+        if commence is None:
+            return True
+        return abs((commence - start).total_seconds()) <= window.total_seconds()
+    if game_date is not None:
+        gdate = _parse_aware_dt(game_date)
+        if gdate is None:
+            text = str(game_date).strip()
+            if len(text) >= 10:
+                try:
+                    gdate = datetime.fromisoformat(text[:10]).replace(
+                        tzinfo=timezone.utc
+                    )
+                except ValueError:
+                    gdate = None
+        if gdate is not None and commence is not None:
+            return abs((commence.date() - gdate.date()).days) <= 1
+    return True
+
+
 def match_unique_odds_event(
     events: Sequence[Mapping[str, Any]],
     *,
@@ -328,7 +388,9 @@ def match_unique_odds_event(
     Identity is event_id/game_id, then (season, week, home, away), then
     commence_time within a tight window of start_time/game_date. A bare
     (home, away) pair is used only when it is unique in the feed. Multiple
-    hits, or no unique key, fail closed (None).
+    hits, or no unique key, fail closed (None). The unique bare pair also
+    fails closed when the event's season or kickoff is incompatible with the
+    game (see _bare_pair_compatible).
     """
     home = str(home_abbr or "").upper()
     away = str(away_abbr or "").upper()
@@ -437,7 +499,13 @@ def match_unique_odds_event(
         if len(date_hits) > 1:
             return None
 
-    if len(pair) == 1:
+    if len(pair) == 1 and _bare_pair_compatible(
+        pair[0],
+        season_i=season_i,
+        start=start,
+        game_date=game_date,
+        window=window,
+    ):
         return dict(pair[0])
     return None
 
