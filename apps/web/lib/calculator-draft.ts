@@ -14,7 +14,11 @@ import {
 export const CALCULATOR_DRAFT_KEY = "kosedge.calculator.last-inputs.v1";
 const MAX_LEN = 40;
 
-export type CalculatorDraftBook = { label: string; sideA: string; sideB: string };
+export type CalculatorDraftBook = {
+  label: string;
+  sideA: string;
+  sideB: string;
+};
 export type CalculatorDraft = {
   market: CalculatorMarket;
   bookA: CalculatorDraftBook;
@@ -35,13 +39,17 @@ function book(v: unknown, fallbackLabel: string): CalculatorDraftBook {
   };
 }
 
-export function isEmptyDraft(d: Pick<CalculatorDraft, "bookA" | "bookB">): boolean {
+export function isEmptyDraft(
+  d: Pick<CalculatorDraft, "bookA" | "bookB">,
+): boolean {
   return ![d.bookA.sideA, d.bookA.sideB, d.bookB.sideA, d.bookB.sideB].some(
     (s) => s.trim().length > 0,
   );
 }
 
-export function parseCalculatorDraft(raw: string | null): CalculatorDraft | null {
+export function parseCalculatorDraft(
+  raw: string | null,
+): CalculatorDraft | null {
   if (!raw) return null;
   try {
     const o = JSON.parse(raw) as Record<string, unknown>;
@@ -70,7 +78,9 @@ function storage(): StorageLike | null {
   }
 }
 
-export function loadCalculatorDraft(s: StorageLike | null = storage()): CalculatorDraft | null {
+export function loadCalculatorDraft(
+  s: StorageLike | null = storage(),
+): CalculatorDraft | null {
   if (!s) return null;
   try {
     return parseCalculatorDraft(s.getItem(CALCULATOR_DRAFT_KEY));
