@@ -1,6 +1,9 @@
 import "server-only";
 import type { InjuryNewsItem } from "@/lib/nfl-injury-news";
-import { fetchInjuryNewsFeed } from "@/lib/nfl-injury-news";
+import {
+  fetchInjuryNewsFeed,
+  isThirdPartyInjuryNewsEnabled,
+} from "@/lib/nfl-injury-news";
 
 export type SportInjuryNewsConfig = {
   sportLabel: string;
@@ -204,6 +207,7 @@ export async function fetchSportInjuryNewsFeed(
   sport: string,
   limit = 10,
 ): Promise<InjuryNewsItem[]> {
+  if (!isThirdPartyInjuryNewsEnabled()) return [];
   const config = getSportInjuryNewsConfig(sport);
   if (!config) return [];
   if (config.useNflFeed) return fetchInjuryNewsFeed(limit);

@@ -1,6 +1,6 @@
 import InjuryNewsFeedSection from "@/components/pro/InjuryNewsFeedSection";
 import NflIntelTablePage from "@/components/pro/NflIntelTablePage";
-import { fetchInjuryNewsFeed } from "@/lib/nfl-injury-news";
+import { fetchNflInjuryUpdates } from "@/lib/nfl-injury-updates";
 
 export const dynamic = "force-dynamic";
 
@@ -27,15 +27,13 @@ export default async function NflInjuriesPage({
       ? filters.team.trim().toUpperCase()
       : undefined;
 
-  const injuryNews = await fetchInjuryNewsFeed(10);
+  const injuryNews = await fetchNflInjuryUpdates({ team, limit: 10 });
 
   return (
     <div>
       <InjuryNewsFeedSection
         sportLabel="NFL"
-        items={injuryNews}
-        sourceSummary="Multi-source desk: trusted beats, RotoWire, Rotoworld, VSiN, and public feeds."
-        emptyHint="No injury headlines in the current multi-source pull. Check Club Desk beats for club-specific hubs."
+        updates={injuryNews}
         campHref="/pro/nfl/club"
       />
 

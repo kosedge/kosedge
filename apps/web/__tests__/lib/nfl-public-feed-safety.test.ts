@@ -206,6 +206,7 @@ describe("public NFL feed safety", () => {
   });
 
   it("filters unsafe links from other injury RSS feeds", async () => {
+    vi.stubEnv("NFL_THIRD_PARTY_INJURY_NEWS_ENABLED", "true");
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
       String(input).includes("vsin.com")
         ? new Response(rss([...UNSAFE, "/nfl/vsin", "https://vsin.com/ok"]))
